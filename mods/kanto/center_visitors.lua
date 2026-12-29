@@ -65,3 +65,6 @@ visitor(625, "fuchsia-speed", 26, 5, 16, "Try an X Speed in battle. Your Pokémo
 
 visitor(727, "cinnabar-evolution", 26, 3, 12, "Want your Pokémon to stay the way it is? Press B while it's evolving.", 3)
 visitor(727, "cinnabar-trades", 73, 11, 12, "Pokémon you get in trades grow quickly. Ask around at the lab!", 2)
+
+-- HeartGold's nurse says this one. Black keeps its own nurse.
+visitor(978, "silver-climber", 32, 5, 16, "Trainers who want to grow stronger climb Mt. Silver, however dangerous it is. With Pokémon you trust, you can go anywhere.", 3)

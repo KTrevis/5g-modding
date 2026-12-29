@@ -5,6 +5,8 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
+#include "platform.h"
 #include <string.h>
 
 #include "port_test.h"
@@ -449,6 +451,23 @@ int main(void)
         BW_CHECK_EQ("at the title: no Game tab", strcmp(eidos_sui_tab_name(i), "Game") != 0, 1);
     }
     eidos_sui_leave();
+
+    /* Android comparison builds hide Lighting without changing the saved choice. */
+    eidos_settings_set(EIDOS_OPT_LAYOUT_ARRANGEMENT, EIDOS_LAYOUT_ONE);
+    eidos_settings_set(EIDOS_OPT_LOOK, 1);
+    for (int enabled = 0; enabled <= 1; enabled++) {
+#ifdef _WIN32
+        _putenv_s("EIDOS_LOOK_ES", enabled ? "1" : "0");
+#else
+        setenv("EIDOS_LOOK_ES", enabled ? "1" : "0", 1);
+#endif
+        eidos_sui_enter();
+        row(5);
+        BW_CHECK_EQ("lighting row follows Android support",
+                    strcmp(g_label, enabled ? "Lighting" : "GPU drawing"), 0);
+        BW_CHECK_EQ("saved lighting choice survives", eidos_settings_get(EIDOS_OPT_LOOK), 1);
+        eidos_sui_leave();
+    }
 
     remove(INI);
     BW_REPORT("test_settings_ui");

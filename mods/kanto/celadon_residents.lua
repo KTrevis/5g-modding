@@ -18,7 +18,7 @@ resident(575, "gym-fan", 28, 79, 211, 0, "I came to watch a Gym battle. I stayed
 resident(575, "reputation", 21, 88, 201, 2, "All those flowers, and people only know our city for the Game Corner!")
 resident(575, "lost-coins", 28, 98, 205, 0, "I should've traded my coins for a prize. Now I haven't got a single one left!")
 resident(575, "softboiled", 69, 96, 204, 0, softboiled)
-resident(575, "fisher", 63, 109, 194, 2, "Meet my partner, Poliwrath! One Water Stone was all it took for my Poliwhirl to evolve.")
+resident(575, "fisher", 12574, 109, 194, 2, "Meet my partner, Poliwrath! One Water Stone was all it took for my Poliwhirl to evolve.")
 resident(575, "poliwrath", 4159, 107, 194, 3, "Poliwrath: Ribbit! Ribbit!")
 -- FireRed removes the two grunts and the Silph employee after Giovanni leaves.
 local function occupied() return not Q.data.beatHideoutBoss end

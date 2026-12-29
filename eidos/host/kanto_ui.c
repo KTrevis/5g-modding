@@ -24,7 +24,7 @@ bool kanto_open_at(KantoUI *ui, const char *root)
     int width = 1080;
     if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &bounds))
         width = SDL_min(width, SDL_min(bounds.w * 9 / 10, bounds.h * 1080 / 720));
-    ui->window = SDL_CreateWindow("Eidos  |  Kanto", width, width * 640 / 1080, SDL_WINDOW_RESIZABLE);
+    ui->window = SDL_CreateWindow("K5", width, width * 640 / 1080, SDL_WINDOW_RESIZABLE);
     if (!ui->window) return false;
     SDL_SetWindowAspectRatio(ui->window, 1080.f / 640, 1080.f / 640);
     ui->renderer = SDL_CreateRenderer(ui->window, "software");
@@ -44,15 +44,32 @@ void kanto_close(KantoUI *ui)
 }
 
 static const SDL_FRect boxes[] = {
-    {0}, {119,477,270,76}, {675,477,270,76}, {754,508,270,76}
+    {0}, {61,474,270,76}, {405,474,270,76}, {749,474,270,76}, {754,508,270,76}
 };
+
+static bool available(const KantoUI *ui, int id)
+{
+    if (ui->ready) return id == PLAY;
+    return (id == PICK_BLACK && !ui->black) || (id == PICK_GOLD && !ui->gold) ||
+           (id == PICK_SEQUEL && !ui->sequel);
+}
+
+static int next_button(const KantoUI *ui, int step)
+{
+    int id = available(ui, ui->focus) ? ui->focus : step > 0 ? PLAY : 1;
+    for (int i = 0; i < PLAY; ++i) {
+        id = (id - 1 + step + PLAY) % PLAY + 1;
+        if (available(ui, id)) return id;
+    }
+    return CHECK;
+}
 
 static int hit(KantoUI *ui, float x, float y)
 {
     SDL_FPoint point = {x, y};
-    if (ui->ready) return SDL_PointInRectFloat(&point, boxes + PLAY) ? PLAY : 0;
-    if (!ui->black && SDL_PointInRectFloat(&point, boxes + PICK_BLACK)) return PICK_BLACK;
-    return !ui->gold && SDL_PointInRectFloat(&point, boxes + PICK_GOLD) ? PICK_GOLD : 0;
+    for (int id = PICK_BLACK; id <= PLAY; ++id)
+        if (available(ui, id) && SDL_PointInRectFloat(&point, boxes + id)) return id;
+    return CHECK;
 }
 
 static void button(KantoUI *ui, int id, int row)
@@ -112,12 +129,11 @@ int kanto_frame(KantoUI *ui)
         if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT)
             return hit(ui, e.button.x, e.button.y);
         if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
-            int first = ui->ready ? PLAY : ui->black ? PICK_GOLD : PICK_BLACK;
             switch (e.key.key) {
-            case SDLK_LEFT: ui->focus = first; break;
-            case SDLK_RIGHT: ui->focus = ui->ready ? PLAY : ui->gold ? PICK_BLACK : PICK_GOLD; break;
-            case SDLK_TAB: ui->focus = !ui->gold && ui->focus == PICK_BLACK ? PICK_GOLD : first; break;
-            case SDLK_SPACE: case SDLK_RETURN: return ui->focus ? ui->focus : first;
+            case SDLK_LEFT: ui->focus = next_button(ui, -1); break;
+            case SDLK_RIGHT: case SDLK_TAB: ui->focus = next_button(ui, 1); break;
+            case SDLK_SPACE: case SDLK_RETURN:
+                return available(ui, ui->focus) ? ui->focus : next_button(ui, 1);
             }
         }
     }
@@ -136,13 +152,13 @@ int kanto_frame(KantoUI *ui)
     } else if (ui->ready) {
         button(ui, PLAY, ui->updating ? 7 : ui->busy ? 6 : 4);
     } else {
-        /* Cover the old labels baked into private setup backgrounds. */
-        for (int i = 0; i < 2; ++i)
-            SDL_RenderTexture(ui->renderer, ui->buttons, &(SDL_FRect){0, (9+i)*76, 270, 76},
-                              &(SDL_FRect){65 + 556*i, 355, 378, 106});
-        button(ui, PICK_BLACK, ui->busy == -1 ? 6 : ui->busy == PICK_BLACK ? 5 : ui->black ? 2 : 0);
-        if (ui->busy != -1)
-            button(ui, PICK_GOLD, ui->busy == PICK_GOLD ? 5 : ui->gold ? 2 : ui->queued ? 3 : 1);
+        for (int id = PICK_BLACK; id <= PICK_SEQUEL; ++id) {
+            int row = id == PICK_BLACK ? 0 : id == PICK_GOLD ? 1 : 9;
+            if (!available(ui, id)) row = 2;
+            if (ui->busy == id) row = 5;
+            if (ui->busy == -1) row = 6;
+            button(ui, id, row);
+        }
     }
     SDL_RenderPresent(ui->renderer);
     return 0;
@@ -152,6 +168,6 @@ void kanto_loading(KantoUI *ui)
 {
     ui->loading = true;
     ui->busy = PLAY;
-    SDL_SetWindowTitle(ui->window, "Kanto | Loading...");
+    SDL_SetWindowTitle(ui->window, "K5 | Loading...");
     kanto_frame(ui);
 }

@@ -46,13 +46,14 @@ enum {
     LUA_REPEL = -103, LUA_MOVE_REMINDER = -104,
     LUA_WILD_TABLE = -108, LUA_WILD_SPOT = -109, LUA_ABILITY_LABEL = -105, LUA_PLACE_NAME = -106,
     LUA_FIELD_PANEL = -107, LUA_MAP_ROAMERS = -110, LUA_COPY_TRAINER = -111,
+    LUA_CLOCK_WEEKDAY = -112, LUA_CLOCK_DAY = -113,
     LUA_TEXT_CAP = 513
 };
 enum {
     ACTOR_SPAWN, ACTOR_NATIVE, ACTOR_NEXT, ACTOR_READ, ACTOR_STEP,
     ACTOR_FACE, ACTOR_TELEPORT, ACTOR_STOP, ACTOR_DESPAWN, ACTOR_DESPAWN_NATIVE, ACTOR_PLAYER_IDLE,
     ACTOR_LOOKUP, ACTOR_SCENE, ACTOR_SIGHT, ACTOR_BARRIER, ACTOR_FACING, ACTOR_CAMERA, ACTOR_OPEN_DOOR,
-    ACTOR_LEASE_SIGHT, ACTOR_ALERT, ACTOR_MOVE_PROP, ACTOR_COLLISION
+    ACTOR_LEASE_SIGHT, ACTOR_ALERT, ACTOR_MOVE_PROP, ACTOR_COLLISION, ACTOR_DECORATION, ACTOR_POSE
 };
 enum { ACTOR_OK, ACTOR_BLOCKED, ACTOR_BUSY, ACTOR_STALE, ACTOR_FULL, ACTOR_MOVING };
 typedef struct {
@@ -158,7 +159,7 @@ int bw_lua_open_pc(void);
 int bw_lua_starter(u32 owner, int open);
 int bw_lua_attach_battle(const struct BwBattleProfile *profile);
 int bw_lua_wild_battle(u16 species, u8 level, u16 music, const struct BwBattleProfile *profile, u64 traits);
-int bw_lua_trainer_duel(u16 id, const char *name, u8 type);
+int bw_lua_trainer_duel(u16 id, const char *name, u8 type, u16 music);
 int bw_lua_game_clear(void);
 int bw_lua_field_audio(int id, u16 seq, u16 fade_out, u16 fade_in);
 int bw_lua_field_move_cutin(u32 slot);

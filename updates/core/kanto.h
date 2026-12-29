@@ -19,7 +19,7 @@ int kanto_bootstrap_apply(void);
 int kanto_launcher_activate(void);
 int kanto_launcher_finish(int loaded);
 
-/* Embedded native installer. Pass setup=1 for the launcher theme,
- * a ROM to convert IPKJ, or neither to check the imported files. */
+/* Mode 1 installs the theme. Modes 0 (HGSS) and 2 (B2W2) import
+ * a cartridge, or check the existing cache when rom is NULL. */
 int kanto_import(const char *root, int setup, const char *rom, char *error, size_t capacity);
 void kanto_reports_finish(void);

@@ -21,7 +21,11 @@
  * (stubs/ov/patch_ov204_intro_cmd.c leaves the questions out of the
  * scenes).
  *
- * Without a multiplayer game this is the matched function, unchanged.
+ * A mod's own professor (sdk/new_game_professor.h) is read when the intro
+ * starts, and the cry of its Pokemon takes the voice the intro plays.
+ *
+ * Without a multiplayer game or such a mod this is the matched function,
+ * unchanged.
  *
  * original status:   EXACT
  *
@@ -33,6 +37,7 @@
  *   STARTMENU_SetNewPlayerNameAndGender  0x021BC4A4  thumb  ov088
  *   STRBUF_GetLength  0x020458F8  arm
  *   STRBUF_SetStringN  0x02045994  arm
+ *   PM_VOICE_Prepare  0x020069D4  thumb
  *   d_021BFD24     0x021BFD24  data  ov204  a4
  *   d_021F5580     0x021F5580  data  ov194  a4
  *   ov204_id       0x000000CC  data
@@ -49,6 +54,10 @@ extern void bw_mp_trainer_intro_end(void);
 extern int bw_mp_trainer_sex(void);
 extern int bw_mp_trainer_name(unsigned short *out, int max);
 extern void bw_mp_trainer_scene_seen(unsigned int scenario);
+/* sdk/new_game_professor.h, spelled out the same way. */
+extern void bw_professor_begin(void);
+extern void bw_professor_end(void);
+extern unsigned int bw_professor_pokemon(void);
 typedef unsigned char u8;
 typedef unsigned short u16;
 typedef unsigned int u32;
@@ -57,6 +66,8 @@ extern void SAVE_CONTROL_INTR_Update(void *saveIntr);
 extern u32 PROCSYS_Main(void *procSys);
 extern void PROCSYS_Push(void *procSys, u32 overlayId, const void *data, void *work);
 extern u32 MYSTATUS_GetSex(void *myStatus);
+extern int PM_VOICE_Prepare(int species, int form, int pan, int dual, int volumeBiasB, int frequencyOffsetB,
+                            int reverse, void **recordedVoice);
 extern void STARTMENU_SetNewPlayerNameAndGender(void *myStatus, void *name, u32 sex);
 extern u16 STRBUF_GetLength(void *strbuf);
 extern void STRBUF_SetStringN(void *strbuf, const u16 *chars, u32 n);
@@ -152,6 +163,11 @@ int STARTMENU_NewGameIntroMain(void *proc, int *seq, void *procWork, IntroWork *
     switch (*seq) {
     case 0:
         (void)bw_mp_trainer_intro_begin();
+        bw_professor_begin();
+        if (bw_professor_pokemon() != 0) {
+            work->voiceHandle = (u32)PM_VOICE_Prepare((int)bw_professor_pokemon(), 0, 0x40, 0, 0, 0, 0, 0);
+            work->introParam.voiceHandle = work->voiceHandle;
+        }
         PROCSYS_Push(work->procSys, (u32)ov204_id, d_021BFD24, &work->introParam);
         *seq = 1;
         break;
@@ -193,6 +209,7 @@ int STARTMENU_NewGameIntroMain(void *proc, int *seq, void *procWork, IntroWork *
         break;
     case 7:
         bw_mp_trainer_intro_end();
+        bw_professor_end();
         return 1;
     }
     return 0;

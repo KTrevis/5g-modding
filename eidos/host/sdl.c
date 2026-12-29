@@ -379,7 +379,7 @@ u32 w2c_env_SDL_CreateWindow(struct w2c_env *e, u32 title, u32 w, u32 h, u64 fla
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 0);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 0);
 #endif
-#ifdef EIDOS_KANTO_CHANNEL
+#if defined(EIDOS_KANTO_CHANNEL) && !defined(SDL_PLATFORM_ANDROID)
     extern void kanto_release_window(void);
     kanto_release_window();
 #endif

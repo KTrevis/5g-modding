@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MOD = ROOT / "mods/kanto"
 DATA = Path(os.environ.get("DATA", Path.home() / "Library/Application Support/eidos/extract/data"))
 WATER = {0x3D, 0x3E, 0x3F, 0x42, 0x43}
-SWIMMERS = {40, 41}
+SWIMMERS = {40, 41, 12577, 12578}
 FIRST = 427  # zones below belong to the base game
 _narcs = {}
 

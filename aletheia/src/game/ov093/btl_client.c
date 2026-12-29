@@ -761,6 +761,7 @@
  */
 #ifdef EIDOS_FIELD_SCENES
 #include "battle_profile.h"
+extern void bw_trio_choice(int id, int slot, int species, int move, int target);
 #endif
 #include "btl_server_types.h"
 #include "btl_levelup_scan_types.h"
@@ -1896,6 +1897,16 @@ int BTL_CLIENT_StepPlaybackRecordedAction(BtlClient *client, int *state)
 
 void BTL_CLIENT_ResetActionCursor(BtlClient *client) { client->actionCursor=client->actions; BTL_ACTION_SetNone(client->actions); client->sendData=(u8 *)client->actionCursor; client->sendSize=4; }
 
+#ifdef EIDOS_FIELD_SCENES
+/* Poke IDs stay with the original party members across shifts. The player
+ * owns the second member even after moving from the center. */
+static int rival_partner(BtlClient *client, struct BtlPokeParam *mon)
+{
+    return bw_battle.rivalTriple && client->clientId == 0 &&
+           BTL_POKEPARAM_GetPokeId(mon) != 1;
+}
+#endif
+
 u32 BTL_CLIENT_InitActionSelection(BtlClient *client)
 {
     u32 slot = 0;
@@ -1912,6 +1923,9 @@ u32 BTL_CLIENT_InitActionSelection(BtlClient *client)
     }
     for (slot = 0; slot < client->slotCount; slot++) {
         mon = BTL_SIDE_GetClientPokeParam((struct BtlSide *)(client->side), client->clientId, (u8)slot);
+#ifdef EIDOS_FIELD_SCENES
+        if (rival_partner(client, mon)) continue;
+#endif
         if (BTL_CLIENT_IsActionForced(client, mon, 0) == 0) {
             client->slotsDone = slot;
             break;
@@ -2010,6 +2024,25 @@ int BTL_CLIENT_StepSelectAction(BtlClient *client, u32 *state)
             BTL_CLIENT_SetSubFn(client, (void *)(BTL_CLIENT_StepAdvanceSlot));
             break;
         }
+#ifdef EIDOS_FIELD_SCENES
+        if (rival_partner(client, client->activeMon)) {
+            u8 mask[4];
+            if (BTL_CLIENT_BuildUsableMoveMask(client, client->activeMon, mask) == 4) {
+                BTL_CLIENT_SetStruggleAction(client->actionCursor, client, client->activeMon);
+                BTL_CLIENT_SetSubFn(client, (void *)BTL_CLIENT_StepAdvanceSlot);
+                break;
+            }
+            if (!client->recorder)
+                client->recorder = TR_AI_Create(client->main, BTL_MAIN_GetServerFlow(client->main),
+                                                client->side, 7, client->heapId);
+            TR_AI_Start(client->recorder, mask, BTL_MAIN_GetTrainerSlotOfPoke(client->main,
+                        client->side, BTL_POKEPARAM_GetPokeId(client->activeMon)));
+            *state = 9;
+            break;
+        }
+        if (bw_battle.rivalTriple)
+            bw_trio_choice(BTL_POKEPARAM_GetPokeId(client->activeMon), client->slotIndex, BTL_POKEPARAM_GetSpecies(client->activeMon), 0, 0);
+#endif
         if (BTL_CLIENT_FindSupportItem(client, &client->receivedCode) == 1) {
             BTL_CLIENT_SetSubFn(client, (void *)(BTL_CLIENT_StepShowSupportItemMessage));
             break;
@@ -2111,6 +2144,27 @@ int BTL_CLIENT_StepSelectAction(BtlClient *client, u32 *state)
         BTLV_SCU_AppendMessageArg(&client->messageA, BTL_POKEPARAM_GetPokeId((client->activeMon)));
         BTL_CLIENT_ShowMessage(client, &client->messageA);
         ++*state; break;
+#ifdef EIDOS_FIELD_SCENES
+    case 9: {
+        if (TR_AI_Think(client->recorder)) break;
+        u32 index = TR_AI_GetChosenMove(client->recorder);
+        u32 target = TR_AI_GetChosenTarget(client->recorder);
+        u32 move = index < 4 ? BTL_POKEPARAM_GetMoveId(client->activeMon, index) : 0;
+        /* All partner moves in this demo deal damage. If the AI ranks an
+         * ally first, ask the triple targeting rules for an enemy in range. */
+        if (move && !(target & 1))
+            target = BTL_CALC_PeekMoveTarget(client->main, client->side, client->activeMon, move, &client->rng);
+        if (move && target < 6 && (target & 1)) {
+            BTL_ACTION_SetFight(client->actionCursor, move, target);
+            bw_trio_choice(BTL_POKEPARAM_GetPokeId(client->activeMon), client->slotIndex,
+                           BTL_POKEPARAM_GetSpecies(client->activeMon), move, target);
+        } else {
+            BTL_ACTION_SetSkip(client->actionCursor);
+        }
+        BTL_CLIENT_SetSubFn(client, (void *)BTL_CLIENT_StepAdvanceSlot);
+        break;
+    }
+#endif
     case 8:
         if (BTLV_CORE_WaitMessage((client->view))) *state = 1;
         break;

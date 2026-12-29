@@ -223,6 +223,9 @@
  *   BTLV_CLACT_RequestPaletteFade 0x02201DB4 thumb ov094
  */
 #include "../version.h"
+#ifdef EIDOS_FIELD_SCENES
+#include "battle_profile.h"
+#endif
 #include "../arm9/nns_g3d_glb_types.h"
 #include "../sdk_ioreg.h"
 #include "btlv_effvm_types.h"
@@ -278,6 +281,9 @@ typedef struct BtlvEffVmEmitterMotion {
     int delayRate; /* 0x54 */
     int delayAccel; /* 0x58 */
     int projectToScreen; /* 0x5C */
+#ifdef EIDOS_FIELD_SCENES
+    int releaseX, releaseY;
+#endif
 } BtlvEffVmEmitterMotion;
 
 #include "../types.h"
@@ -3855,11 +3861,24 @@ void BTLV_EFFVM_ParticleStartCallback(void *emitter)
     dstPos.y += req->offset.y;
     if (req->motionKind != 0) {
         work = VM_GetContext((void *)req->vm);
-        work->allocBuffers[work->allocBufferCount] = GFL_HEAP_Alloc((u16)((work->heapId & 0x7fff) | 0x8000), 0x60, 0, d_0220AE68, 0x194a);
+        work->allocBuffers[work->allocBufferCount] = GFL_HEAP_Alloc((u16)((work->heapId & 0x7fff) | 0x8000), sizeof(*motion), 0, d_0220AE68, 0x194a);
         motion = (BtlvEffVmEmitterMotion *)work->allocBuffers[work->allocBufferCount];
         PARTICLE_EMITTER_SetUserData(emitter, motion);
         PARTICLE_EMITTER_SetCallback(emitter, BTLV_EFFVM_ParticleMotionStep);
         work->allocBufferCount += 1;
+#ifdef EIDOS_FIELD_SCENES
+        motion->releaseX = motion->releaseY = 0;
+        if (bw_battle.rivalTriple && req->srcKey == 8 && req->motionKind == 3 && req->mode == 3 &&
+            req->dstKey >= 2 && req->dstKey <= 6 && !(req->dstKey & 1)) {
+            int lane = req->dstKey / 2 - 1;
+            if (bw_battle.throwHand[lane].frames > 0 && BTLV_MCSS_IsSpriteLoaded(BTLV_EFFECT_GetMcss(), BW_NEAR_TRAINER)) {
+                motion->releaseX = bw_battle.throwHand[lane].x - emitterPos.x;
+                motion->releaseY = bw_battle.throwHand[lane].y - emitterPos.y;
+                emitterPos.x += motion->releaseX;
+                emitterPos.y += motion->releaseY;
+            }
+        }
+#endif
         motion->phaseA = 0;
         motion->delayLeft = 0;
         motion->delayRate = 0;
@@ -4032,6 +4051,16 @@ void BTLV_EFFVM_ParticleMotionStep(void *emitter, int active)
     MTX_MultVec43(&pos, (const MtxFx43 *)motion, &pos);
     if (motion->projectToScreen != 0)
         BTLV_EFFVM_TransformVecByMtx44((&pos), (const VecFx32 *)((const VecFx32 *)0));
+#ifdef EIDOS_FIELD_SCENES
+    /* Kind 3 traverses 0x6000000 phase units. Ease the offset to zero
+     * over the flight without moving the landing point or the burst. */
+    if (motion->releaseX || motion->releaseY) {
+        int angle = (motion->phaseA * 4 / 3) >> 16;
+        int weight = (4096 + FX_SinCosTable_[angle * 2 + 1]) / 2;
+        pos.x += MUL(motion->releaseX, weight);
+        pos.y += MUL(motion->releaseY, weight);
+    }
+#endif
     PARTICLE_EMITTER_SetEmitPos(emitter, (const VecFx32 *)&pos);
 }
 

@@ -31,13 +31,18 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
-        OnZoneEnter = function(zone) assert(zone == 428) end,
+        OnZoneEnter = function(zone) assert(zone == 428 or zone == 433) end,
+        MoveProp = function() assert(received) return true end,
+        SpawnNPC = function() return nil, "full" end,
         Zone = function() return zone end, FieldReady = yes,
         GetItem = function() return {pocket=1} end, ItemName = function() return "Potion" end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {name = "Ash", position = position} end,
         GetPlayerFacing = function() return facing end,
-        HoldDirections = function(dir) if dir then facing = dir end end,
+        HoldDirections = function(dir)
+            if dir then facing = dir end
+            if zone == 433 and dir == 3 then position.x = position.x + 1 end
+        end,
         ShowMessage = function(line) messages[#messages + 1] = line return true end,
         PlaySound = function(seq)
             assert(seq == 2110 and heals > healSounds)
@@ -54,6 +59,7 @@ Mod = {
             end
             return true
         end,
+        FieldMusic = function() return nil end,
         PartyCount = function() return 0 end,
         FlagSet = function(id, value) assert(received and id == 0x961 and value == 1) end,
         OpenStarterCase = yes,
@@ -72,10 +78,12 @@ local bindField = require("mods.scenario-kit.tests.support.field")
 bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {
+    playerIdle = yes,
     position = function()
         if zone == 430 then return {x = 9, z = 6, dir = momDir} end
     end,
     control = function()
+        if zone == 433 then return nil, "absent" end
         assert(zone == 430)
         return {Face = function(_, dir) momDir = dir return true end, Stop = yes}
     end,
@@ -194,11 +202,13 @@ for i = 1, 3 do
     assert(names.rival() == "Blue")
     state.metChen = true
     received, selected, response = nil, {i % 3 + 1, i}, {0, 1}
+    position = {x = 7, z = 5}
     zone = 433
     emit("route.change", {zone = zone})
     finish()
     assert(received == ({1, 4, 7})[i] and state.starterChoice1g == i)
     assert(rival().id == ({4, 7, 1})[i])
+    assert(rival("red").id == ({7, 1, 4})[i])
     talk(430)
     assert(heals == i)
 end

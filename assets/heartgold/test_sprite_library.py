@@ -41,6 +41,34 @@ class TestSpriteLibrary(unittest.TestCase):
             self.assertEqual(png.size, {13: (384, 32), 108: (32, 32), 4096: (256, 32),
                                         4335: (384, 64)}[row["like"]])
 
+    def test_local_steven_matches_library(self):
+        mod = RAW.parents[2] / "mods/kanto"
+        table = (mod / "eidos/tables/overworld.txt").read_text()
+        self.assertIn("0x3123 = hgss:59 like 0x0D", table.splitlines())
+        self.assertEqual(self.index["overworld"]["59"]["like"], 13)
+        sheet = "hgss/overworld/59.png"
+        self.assertEqual((mod / sheet).read_bytes(), self.outputs[sheet])
+
+    def test_pwt_battle_portraits(self):
+        import black2
+        import hashlib
+
+        root = RAW.parents[2]
+        original = NARC((root / "extract/black/raw/a/0/7/2").read_bytes())
+        targets = {760: 102, 768: 103, 776: 104, 784: 105, 800: 106, 808: 107,
+                   816: 108, 848: 138, 856: 137, 896: 187, 928: 139}
+        self.assertLessEqual(len(original.files), min(targets))
+        self.assertEqual(len(black2.JOBS), 8 * len(targets))
+        self.assertEqual(len(black2.OUTPUTS), len(black2.JOBS))
+        for job in black2.JOBS:
+            member = int(Path(job["output"]).name)
+            self.assertEqual(job["output"], f"a/0/7/2/{member}")
+            index = targets[member - member % 8] * 8 + member % 8
+            self.assertEqual(job["inputs"], [f"u32/{index}", "rom/black2/418"])
+            data = (root / "mods/kanto" / job["output"]).read_bytes()
+            self.assertEqual(len(data), job["limit"])
+            self.assertEqual(hashlib.sha256(data).hexdigest(), job["sha256"])
+
     def test_walk_directions(self):
         source = files("a/0/8/1")[165]
         start = 20 + sprites.u32(source, 40)
@@ -50,6 +78,37 @@ class TestSpriteLibrary(unittest.TestCase):
             pixels = np.asarray(png.crop((x, 0, x+32, 32))).flatten()
             self.assertEqual((pixels[::2] | pixels[1::2] << 4).tobytes(),
                              source[start+512*idle:start+512*(idle+1)])
+
+    def test_red_kanto(self):
+        portraits = sprites.portraits
+        assets = dict(portraits.generate(files))
+        self.assertEqual(assets[Path("mods/kanto/sprites/rival-red.png")],
+                         self.outputs["hgss/overworld/170.png"])
+        # Red keeps his HGSS walk cycle, while his full battle set comes from PWT.
+        for member in range(896, 904):
+            self.assertNotIn(portraits.BATTLE / str(member), assets)
+
+    def test_rocket_executives(self):
+        portraits = sprites.portraits
+        assets = dict(portraits.executives(files))
+        for name, member in (("ariana", 175), ("archer", 176), ("petrel", 244)):
+            self.assertEqual(assets[Path(f"mods/kanto/sprites/rocket-{name}.png")],
+                             self.outputs[f"hgss/overworld/{member}.png"])
+        for source, base, dx in ((580, 904, 0), (570, 912, -13), (590, 920, 3)):
+            texture = portraits.decompress_lz11(assets[portraits.BATTLE / str(base + 1)])
+            packed = np.frombuffer(texture, np.uint8, 16384, 48)
+            image = np.stack((packed & 15, packed >> 4), axis=1).reshape(128, 256)
+            bank = files("a/0/5/8")
+            original = sprites.first_cell(bank[source], bank[source + 2], False)
+            np.testing.assert_array_equal(image[:80, :80], np.roll(original, dx, axis=1))
+            self.assertEqual(assets[portraits.BATTLE / str(base + 7)],
+                             self.outputs[f"hgss/battle/{source}/7"])
+        texture = portraits.decompress_lz11(assets[portraits.VS / "80"])
+        packed = np.frombuffer(texture, np.uint8, 8192, 48)
+        indices = np.stack((packed & 15, packed >> 4), axis=1)
+        image = indices.reshape(16, 16, 8, 8).transpose(0, 2, 1, 3).reshape(128, 128)[:64]
+        for section, colour in zip(np.array_split(image, 3, axis=1), (1, 9, 4)):
+            self.assertTrue(np.any(section == colour))
 
     def test_portraits(self):
         self.assertEqual(self.index["battle"], list(range(0, 645, 5)))

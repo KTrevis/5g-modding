@@ -1,5 +1,5 @@
 //! Stable IPKJ IDs. Keep the original NARC member order, including empty slots.
-//! Only the four archives that supply placeable props, terrain and clips are
+//! Only the six archives that supply placeable props, terrain and clips are
 //! needed in the compiler. Other standalone containers remain available to mods.
 use super::*;
 use kenon_core::{g3d, image::Rgba};
@@ -74,4 +74,18 @@ pub fn clips(ids: &[u16]) -> Result<Vec<&'static [u8]>> {
             Ok(bytes)
         })
         .collect()
+}
+
+/// The ground follows the tile attributes and furniture placements.
+pub fn land(index: usize) -> Option<&'static [u8]> {
+    static LANDS: OnceLock<Option<Narc>> = OnceLock::new();
+    let data = archive(&LANDS, "a/0/6/5")?.raw(index).ok()?;
+    let at = data.windows(4).step_by(4).position(|w| w == b"BMD0")? * 4;
+    let size = u32::from_le_bytes(data.get(at + 8..at + 12)?.try_into().ok()?) as usize;
+    data.get(at..at + size)
+}
+
+pub fn boarding_scene() -> Option<&'static [u8]> {
+    static BOARDING: OnceLock<Option<Narc>> = OnceLock::new();
+    archive(&BOARDING, "a/2/3/3")?.raw(0).ok()
 }

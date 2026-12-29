@@ -79,10 +79,15 @@ place({451, 452, 454, 509, 514, 750}, function()
     return {{shape="sand", count=14, colors={0xfff2cf, 0xc9a26a}, dx=1.1, dy=.1, sway=6, alpha=150}}
 end)
 place({754}, function() return {snow(26)} end)
+-- Mt. Silver: dust at its foot, leaves on the lower side, then snow up to the summit.
+place({968, 969}, function() return {{shape="sand", count=10, colors={0xfff2cf, 0xc9a26a}, dx=.9, dy=.1, sway=6, alpha=130}} end)
+place({971}, function() return {snow(30)} end)
+place({972}, function() return {leaves(12, "day"), leaves(6, "night")} end)
+place({977}, function() return {snow(46)} end)
 place({496}, function() return {mist(9, 0xd9ccf2), motes(10, 0xe4d8ff)} end)
 
 -- Caves. Fallen rock hangs in the air, and each cave has its own light.
-place({455, 456, 751, 752, 753, 890}, function() return {motes(16, 0xd8dde6, 0xb9c0cc)} end)
+place({455, 456, 751, 752, 753, 890, 970, 973, 974, 975, 976}, function() return {motes(16, 0xd8dde6, 0xb9c0cc)} end)
 place({457}, function() return {motes(22, 0xe6dbff, 0xc9b4ff)} end)
 place({640, 641, 642}, function() return {motes(16, 0xe0c39a, 0xc9a271)} end)
 -- Rock Tunnel is pitch black until Flash lights it.

@@ -139,14 +139,14 @@ resident(545, "verm-watcher", 69, 135, 272, 2, function()
 end)
 resident(545, "verm-builder", 28, 146, 269, 3, line("I'm putting up a building here. My Machop is tamping the ground flat."))
 resident(545, "verm-machop", 4163, 149, 269, 1, cry(66, "Machop: Guoh! Gogogoh! Machop is stomping the ground flat."))
-resident(545, "verm-sailor", 75, 140, 280, 2, function()
+resident(545, "verm-sailor", 12571, 140, 280, 2, function()
     Q.say(state.shipLeft and "The S.S. Anne has left port. The ferry uses the east pier."
         or "The S.S. Anne is a luxury liner. We visit Vermilion once a year!")
 end)
 -- The town and the port share a field. A bridge leads south to the east
 -- pier, where the sailor checks passes and walks the player aboard. The
 -- purser asks for the destination on deck.
-resident(545, "verm-ferry", 67, 139, 273, 1, function()
+resident(545, "verm-ferry", 12571, 139, 273, 1, function()
     if not state.shipLeft then return Q.say("Welcome to the S.S. Anne! Have your ticket ready at the pier.") end
     if not state.seviiTrip then return Q.say("You'll need a Tri-Pass. Meet Bill on Cinnabar Island after beating Blaine.") end
     Q.say("The Sevii ferry boards at the east pier. Cross the bridge south of town, then turn east at the fork.")
@@ -160,7 +160,7 @@ local function embark()
     Q.player:walkTo(164, 326)
     return gangway()
 end
-actors.place {zone=650, id="verm-pier", sprite=67, x=165, z=323, dir=2,
+actors.place {zone=650, id="verm-pier", sprite=12571, x=165, z=323, dir=2,
     when=function() return state.shipLeft end, talk=function()
     if not state.seviiTrip then return Q.say("You'll need a Tri-Pass. Meet Bill on Cinnabar Island after beating Blaine.") end
     if not keys.migrate() or not keys.hasPass() then return Q.say("Please bring your Tri-Pass or Rainbow Pass.") end

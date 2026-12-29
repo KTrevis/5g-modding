@@ -204,8 +204,8 @@ typedef struct BvSprite {
     uint32_t pos, tex, pltt;
 } BvSprite;
 
-/* MCSS positions 0..7 and the near trainer, used for item throws. */
-#define TRACKED_SPRITES 9u
+/* Include both near partners for the triple throw. */
+#define TRACKED_SPRITES 13u
 static BvSprite g_sprites[TRACKED_SPRITES];
 static uint32_t g_n_sprites;
 static float g_box[TRACKED_SPRITES][4];
@@ -328,13 +328,20 @@ int bw_battle_view_ready(void)
     return battle_on() && g_job == NULL && g_cur != NULL;
 }
 
+/* Trainers stand player, Red, Blue. Their Pokemon start Red, player, Blue. */
+static int trio_throw_lane(uint32_t slot)
+{
+    static const int lanes[] = {1, 0, 2};
+    return lanes[(slot - BW_NEAR_TRAINER) / 2];
+}
+
 /*
  * The part of a sprite polygon its texture fills (alpha above 0), on screen
  * (NDC): the texels' box in s, t, carried to the screen by the affine map
  * the polygon's first three corners give (a sprite cell is a parallelogram,
  * so the map is exact).  0 when the polygon shows no texel.
  */
-static int poly_opaque(const G3dSnapshot *s, uint32_t pi, float *x0, float *y0, float *x1, float *y1)
+static int poly_opaque(const G3dSnapshot *s, uint32_t pi, uint32_t slot, float *x0, float *y0, float *x1, float *y1)
 {
     const G3dPoly *p = &s->polys[pi];
     const G3dVertex *v[4];
@@ -394,6 +401,30 @@ static int poly_opaque(const G3dSnapshot *s, uint32_t pi, float *x0, float *y0, 
     bx = ((ps[1] - ps[0]) * (px[2] - px[0]) - (ps[2] - ps[0]) * (px[1] - px[0])) / det;
     ay = ((py[1] - py[0]) * (pt[2] - pt[0]) - (py[2] - py[0]) * (pt[1] - pt[0])) / det;
     by = ((ps[1] - ps[0]) * (py[2] - py[0]) - (ps[2] - ps[0]) * (py[1] - py[0])) / det;
+    /* The release drawings' hand texels. Use the same affine transform
+     * as the opaque bounds so the source follows the arm and camera.
+     * Red and Blue use the fourth drawing from red-vs/build.py. The
+     * native player's ball is above the visor on the last wind-up frame. */
+    if (bw_battle.rivalTriple && slot >= 8 && slot <= 12 && !(slot & 1)) {
+        static const int hands[][4] = {
+            /* cell s,t and hand s,t in trainer order: player, Red, Blue */
+            {56, 0, 89, 21}, {134, 68, 162, 74}, {163, 72, 191, 78}
+        };
+        int lane = trio_throw_lane(slot);
+        const int *hand = hands[(slot - BW_NEAR_TRAINER) / 2];
+        if (smin == hand[0] && tmin == hand[1] && v[0]->w == 4096) {
+            float ds = hand[2] - ps[0], dt = hand[3] - pt[0];
+            s32 kx, ky;
+            g3d_hw_view_scale(&kx, &ky);
+            if (kx > 0 && ky > 0) {
+                bw_battle.throwHand[lane].x = (int)((px[0] + ax * ds + bx * dt) * (16384.0f * 4096 / kx));
+                bw_battle.throwHand[lane].y = (int)((py[0] + ay * ds + by * dt) * (12288.0f * 4096 / ky));
+                /* The player changes drawing just before the effect
+                 * consumes the release point. Retain the last hand briefly. */
+                bw_battle.throwHand[lane].frames = 5;
+            }
+        }
+    }
     for (k = 0; k < 4; k++) {
         float cs = (float)((k & 1) ? os1 + 1 : os0) - ps[0], ct = (float)((k & 2) ? ot1 + 1 : ot0) - pt[0];
         float sx = px[0] + ax * cs + bx * ct, sy = py[0] + ay * cs + by * ct;
@@ -419,6 +450,10 @@ static void snapshot_hook(const G3dSnapshot *s)
         uint32_t tex = (sp->tex >> 3) & 0xFFFFu;
         float x0 = 2.0f, y0 = 2.0f, x1 = -2.0f, y1 = -2.0f;
 
+        if (bw_battle.rivalTriple && sp->pos >= 8 && !(sp->pos & 1)) {
+            int lane = trio_throw_lane(sp->pos);
+            if (bw_battle.throwHand[lane].frames > 0) --bw_battle.throwHand[lane].frames;
+        }
         if (sp->tex == 0xFFFFFFFFu) {
             continue;
         }
@@ -429,7 +464,7 @@ static void snapshot_hook(const G3dSnapshot *s)
                 (p->pltt_base != (sp->pltt >> 4) && p->pltt_base != (sp->pltt >> 3))) {
                 continue;
             }
-            (void)poly_opaque(s, i, &x0, &y0, &x1, &y1);
+            (void)poly_opaque(s, i, sp->pos, &x0, &y0, &x1, &y1);
         }
         if (x1 > x0 && y1 > y0) {
             g_box[sp->pos][0] = (x0 + 1.0f) * 0.5f;
@@ -597,11 +632,12 @@ static void effect_sprites(void)
 }
 
 /* The renderer's side: the frame's camera and the scene. */
-extern void eidos_field_clouds_frame(void);     /* sdk/field_clouds.c */
+extern void eidos_field_clouds_frame(const G3dSnapshot *s);
 
-static void backdrop_hook(G3dBackdrop *out)
+static void backdrop_hook(G3dSnapshot *s)
 {
-    eidos_field_clouds_frame();         /* (a field frame: the sea of clouds, where the zone has one) */
+    G3dBackdrop *out = &s->backdrop;
+    eidos_field_clouds_frame(s);
     if (!g_frame.valid) {
         /* no battle frame: the map made at the encounter goes to the GPU while the field and the encounter's effect
          * show, a little a frame (what is left of it goes over the battle's blank frames: below) */

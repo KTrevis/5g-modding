@@ -16,6 +16,6 @@
     "kanto_weights fishing_weights.txt",
     "kanto_shortcuts fishing_shortcuts.txt"
   ],
-  "limit.items": 675,
+  "limit.items": 678,
   "lua": "main.lua"
 }

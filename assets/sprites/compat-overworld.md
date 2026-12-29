@@ -2,7 +2,7 @@
 
 [Inventory](README.md) · [Black Codes](bw.md) · [NPC fans](fans-overworld.md) · [Lorelei and Agatha](fans-elite-four.md)
 
-**This sample covers fifteen of the [23 added codes](kanto.csv).** This verification covers the import of field PNGs by `kenon-map`. The player retains his native Gen V sprites.
+**This sample covers fifteen of the [35 added codes](kanto.csv).** This verification covers the import of field PNGs by `kenon-map`. The player retains his native Gen V sprites.
 
 ## Results on project files
 
@@ -39,10 +39,35 @@
 
 The [player's house](../../maps/plans/player-house.json) uses code 12565 and texture 785 for Red's mother. The [recipe](../heartgold/sprites.tsv) reads `redmama.1` from HeartGold archive `a/0/8/1`, member 192. Other houses retain Black code 147.
 
+## Kanto and Sevii field characters
+
+The [walking recipes](../heartgold/sprites.tsv) use members of HeartGold archive `a/0/8/1`. The first column holds the codes used by plans and Lua. The placement counts include conditional actors and both of Mr. Fuji's locations.
+
+| Kanto code | HeartGold member | Role | Placements |
+| --- | --- | --- | ---: |
+| 12568 | 117 | Copycat, sharing the Route 28 idol's sheet | 1 |
+| 12569 | 191 | Daisy | 1 |
+| 12570 | 83 | Pokémon Tower Channelers | 16 |
+| 12571 | 144 | Sailors and ferry staff | 21 |
+| 12572 | 128 | Mr. Fuji, using the Lavender memorial elder | 2 |
+| 12573 | 179 | Outdoor bikers | 17 |
+| 12574 | 143 | Fishers and rod donors | 13 |
+| 12575 | 140 | Fighting Dojo | 5 |
+| 12576 | 25 | Lab and museum staff, Oak's aides | 17 |
+| 12577 | 138 | Male swimmers | 7 |
+| 12578 | 139 | Female swimmers | 7 |
+
+Keep indoor bikers on foot. Select sailors by role because Black's worker sprite also appears on delivery staff. Kenon and `maps/audit_people.py` recognize both swimmer sheets on water. Run `python3 maps/audit_people.py --all` to check the placements against the compiled terrain.
+
+## Mt. Silver characters
+
+Cameron (code 12567, `gsmiddleman1.1`, member 126) and the retired idol (code 12568, `gsgirl1.1`, member 117) use the HeartGold archive `a/0/8/1`. The [recipes](../heartgold/sprites.tsv) write their sheets and [mt_silver.lua](../../mods/kanto/mt_silver.lua) places them.
+
 ## Snorlax on the pontoon
 
-- The [Route 12](../../maps/plans/route-12.json) uses the added code 12566. Texture 786 reproduces the six poses of Black Snorlax (4240, member 342) with the format of Wailord (4450). The two sprite sources remain intact.
-- The Route 16 still uses code 4240, centered between bushes.
+- [Route 12](../../maps/plans/route-12.json) uses the added code 12566. The [generator](../../updates/generators/snorlax.c) reads Snorlax (member 342) and the Wailord texture header (member 552) from Black's `a/0/4/9`. It writes member 786, beyond the 764 original textures.
+- Each of the six 32×32 poses scales to 48×48 at offset (16, 16) in a 64×64 frame to align with the pontoon.
+- Route 16 still uses the original Snorlax (code 4240), centered between bushes.
 
 ## What the importer accepts
 

@@ -6,10 +6,12 @@ use super::*;
 
 /// Planes of the game's distance table (overlay 21), by half tile of height.
 /// A block is 32 tiles wide and centred, hence the negative intercepts.
-const FLAT: ([usize; 25], i32) = (
+const FLAT: ([usize; 33], i32) = (
     [
         114, 1, 4, 24, 0, 120, 14, 111, 35, 565, 463, 175, 102, 577, 406, 226, 101, 346, 586, 280,
         278, 54, 98, 366, 260,
+        // The table has nothing near 10.5 and 11.5. Only slopes pass there.
+        57, 259, 347, 290, 429, 388, 274, 51,
     ],
     -4,
 );
@@ -143,6 +145,58 @@ pub struct Field {
     sand: Vec<bool>,
     /// Ground above and below each terrace edge. `None` is the plain grass.
     terraces: BTreeMap<usize, [Option<String>; 2]>,
+}
+
+impl Relief {
+    /// Whether the game's table holds this plane, sloped over `run` tiles.
+    pub fn fits(height: f32, run: Option<usize>) -> bool {
+        match run {
+            None => (height * 2.).fract() == 0. && (0. ..=14.).contains(&height)
+                && !matches!(height, 10.5 | 11.5),
+            Some(run) => height.fract() == 0. && height >= 0. && height + run as f32 <= 14.,
+        }
+    }
+
+    /// Ground whose planes are already known, such as a HeartGold map.
+    pub fn imported(rows: &[Row], planes: &[land::Plane]) -> Self {
+        let (width, depth) = (rows.first().map_or(0, Vec::len), rows.len());
+        let mut cells = vec![[0.; 4]; width * depth];
+        for plane in planes {
+            let [x, z, w, d] = plane.bounds;
+            for (a, b) in (x..x + w).flat_map(|a| (z..z + d).map(move |b| (a, b))) {
+                let Some(cell) = (a < width).then(|| cells.get_mut(b * width + a)).flatten() else {
+                    continue;
+                };
+                let (shape, step) = match plane.up {
+                    None => ([0.; 4], 0),
+                    Some(side) => (climb(side, 1.), match side {
+                        Side::North => z + d - 1 - b,
+                        Side::South => b - z,
+                        Side::East => a - x,
+                        Side::West => x + w - 1 - a,
+                    }),
+                };
+                *cell = shape.map(|y| y + plane.height + step as f32);
+            }
+        }
+        let kinds = rows.iter().flatten().map(|c| match c.terrain() {
+            Water | Waterfall => Kind::Water,
+            Ledge | WestLedge | EastLedge => Kind::Ledge,
+            Blocked => Kind::Block,
+            _ => Kind::Walk,
+        }).collect();
+        let field = Field {
+            width,
+            corners: vec![0.; (width + 1) * (depth + 1)],
+            buried: vec![false; cells.len()],
+            sand: vec![false; cells.len()],
+            terraces: BTreeMap::new(),
+            cave: false,
+            cells,
+            kinds,
+        };
+        Self { field: Arc::new(field), origin: [0, 0], size: [width, depth] }
+    }
 }
 
 /// Prefix of the ground meshes that only show below a terrace edge.

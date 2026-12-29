@@ -206,6 +206,9 @@ function game.WildGround()
 end
 function game.SpeciesAbility(species, form, slot) return sdk.AbilityLabel(species, form, slot) end
 function game.ClockHour() return sdk.ClockHour() end
+-- Local Gregorian day number (1 = January 1, 1 CE).
+function game.ClockDay() return sdk.ClockDay() end
+function game.ClockWeekday() return sdk.ClockWeekday() end
 game.SetLook = sdk.SetLook
 game.LookShown = sdk.LookShown
 function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end
@@ -313,7 +316,7 @@ function game.CopyTrainer(name, source, slots, lines, class, seed)
     if row and row > 0 then return row end
     return nil, "unavailable"
 end
-function game.StartTrainerDuel(id, name, class) return sdk.TrainerDuel(id, name, class) == 1 end
+function game.StartTrainerDuel(id, name, class, music, rivals) return sdk.TrainerDuel(id, name, class, music, rivals) == 1 end
 function game.SetPokedexRegions(regions) return sdk.SetPokedexRegions(regions) == 1 end
 function game.GivePokedex() return sdk.GivePokedex() == 1 end
 function game.HealParty() return sdk.HealParty() == 1 end
@@ -484,10 +487,15 @@ end
 -- Expose only actor operations. Other services sharing the native dispatch
 -- (camera, terrain, player) have their own bounds and dedicated accessors.
 local actorOps = {spawn=0, native=1, next=2, read=3, step=4, face=5, teleport=6,
-    stop=7, despawn=8, despawnNative=9, scene=12, openDoor=17, sight=18, alert=19}
+    stop=7, despawn=8, despawnNative=9, scene=12, openDoor=17, sight=18, alert=19, decoration=22}
 function game.Actor(operation, key, direction, flags, x, z)
     local op = assert(actorOps[operation], "unknown actor operation")
-    if op == 0 then
+    if op == 22 then
+        integer(key, 1, 65535, "sprite")
+        integer(direction, 0, 3, "direction")
+        integer(x, 0, 32767, "x")
+        integer(z, 0, 32767, "z")
+    elseif op == 0 then
         integer(key, 1, 65535, "sprite")
         integer(flags or 0, 0, 65536, "next zone")
     elseif op == 1 or op == 9 or op == 12 then
@@ -506,6 +514,12 @@ function game.Actor(operation, key, direction, flags, x, z)
         integer(direction, 0, 3, "direction")
     end
     return sdk.Actor(op, key, direction, flags, x, z)
+end
+function game.PoseDecoration(token, direction, x, height, z, animate)
+    integer(direction, 0, 3, "direction")
+    integer(x, -32768, 32767, "x offset")
+    integer(z, -32768, 32767, "z offset")
+    return sdk.Actor(23, token, direction + (animate and 4 or 0), integer(height, -32768, 32767, "height") + 32768, x, z)
 end
 local NEXT, OK, STALE = 2, 0, 3
 local reasons = {"blocked", "busy", "stale", "full", "moving"}
@@ -561,10 +575,17 @@ local function propCoord(v)
     assert(type(v) == "number" and v >= 0 and v <= 32767, "expected a map coordinate")
     return math.floor(v * 256 + 0.5)
 end
-function game.MoveProp(x, z, toX, toZ)
+function game.MoveProp(x, z, toX, toZ, elevation)
     local tx, tz = propCoord(toX), propCoord(toZ)
-    return sdk.Actor(MOVE_PROP, propCoord(x), propCoord(z), tx % 256 + (tz % 256) * 256,
-                     tx // 256, tz // 256) == OK
+    -- Low bytes hold the fractional destination. A zero high word keeps
+    -- the original unfiltered lookup for existing mods.
+    local packed = tx % 256 + (tz % 256) * 256
+    if elevation ~= nil then
+        local y = math.floor(elevation * 256 + 0.5)
+        assert(y > -32768 and y < 32768, "prop elevation out of range")
+        packed = packed | ((y + 32768) << 16)
+    end
+    return sdk.Actor(MOVE_PROP, propCoord(x), propCoord(z), packed, tx // 256, tz // 256) == OK
 end
 function game.GetCameraTarget()
     local status, owned, remaining, _, x, part, z = sdk.Actor(CAMERA, 0)

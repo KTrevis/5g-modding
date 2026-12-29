@@ -153,3 +153,50 @@ trainer(5, lab, 12, 22, burglar, "Ashby", {{58,34,22,43,316,36,172}, {77,34,50,5
     "Hands off my haul!", "Try the statue between the two shutters.")
 trainer(6, lab, 21, 12, scientist, "Lin", {{81,34,42,49,86,209,199}, {101,34,43,49,209,120,205}},
     "Who let you into the specimen room?", "We kept the Gym key in the southeast vault.")
+
+-- Le journal du 1er septembre reste accessible des deux côtés de Red.
+local patrol = require("mods.actors.patrol")
+local move = patrol.Move
+local duelRed = require("red_duel")
+local startMusic = require("rival_music")
+local function reading()
+    return state.beatSilphBoss and not state.foughtRedMansion and not state.leagueChampion
+end
+
+local function challenge(red)
+    if not reading() or G.PartyCount() == 0 then return end
+    local p = Q.player:position()
+    local restore = startMusic("red")
+    red:Face(0)
+    cutscene.wait(30)
+    Q.say('Red is reading the last entry. One line is underlined twice.')
+    Q.say('"Mewtwo is too powerful."')
+    red:Face(p.x < 14 and 2 or p.x > 14 and 3 or 1)
+    cutscene.wait(20)
+    Q.say("Red: ...")
+    if Q.ask("Red holds up a Poké Ball. Battle him?") ~= 1 then
+        red:Face(0)
+        return restore()
+    end
+    local won = duelRed("mansion", Q.map(lab):npc(red:Inspect().object), "foughtRedMansion", restore)
+    if won == nil then red:Face(0) return restore() end
+    if not won then return end
+    red:Face(0)
+    cutscene.wait(42)
+    Q.say("Red traces the name Mewtwo with his finger.")
+    cutscene.wait(24)
+    local side = p.x < 14 and move.right or move.left
+    actors.leave(red, {side(2), move.up(3)}, "fade", function(actor)
+        state.foughtRedMansion = true
+        return actor:Despawn()
+    end)
+    restore()
+end
+
+actors.place {zone=lab, id="red-mansion", sprite=require("rival_sprites").red.sprite,
+    x=14, z=26, dir=0, when=reading, talk=challenge}
+Q.map(lab):onStep(function(e)
+    if not reading() or math.abs(e.x-14)+math.abs(e.z-26) ~= 1 then return end
+    local red = patrol.GetNPC("red-mansion")
+    if red then Q.run("red-mansion", function() challenge(red) end) end
+end)

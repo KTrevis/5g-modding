@@ -295,7 +295,13 @@ unsigned eidos_map_edges_heap(unsigned cols, unsigned rows, unsigned layout, uns
         g_window_file_max = block_buffer > 8u ? block_buffer - 8u : 0u;
         return menu + (2u * (block_buffer + 0x1000u) <= BLOCK_ROOM ? BLOCK_ROOM : 0u);
     }
-    return menu + (outside_room(zone, cols, rows, layout, block_buffer) ? BLOCK_ROOM : 0u);
+    if (outside_room(zone, cols, rows, layout, block_buffer)) return menu + BLOCK_ROOM;
+    /* Indoor maps with no outside cells can reuse the unused block reserve
+     * for the VS cut-in. Otherwise ENCEFF_Start falls back to the tile wipe
+     * in furnished rooms such as the Pokémon Mansion basement. */
+    if (g_granted && on() && layout == 0u && cols == 2u && rows == 2u)
+        return menu + BLOCK_ROOM / 2u;
+    return menu;
 }
 
 /* One fill of the test switch EIDOS_MAP_EDGES_FILL ("matrix:cx,cz=block;..."), or NULL at its end. */

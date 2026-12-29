@@ -31,7 +31,7 @@
  *   - the pool's headroom: the port keeps eight of the sixty-four records
  *     for the zone's own people, which the game adds right after the
  *     route.change event, and a create past the headroom answers 0;
- *   - the port's own table holds sixteen avatars;
+ *   - the port's own table holds thirty-two avatars;
  *   - the reset (the map change): every avatar is forgotten and its record
  *     deleted, and the avatars the game has already deleted are only
  *     forgotten.
@@ -54,6 +54,7 @@
 #include <string.h>
 
 #include "mod_avatar.h"
+#include "overlay.h"
 #include "port.h"
 #include "types.h"
 
@@ -72,7 +73,7 @@
 #define T_POOL_RESERVE 8
 
 /* How many avatars the port holds at once. */
-#define T_AVATAR_MAX 16
+#define T_AVATAR_MAX 32
 
 /* The first object's id the port gives its avatars. */
 #define T_OBJ_ID_BASE 0x8000u
@@ -578,6 +579,24 @@ static struct Mmdl *record_of(u32 handle)
 /* The test                                                            */
 /* ------------------------------------------------------------------ */
 
+/* Use the real overlay registry with the field functions above. */
+extern BOOL FS_LoadOverlay(u32 target, u32 id);
+extern BOOL FS_UnloadOverlay(u32 target, u32 id);
+
+static int field_compiled(u32 id)
+{
+    return id == 21;
+}
+
+static void field_noop(const BwOverlayDesc *overlay)
+{
+    (void)overlay;
+}
+
+static const BwOverlayProvider field_provider = {
+    field_compiled, field_noop, field_noop
+};
+
 int main(void)
 {
     u32 handle;
@@ -586,6 +605,9 @@ int main(void)
     s16 x, y, z;
     struct Mmdl *rec;
     int i;
+
+    bw_overlay_set_provider(&field_provider);
+    BW_REQUIRE("load field overlay", FS_LoadOverlay(0, 21));
 
     printf("the seam\n");
     BW_CHECK_EQ("without the game there is no pool",
@@ -751,6 +773,21 @@ int main(void)
     BW_CHECK_EQ("in the other way too",
                 (long)rec->pos_z, (long)cell_fx32(13));
 
+    /* A door can unload the field just as the follower finishes a step.
+     * The old model still exists until the map change clears the pool. */
+    {
+        int conversions = g_calls_convert;
+        int commands = g_calls_set_acmd;
+        BW_REQUIRE("unload field overlay", FS_UnloadOverlay(0, 21));
+        bw_mod_avatar_frame();
+        BW_CHECK_EQ("no direction lookup after field unload", g_calls_convert, conversions);
+        BW_CHECK_EQ("no animation after field unload", g_calls_set_acmd, commands);
+        BW_REQUIRE("reload field overlay", FS_LoadOverlay(0, 21));
+        bw_mod_avatar_frame();
+        BW_CHECK_EQ("standing animation resumes on return", g_calls_set_acmd, commands + 1);
+        BW_CHECK_EQ("standing animation base", g_last_base_asked, 0);
+    }
+
     printf("the speed follows the other player\n");
     bw_mod_avatar_move(handle, 12, 0, 13, T_DIR_RIGHT, T_MODE_RUNNING);
     bw_mod_avatar_frame();
@@ -882,7 +919,7 @@ int main(void)
         handle = bw_mod_avatar_create(T_SPRITE_HERO, 30, 30, T_DIR_DOWN);
         BW_REQUIRE("an avatar is made", handle != 0u);
     }
-    BW_CHECK_EQ("the port holds sixteen",
+    BW_CHECK_EQ("the port holds thirty-two",
                 (long)bw_mod_avatar_count(), (long)T_AVATAR_MAX);
     BW_CHECK_EQ("and the pool has room for more",
                 (long)bw_mod_avatar_pool_free(),
