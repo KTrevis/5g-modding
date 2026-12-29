@@ -485,10 +485,15 @@ end
 -- Expose only actor operations. Other services sharing the native dispatch
 -- (camera, terrain, player) have their own bounds and dedicated accessors.
 local actorOps = {spawn=0, native=1, next=2, read=3, step=4, face=5, teleport=6,
-    stop=7, despawn=8, despawnNative=9, scene=12, openDoor=17, sight=18, alert=19}
+    stop=7, despawn=8, despawnNative=9, scene=12, openDoor=17, sight=18, alert=19, decoration=22}
 function game.Actor(operation, key, direction, flags, x, z)
     local op = assert(actorOps[operation], "unknown actor operation")
-    if op == 0 then
+    if op == 22 then
+        integer(key, 1, 65535, "sprite")
+        integer(direction, 0, 3, "direction")
+        integer(x, 0, 32767, "x")
+        integer(z, 0, 32767, "z")
+    elseif op == 0 then
         integer(key, 1, 65535, "sprite")
         integer(flags or 0, 0, 65536, "next zone")
     elseif op == 1 or op == 9 or op == 12 then
@@ -507,6 +512,12 @@ function game.Actor(operation, key, direction, flags, x, z)
         integer(direction, 0, 3, "direction")
     end
     return sdk.Actor(op, key, direction, flags, x, z)
+end
+function game.PoseDecoration(token, direction, x, height, z, animate)
+    integer(direction, 0, 3, "direction")
+    integer(x, -32768, 32767, "x offset")
+    integer(z, -32768, 32767, "z offset")
+    return sdk.Actor(23, token, direction + (animate and 4 or 0), integer(height, -32768, 32767, "height") + 32768, x, z)
 end
 local NEXT, OK, STALE = 2, 0, 3
 local reasons = {"blocked", "busy", "stale", "full", "moving"}

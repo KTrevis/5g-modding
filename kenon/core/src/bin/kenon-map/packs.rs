@@ -1027,6 +1027,8 @@ pub fn prepare(
                 583 => &[32804, 33709],
                 575 => &[41119, 41636, 42028, 43038, 43039, 43421],
                 620 => &[4, 5, 42017, 42028, 43038],
+                // Keep the former lab stair slot so other interiors retain their model IDs.
+                731 => &[32772],
                 748 => &[4],
                 _ => &[],
             };

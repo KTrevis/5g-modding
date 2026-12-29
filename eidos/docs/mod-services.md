@@ -226,8 +226,7 @@ in the new zone.
 leaves **eight of them free** for the zone's own people, which the game
 creates after the avatars are there. The port asks for the free slot itself
 and answers 0 when there is none, rather than taking a slot the game needs.
-Its own table holds sixteen avatars, so the pool's headroom, not the port's
-table, is what limits a session. An avatar's object id is 0x8000 plus its
+The port supports up to 32 avatars while preserving that reserve.An avatar's object id is 0x8000 plus its
 index, outside the game's own range (the zone's people have the ids of the
 event data and the player has 0xFF).
 

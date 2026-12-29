@@ -57,6 +57,7 @@ function Move.sequence(steps) end
 ---@class (exact) EidosNPCSpec
 ---@field id string Unique within the mod, 1..64 bytes.
 ---@field zone integer Current zone ID (0..65535).
+---@field decoration? boolean Non-solid scenery. Pose hides the ground shadow.
 ---@field nextZone? integer Keep this NPC across one walking boundary to this adjacent zone (0..65535). Warps always release it.
 ---@field sprite integer Field object code. Zone aliases 162..177 are unsupported.
 ---@field x integer Absolute tile X (0..32767).
@@ -64,7 +65,7 @@ function Move.sequence(steps) end
 ---@field dir? EidosDirection Defaults to down.
 
 ---@class EidosNPCInfo
----@field kind 'avatar'|'native'
+---@field kind 'avatar'|'native'|'decoration'
 ---@field object integer Field object ID, local to the zone.
 ---@field zone integer Zone ID.
 ---@field id? string Mod-local name for controlled actors.
@@ -102,6 +103,16 @@ function NPC:Play(plan, options) end
 ---@return boolean accepted
 ---@return EidosNPCError? reason
 function NPC:Run(direction, tiles) end
+
+---Position scenery relative to its anchor in 1/256 tiles.
+---@param direction EidosDirection
+---@param dx integer
+---@param dy integer
+---@param dz integer
+---@param animate? boolean Play the native movement cycle.
+---@return boolean ok
+---@return EidosNPCError? reason
+function NPC:Pose(direction, dx, dy, dz, animate) end
 
 ---Turn at a tile boundary.
 ---@param direction EidosDirection
