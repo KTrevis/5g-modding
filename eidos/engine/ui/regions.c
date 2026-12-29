@@ -15,6 +15,7 @@
 #endif
 extern u32 ZONEDATA_GetParentZoneId(u32 id) TR_WEAK;
 extern const BwMapRegion *bw_map_regions(int *) TR_WEAK;
+extern const char *bw_dex_region_key(void) TR_WEAK;
 const BwMapRegion *ui_region_registry(int *count)
 {
     *count = 0;
@@ -230,6 +231,20 @@ const BwMapRegion *ui_region_page(void)
     int count;
     const BwMapRegion *maps = ui_region_registry(&count);
     return page >= 0 && page < count ? &maps[page] : NULL;
+}
+
+/* A catalog is the region's that has its ID. One with another name (the
+ * registry's dex field) takes the map of the region the player is in. */
+const BwMapRegion *ui_region_dex(int zone)
+{
+    int count;
+    const BwMapRegion *maps = ui_region_registry(&count);
+    const char *key = bw_dex_region_key ? bw_dex_region_key() : NULL;
+    if (!key || !count || !strcmp(key, "unova")) return NULL;
+    int at = bw_region_index(maps, count, zone);
+    for (int i = 0; i < count; ++i)
+        if (!strcmp(maps[i].key, key)) at = i;
+    return at >= 0 && !maps[at].native ? &maps[at] : NULL;
 }
 
 const UiImage *ui_region_map(void)
