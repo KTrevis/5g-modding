@@ -104,6 +104,7 @@ def run_generator(name, dest, prefix, source):
         size = ctypes.CDLL(str(lib)).generate(bytes(src), len(src), out, len(out))
         if not size or hashlib.sha256(out[:size]).hexdigest() != job["sha256"]:
             raise ValueError(f"Unexpected generator output for {name}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
             tmp.write(out[:size])
         os.replace(tmp.name, dest)
@@ -123,6 +124,7 @@ def prepare(rom):
     build(raw, unpack)
     link(raw, LOCAL / "heartgold/raw")
     run_generator("intro", ROOT / "mods/kanto/kanto.intro", "raw/", raw)
+    run_generator("alert", ROOT / "mods/kanto/hgss/overworld/65534.png", "raw/", raw)
     if DATA.is_dir():
         run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
         link(DATA, LOCAL / "black/raw")

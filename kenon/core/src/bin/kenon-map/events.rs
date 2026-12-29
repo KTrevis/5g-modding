@@ -967,6 +967,18 @@ fn a_cave_exit_shows_daylight() {
     }
 
     #[test]
+    fn cinnabar_lab_stairs_open_toward_the_landing() {
+        let plans = pallet_plans();
+        for zone in 730..=732 {
+            let room = &plans[&zone];
+            let stair = room.props.iter().find(|p| p.model == 32772).unwrap();
+            assert!(stair.side_stair() && !stair.mirrored_stair, "zone {zone}");
+            let [x, z, _, _] = stair.bounds;
+            assert!(room.warps.iter().any(|w| w.kind == Kind::Down && w.at == [x + 1, z]));
+        }
+    }
+
+    #[test]
     fn stair_metadata_follows_models_and_leaves_other_transitions_flat() {
         let plans = pallet_plans();
         for p in plans.values() {

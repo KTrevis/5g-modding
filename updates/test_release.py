@@ -815,6 +815,9 @@ class UpdateTests(unittest.TestCase):
         pkg = data["maps"]
         self.assertIn(name, pkg["files"])
         self.assertIn("mods/kanto/kanto.dex", pkg["files"])
+        self.assertIn("mods/kanto/sprites/flight-wings.png", pkg["files"])
+        self.assertIn("mods/kanto/sprites/burrow.png", pkg["files"])
+        self.assertIn("mods/kanto/sprites/pond-splash.png", pkg["files"])
         with zipfile.ZipFile(self.public / (pkg["sha256"] + ".zip")) as archive:
             self.assertEqual(archive.read(name), payload)
         raw = (self.public / "manifest.json").read_bytes()
@@ -893,6 +896,11 @@ class UpdateTests(unittest.TestCase):
             self.assertNotIn("mods/kanto/kanto.badgecase", maps.namelist())
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             jobs = json.loads(archive.read("recipes.json"))
+            alert, = [job for job in jobs if job["module"] == "alert"]
+            self.assertEqual(alert["inputs"], ["raw/a/1/0/3"])
+            self.assertEqual(alert["output"], "hgss/overworld/65534.png")
+            for package in (pkg, data["packages"]["kanto"]):
+                self.assertNotIn("mods/kanto/" + alert["output"], package["files"])
             groups = json.loads(archive.read("groups.json"))
             self.assertEqual(len(groups), 9)
             modules = set(groups.values()) | {job["module"] for job in jobs}

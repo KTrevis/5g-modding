@@ -20,12 +20,16 @@ extern void ov010_FLDMMDL_InitGridPosition(struct Mmdl *, u32, u32, u32, u16) BW
 extern int ov010_FLDMMDL_EndAcmd(struct Mmdl *) BW_PORT_WEAK;
 extern u32 ov010_FLDMMDL_MOVE_HitCheckMoveCurrent(struct Mmdl *, s16, s16, int, u16) BW_PORT_WEAK;
 
+extern void ov010_FLDMMDL_SetDrawStatus(struct Mmdl *, u16) BW_PORT_WEAK;
+extern void ov010_FLDMMDL_SetDrawOffsetOutside(struct Mmdl *, const struct BwPortVecFx32 *) BW_PORT_WEAK;
+extern void ov010_FLDMMDL_SetMoveBit(struct Mmdl *, u32) BW_PORT_WEAK;
+
 typedef struct {
     struct Mmdl *record;
     u32 owner, token, avatar, object, sprite, event;
     u16 zone, command, live_zone;
     u32 next_zone; /* One plus the permitted destination, zero for zone-local actors. */
-    int moving, scene;
+    int moving, scene, decoration;
     s16 target_x, target_z;
     struct BuildModelNode *door;
     s16 door_x, door_z;
@@ -363,7 +367,7 @@ extern void *eidos_flyover_field(void) __attribute__((weak));
  * camera wait until the player has control. */
 static int arrival_op(int op)
 {
-    return op == ACTOR_SPAWN || op == ACTOR_NEXT || op == ACTOR_READ || op == ACTOR_FACE ||
+    return op == ACTOR_DECORATION || op == ACTOR_SPAWN || op == ACTOR_NEXT || op == ACTOR_READ || op == ACTOR_FACE ||
            op == ACTOR_DESPAWN || op == ACTOR_BARRIER || op == ACTOR_MOVE_PROP;
 }
 
@@ -383,7 +387,10 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     int quiet = ready && !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
     int scene = op == ACTOR_SCENE;
     if (scene) op = ACTOR_NATIVE;
-    int create = op == ACTOR_NATIVE || op == ACTOR_SPAWN;
+    int decoration = op == ACTOR_DECORATION;
+    if (decoration && (!ov010_FLDMMDL_SetDrawOffsetOutside || !ov010_FLDMMDL_SetMoveBit))
+        return ACTOR_BLOCKED;
+    int create = decoration || op == ACTOR_NATIVE || op == ACTOR_SPAWN;
     /* Map entry can keep movement paused after the field event ends.
      * Removing an idle native object needs no movement lease or resume. */
     if (op == ACTOR_MOVE_PROP) return move_prop(gs, r);
@@ -470,8 +477,10 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             if (!m) { forget(avatar); return ACTOR_STALE; }
             avatar->scripted = 1;
             ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
-            ov010_FLDMMDL_SetStatusBitFellowHit(m, 1);
-            if (blocked(m, x, z, dir)) {
+            ov010_FLDMMDL_SetStatusBitFellowHit(m, !decoration);
+            if (decoration) {
+                a->decoration = 1;
+            } else if (blocked(m, x, z, dir)) {
                 bw_mod_avatar_delete(handle);
                 return ACTOR_BLOCKED;
             }
@@ -556,6 +565,24 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             else FLDMMDL_DeleteMmdl(m);
             *a = (LuaActor){0};
             return ACTOR_OK;
+        }
+        if (op == ACTOR_POSE) {
+            /* Render relative to the anchor in 1/256 tiles. Keep the grid untouched. */
+            if (!a->decoration || dir > 7 || r->args[3] > 65535) return ACTOR_BLOCKED;
+            struct BwPortVecFx32 offset = {x * 256, ((int)r->args[3] - 32768) * 256, z * 256};
+            /* The field shadow otherwise stays on the anchor after takeoff. */
+            ov010_FLDMMDL_SetMoveBit(m, 0x8000); /* FLDEFF_SHADOW_HIDE_MOVE_BIT */
+            ov010_FLDMMDL_SetDrawOffsetOutside(m, &offset);
+            /* Move pause also freezes the billboard. Decorations use movement
+             * code zero, so the native animation can run without a grid step. */
+            if ((dir & 4) && ov010_FLDMMDL_SetDrawStatus && ov010_FLDMMDL_OffMoveBitMovePause) {
+                ov010_FLDMMDL_OffMoveBitMovePause(m);
+                ov010_FLDMMDL_SetDrawStatus(m, 3); /* MMDL_DRAWSTA_WALK_8F */
+            } else if (!ov010_FLDMMDL_CheckMoveBitMovePause(m)) {
+                if (ov010_FLDMMDL_SetDrawStatus) ov010_FLDMMDL_SetDrawStatus(m, 0);
+                FLDMMDL_OnMoveBitMovePause(m);
+            }
+            FLDMMDL_SetDirAll(m, dir & 3);
         }
         if (op == ACTOR_FACE) FLDMMDL_SetDirAll(m, dir);
         if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {
