@@ -418,6 +418,18 @@ fn parse_shapes(m: &[u8]) -> Option<(Vec<Vec<Triangle>>, Vec<u32>)> {
     Some(shape_lists(m)?.into_iter().map(decode_list_ops).unzip())
 }
 
+/// Replace a model's SBC stream without moving its material or shape tables.
+pub fn replace_model_commands(data: &mut [u8], commands: &[u8]) -> Option<()> {
+    let mdl = rd32(data, 16)? as usize;
+    let base = mdl + dict(data.get(mdl..)?, 8)?.offset(0)?;
+    let start = base + rd32(data, base + 4)? as usize;
+    let end = base + rd32(data, base + 8)? as usize;
+    let stream = data.get_mut(start..end)?;
+    stream.get_mut(..commands.len())?.copy_from_slice(commands);
+    stream[commands.len()..].fill(0);
+    Some(())
+}
+
 /// Append geometry to one shape, keeping its material and the other lists intact.
 pub fn extend_shape(data: &[u8], index: usize, commands: &[u8]) -> Option<Vec<u8>> {
     let mut lists = model_lists(data)?;

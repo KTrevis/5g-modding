@@ -186,6 +186,12 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                 if back.to != [p.zone, i] {
                     return false;
                 }
+                // The two station flights face west and turn back on themselves.
+                if w.kind == Kind::PadLeft && back.kind == Kind::PadLeft
+                    && [p, dest].iter().all(|plan| plan.hgss_land.as_ref().is_some_and(|land| land.bank == kenon_core::station::BANK))
+                {
+                    return true;
+                }
                 // Side entrances have an opposing door on the same axis.
                 if matches!((w.kind, back.kind), (Kind::DoorEast, Kind::DoorWest)
                     | (Kind::DoorWest, Kind::DoorEast))
@@ -443,6 +449,18 @@ fn a_cave_exit_shows_daylight() {
 }
 
 #[test]
+    fn saffron_station_connects_to_the_platform_and_back() {
+        let plans = pallet_plans();
+        let door = &plans[&473].warps[20];
+        assert_eq!(door.at, [10, 16]);
+        assert_eq!(door.to, [981, 0]);
+        assert_eq!(plans[&981].warps[0].to, [473, 20]);
+        assert_eq!(plans[&981].warps[1].to, [982, 0]);
+        assert_eq!(plans[&982].warps[0].to, [981, 1]);
+        assert!(matches!(plans[&982].camera, Some(crate::FieldCamera::Platform([17, 12]))));
+    }
+
+    #[test]
     fn saffron_has_four_silph_exits_and_a_north_facing_camera() {
         let plans = pallet_plans();
         let city = &plans[&473];
@@ -451,6 +469,11 @@ fn a_cave_exit_shows_daylight() {
             Some(crate::FieldCamera::Tilt([23, 23, 34, 30]))
         ));
         assert!(city.mall.is_none() && city.ring_road.is_none());
+        let club_door = &city.warps[4];
+        assert!(club_door.kind == Kind::Door);
+        assert_eq!(club_door.at, [18, 50]);
+        assert_eq!(club_door.to, [478, 0]);
+        assert_eq!(plans[&478].warps[0].to, [473, 4]);
         let portals: std::collections::BTreeSet<_> = city.warps.iter()
             .filter(|w| w.to[0] == 481)
             .map(|w| w.to[1])

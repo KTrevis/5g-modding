@@ -22,6 +22,10 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
     // texture memory to the actors.
     if let Some(land) = group.iter().find_map(|p| p.hgss_land.as_ref()) {
         let mut pack = Pack::default();
+        if land.bank == kenon_core::station::BANK {
+            return kenon_core::station::bank(nitro3d::bank(land.bank).ok_or("Missing station sheet")?,
+                                            nitro3d::boarding_scene().ok_or("Missing train")?);
+        }
         land::textures(b, &mut pack, land)?;
         return pack.encode();
     }
@@ -1536,7 +1540,7 @@ mod tests {
                 count += 1;
             }
         }
-        assert_eq!(count, 51);
+        assert_eq!(count, 52);
         Ok(())
     }
 

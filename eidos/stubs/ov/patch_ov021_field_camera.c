@@ -246,6 +246,34 @@ static int ease_orbit(int t)
     return (t*t / 4096) * (12288 - 2*t) / 4096;
 }
 
+/* PLAT looks along the track as the player approaches the boarding gate.
+ * The view retreats over the same path on the way back to the stairs.
+ * Work in sixteenths of a tile. The marker denotes the tile's NW corner. */
+static void platform_view(OrbitCamera *c)
+{
+    if (!c->trace || !c->areasEnabled || c->areaCount != 1 ||
+        c->areas[0].shape || c->areas[0].kind != 0x54414c50)
+        return;
+    int x = c->trace[0] / 4096 - c->areas[0].x / 4096 - 8;
+    int z = c->trace[2] / 4096 - c->areas[0].z / 4096 - 8;
+    int distance = (x < 0 ? -x : x) + (z < 0 ? -z : z);
+    if (distance >= 96) return;
+    int blend = ease_orbit((96 - distance) * 4096 / 96);
+    int yaw = bw_mod_table_overlay("field_camera", 4, 12500);
+    int pitch = bw_mod_table_overlay("field_camera", 5, 2950);
+    int range = bw_mod_table_overlay("field_camera", 6, 155);
+    int north = bw_mod_table_overlay("field_camera", 7, 37);
+    int lift = bw_mod_table_overlay("field_camera", 8, 15);
+    if ((unsigned)yaw > 16384 || (unsigned)pitch > 16384 ||
+        range < 32 || range > 512 || (unsigned)north > 128 || (unsigned)lift > 128)
+        return;
+    c->yaw -= yaw * blend / 4096;
+    c->pitch += (pitch - c->pitch) * blend / 4096;
+    c->distance += (range * 4096LL - c->distance) * blend / 4096;
+    c->target[2] -= north * blend;
+    c->target[1] += lift * blend;
+}
+
 // Start from the room's stationary camera. Let the extra quarter turn
 // catch up over two thirds of the flight, independently of the pitch.
 static int room_yaw(Flight f)
@@ -319,6 +347,7 @@ void FIELD_CAMERA_UpdateTargetMode(struct FieldCamera *camera, unsigned int arg)
         c->distance += (236 * 4096LL - distance) * blend / 4096;
     }
     tilt_over_roof(c);
+    platform_view(c);
     FIELD_CAMERA_SolveTargetMode(camera);
     FIELD_CAMERA_ApplyToG3d(camera);
     c->pitch = pitch;

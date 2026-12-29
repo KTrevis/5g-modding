@@ -20,12 +20,17 @@ Each remaining line is `weight_a weight_b weight_c distance_scale yaw pitch`:
 
 ## Field camera
 
-The optional [field profile](field-camera.txt) controls Kenon camera areas. The map places the orbit center (`ORBT`) or the roof rectangle (`TILT`). It still owns collisions and traversal.
+The optional [field profile](field-camera.txt) controls Kenon camera areas. The map places the orbit center (`ORBT`), the roof rectangle (`TILT`) or the boarding tile (`PLAT`). It still owns collisions and traversal.
 
 | Key | Unit | Valid range |
 | --- | --- | --- |
 | 1 | Ticks to return from the orbit to the player's tile | 1–120 |
 | 2 | Roof transition width in sixteenths of a tile | 1–512 |
 | 3 | Maximum pitch in 1/65536 turns | 1–16384 |
+| 4 | Turn toward the train in 1/65536 turns | 0–16384 |
+| 5 | Platform pitch in 1/65536 turns | 0–16384 |
+| 6 | Viewing distance in sixteenths of a tile | 32–512 |
+| 7 | Northward framing offset in sixteenths of a tile | 0–128 |
+| 8 | Vertical framing offset in sixteenths of a tile | 0–128 |
 
-Another mod can register a `field_camera` table to override individual keys. The last explicit value wins. Orbit requires key 1. Roof tilt requires both keys 2 and 3. Missing or invalid keys disable the corresponding effect. Maps without either area keep their normal camera.
+Another mod can register a `field_camera` table to override individual keys. The last explicit value wins. Orbit requires key 1. Roof tilt requires both keys 2 and 3. The platform view uses built-in defaults for missing keys and blends over six tiles. Maps without a camera area keep their normal camera.

@@ -319,10 +319,13 @@ mod tests {
     }
 
     // Kenon's own compilation, with the hashes of its published manifest.
-    fn champion_matches_kenon(repo: &Path, root: &Path) -> Result<()> {
+    fn maps_match_kenon(repo: &Path, root: &Path) -> Result<()> {
         let manifest = fs::read(repo.join("mods/kanto/kenon-map.json"))?;
         let manifest: serde_json::Value = serde_json::from_slice(&manifest)?;
-        for name in ["a/0/0/8/1560", "a/0/1/4/284"] {
+        for name in [
+            "a/0/0/8/1560", "a/0/1/4/284", "a/0/0/8/2289", "a/0/0/8/2290",
+            "a/0/1/4/290", "a/1/7/6/80", "a/2/2/9/80",
+        ] {
             let data = fs::read(root.join(LAYER).join(name))?;
             assert!(data == fs::read(repo.join("mods/kanto").join(name))?, "{name}");
             assert_eq!(manifest["files"][format!("mod/{name}")], hash(&data), "{name}");
@@ -366,14 +369,14 @@ mod tests {
         assert!(!new.maps.as_ref().unwrap().files.iter().any(|n| n.ends_with("a/0/0/8/1560")));
         install(root, Some(&old), &new, &raw, || {}, |pkg| get(&root.join("public"), pkg))?;
         assert!(mod_paths(root, &new)?.contains(LAYER));
-        champion_matches_kenon(repo, root)?;
+        maps_match_kenon(repo, root)?;
         assert_ne!(before, fs::read(root.join(LAYER).join("a/0/0/8/1560"))?);
         // The next launch has no network and nothing left to build.
         fs::remove_dir_all(root.join("public"))?;
         recover(root)?;
         mod_paths(root, &new)?;
         assert!(prepare(root, &root.join("test"), root, new.maps.as_ref().unwrap(), &[])?.is_empty());
-        champion_matches_kenon(repo, root)
+        maps_match_kenon(repo, root)
     }
 
     #[test]
@@ -434,7 +437,7 @@ mod tests {
         imported(repo, root)?;
         library::prepare(root)?;
         publish("initial")?;
-        champion_matches_kenon(repo, root)?;
+        maps_match_kenon(repo, root)?;
         // Simulate an interrupted move from the shared folder while the new
         // client has already reconstructed the ROM assets in .mods.
         let key = fs::read(root.join("pub"))?;

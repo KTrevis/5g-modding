@@ -19,6 +19,8 @@ def outdoor(plan):
         return False
     if "cave_palette" in plan or "ice_cave" in plan:
         return False
+    if plan.get("hgss_land", {}).get("bank") == 48:  # Magnet Train interiors
+        return False
     return not ("hgss_land" in plan and any("cave_floor" in row for row in plan["rows"]))
 
 

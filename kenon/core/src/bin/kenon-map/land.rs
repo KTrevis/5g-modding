@@ -1,8 +1,8 @@
-//! Outdoor maps and caves copied from HeartGold. The original ground models
+//! Terrain and stations imported from HeartGold. The original ground models
 //! keep their shape and height. The plan lists the walkable planes, so the
 //! game's grid follows the same slopes. See `maps/hgss_land.py`.
 use super::*;
-use kenon_core::{g3d, nsbmd};
+use kenon_core::{g3d, nsbmd, station};
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -42,7 +42,7 @@ pub struct Plane {
 /// Each bank has its own sector after the shared ones, so that importing a
 /// place leaves the textures and models of the other maps alone.
 const FIRST_SECTOR: usize = 286;
-const BANKS: [usize; 4] = [10, 80, 96, 102];
+const BANKS: [usize; 5] = [10, 80, 96, 102, station::BANK];
 
 pub fn sector(bank: usize) -> Option<usize> {
     Some(FIRST_SECTOR + BANKS.iter().position(|&b| b == bank)?)
@@ -59,6 +59,7 @@ pub fn bank(index: usize) -> Option<&'static [u8]> {
             }
         };
     }
+    if index == station::BANK { return nitro3d::bank(index); }
     banks!(10, 80, 96, 102)
 }
 
@@ -73,6 +74,7 @@ fn model(index: usize) -> Option<&'static [u8]> {
             }
         };
     }
+    if matches!(index, station::PLATFORM | station::HALL) { return nitro3d::land(index); }
     models!(
         123, 124, 125, 568, 569, 570, 571, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581,
         582, 583, 584, 585, 586, 587, 588, 589, 590, 591, 592, 593
@@ -92,6 +94,11 @@ pub fn validate(plan: &Plan) -> Result<()> {
     }
     if let Some(id) = land.models.iter().find(|&&id| model(id).is_none()) {
         return wrong(format!("unknown HGSS ground model {id}"));
+    }
+    if land.models.iter().any(|id| {
+        matches!(*id, station::PLATFORM | station::HALL) != (land.bank == station::BANK)
+    }) {
+        return wrong("station models need the station texture bank".into());
     }
     if plan.room.is_some() || plan.relief.is_some() || plan.pokemon_center {
         return wrong("an HGSS ground already has its own relief".into());
@@ -349,6 +356,12 @@ fn dress(b: &Bridge, land: &Land, source: &[u8], corner: [usize; 2]) -> Result<V
 /// around the caves.
 pub fn block(b: &Bridge, land: &Land, index: usize, columns: usize) -> Result<Vec<u8>> {
     let source = model(land.models[index]).ok_or("Unknown HGSS ground model")?;
+    if land.bank == station::BANK {
+        if land.models[index] == station::PLATFORM {
+            return station::platform(source, nitro3d::boarding_scene().ok_or("Missing train")?);
+        }
+        return station::hall(source);
+    }
     let source = &dress(b, land, source, [index % columns * 32, index / columns * 32])?;
     let model = nsbmd::parse(source).ok_or("Invalid HGSS ground model")?;
     let mut lists = nsbmd::model_lists(source).ok_or("Missing HGSS geometry")?;
@@ -443,6 +456,27 @@ pub fn textures(b: &Bridge, pack: &mut btx::Pack, land: &Land) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn station_draws_the_train_and_canopy_without_the_cutscene_actors() {
+        let scene = nitro3d::boarding_scene().unwrap();
+        let data = station::platform(model(station::PLATFORM).unwrap(), scene).unwrap();
+        let map = nsbmd::parse(&data).unwrap();
+        let mut nose = f32::MAX;
+        let mut roof = false;
+        for draw in &map.draws {
+            assert_eq!(draw.node, 0);
+            let name = map.materials[draw.material].texture.as_deref().unwrap_or("");
+            assert!(!matches!(name, "hero.1" | "kage" | "lb_light_c"));
+            if name == "lb_body_a" {
+                for vertex in map.shapes[draw.shape].iter().flatten() {
+                    nose = nose.min(16. + vertex.pos[0] * map.pos_scale / 16.);
+                }
+            }
+            roof |= name == "home_wall_f" && !map.shapes[draw.shape].is_empty();
+        }
+        assert!(roof && (17.0..18.0).contains(&nose), "roof={roof}, nose={nose}");
+    }
 
     #[test]
     fn imported_grounds_reject_overlaps_and_unknown_assets() {
