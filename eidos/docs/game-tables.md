@@ -482,6 +482,22 @@ The optional sixth argument selects the trainer ID for Pokémon personality
 generation. It defaults to the source ID. Pass the new class to
 `Game.StartTrainerDuel` for the displayed trainer and versus pictures.
 
+## new-game-professor.txt
+
+At the root of the mod's folder. Another professor opens a new game. The scenes are the game's own (overlay 204), run from adapted copies: its tables, lines, pictures and music are never changed. Kanto uses it for Professor Oak ([file](../../mods/kanto/new-game-professor.txt)). One `key = value` a line, `#` starts a comment:
+
+| Key | Meaning |
+|---|---|
+| `professor` | Trainer class shown as the professor. Its front battle picture is used, on the usual floor. |
+| `scale` | Size of the professor's picture in percent, 1 to 400 (default 100). |
+| `friend`, `rival` | Trainer classes shown on the left and on the right of the band, with the player between them. |
+| `pokemon` | Species that comes out of the ball, with its cry. |
+| `lines` | Line of text bank 44 (`a/0/0/2/44.msg`) said in place of the game's line 6. The following lines follow in order, up to the game's 26. Use lines after the game's 33. Lines 19 and 20 (Yes, No) stay the game's. |
+| `music` | Optional sequence of the sound archive. Without it, the game's plays. |
+| `backdrop` | Optional file of 9536 bytes made by [intro.c](../../updates/generators/intro.c): the backdrop of both displays. When it is missing, the game's gradient stays. |
+
+All the other keys are required. An unknown key or an invalid class leaves the game's intro in place, with a message in the log.
+
 ## wild_forms.txt
 
 Sets the form of a wild encounter slot.

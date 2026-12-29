@@ -82,25 +82,25 @@ def build(dest, generate):
         stage.rename(dest)
 
 
-def prepare_followers(raw):
-    """Run the release generator locally with the host compiler."""
+def run_generator(raw, name, dest):
+    """Run a release generator with one HeartGold input locally, with the host compiler."""
     import ctypes
     import struct
 
     folder = ROOT / "updates/generators"
-    job = json.loads((folder / "recipes.json").read_text())["followers"]
-    dest = ROOT / "mods/followers/kanto.followers"
+    job = json.loads((folder / "recipes.json").read_text())[name]
     if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == job["sha256"]:
         return
     with tempfile.TemporaryDirectory() as work:
-        lib = Path(work) / "followers.so"
-        subprocess.run(["cc", "-shared", "-fPIC", folder / "followers.c", "-o", lib], check=True)
-        data = (raw / "a/0/8/1").read_bytes()
+        lib = Path(work) / f"{name}.so"
+        subprocess.run(["cc", "-shared", "-fPIC", folder / f"{job['module']}.c", "-o", lib], check=True)
+        source, = job["inputs"]
+        data = (raw / source.removeprefix("raw/")).read_bytes()
         src = struct.pack("<I", len(data)) + data
         out = ctypes.create_string_buffer(job["limit"])
         size = ctypes.CDLL(str(lib)).generate(src, len(src), out, len(out))
         if not size or hashlib.sha256(out[:size]).hexdigest() != job["sha256"]:
-            raise ValueError("Unexpected HeartGold follower pack")
+            raise ValueError(f"Unexpected HeartGold output for {name}")
         with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
             tmp.write(out[:size])
         os.replace(tmp.name, dest)
@@ -119,7 +119,8 @@ def prepare(rom):
             raise ValueError("La ROM fournie ne correspond pas à HeartGold japonais IPKJ.")
     build(raw, unpack)
     link(raw, LOCAL / "heartgold/raw")
-    prepare_followers(raw)
+    run_generator(raw, "followers", ROOT / "mods/followers/kanto.followers")
+    run_generator(raw, "intro", ROOT / "mods/kanto/kanto.intro")
     if DATA.is_dir():
         link(DATA, LOCAL / "black/raw")
     inputs = [HERE / name for name in ("source.py", "library.py", "rebuild.py", "portraits.py", "sprite_library.py", "walking.py", "streets.py", "packs.py")]

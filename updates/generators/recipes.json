@@ -6,6 +6,13 @@
     "limit": 2200312,
     "sha256": "6c1a4ad44c31f2a11227792405776571e49d39884f7ad0b2918b4c8aafeff586"
   },
+  "intro": {
+    "module": "intro",
+    "inputs": ["raw/a/1/2/0"],
+    "output": "kanto.intro",
+    "limit": 9536,
+    "sha256": "61eb069989b9cd096f0e0f407ff26832e97db8c254aaf7050fc88e3aa89a3b5d"
+  },
   "badges": {
     "module": "mesh",
     "output": "kanto.badges",

@@ -680,8 +680,10 @@ static u32 rec_size(BwSdatMKind k)
  * Everything the merge adds to the sound heap is given back on top of the
  * game's size (bw_sdat_sound_heap_extra): the grown INFO and FAT blocks,
  * which NNS_SndArcInit loads into it, each raised player's extra bytes and
- * a mod's music past the largest the game has on that player.  The room
- * the game leaves for its music stays what it was.
+ * the largest music a mod adds to a player, whole.  The new-game intro and
+ * the name entry keep their sound effects in the heap beside the music, so
+ * the room the game leaves depends on the scene: only the whole music is
+ * sure to fit everywhere.
  */
 #define FILE_COST(size)  ((((size) + 0x20u + 0x1Fu) & ~0x1Fu) + 0x40u)
 #define PLAYER_HEAD      0x100u
@@ -767,26 +769,6 @@ static u32 seq_need(const Image *im, const Item *items, u32 nitems, u32 seq_size
         }
     }
     return need;
-}
-
-/* The largest need of the game's own sequences on `player`. */
-static u32 base_player_need(const Image *im, u32 player)
-{
-    u32 i, best = 0;
-
-    for (i = 0; i < im->count[BW_SDATM_SEQ]; i++) {
-        const u8 *rec = base_record(im, BW_SDATM_SEQ, i, 12);
-        u32 need;
-
-        if (rec == NULL || rec[9] != player) {
-            continue;
-        }
-        need = seq_need(im, NULL, 0, base_file_size(im, rd32(rec)), (u32)rec[4] | (u32)rec[5] << 8);
-        if (need > best) {
-            best = need;
-        }
-    }
-    return best;
 }
 
 int bw_vfs_sdat_merge(const u8 *base, u32 base_size, const BwSdatAdd *adds,
@@ -938,10 +920,7 @@ int bw_vfs_sdat_merge(const u8 *base, u32 base_size, const BwSdatAdd *adds,
         }
     }
     for (k = 0; k < PLAYERS_MAX; k++) {
-        if (bgm[k] != 0) {
-            u32 game = base_player_need(&im, k);
-            heap_extra += bgm[k] > game ? bgm[k] - game : 0;
-        }
+        heap_extra += bgm[k];
     }
 
     /* Reserve the merged image once. The full HGSS import crosses the

@@ -262,6 +262,7 @@ The five doors take the same building back to the south.
 ## Change the region
 
 - `mods/kanto/new-game.txt` contains the number of the starting area. Field `spawn` of its plan sets the coordinates. Deletes this file to find the original departure.
+- `mods/kanto/new-game-professor.txt` makes Professor Oak open a new game, then introduce Red and Blue. See [its format](../eidos/docs/game-tables.md#new-game-professortxt). His speech is in [44.msg](../mods/kanto/a/0/0/2/44.msg).
 - `mods/kanto/new-game-flyover.txt` gives the starting area, the exterior area and three X/Z pairs relative to the exterior spawn. Keep each offset between −31 and 31 tiles. The optional [Cinematics mod](../mods/cinematics/README.md) blends these anchors over several shots and controls the zoom, angles and fades. Without either file the game skips the flyover.
 - `mods/kanto/kanto.txt` contains one line per marker, in format `zone x y name`. The coordinates are in pixels from the upper left corner of the bottom of 256 × 168 pixels.
 - The native card reads the descriptions in [185.msg](../mods/kanto/a/0/0/2/185.msg). Use the zone number as the text identifier for Kanto. Entries 0 to 106 remain reserved for Unova.
