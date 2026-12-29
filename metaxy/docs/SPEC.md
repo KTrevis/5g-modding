@@ -269,15 +269,16 @@ word keeps working.
     and session forgotten (code, age, why);
   - join (code, peer, name, address, new or rejoin), leave (`B`, or a drop
     with its cause), and `Q` (the removed player, or why it was ignored);
-  - every `E` sent (reason, the detail text, code, peer, address), which
+  - errors (reason, address and session context when available), which
     also covers refusals before a session (unknown code, full, busy,
     version);
-  - connections refused for the per-address rate (count and window).
-- At `debug` it also holds, per peer: frame and byte counts in and out
-  every 60 seconds and when the connection ends, how many `D` frames the
-  rate limits dropped and which limit, and the most bytes ever queued to the
-  client.
-- Logs are kept 7 days.
+  - connections refused for the per-address rate (count and window);
+  - public room activity, code lookups, Mystery Gift requests, world
+    progress and Archipelago links;
+  - cumulative traffic for each connection every 60 seconds and at
+    disconnect, including frame counts by type, bytes, drops and queue peaks.
+- Compose keeps up to seven daily JSONL files in the activity volume.
+  See [the field guide](../README.md#reading-activity-in-a-dashboard).
 - A stats page (counts only: sessions, players, bytes per second) is
   optional and off by default.
 - Players never see each other's IP addresses.

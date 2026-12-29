@@ -263,6 +263,7 @@ async fn frame(c: &mut Client, kind: char) -> String {
 
 #[tokio::test]
 async fn messages_pass_both_ways() {
+    let (log, _guard) = support::capture(true);
     let (port, pongs) = fake(Mode::Good).await;
     let (_s, a) = start(bcfg()).await;
     let mut c = link(&a, &format!("ws://127.0.0.1:{port}")).await;
@@ -289,6 +290,14 @@ async fn messages_pass_both_ways() {
     // the server closes: E ap-closed
     c.send('T', b"bye").await.unwrap();
     error(&mut c, "ap-closed").await;
+    wait_state("bridge disconnect", 0, || _s.connection_count()).await;
+    let text = log.text();
+    assert!(!text.contains("Ash") && !text.contains("qqqqqq"));
+    let line = text.lines().find(|l| l.contains("peer traffic at disconnect")).unwrap();
+    let row: serde_json::Value = serde_json::from_str(line).unwrap();
+    assert_eq!(row["fields"]["bridge_in"], 4);
+    assert_eq!(row["fields"]["bridge_out"], 4);
+    assert_eq!(row["fields"]["addr"], "127.0.0.1");
 }
 
 #[tokio::test]
