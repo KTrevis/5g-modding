@@ -103,11 +103,11 @@ actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 1, sprite
     when = waiting, talk = defend}
 actors.place {zone = SEVENTH, id = "silph-red", x = 17, z = 6, dir = 1, sprite = looks.red.sprite,
     when = waiting, talk = defend}
-actors.place {zone = SEVENTH, id = "silph-ariana", x = 17, z = 8, dir = 0, sprite = 0x3101,
+actors.place {zone = SEVENTH, id = "silph-ariana", x = 17, z = 8, dir = 0, sprite = 0x3126,
     when = waiting, talk = defend}
-actors.place {zone = SEVENTH, id = "silph-archer", x = 18, z = 8, dir = 0, sprite = 0x3102,
+actors.place {zone = SEVENTH, id = "silph-archer", x = 18, z = 8, dir = 0, sprite = 0x3127,
     when = waiting, talk = defend}
-actors.place {zone = SEVENTH, id = "silph-petrel", x = 19, z = 8, dir = 0, sprite = 0x3103,
+actors.place {zone = SEVENTH, id = "silph-petrel", x = 19, z = 8, dir = 0, sprite = 0x3128,
     when = waiting, talk = defend}
 seventh:onStep(function(e)
     if waiting() and e.z == 5 and e.x >= 17 and e.x <= 19 then Q.run("silph-rival", defend) end
