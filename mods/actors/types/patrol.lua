@@ -136,6 +136,11 @@ function NPC:Alert() end
 ---@return EidosNPCError? reason
 function NPC:OpenDoor() end
 
+---Stage the actor behind the door to its north. Walk down one tile to emerge.
+---@return boolean ok
+---@return EidosNPCError? reason
+function NPC:ExitDoor() end
+
 ---Check the destination and cancel the route on success.
 ---@param x integer Absolute tile X (0..32767).
 ---@param z integer Absolute tile Z (0..32767).

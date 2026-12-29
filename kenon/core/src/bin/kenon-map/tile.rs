@@ -47,6 +47,12 @@ pub enum Terrain {
     CliffEntrance,
     WestLedge,
     EastLedge,
+    /// Water that falls one level over a single row.
+    Waterfall,
+    /// Fresh snow, which keeps footprints.
+    Snow,
+    /// Handholds on a slope. A script decides who may climb.
+    Climb,
     Tree,
     ForestTree,
     Shrub,

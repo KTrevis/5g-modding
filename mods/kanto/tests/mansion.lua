@@ -5,6 +5,7 @@ local zone, saved, pos = 735, "", {x = 0, z = 0}
 local tick, interact, asking, answer = nil, nil, nil, 1
 local warp, win, duels, faces = nil, false, 0, {}
 local failure
+local music, losses, redDuels = 2139, 0, 0
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -24,6 +25,15 @@ local function spawn(spec)
     end
     local actor = {dir = spec.dir, object = 0x8000 + other, x = spec.x, z = spec.z}
     actors[spec.id] = actor
+    function actor:Play(steps)
+        for _, step in ipairs(steps) do
+            self.x, self.z = self.x + step[1], self.z + step[2]
+            assert(self.x ~= pos.x or self.z ~= pos.z)
+            assert(self.z ~= 25 or self.x < 13 or self.x > 15)
+        end
+        self.state = "done"
+        return true
+    end
     function actor:Despawn() actors[spec.id] = nil return true end
     function actor:Face(d) self.dir = d table.insert(faces, d) return true end
     function actor:Inspect() return self end
@@ -63,6 +73,12 @@ Mod = {
             moves = moves + 1
             return true
         end,
+        Move = {left = function(n) return {-n,0} end, right = function(n) return {n,0} end,
+            up = function(n) return {0,-n} end, sequence = function(s) return s end},
+        PartyCount = function() return 1 end,
+        FieldMusic = function() return music end,
+        ChangeMusic = function(id) music = id return true end,
+        Whiteout = function() losses = losses + 1 end,
         GetInventory = function() return bag end,
         GetPlayer = function() return {position = {x = pos.x, z = pos.z}} end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
@@ -78,8 +94,21 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("mansion_fields")}
-require("trainer").fight = function(_, _, _, party)
+local fields = require("mansion_fields")
+fields.beatSilphBoss, fields.leagueChampion, fields.starterChoice1g = "boolean", "boolean", "number"
+Q.state {fields = fields}
+require("trainer").fight = function(_, name, class, party, options)
+    if name == "Red" then
+        redDuels = redDuels + 1
+        assert(class == require("classes").red and music == 2157 and options.music == 2158)
+        local starter = ({9, 3, 6})[Q.data.starterChoice1g]
+        assert(#party == 6 and party[6].item == 236)
+        for i, species in ipairs({18, 12, 131, 143, starter, 25}) do
+            assert(party[i][1] == species and party[i][2] == math.max(43, 41+i))
+        end
+        if win == false then options.onDefeat() end
+        return win
+    end
     duels = duels + 1
     assert(#party >= 1 and #party <= 3)
     return win
@@ -212,4 +241,28 @@ for _, p in ipairs({{735,6,24},{737,6,14},{738,6,12}}) do
     assert(not interact {zone = zone, x = p[2], z = p[3]})
 end
 assert(bag[50] == 2 and bag[81] == 1 and bag[29] == 1 and bag[341] == 1 and bag[349] == 1)
+enter(738)
+assert(not actors["red-mansion"])
+Q.data.beatSilphBoss = true
+for i, p in ipairs({{13,26}, {15,26}, {14,27}}) do
+    Q.data.starterChoice1g, Q.data.foughtRedMansion = i, false
+    enter(738)
+    answer = 0
+    step(p[1], p[2])
+    assert(actors["red-mansion"].dir == 0 and not Q.data.foughtRedMansion and music == 2139)
+    answer, win = 1, nil
+    talk("red-mansion")
+    assert(not Q.data.foughtRedMansion and actors["red-mansion"].dir == 0 and music == 2139)
+    win = i ~= 2
+    talk("red-mansion")
+    assert(Q.data.foughtRedMansion and music == 2139 and redDuels == 2*i)
+    reload()
+    assert(not actors["red-mansion"] and Q.data.foughtRedMansion and bag[661] == 1)
+    tile(14, 25)
+    assert(lines[#lines]:find("violent impulses"))
+end
+assert(losses == 1)
+Q.data.leagueChampion, Q.data.foughtRedMansion = true, false
+enter(738)
+assert(not actors["red-mansion"])
 print("Mansion OK")

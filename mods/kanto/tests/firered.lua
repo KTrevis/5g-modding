@@ -6,7 +6,13 @@ local collect = dofile(root.."collect.lua")
 local exceptions = {
     beatRoute21Trainer4 = "Gus is an extra swimmer. Chase has no event on either Route 21 map.",
     ["sevii_north-Fern"] = "Original e-Reader guest on Seven Island.",
+    ["silph-executives"] = "Rocket trio replaces the Silph rival duel.",
 }
+for choice=1,3 do
+    exceptions["red-forest"..choice] = "Original Red encounter in Viridian Forest."
+    exceptions["red-mansion"..choice] = "Original Red encounter in Pokémon Mansion."
+    exceptions["red-ship"..choice] = "Original Red encounter on the S.S. Anne."
+end
 local mapping, seen, used = {}, {}, {}
 for line in io.lines(root.."trainers.tsv") do
     local id, key = line:match("^([^\t]+)\t(%S+)$")

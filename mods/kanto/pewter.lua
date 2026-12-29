@@ -60,7 +60,7 @@ Trainer.place {npc = trainer, zone = 446, id = "beatPewterTrainer", leader = "be
     fieldText = true, defeat = "Darn! Light years isn't time! It measures distance!",
     after = "You're pretty hot, but not as hot as Brock!"}
 
-actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 12554, dir = 2,
+actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 82, dir = 2,
     talk = function()
         if state.beatBrock then
             Q.say("Just as I thought! You're Pokémon champ material!")
@@ -112,7 +112,7 @@ actors.place {id = "pewter-guide", zone = 443, x = 60, z = 45,
     end}
 -- This campaign enables running from the start. The aide only relays Mom's note.
 actors.place {id = "pewter-running-aide", zone = 443, x = 59, z = 45,
-    sprite = 73, dir = 1, when = function() return state.beatBrock end,
+    sprite = 12576, dir = 1, when = function() return state.beatBrock end,
     talk = function()
         Q.say("I'm Professor Oak's aide! Your mom asked me to remind you to hold B while you walk to use your Running Shoes.")
     end}
@@ -141,7 +141,7 @@ actors.place {zone = 443, id = "pewter-gardener", sprite = 11, x = 54, z = 55, d
             Q.say("I'm spraying Repel to keep Pokémon out of my garden!")
         end
     end}
-actors.place {zone = 443, id = "pewter-museum-guide", sprite = 73, x = 44, z = 38, dir = 1,
+actors.place {zone = 443, id = "pewter-museum-guide", sprite = 12576, x = 44, z = 38, dir = 1,
     talk = function(actor)
         if Q.ask("Did you check out the Museum?") == 1 then
             return Q.say("Weren't those fossils from Mt. Moon amazing?")

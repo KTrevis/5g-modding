@@ -113,7 +113,20 @@
     {"zone": 945, "at": 817},
     {"zone": 948, "at": 816},
     {"zone": 956, "at": 816},
-    {"zone": 967, "at": 814}
+    {"zone": 967, "at": 814},
+    {"zone": 969, "at": [43, 82], "outdoor": true},
+    {"zone": 968, "at": [58, 56], "outdoor": true},
+    {"zone": 970, "at": 968},
+    {"zone": 971, "at": 968},
+    {"zone": 972, "at": 968},
+    {"zone": 973, "at": 968},
+    {"zone": 974, "at": 968},
+    {"zone": 975, "at": 968},
+    {"zone": 976, "at": 968},
+    {"zone": 977, "at": 968},
+    {"zone": 978, "at": 968},
+    {"zone": 979, "at": 968},
+    {"zone": 980, "at": 969}
   ],
   "roads": [
     [754, 748, 434, 440, 443],
@@ -164,6 +177,7 @@
     {"zone": 473, "building": 492, "bit": 128, "name": "Saffron City"},
     {"zone": 620, "building": 625, "bit": 256, "name": "Fuchsia City"},
     {"zone": 726, "building": 727, "bit": 512, "name": "Cinnabar Island"},
-    {"zone": 754, "building": 755, "bit": 1024, "name": "Indigo Plateau"}
+    {"zone": 754, "building": 755, "bit": 1024, "name": "Indigo Plateau"},
+    {"zone": 968, "building": 978, "bit": 2048, "name": "Mt. Silver"}
   ]
 }

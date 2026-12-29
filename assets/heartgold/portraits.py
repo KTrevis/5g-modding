@@ -186,14 +186,78 @@ def generate(files):
             if row["name"] == "blue":
                 small = np.concatenate([tiled(image[y:y+h, x:x+w]) for x, y, w, h in BODY])
                 image = image[:, ::-1]
+            elif row["name"] == "red":
+                small = tiled(image)
+                # The three 80x80 poses share a single 256-wide combat texture.
+                for i in range(3):
+                    frame = cells(bank[source][3200*i:], False, False)
+                    texture[:80, 80*i:80*(i+1)] = lookup[frame]
             else:
                 small = tiled(image)
-            texture[:80, :80] = image
+            if row["name"] != "red":
+                texture[:80, :80] = image
             yield BATTLE / str(target), graphics(small, 80, 80)
             yield BATTLE / str(target + 1), graphics(texture.flatten(), 256, 128, True)
             yield BATTLE / str(target + 7), colors
+            if row["name"] == "red":
+                continue  # red-vs/build.py writes his three poses
             for offset, data in rig().items():
                 yield BATTLE / str(target + offset), data
+
+    # Keep the field sprite in the same install manifest as the trainer portraits.
+    from sprite_library import overworld
+    sheet, info = overworld(files("a/0/8/1")[170])
+    if info != {"like": 13, "mode": "walk"}:
+        raise ValueError("Unexpected Red overworld layout")
+    yield Path("mods/kanto/sprites/rival-red.png"), sheet
+    yield from executives(files)
+
+
+def executives(files):
+    """Three independent trainers and one shared VS portrait."""
+    from sprite_library import first_cell, overworld
+    for name, member in (("ariana", 175), ("archer", 176), ("petrel", 244)):
+        sheet, info = overworld(files("a/0/8/1")[member])
+        if info != {"like": 13, "mode": "walk"}:
+            raise ValueError(f"Unexpected {name} field sprite")
+        yield Path(f"mods/kanto/sprites/rocket-{name}.png"), sheet
+
+    bank = files("a/0/5/8")
+    # Ariana leans right in her cell. Leave space between her raised arm and Archer.
+    for source, base, dx in ((580, 904, 0), (570, 912, -13), (590, 920, 3)):
+        body = first_cell(bank[source], bank[source + 2], False)
+        body = np.roll(body, dx, axis=1)
+        texture = np.zeros((128, 256), dtype=np.uint8)
+        texture[:80, :80] = body
+        yield BATTLE / str(base), graphics(tiled(body), 80, 80)
+        for offset, data in rig().items():
+            yield BATTLE / str(base + offset), data
+        yield BATTLE / str(base + 1), graphics(texture.flatten(), 256, 128, True)
+        yield BATTLE / str(base + 7), palette(bank[source + 1], range(16), "0," * 15 + "0", False)
+
+    # The VS screen has one 16-colour palette for the whole team.
+    def composite(colours, layers):
+        bank = files("a/1/0/9")
+        canvas = np.zeros((128, 128), dtype=np.uint8)
+        for source, x, y, lookup in layers:
+            image = first_cell(bank[source], bank[source + 1], True)
+            indices = np.array([int(c, 16) for c in lookup], dtype=np.uint8)
+            layer = indices[image]
+            left, right = max(x, 0), min(128, x + image.shape[1])
+            pixels = layer[:64-y, left-x:right-x]
+            np.copyto(canvas[y:64, left:right], pixels, where=pixels != 0)
+        return canvas, palette(bytes(72), range(16), ",".join(map(str, colours)), True)
+
+    bust, colors = composite([
+        0, 0x2577, 0x14f3, 0x088b, 0x65b2, 0x552d, 0x2d4a, 0x169b,
+        0x1063, 0x6f39, 0x45ab, 0x3107, 0x637f, 0x46bb, 0x2193, 0x7fde,
+    ], [
+        (235, -39, 1, "012386678999cdef"),
+        (223, 35, 1, "0457b7668999cdef"),
+        (231, 3, 3, "0b9a8866899acdef"),
+    ])
+    yield VS / "80", graphics(tiled(bust), 128, 128)
+    yield VS / "81", colors
 
 
 if __name__ == "__main__":

@@ -326,6 +326,7 @@ starts. They can be set by hand to try that behaviour on a desktop.
 | Variable | What it does |
 |---|---|
 | `EIDOS_BATTLE_ONLY=1` | With `EIDOS_DEBUG_BATTLE`, runs the battle alone and ends when it ends (`engine/ui/core/debug_battle.c`). |
+| `EIDOS_DEBUG_BATTLE=rival-triple` | Run `./play-trio` for the standalone Kanto prototype. Command Charizard in the center. Trainer AI selects moves and targets for Red (Venusaur, left) and Blue (Blastoise, right). One shared party, no reserves. Use `EIDOS_WINDOW_HIDDEN=1 ./play-trio` with test arguments for a disposable run. |
 | `EIDOS_DEBUG_FLAGS="hex,hex"` | Sets those event flags at start (`0x961` and `0x962` give the field menu its POKEMON and POKEDEX buttons; `engine/ui/core/debug_game.c`). |
 | `EIDOS_DEBUG_CGEAR=1` | Gives the save the C-Gear and puts it on the lower screen of the next field. |
 | `EIDOS_DEBUG_SEEK=1` | Lists the field's moving objects (id, code, place) once a zone, 200 frames after it is entered. |

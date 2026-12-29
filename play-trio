@@ -1,0 +1,11 @@
+#!/bin/sh
+# Standalone Kanto triple. The battle builds temporary parties and exits on result.
+set -eu
+cd "$(dirname "$0")"
+unset EIDOS_DEBUG_AUTO_PLAYER
+export EIDOS_BATTLE_ONLY=1 EIDOS_DEBUG_BATTLE=rival-triple EIDOS_DEBUG_UNLOCK=1
+export EIDOS_DEBUG_BMAP_AT='748 120 2856 1 0 12' EIDOS_DEBUG_ROW=T748.view
+if [ "${EIDOS_WINDOW_HIDDEN:-}" = 1 ]; then
+    exec ./play-test --mods "$PWD/mods/kanto" "$@"
+fi
+exec ./eidos/tools/play-mods.sh "$PWD/mods/kanto" "$@"

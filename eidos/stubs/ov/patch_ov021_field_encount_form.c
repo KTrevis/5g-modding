@@ -58,7 +58,8 @@ typedef struct EncountMon {
     u8 hiddenAbility;
     u8 reserved08[8];
     u8 forcedGender;
-    u8 reserved11[3];
+    u8 slotPlusOne;     /* Eidos: zero when the roll is unknown */
+    u8 reserved12[2];
 } EncountMon;
 
 /* field_encount.c: the swarm entry of one zone (8 bytes) */
@@ -110,6 +111,7 @@ extern const SwarmEntry *FIELD_ENCOUNT_GetSwarmEntry(struct GameData *gameData);
 
 /* sdk/wild_forms.c */
 extern void bw_wild_slots_note(const void *slots, int count, int table, int season, int type, int swarm_form);
+extern int bw_wild_slot_index(const void *slot);
 extern int bw_wild_slot_form(const void *slot);
 
 #define WILD_FORM_NONE (-1)             /* (sdk/wild_forms.h BW_WILD_FORM_NONE) */
@@ -197,6 +199,7 @@ void FIELD_ENCOUNT_RollSlotMon(EncountSlot *slot, EncountMon *mon)
     mon->level = slot->minLevel + FIELD_ENCOUNT_RandPercent() % (u32)(levelRange + 1);
     species = slot->species;
     mon->species = species;
+    mon->slotPlusOne = (u8)(bw_wild_slot_index(slot) + 1);
     formCount = POKE_TOOL_GetPersonalParam(species, 0, 0x20);
     form = noted_form(slot);
     if (form == WILD_FORM_NONE && (form = slot->form) == 0x1F)

@@ -6,14 +6,14 @@ local retry = require("scene_retry")(16)
 local actors = require("actors")
 local hall, league = Q.map(755), require("league")
 local plateau = {}
-local toHall = World.warp {zone=755, x=16, z=13, dir=0, retry=retry}
+local toHall = World.warp {zone=755, x=6, z=21, dir=0, retry=retry}
 
 Q.map(754):onInteract(18, 12, function()
     Q.say("Indigo Plateau. League registration straight ahead. Route 23 to the south.")
 end)
 
 local interview = require("field_journal").interview
-local facing = {clerk = 3, challenger = 3, ["black-belt"] = 2}
+local facing = {clerk = 1, challenger = 3, ["black-belt"] = 2}
 local function staff(id, sprite, x, z, talk)
     if id == "black-belt" then talk = interview(9, talk) end
     if id == "challenger" then talk = interview(10, talk) end
@@ -43,19 +43,20 @@ local shop = Shop.counter {
     failed = "There's no room in your Bag. You can keep your money.",
 }
 
-staff("nurse", 78, 16, 11, heal)
-staff("clerk", 77, 2, 9, shop)
-hall:onInteract(16, 12, heal)
-hall:onInteract(3, 9, shop)
+staff("nurse", 78, 6, 19, heal)
+staff("clerk", 77, 15, 19, shop)
+hall:onInteract(6, 20, heal)
+hall:onInteract(8, 20, (require("item_pc")))
+hall:onInteract(15, 20, shop)
 
-staff("challenger", 31, 9, 12, function()
+staff("challenger", 31, 8, 22, function()
     Q.say("I saved my last Revive for the Champion. Next time I'll use it when I need it.")
 end)
-staff("guide", 12554, 8, 6, function()
+staff("guide", 12554, 14, 10, function()
     Q.say("Once you go through that door, there's no turning back. Beat the Elite Four in a row to face the Champion.")
 end)
 
-staff("guard", 72, 5, 5, function()
+staff("guard", 72, 9, 9, function()
     if Q.data.leagueChampion then
         if Mod.Game.NationalDex and Mod.Game.NationalDex() == 0 then
             Q.say("Professor Oak can expand your Pokédex once you've caught 60 species in Kanto.")
@@ -65,36 +66,90 @@ staff("guard", 72, 5, 5, function()
     end
     Q.say("Stand in front of the door to register. Each victory opens the door to the next room. Good luck!")
 end)
-staff("black-belt", 46, 20, 14, function()
+staff("black-belt", 46, 15, 16, function()
     Q.say("Your team won't get a rest between battles. Check your supplies before you go in!")
 end)
 
 local function gate()
-    return World.block(6, 4, not league.registered())
+    return World.block(11, 8, not league.registered())
 end
 hall:onEnter(league.reset)
 actors.onEnter(755, gate)
 
-local function register()
-    local accepted, why = league.register()
-    if not accepted then
-        if why == "party" then return Q.say("Bring a Pokémon with you to enter the League.") end
-        return Q.say("Registration requires all eight Gym Badges. Check your Badge case before you return.")
+local patrol = require("mods.actors.patrol")
+local wait = require("mods.cutscene-kit.cutscene").wait
+local duelRed, rivalMusic = require("red_duel"), require("rival_music")
+local redSprite = require("rival_sprites").red.sprite
+
+-- The player is still in the lobby. Leave registration closed after the duel.
+local function surprise()
+    local M = patrol.Move
+    local red = retry(patrol.SpawnNPC, {zone=755, id="red-league", sprite=redSprite, x=11, z=8, dir=0})
+    if not red then return end
+    if red:ExitDoor() then
+        wait(20)
+        if not Q.walk(red, {M.down(1)}) then return red:Despawn() end
+    else
+        red:Face(1)
     end
-    if Q.ask("Eight Badges confirmed. You can't turn back once you enter. Start the League challenge?") == 1 then
-        if World.block(6, 4, false, retry) then
-            league.start()
-        else
-            Q.say("The gate is stuck. Please register again.")
-        end
+    wait(30)
+    local restore = rivalMusic("red")
+    local won = duelRed("league", hall:npc(red:Inspect().object), "foughtRedLeague", restore)
+    if won == false then return end
+    if won then
+        wait(36)
+        red:Face(0)
+        wait(56)
+        actors.leave(red, {M.right(1), M.down(10)}, nil, function(actor)
+            Q.data.foughtRedLeague = true
+            return actor:Despawn()
+        end)
+    else
+        red:Despawn()
     end
+    restore()
 end
 
-hall:onInteract(6, 4, register, function() return not league.registered() end)
+local function registrationDialogue()
+    local accepted, why = league.register()
+    if not accepted then
+        if why == "party" then
+            Q.say("Bring a Pokémon with you to enter the League.")
+        else
+            Q.say("Registration requires all eight Gym Badges. Check your Badge case before you return.")
+        end
+        return
+    end
+    if Q.ask("Eight Badges confirmed. You can't turn back once you enter. Start the League challenge?") ~= 1 then return end
+    if World.block(11, 8, false, retry) then return true end
+    Q.say("The gate is stuck. Please register again.")
+end
+
+local function register()
+    -- Both triggers put the player two tiles east of the guard.
+    local guard = patrol.GetNPC("indigo-guard")
+    local before = guard and guard:Inspect()
+    local original = before and before.dir
+    if original then guard:Face(3) end
+    local confirmed = registrationDialogue()
+    if original then guard:Face(original) end
+    if not confirmed then return end
+    if not Q.data.leagueChampion and not Q.data.foughtRedLeague then
+        surprise()
+        if Mod.Game.Zone() == 755 then retry(gate) end
+        return
+    end
+    league.start()
+end
+
+hall:onInteract(11, 8, register, function()
+    local p = Q.player:position()
+    return p and p.x == 11 and p.z == 9 and not league.registered()
+end)
 hall:onStep(function(e)
-    if e.x == 6 and e.z == 5 and not league.registered() then
+    if e.x == 11 and e.z == 9 and not league.registered() then
         Q.run("league-registration", register)
-    elseif league.registered() and (e.x ~= 6 or e.z > 5) then
+    elseif league.registered() and (e.x ~= 11 or e.z > 9) then
         league.reset()
         Q.run("league-close", function() retry(gate) end)
     end

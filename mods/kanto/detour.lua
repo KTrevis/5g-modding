@@ -8,7 +8,7 @@ local road, lookout = Q.map(521), Q.map(523)
 local caught = require("kanto_caught")
 
 local function aide(zone, x, flag, threshold, item, name, subtitle, tip, dir)
-    actors.place {id = flag, sprite = 73, zone = zone, x = x, z = 6, dir = dir or 1, talk = function()
+    actors.place {id = flag, sprite = 12576, zone = zone, x = x, z = 6, dir = dir or 1, talk = function()
         if state[flag] then Q.say(tip) return end
         if zone == 441 and not state.clearedRoute2Door then
             Q.say("Could you clear the small tree in the fence south of here with Cut first?")

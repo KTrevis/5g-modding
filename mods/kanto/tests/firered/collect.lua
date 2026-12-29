@@ -28,7 +28,7 @@ local function collect(file, src, record)
         return noop,noop
     end}
     local modules = {classes=classes,trainer_rows=function(row) return row end,ferry_boarding=function() return noop,nil,0,0 end,trainer=trainer, ["mods.scenario-kit.quest"]=quest,
-        rocket=dofile(root.."rocket.lua"), kenon_npcs=dofile(root.."kenon_npcs.lua"),
+        rival_sprites=dofile(root.."rival_sprites.lua"), rocket=dofile(root.."rocket.lua"), kenon_npcs=dofile(root.."kenon_npcs.lua"),
         intro={rival=function() return "Blue" end},field_journal={notes={},interview=noop}}
     local env = setmetatable({record=record,require=function(name) return modules[name] or noop end,
         Mod={Game=noop,On=function(event,fn) if event=="battle.trainer_mon" then listener=fn end end}}, {__index=_G})
@@ -93,7 +93,10 @@ local function collect(file, src, record)
         handled=1
     elseif file=="sevii_ember" then
         append("record('ice-poacher','Rocket',"..assert(src:match('"ice%-poacher", (%b{})'))..")")
-    elseif file=="elite_four" or file=="sevii_tower" then handled=1 end
+    elseif file=="silph_office" then
+        append("record('silph-executives','Executives',squad)")
+        handled=1
+    elseif file=="red_duel" or file=="elite_four" or file=="sevii_tower" then handled=1 end
     for args in src:gmatch("Trainer%.fight%s*(%b())") do
         local name,expr=args:match("^%([^,]+,%s*([^,]+),[^,]+,%s*(.*)")
         local party=expr:match("^%b{}") or expr:match("^team%b()")
@@ -110,6 +113,15 @@ local function collect(file, src, record)
     local _,calls=src:gsub("[%w_]+%.fight%s*%(","")
     assert(calls==handled,file.." unaccounted fight")
     local result=assert(load(src.."\n"..table.concat(extra,"\n"),"@"..file,"t",env))()
+    if file=="red_duel" then
+        for _,stage in ipairs({"forest","ship","mansion"}) do
+            for choice=1,3 do
+                state.starterChoice1g=choice
+                trainer.fight=function(_,name,_,party) record("red-"..stage..choice,name,party) return true end
+                assert(result(stage,noop,"test",noop))
+            end
+        end
+    end
     if file=="editor_actors" then result.place() end
     if file=="sevii_tower" then result(noop,noop) end
     if listener then

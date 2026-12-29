@@ -463,8 +463,9 @@ typedef struct BwPortSetup {
 #include "lua/game.h"
 struct Strbuf;
 extern void STRBUF_SetStringN(struct Strbuf *, const u16 *, u32) BW_PORT_WEAK;
-void bw_lua_trainer_name(void *setup, const char *name, u8 type)
+void bw_lua_trainer_setup(void *setup, const char *name, u8 type, u16 music)
 {
+    if (music) ((BwPortSetup *)setup)->bgmBattle = music;
     BwPortTrainerData *trainer = ((BwPortSetup *)setup)->trainerData[1];
     if (!trainer || !trainer->name || !STRBUF_SetStringN) return;
     if (type) trainer->trainerType = type;

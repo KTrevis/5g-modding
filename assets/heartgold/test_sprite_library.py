@@ -51,6 +51,43 @@ class TestSpriteLibrary(unittest.TestCase):
             self.assertEqual((pixels[::2] | pixels[1::2] << 4).tobytes(),
                              source[start+512*idle:start+512*(idle+1)])
 
+    def test_red_kanto(self):
+        portraits = sprites.portraits
+        assets = dict(portraits.generate(files))
+        self.assertEqual(assets[Path("mods/kanto/sprites/rival-red.png")],
+                         self.outputs["hgss/overworld/170.png"])
+        texture = portraits.decompress_lz11(assets[portraits.BATTLE / "897"])
+        packed = np.frombuffer(texture, np.uint8, 16384, 48)
+        atlas = np.stack((packed & 15, packed >> 4), axis=1).reshape(128, 256)
+        source = files("a/0/5/8")[545]
+        for i in range(3):
+            expected = portraits.cells(source[3200*i:], False, False)
+            np.testing.assert_array_equal(atlas[:80, i*80:(i+1)*80], expected)
+        self.assertFalse(atlas[80:].any())
+        self.assertFalse(atlas[:, 240:].any())
+
+    def test_rocket_executives(self):
+        portraits = sprites.portraits
+        assets = dict(portraits.executives(files))
+        for name, member in (("ariana", 175), ("archer", 176), ("petrel", 244)):
+            self.assertEqual(assets[Path(f"mods/kanto/sprites/rocket-{name}.png")],
+                             self.outputs[f"hgss/overworld/{member}.png"])
+        for source, base, dx in ((580, 904, 0), (570, 912, -13), (590, 920, 3)):
+            texture = portraits.decompress_lz11(assets[portraits.BATTLE / str(base + 1)])
+            packed = np.frombuffer(texture, np.uint8, 16384, 48)
+            image = np.stack((packed & 15, packed >> 4), axis=1).reshape(128, 256)
+            bank = files("a/0/5/8")
+            original = sprites.first_cell(bank[source], bank[source + 2], False)
+            np.testing.assert_array_equal(image[:80, :80], np.roll(original, dx, axis=1))
+            self.assertEqual(assets[portraits.BATTLE / str(base + 7)],
+                             self.outputs[f"hgss/battle/{source}/7"])
+        texture = portraits.decompress_lz11(assets[portraits.VS / "80"])
+        packed = np.frombuffer(texture, np.uint8, 8192, 48)
+        indices = np.stack((packed & 15, packed >> 4), axis=1)
+        image = indices.reshape(16, 16, 8, 8).transpose(0, 2, 1, 3).reshape(128, 128)[:64]
+        for section, colour in zip(np.array_split(image, 3, axis=1), (1, 9, 4)):
+            self.assertTrue(np.any(section == colour))
+
     def test_portraits(self):
         self.assertEqual(self.index["battle"], list(range(0, 645, 5)))
         self.assertEqual(len(self.index["vs"]), 29)

@@ -159,13 +159,15 @@ def verify(out):
                         if p.is_file() and p.name not in {"door_pc_op.nsbca", "door_pc_cl.nsbca"})
     expected.update(p.relative_to(ROOT) for p in (ROOT / ROOM.parent).glob("hg_*.png"))
     expected.add(Path("mods/kanto/kanto.leaders"))
+    expected.update(Path("mods/kanto/sprites") / name for name in (
+        "rival-red.png", "rocket-ariana.png", "rocket-archer.png", "rocket-petrel.png"))
     expected.update([SOUND / "sdat.txt", Path("assets/music/hgss.csv"), Path("maps/plans/bike.png")])
     expected.update(SOUND.parent / f"slot_{part}.lua" for part in ("panel", "tiles", "painter"))
     with (HERE / "sprites.tsv").open() as stream:
         expected.update(Path("maps/plans") / (row["name"] + ".png")
                         for row in csv.DictReader(stream, delimiter="\t"))
     # Exclude artwork that does not come from HeartGold.
-    for folder, excluded in [(portraits.VS, {60, 61, 64, 65, 70, 71}), (portraits.BATTLE, {824, 825, 831, 840, 841, 847})]:
+    for folder, excluded in [(portraits.VS, {60, 61, 64, 65, 70, 71, 78, 79}), (portraits.BATTLE, {824, 825, 831, 840, 841, 847, *range(898, 903)})]:
         for path in (ROOT / folder).iterdir():
             if path.name.isdigit() and int(path.name) not in excluded:
                 expected.add(path.relative_to(ROOT))

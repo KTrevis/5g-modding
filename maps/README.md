@@ -79,8 +79,37 @@ The common matrix places Pewter City in [0, 0], Route 2 in [32, 64], Viridian Ci
 - [Route 22](../mods/kanto/route22.lua) (748) starts at [0, 160] in matrix 255. The League gate at [6, 11] leads to the Boulder Badge checkpoint (749) before [Route 23](../mods/kanto/route23.lua) (750).
 - On Route 23, pass the other seven controls and cross the river with Surf. Enter [Victory Road](../mods/kanto/victory.lua) (751 to 753) at [9, 30]. The upper exit returns to Route 23 at [22, 30].
 - To the north, [Indigo Plateau](../mods/kanto/league.lua) (754) and Route 23 share the matrix 577. Their origins are [0, 0] and [0, 32]. Cross the pass on foot. The door in [16, 11] leads to the hall (755). The staircase gives access to the communication room (762).
+- The [Indigo hall](plans/indigo-plateau-hall.json) uses HeartGold land 241 with its three landings and texture bank 26. The stairs climb three levels per flight. The upstairs door to Lorelei uses HeartGold’s sliding panels (53311). The four isolated areas in zone 755 are behind the counters. The two downstairs counters serve the player from row 21.
 - The north gate of the hall leads to [Elite Four](../mods/kanto/elite_four.lua) (756 to 759).After Lorelei, Bruno, Agatha and Lance, face [Master](../mods/kanto/champion.lua) (760). Follow Oak at [Hall of Fame](../mods/kanto/hall_of_fame.lua) (761).
 - **Backup of the old map without scenario** — Route 1 and Pallet Town are 32 tiles further west. Several identifiers between 725 and 765 now designate different places. Before updating, backup in a house whose card and identifier remain unchanged.
+
+#### Route 28 and Mt. Silver
+
+Route 28 and Mt. Silver use HeartGold's own ground models, with their relief and banks. Texture banks 10, 80, 96 and 102 become new packs. Black provides the plants, the water and the Pokémon Center building.
+
+- The west door of the [Route 22 Gate](plans/route-22-gate.json) (749) leads to [Route 28](plans/route-28.json) (969) and its [house](plans/route-28-house.json) (980). A guard blocks the door until the player is Champion. Route 28 and the [foot of the mountain](plans/mt-silver.json) (968) share matrix 795 without a fade.
+- The [Pokémon Center](plans/mt-silver-center.json) (978) and its [upper floor](plans/mt-silver-center-upper-floor.json) (979) follow the Gen V layout.
+- The caves are [1F](plans/mt-silver-1f.json) (970), [2F](plans/mt-silver-2f.json) (975), [3F](plans/mt-silver-3f.json) (976), the [East Chamber](plans/mt-silver-belt-chamber.json) (973) and the [North Chamber](plans/mt-silver-waterfall-chamber.json) (974). The [lower](plans/mt-silver-lower-mountainside.json) (972) and [upper](plans/mt-silver-upper-mountainside.json) (971) mountainsides link them outdoors.
+- 3F opens on the [summit](plans/mt-silver-summit.json) (977). Tile [30, 11] at the top of the stairs is Red's place in HeartGold. After the Hall of Fame, [Red](../scenario/mt-silver.md) waits there until the player defeats him.
+- [mt_silver.lua](../mods/kanto/mt_silver.lua) and its [field objects](../mods/kanto/mt_silver_fields.lua) hold the guard, signs, items and rocks. Strength opens the rock walls that HeartGold climbs with Rock Climb, for the current visit.
+- HeartGold archive `a/0/3/7` supplies the nine ground tables. Morning and day match. From 20:00 to 03:59, the Lua handler switches the differing slots to the night species. Eidos keeps the rolled index because identical daytime slots can diverge at night. Only Route 28, the foot and 1F have accessible water for Surf and the three rods.
+- Cameron visits the foot on Wednesday and 1F on Thursday. The photo sequence does not save an album entry. The retired idol on Route 28 teaches Steel Wing once because Black uses TM47 for a different move. Moltres remains at Mt. Ember in this campaign.
+
+`hgss_land` places original ground models under a plan. The rows then only describe collisions, grass and water.
+
+| Field | Meaning |
+| --- | --- |
+| `bank` | HGSS texture bank |
+| `models` | One land member of `a/0/6/5` per block, in the order of `chunks` |
+| `planes` | Walking heights in tiles: `bounds` `[x, z, width, depth]`, `height` and, for a flight, the side it climbs to in `up` |
+| `plates` | Flat ground added past a block's edge |
+
+- Every walkable tile needs one plane. Two planes cannot overlap. `mat_north`, `mat_south`, `mat_east` and `mat_west` warps start on contact, as at an HGSS cave mouth.
+- [hgss_land.py](hgss_land.py) wrote these plans from a local extraction. Edit the plans afterward. A new place needs its entry in `PLACES` and its files in [models.tsv](../assets/heartgold/models.tsv).
+- The compiler replaces HeartGold's flat trees, tall grass, flowers, fence, ponds and cave lakes with Black's on the same tiles (`PLANTS` in [land.rs](../kenon/core/src/bin/kenon-map/land.rs)). Banks 10 and 102 also take the green of Black's meadow. Bank 96 uses the snowy trees and grass of Icirrus City. Its flat rocks become solid ones in Black's grey rock, under a cap of snow. The waterfalls stay HeartGold's.
+- HeartGold also starts wild encounters on 15 bare tiles beside the ponds of Route 28 and Mt. Silver. The plans make them plain ground.
+- HGSS clears caves to black. The compiler closes bank 80 blocks with black faces so that Black's sky stays hidden.
+- The summit repeats HeartGold's panorama on both sides because Eidos shows a wider view.
 
 #### Elite Four decors
 
@@ -212,7 +241,7 @@ The five doors take the same building back to the south.
 - To trace walls, add `partitions` in `room` as in [Gym](plans/viridian-gym.json). The rectangles of `bounds` use the local coordinates `[x, z, largeur, profondeur]`. The rectangles can overlap to form angles. The compiler blocks the covered tiles and only draws exposed faces. The textures `side`, `trim` and `cap` dress the facade, border and top. Set `partitions.tall` to `true` for two-tile walls with a half-tile setback on exposed south faces. The collision footprint stays unchanged. Use `partitions.railings` for single-column runs of low rails. Leave a gap in the bounds for each crossing.
 
 - To create a piece, uses `room` in place of `rows` in a plane without external connection. The rooms can occupy one block, two blocks side by side or four blocks in square. Each pair [x, z] of `room.rubble` Place a blocker rock. `bounds` and `rug` give the rectangles of the floor and carpet in the format `[x, z, largeur, profondeur]`. The walls follow the north, west and east edges of the ground. The south side remains open for the camera. The back wall is located 0.625 tiles behind the first row to leave the character visible. The furniture in this row can occupy this space by keeping their collisions. `floor`, `wall` and `carpet` means the floor, wall and carpet. For a room without carpet, omit together `rug` and `carpet`.
-- Place a north-facing room exit on the first floor row in its column. Kenon aligns the cabin door (39847), standard door (40985) and elevator (53311 for HeartGold, 33709 for Black) with the back wall. Keep the collision and warp on the floor. Use `stepped_walls` with `cutouts` to join recessed sections, as on the [Trainer Tower roof](plans/sevii-tower-roof.json).
+- Place a north-facing room exit on the first floor row in its column. Kenon aligns the cabin door (39847), standard door (40985) and elevator (53311 for HeartGold, 33709 for Black) with the back wall. Keep the collision and warp on the floor. Kenon draws a dark opening behind the leaf. For a cabin door on the west wall, use `"rotation": 90` on the first floor column with a `door_east` warp, as on the [S.S. Anne’s third floor](plans/ss-anne-3f.json). Use `stepped_walls` with `cutouts` to join recessed sections, as on the [Trainer Tower roof](plans/sevii-tower-roof.json).
 - Use `room.decor` for small objects on furniture. Each entry has a `kind` and an `at` tile in local coordinates. The furniture supplies collisions. Keep Lua interactions aligned with the visible object. For a two-tile [vending machine](plans/celadon-store-6.json), use the native model and register both tiles.
 - Place `{"kind": "books", "at": [14, 7]}` on a standard partition or table 53342. The compiler sets the stack height from the support and uses Black’s two desk book textures, as in the [Pewter Museum](plans/pewter-museum.json).
 - Use HGSS beds (53265) and televisions (53267). Leave the wall clear where there is no Black clock. Do not place 53264. Face a horizontal Black PC desk (32786) south with rotation 270. For stacked books, use `room.decor` with `{"kind": "books", "at": [x, z]}` on a table or counter. Use `floor_books` for a blocking stack on the floor. Keep open books separate.
@@ -343,7 +372,7 @@ Field line extract and object example placed using two different batches.
 
 - Global texture references refer to a fixed variant. Local names like `michi_isi` keep their seasonal variants. The `./kenon-map textures` command lists local names. With a new folder in argument, it exports their board. The `./kenon-map catalog` command lists local models.
 - The LTC builds the four lots of land and the table of models in the format of the game. The linked areas without transition share these lots. The models retain their sub-models, including doors. The model identifiers visible in the compiled project are local and can change to the compilation.
-- The compiler appends three non-seasonal areas (282, 283 and 284). Their building packs use members 72, 73 and 74. The batches are limited to 255 entries per dictionary and 127 models, including 96 import locations and their submodels. The materials remain limited per block of 32 × 32.
+- The compiler appends four non-seasonal areas (282 to 285). Their building packs use members 72 to 75. Area 285 holds the Indigo hall and its own palettes. The batches are limited to 255 entries per dictionary and 127 models, including 96 import locations and their submodels. The materials remain limited per block of 32 × 32.
 - Kanto and the Sevii Islands stay in spring. Each added area uses one spring texture pack and the Kanto region sets `seasons = false` for the weather, battles and season sign ([regions](../mods/regions/README.md#seasons)).
 - The field loader reserves 110,600 bytes per land block. The compiler rejects a larger block because it would corrupt memory in the game. Simplify the block if you reach this limit.
 - Launch `./kenon-map check maps/plans` on the complete project before publishing. Checks the result in Kenon and in play. External PNGs are not supported.

@@ -69,7 +69,7 @@ actors.place {zone = 428, id = "pallet-girl", sprite = 14, x = 41, z = 264, dir 
     talk = function()
         Q.say("I'm raising Pokémon too! When they get strong, they can protect me!")
     end}
-actors.place {zone = 428, id = "pallet-fisher", sprite = 63, x = 50, z = 272, dir = 2,
+actors.place {zone = 428, id = "pallet-fisher", sprite = 12574, x = 50, z = 272, dir = 2,
     talk = function()
         Q.say("Technology is incredible! You can store items and Pokémon on a PC and get them back anywhere!")
     end}

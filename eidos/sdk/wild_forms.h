@@ -46,6 +46,7 @@ int bw_wild_form(int table, int season, int type, int slot);
  * bw_wild_slot_form gives the form noted for a slot of them, or
  * BW_WILD_FORM_NONE. */
 void bw_wild_slots_note(const void *slots, int count, int table, int season, int type, int swarm_form);
+int bw_wild_slot_index(const void *slot); /* -1 outside the loaded table */
 int bw_wild_slot_form(const void *slot);
 
 #ifdef __cplusplus

@@ -12,7 +12,6 @@
     9
   ],
   "room": {
-    "decor": [{"kind": "journal", "at": [12, 9]}, {"kind": "journal", "at": [8, 23]}],
     "bounds": [
       5,
       8,
@@ -101,7 +100,9 @@
     {"model": 53327, "at": [12.5, 12.5], "bounds": [12, 12, 1, 1]},
     {"model": 53328, "at": [18.5, 12.5], "bounds": [18, 12, 1, 1]},
     {"model": 32787, "rotation": 90, "at": [12.5, 9.5], "bounds": [11, 9, 3, 1]},
+    {"model": 53336, "at": [12.5, 9.65], "bounds": [12, 9, 1, 1], "passable": true, "elevation": 0.6125},
     {"model": 32787, "rotation": 90, "at": [8.5, 23.5], "bounds": [7, 23, 3, 1]},
+    {"model": 53336, "at": [8.5, 23.65], "bounds": [8, 23, 1, 1], "passable": true, "elevation": 0.6125},
     {"model": 32805, "at": [6.0, 13.5], "bounds": [5, 13, 2, 1]},
     {"model": 32775, "at": [17.0, 8.5], "bounds": [16, 8, 2, 1]},
     {"model": 32775, "at": [23.0, 21.5], "bounds": [22, 21, 2, 1]},

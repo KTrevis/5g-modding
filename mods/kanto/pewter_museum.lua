@@ -32,7 +32,7 @@ local function admit()
     end
     Q.say("Come again!")
 end
-actors.place {id = "museum-tickets", zone = 444, x = 16, z = 6, sprite = 73, dir = 2, talk = admit}
+actors.place {id = "museum-tickets", zone = 444, x = 16, z = 6, sprite = 12576, dir = 2, talk = admit}
 lobby:onStep(function(e)
     if closed() and e.x == 14 and (e.z == 5 or e.z == 6) then
         Q.run("museum-admission", function()
@@ -51,7 +51,7 @@ lobby:onInteract(17, 6, function()
     end
 end)
 
-actors.place {id = "museum-amber", zone = 444, x = 22, z = 5, sprite = 73, dir = 1,
+actors.place {id = "museum-amber", zone = 444, x = 22, z = 5, sprite = 12576, dir = 1,
     talk = function()
         if state.gotOldAmber then return Q.say("Shh! Get the Old Amber checked at a Pokémon Lab!") end
         Q.say("Shh! I think this amber contains Pokémon DNA! What if we could bring that Pokémon back to life?")
@@ -72,16 +72,16 @@ local function visitor(zone, id, sprite, x, z, dir, text)
         talk = function() Q.say(text) end}
 end
 visitor(444, "museum-admirer", 44, 9, 5, 2, "That is one magnificent fossil!")
-visitor(444, "museum-researcher", 73, 27, 8, 2, "We're proud of our two fossils. Both are very rare prehistoric Pokémon!")
+visitor(444, "museum-researcher", 12576, 27, 8, 2, "We're proud of our two fossils. Both are very rare prehistoric Pokémon!")
 -- FireRed's tutor shares the research room with the fossil scientists.
 local specialists = require("move_specialists")
-actors.place {zone = 444, id = "museum-tutor", sprite = 73, x = 26, z = 5, dir = 3,
+actors.place {zone = 444, id = "museum-tutor", sprite = 12576, x = 26, z = 5, dir = 3,
     talk = specialists.tutor("taughtSeismicToss", 69, "Seismic Toss",
         "Seismic Toss deals damage equal to the user's level.", specialists.machine(69))}
 
 visitor(445, "museum-moon", 11, 5, 9, 0, "A Moon Stone? What's so special about it?")
 visitor(445, "museum-landing", 69, 3, 5, 3, "July 20, 1969! The first moon landing! I bought a color TV to watch it!")
-visitor(445, "museum-space", 73, 10, 5, 1, "We have a space exhibit now.")
+visitor(445, "museum-space", 12576, 10, 5, 1, "We have a space exhibit now.")
 visitor(445, "museum-daughter", 9, 16, 9, 3, "I want a Pikachu! It's so cute! I asked my daddy to catch one for me!")
 visitor(445, "museum-father", 64, 17, 9, 2, "Yes, a Pikachu soon, I promise!")
 upstairs:onInteract(6, 8, function() Q.say("Meteorite from Mt. Moon. Could this be a Moon Stone?") end)

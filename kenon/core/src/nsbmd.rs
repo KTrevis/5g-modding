@@ -340,6 +340,15 @@ pub fn binding_ranges(data: &[u8]) -> Option<[std::ops::Range<usize>; 2]> {
     Some([range(0)?, range(2)?])
 }
 
+/// Byte range of the material dictionary of a model.
+pub fn material_range(data: &[u8]) -> Option<std::ops::Range<usize>> {
+    let mdl = rd32(data, 16)? as usize;
+    let model = mdl + dict(data, mdl + 8)?.offset(0)?;
+    let start = model + rd32(data, model + 8)? as usize + 4;
+    dict(data, start)?;
+    Some(start..start + rd16(data, start + 2)? as usize)
+}
+
 fn parse_materials(m: &[u8]) -> Option<Vec<Material>> {
     let base = rd32(m, 0x08)? as usize;
     let b = m.get(base..)?;
@@ -421,6 +430,25 @@ pub fn model_lists(data: &[u8]) -> Option<Vec<Vec<u8>>> {
     let mdl = container_block(data, b"MDL0")?;
     let model = mdl.get(dict(mdl, 8)?.offset(0)?..)?;
     Some(shape_lists(model)?.into_iter().map(<[u8]>::to_vec).collect())
+}
+
+/// Set the world units per vertex unit for a rigid model with an identity root.
+/// Texture coordinates and the original model in the source pack stay intact.
+pub fn set_rigid_scale(data: &mut [u8], scale: u16) -> Option<()> {
+    if scale == 0 || parse(data)?.nodes != [Affine::IDENTITY] {
+        return None;
+    }
+    let mdl = rd32(data, 16)? as usize;
+    let models = dict(data.get(mdl..)?, 8)?;
+    if models.count != 1 {
+        return None;
+    }
+    let start = mdl + models.offset(0)? + 0x1c;
+    let scale = i32::from(scale);
+    let pair = data.get_mut(start..start + 8)?;
+    pair[..4].copy_from_slice(&(scale * 4096).to_le_bytes());
+    pair[4..].copy_from_slice(&((4096 + scale / 2) / scale).to_le_bytes());
+    Some(())
 }
 
 /// Halve the local depth of a rigid, single-model BMD without changing
@@ -628,10 +656,11 @@ pub fn copy_map_material(data: &mut [u8], material: usize, from: &[u8], source: 
         let model = mdl + dict(data, mdl + 8)?.offset(0)?;
         let base = model + rd32(data, model + 8)? as usize;
         let at = base + dict(data, base + 4)?.offset(material)?;
-        // Larger records carry a texture matrix.
-        (rd16(data, at + 2)? == 44).then_some(at)
+        Some((at, rd16(data, at + 2)?))
     };
-    let (to, at) = (record(data, material)?, record(from, source)?);
+    // Larger records carry a texture matrix. The copied flags say that there
+    // is none, so what is left of it in the target is never read.
+    let ((to, 44..), (at, 44)) = (record(data, material)?, record(from, source)?) else { return None };
     let look = from.get(at + 4..at + 44)?;
     data.get_mut(to + 4..to + 44)?.copy_from_slice(look);
     Some(())

@@ -1,9 +1,10 @@
 local G = Mod.Game
 local retry = require("scene_retry")(120)
-local theme = 1087 -- SEQ_BGM_E_RIVAL
+local themes = {blue = 1087, red = 2157} -- SEQ_BGM_E_RIVAL, HG_1336
 
--- Start with Blue's first line. The native duel temporarily replaces the field track.
-return function()
+-- The native duel temporarily replaces the field track.
+return function(rival)
+    local theme = themes[rival or "blue"]
     local zone, previous = G.Zone(), G.FieldMusic()
     local playing = previous and previous ~= theme and retry(G.ChangeMusic, theme, 4, 0)
     return function()

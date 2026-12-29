@@ -19,3 +19,7 @@
 119 = 7         # Sailor
 120 = 39 logo   # Team Rocket
 121 = 77 logo   # Team Rocket
+122 = 100 vs    # Red
+123 = 12 vs     # Rocket executives (Ariana)
+124 = 12        # Archer
+125 = 12        # Petrel

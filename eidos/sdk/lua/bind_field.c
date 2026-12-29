@@ -201,6 +201,7 @@ int bw_bind_field(lua_State *L, BwLuaBindings *b, int id)
         break;
     case LUA_FIELD_READY:
     case LUA_CLOCK_HOUR:
+    case LUA_CLOCK_WEEKDAY:
     case LUA_LOOK_SHOWN:
         break;
     default: return luaL_error(L, "unknown service");
