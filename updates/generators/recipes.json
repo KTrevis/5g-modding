@@ -1,4 +1,11 @@
 {
+  "followers": {
+    "module": "followers",
+    "inputs": ["raw/a/0/8/1"],
+    "output": "kanto.followers",
+    "limit": 2200312,
+    "sha256": "6c1a4ad44c31f2a11227792405776571e49d39884f7ad0b2918b4c8aafeff586"
+  },
   "badges": {
     "module": "mesh",
     "output": "kanto.badges",

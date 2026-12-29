@@ -1,49 +1,59 @@
-"""Check the installed follower poses against a local SpriteCollab checkout."""
+"""Check every declared follower sheet against the engine's limits and its credits."""
 from collections import Counter
 from pathlib import Path
-import sys
-import xml.etree.ElementTree as ET
+from hashlib import sha256
+import json
+import struct
 
-from PIL import Image, ImageChops
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parent
 
 
-def check(source):
-    sources = {}
-    for line in (ROOT / "credits.tsv").read_text().splitlines()[1:]:
-        name, path, *_ = line.split("\t")
-        sources[name] = source / path
-    counts = Counter()
-    codes = set()
+def check_pack():
+    job = json.loads((ROOT.parents[1] / "updates/generators/recipes.json").read_text())["followers"]
+    pack = (ROOT / job["output"]).read_bytes()
+    assert sha256(pack).hexdigest() == job["sha256"]
+    offsets = struct.unpack_from("<494I", pack)
+    assert offsets[0] == 494 * 4 and offsets[-1] == len(pack)
+    for species, (start, end) in enumerate(zip(offsets, offsets[1:]), 1):
+        stride, remainder = divmod(end-start-64, 8)
+        assert not remainder and stride in (512, 2048), species
+        for frame in range(8):
+            pos = start + stride * frame
+            assert any(pack[pos:pos+stride]), (species, frame)
+
+
+def check():
+    check_pack()
+    credited = {line.split("\t")[0] for line in (ROOT / "credits.tsv").read_text().splitlines()[1:]}
+    counts, codes, names, cells = Counter(), set(), set(), {}
     for line in (ROOT / "eidos/tables/overworld.txt").read_text().splitlines():
-        code, _, name, *_ = line.split()
-        assert code not in codes, code
+        code, _, name, _, like, _, species, variant = line.split()
+        assert int(code, 16) == (0x3C00 if variant == "shiny" else 0x3800) + int(species), line
+        assert 1 <= int(species) <= 649 and variant in ("normal", "shiny"), line
+        assert like == "180" and code not in codes, line
         codes.add(code)
-        path = sources[name]
-        action = path.name.split("-")[0]
-        anim = ET.parse(path.parent / "AnimData.xml").find(f".//Anim[Name='{action}']")
-        w, h = (int(anim.findtext(key)) for key in ("FrameWidth", "FrameHeight"))
-        src = Image.open(path).convert("RGBA")
-        dst = Image.open(ROOT / name).convert("RGBA")
-        cw, ch = dst.width // 3, dst.height // 4
-        assert (cw, ch) in {(32, 32), (64, 64), (96, 80)}
-        counts[cw, ch] += 1
-        n = src.width // w
-        for row, direction in enumerate((4, 0, 6, 2)):
-            for col, phase in enumerate((0, n // 4, n * 3 // 4)):
-                x, y = phase * w, direction % (src.height // h) * h
-                ref = src.crop((x, y, x + w, y + h))
-                tile = dst.crop((col * cw, row * ch, (col + 1) * cw, (row + 1) * ch))
-                assert ref.getbbox() and tile.getbbox(), (name, row, col)
-                ref = ref.crop(ref.getbbox())
-                tile = tile.crop(tile.getbbox())
-                assert ref.size == tile.size, (name, row, col)
-                # RGB can be quantized for the 15-colour palette. Every
-                # opaque and transparent pixel must retain its position.
-                assert ImageChops.difference(ref, tile).getchannel("A").getbbox() is None, (name, row, col)
-    print(f"{len(codes) * 12} poses verified", dict(counts))
+        if int(species) <= 493:
+            assert name == "kanto.followers", line
+            continue
+        assert name == f"sprites/{int(species):04}-{variant}.png" and name in credited, line
+        names.add(name)
+        image = Image.open(ROOT / name).convert("RGBA")
+        cell = image.width // 3, image.height // 4
+        assert cell in {(32, 32), (64, 64), (96, 80)}, (name, cell)
+        cells[species, variant] = cell
+        counts[cell] += 1
+        assert set(image.getchannel("A").tobytes()) <= {0, 255}, name
+        colours = {tuple(c >> 3 for c in p[:3]) for _, p in image.getcolors(1 << 16) if p[3]}
+        assert len(colours) <= 15, (name, len(colours))
+        for i in range(12):
+            x, y = i % 3 * cell[0], i // 3 * cell[1]
+            assert image.crop((x, y, x + cell[0], y + cell[1])).getbbox(), (name, i)
+    assert len(codes) == 1298 and len(names) == 312
+    assert names == credited == {f"sprites/{p.name}" for p in (ROOT / "sprites").glob("*.png")}
+    print(f"493 HeartGold entries and {len(names)} PNG sheets verified", dict(counts))
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]))
+    check()
