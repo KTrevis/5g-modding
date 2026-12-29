@@ -35,6 +35,7 @@ extern int eidos_ui_enabled(void) WEAK;
 extern int eidos_settings_get(int id) WEAK;
 extern void *ov021_FIELDMAP_GetMmdlSys(void *fieldMap) WEAK;
 extern unsigned short ov021_FIELDMAP_GetZoneId(void *fieldMap) WEAK;
+extern u32 ZONEDATA_IsSameMatrixGroup(u32 a, u32 b) WEAK;
 extern void *ov010_FLDMMDL_SysSearchPlayer(void *sys) WEAK;
 extern void ov010_FLDMMDL_GetPos(const void *mmdl, s32 out[3]) WEAK;
 
@@ -790,8 +791,14 @@ static void look_hook(G3dSnapshot *s)
     if (!eidos_field_camera(field, &c)) {
         return;
     }
-    if (ov021_FIELDMAP_GetZoneId != NULL && ov021_FIELDMAP_GetZoneId(field) != L.zone) {
-        L.zone = ov021_FIELDMAP_GetZoneId(field);
+    if (ov021_FIELDMAP_GetZoneId != NULL) {
+        const int zone = ov021_FIELDMAP_GetZoneId(field);
+
+        /* Floors can reuse coordinates. Keep offscreen lamps across seamless zone borders only. */
+        if (zone != L.zone && (ZONEDATA_IsSameMatrixGroup == NULL || !ZONEDATA_IsSameMatrixGroup(L.zone, zone))) {
+            L.n_found = 0;
+        }
+        L.zone = zone;
     }
     {
         /* another place (a door, a warp): the lamps of the last one go */
