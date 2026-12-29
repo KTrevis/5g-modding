@@ -83,6 +83,34 @@ The common matrix places Pewter City in [0, 0], Route 2 in [32, 64], Viridian Ci
 - The north gate of the hall leads to [Elite Four](../mods/kanto/elite_four.lua) (756 to 759).After Lorelei, Bruno, Agatha and Lance, face [Master](../mods/kanto/champion.lua) (760). Follow Oak at [Hall of Fame](../mods/kanto/hall_of_fame.lua) (761).
 - **Backup of the old map without scenario** — Route 1 and Pallet Town are 32 tiles further west. Several identifiers between 725 and 765 now designate different places. Before updating, backup in a house whose card and identifier remain unchanged.
 
+#### Route 28 and Mt. Silver
+
+Route 28 and Mt. Silver use HeartGold's own ground models, with their relief and banks. Texture banks 10, 80, 96 and 102 become new packs. Black provides the plants, the water and the Pokémon Center building.
+
+- The west door of the [Route 22 Gate](plans/route-22-gate.json) (749) leads to [Route 28](plans/route-28.json) (969) and its [house](plans/route-28-house.json) (980). A guard blocks the door until the player is Champion. Route 28 and the [foot of the mountain](plans/mt-silver.json) (968) share matrix 795 without a fade.
+- The [Pokémon Center](plans/mt-silver-center.json) (978) and its [upper floor](plans/mt-silver-center-upper-floor.json) (979) follow the Gen V layout.
+- The caves are [1F](plans/mt-silver-1f.json) (970), [2F](plans/mt-silver-2f.json) (975), [3F](plans/mt-silver-3f.json) (976), the [East Chamber](plans/mt-silver-belt-chamber.json) (973) and the [North Chamber](plans/mt-silver-waterfall-chamber.json) (974). The [lower](plans/mt-silver-lower-mountainside.json) (972) and [upper](plans/mt-silver-upper-mountainside.json) (971) mountainsides link them outdoors.
+- 3F opens on the [summit](plans/mt-silver-summit.json) (977). Tile [30, 11] at the top of the stairs is Red's place in HeartGold. It stays empty.
+- [mt_silver.lua](../mods/kanto/mt_silver.lua) and its [field objects](../mods/kanto/mt_silver_fields.lua) hold the guard, signs, items and rocks. Strength opens the rock walls that HeartGold climbs with Rock Climb, for the current visit.
+- HeartGold archive `a/0/3/7` supplies the nine ground tables. Morning and day match. From 20:00 to 03:59, the Lua handler switches the differing slots to the night species. Eidos keeps the rolled index because identical daytime slots can diverge at night. Only Route 28, the foot and 1F have accessible water for Surf and the three rods.
+- Cameron visits the foot on Wednesday and 1F on Thursday. The photo sequence does not save an album entry. The retired idol on Route 28 teaches Steel Wing once because Black uses TM47 for a different move. Moltres remains at Mt. Ember in this campaign.
+
+`hgss_land` places original ground models under a plan. The rows then only describe collisions, grass and water.
+
+| Field | Meaning |
+| --- | --- |
+| `bank` | HGSS texture bank |
+| `models` | One land member of `a/0/6/5` per block, in the order of `chunks` |
+| `planes` | Walking heights in tiles: `bounds` `[x, z, width, depth]`, `height` and, for a flight, the side it climbs to in `up` |
+| `plates` | Flat ground added past a block's edge |
+
+- Every walkable tile needs one plane. Two planes cannot overlap. `mat_north`, `mat_south`, `mat_east` and `mat_west` warps start on contact, as at an HGSS cave mouth.
+- [hgss_land.py](hgss_land.py) wrote these plans from a local extraction. Edit the plans afterward. A new place needs its entry in `PLACES` and its files in [models.tsv](../assets/heartgold/models.tsv).
+- The compiler replaces HeartGold's flat trees, tall grass, flowers, fence, ponds and cave lakes with Black's on the same tiles (`PLANTS` in [land.rs](../kenon/core/src/bin/kenon-map/land.rs)). Banks 10 and 102 also take the green of Black's meadow. Bank 96 uses the snowy trees and grass of Icirrus City. Its flat rocks become solid ones in Black's grey rock, under a cap of snow. The waterfalls stay HeartGold's.
+- HeartGold also starts wild encounters on 15 bare tiles beside the ponds of Route 28 and Mt. Silver. The plans make them plain ground.
+- HGSS clears caves to black. The compiler closes bank 80 blocks with black faces so that Black's sky stays hidden.
+- The summit repeats HeartGold's panorama on both sides because Eidos shows a wider view.
+
 #### Elite Four decors
 
 - The [HeartGold League models](../assets/models/hgss/README.md) provide the central marks and gates. Lorelei uses land 291 with ice spires. Bruno uses land 292 with the Saffron dojo floor, ropes and four punching bags. Agatha uses land 294 with tombstones and turquoise flames. Lance uses land 293 with the lava model 218 at [16, 16], ribs and a dragon skull.

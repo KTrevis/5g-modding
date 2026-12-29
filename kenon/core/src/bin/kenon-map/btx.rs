@@ -1006,6 +1006,17 @@ impl Pack {
         self.colors.insert(name.into(), p);
         Ok(())
     }
+    /// Repaint the palettes that `chosen` names.
+    pub fn tint(&mut self, chosen: impl Fn(&str) -> bool, paint: impl Fn([u8; 3]) -> [u8; 3]) {
+        for (_, p) in self.colors.iter_mut().filter(|(name, _)| chosen(name)) {
+            for c in p.data.chunks_exact_mut(2) {
+                let v = u16::from_le_bytes([c[0], c[1]]);
+                let rgb = [0, 5, 10].map(|shift| ((v >> shift & 31) * 255 / 31) as u8);
+                let [r, g, b] = paint(rgb).map(|x| (u16::from(x) * 31 + 127) / 255);
+                c.copy_from_slice(&(v & 0x8000 | b << 10 | g << 5 | r).to_le_bytes());
+            }
+        }
+    }
     pub fn encode(&self) -> Result<Vec<u8>> {
         let (td, tex) = section(self.images.iter().map(|(n, t)| (n, &t.params, &t.data)))?;
         let (pd, pal) = section(self.colors.iter().map(|(n, p)| (n, &p.params, &p.data)))?;

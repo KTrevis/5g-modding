@@ -148,6 +148,13 @@ define("snowfield", {
 })
 define("snowfield night", {extends="night", sunColor={0xd4e6ff, 1}, fogColor={0x50689c, .6}, fogDensity=.03})
 local plateau = {dawn="dawn", day="snowfield", dusk="dusk", night="snowfield night"}
+-- Mt. Silver: HeartGold's snow is almost white, so the light stays low.
+define("peak", {
+    extends="snowfield", sunColor={0xfff4e4, .62}, skyColor={0xa8c4f0, .5}, fogColor={0xc4d8f0, 1},
+    fogDensity=.014, mist=0, shafts=0, bloom=.3, bloomThreshold=.95, exposure=.86,
+})
+define("peak night", {extends="snowfield night", mist=0, shafts=0})
+local peak = {dawn="peak", day="peak", dusk="peak", night="peak night"}
 
 -- Under a volcano: a low red light from the ground, soot in the sky.
 define("volcano", {
@@ -179,10 +186,11 @@ zones({429, 440, 468, 469, 471, 495, 515, 518, 521, 527, 530, 533, 536, 542, 748
 zones({675}, bow)
 zones({524, 539, 650, 725, 726, 740, 741, 747, 804, 811, 812, 813, 814, 815, 816, 817, 819, 820, 821,
     822, 823, 824, 825, 826, 827, 810}, coast)
-zones({451, 452, 454, 509, 514, 750}, rock)
+zones({451, 452, 454, 509, 514, 750, 968, 969, 972}, rock)
 zones({442, 680, 681, 682, 683, 887, 888}, woods)
 zones({496}, haunted)
 zones({754}, plateau)
+zones({971, 977}, peak)
 zones({870, 874}, volcano)
 zones({818}, "aurora")
 area(810, function(_, z) return z < 34 end, volcano)
@@ -318,12 +326,12 @@ end
 zones({430, 431, 432, 435, 436, 437, 441, 448, 449, 450, 459, 460, 461, 462, 466, 467, 470, 472, 474, 475, 479,
     480, 493, 498, 499, 500, 501, 525, 537, 546, 549, 550, 552, 597, 598, 599, 622, 626, 627, 628, 629, 684, 685,
     686, 687, 688, 772, 831, 832, 836, 837, 841, 842, 843, 844, 845, 849, 850, 851, 852, 855, 856, 857, 861, 862,
-    863, 867, 868, 869}, home)
+    863, 867, 868, 869, 980}, home)
 zones({591, 592, 593, 594, 595, 465, 548, 478, 585}, home)
 zones({433, 439, 444, 445, 447, 453, 463, 492, 497, 510, 547, 596, 624, 625, 727, 728, 729, 730, 731, 732, 829, 833,
     838, 840, 846, 848, 853, 858, 860, 864, 866, 577, 578, 579, 580, 581, 582, 583, 956, 966, 522, 523, 538, 543,
-    623, 710, 712, 714, 715, 716, 717, 718, 720, 749, 795, 796, 700, 702, 704, 705, 755}, clean)
-zones({722, 723, 724, 762, 771, 797, 798, 799, 800, 801, 802, 803, 830, 834, 839, 847, 854, 859, 865}, "machine")
+    623, 710, 712, 714, 715, 716, 717, 718, 720, 749, 795, 796, 700, 702, 704, 705, 755, 978}, clean)
+zones({722, 723, 724, 762, 771, 797, 798, 799, 800, 801, 802, 803, 830, 834, 839, 847, 854, 859, 865, 979}, "machine")
 zones(range(481, 491), clean)
 zones({494}, "machine")
 zones({438, 446, 476}, "arena stone")
@@ -414,7 +422,7 @@ zones({455, 456}, "cave moon")
 zones({457}, "cave moonstone")
 zones({640, 641, 642}, "cave earth")
 zones({512, 513}, "cave dark")
-zones({751, 752, 753, 890}, "cave")
+zones({751, 752, 753, 890, 970, 973, 974, 975, 976}, "cave")
 zones({763, 764, 765, 920}, "cave crystal")
 zones(range(742, 746), "cave ice")
 zones(range(883, 886), "cave ice")

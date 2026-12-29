@@ -18,6 +18,13 @@ fn set(bytes: &[u8]) -> Result<Tex0<'_>> {
 const SPRING: usize = 0;
 
 fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> Result<Vec<u8>> {
+    // A HeartGold ground only uses its own sheet. Leave the rest of the
+    // texture memory to the actors.
+    if let Some(land) = group.iter().find_map(|p| p.hgss_land.as_ref()) {
+        let mut pack = Pack::default();
+        land::textures(b, &mut pack, land)?;
+        return pack.encode();
+    }
     let base = maprender::ground_textures(b, 2, season)?;
     let template = set(&base)?;
     let mut pack = Pack::default();
@@ -429,9 +436,9 @@ fn curated(code: u16) -> Option<&'static [u8]> {
     }
     // Field numbers + 1000 identify scaled variants.
     catalog!("field", 0xc000,
-        15, 16, 24, 29, 31, 33, 42, 87, 94, 133, 151, 215, 216, 217, 219, 220, 221, 225, 237, 238, 240, 241, 243, 245,
+        15, 16, 24, 29, 31, 32, 33, 42, 87, 94, 133, 151, 215, 216, 217, 219, 220, 221, 225, 237, 238, 240, 241, 243, 245,
         250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 276, 277, 278, 280, 284, 286, 288, 292, 293, 294, 297, 299, 300,
-        301, 302, 303, 306, 307, 310, 311, 313, 314, 315, 316, 317, 318, 329, 330, 1015, 1280, 1288
+        301, 302, 303, 306, 307, 308, 310, 311, 313, 314, 315, 316, 317, 318, 319, 320, 321, 329, 330, 1015, 1280, 1288
     )
 }
 
@@ -556,6 +563,11 @@ impl Buildings {
                 rom_asset!("assets/models/hgss/vermilion/195.nsbta"),
                 rom_asset!("assets/models/hgss/vermilion/196.nsbtp"),
                 rom_asset!("assets/models/hgss/vermilion/197.nsbca"),
+            ],
+            // Both waterfalls of Mt. Silver share the same foam.
+            49471 | 49472 => &[
+                rom_asset!("assets/models/hgss/mt-silver/84.nsbtp"),
+                rom_asset!("assets/models/hgss/mt-silver/85.nsbta"),
             ],
             53456 => &[rom_asset!("assets/models/hgss/elevator/224.nsbta")],
             LIFT_DOWN => &[rom_asset!("assets/models/hgss/elevator/225.nsbta")],
@@ -895,6 +907,14 @@ pub fn prepare(
     let mut pools: BTreeMap<usize, Vec<&Plan>> = BTreeMap::new();
     let mut next = 0;
     for ((indoor, _), group) in groups {
+        if let Some(land) = group.iter().find_map(|p| p.hgss_land.as_ref()) {
+            if group.iter().any(|p| p.hgss_land.as_ref().is_none_or(|l| l.bank != land.bank)) {
+                return Err(format!("Zone {}: one map needs one HGSS bank", group[0].zone).into());
+            }
+            let area = land::sector(land.bank).ok_or("HGSS bank without a sector")?;
+            pools.entry(area).or_default().extend(group);
+            continue;
+        }
         let custom = group.iter().any(|p| {
             p.props.iter().any(|m| {
                 m.static_pose
@@ -919,7 +939,7 @@ pub fn prepare(
                 444..=446 | 476..=477 | 735..=738 => 283,
                 // Silph, Cerulean and the original Link Room bank.
                 756..=759 | 464..=465 | 481..=491 | 723..=724 | 797..=803
-                | 830 | 834 | 839 | 847 | 854 | 859 | 865 => 284,
+                | 830 | 834 | 839 | 847 | 854 | 859 | 865 | 979 => 284,
                 _ => 282,
             }
         } else {

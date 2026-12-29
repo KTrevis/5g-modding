@@ -137,7 +137,7 @@ reload()
 assert(state.cutCeladonGym and not actors[tree])
 zone = 576
 enter()
-assert(actors["celadon-guide"].sprite == 12554)
+assert(actors["celadon-guide"].sprite == 82)
 talk("celadon-guide")
 step(7,45)
 step(7,44)

@@ -13,7 +13,7 @@ for _, name in ipairs({
     "mansion", "island",
     "detour", "east", "tunnel", "plant", "seafoam", "victory",
     "west", "garden", "celadon", "hideout",
-    "sevii", "sevii_west", "sevii_east", "sevii_north", "sevii_tower", "sevii_lostelle", "sevii_ember", "sevii_tutors", "sevii_sapphire", "sevii_ruins", "sevii_resort", "route_extras", "exploration",
+    "sevii", "sevii_west", "sevii_east", "sevii_north", "sevii_tower", "sevii_lostelle", "sevii_ember", "sevii_tutors", "sevii_sapphire", "sevii_ruins", "sevii_resort", "mt_silver", "route_extras", "exploration",
 }) do
     spaces[name] = {flat=true, fields=require(name .. "_fields")}
 end

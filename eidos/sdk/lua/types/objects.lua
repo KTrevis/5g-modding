@@ -284,6 +284,10 @@ function Mod.Game.FieldPanel() end
 ---@return integer? hour 0..23. Nil if unavailable.
 function Mod.Game.ClockHour() end
 
+---Day of the week on the same clock, in the player's local time.
+---@return integer? weekday 0 (Sunday) to 6 (Saturday). Nil if unavailable.
+function Mod.Game.ClockWeekday() end
+
 ---Read the field track including queued changes. Save it before changing music.
 ---@return integer? seq Nil outside the idle field.
 function Mod.Game.FieldMusic() end

@@ -206,6 +206,7 @@
 "end\n"
 "function game.SpeciesAbility(species, form, slot) return sdk.AbilityLabel(species, form, slot) end\n"
 "function game.ClockHour() return sdk.ClockHour() end\n"
+"function game.ClockWeekday() return sdk.ClockWeekday() end\n"
 "game.SetLook = sdk.SetLook\n"
 "game.LookShown = sdk.LookShown\n"
 "function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end\n"

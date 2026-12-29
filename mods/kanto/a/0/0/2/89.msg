@@ -394,3 +394,16 @@
 654 = Trainer Tower - Roof
 655 = Trainer Tower - Elevator
 656 = Rocket Warehouse
+657 = Mt. Silver
+658 = Route 28
+659 = Mt. Silver Cave - 1F
+660 = Mt. Silver - Upper Mountainside
+661 = Mt. Silver - Lower Mountainside
+662 = Mt. Silver Cave - East Chamber
+663 = Mt. Silver Cave - North Chamber
+664 = Mt. Silver Cave - 2F
+665 = Mt. Silver Cave - 3F
+666 = Mt. Silver - Summit
+667 = Mt. Silver Pokémon Center
+668 = Link Room
+669 = Route 28 House

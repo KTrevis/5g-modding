@@ -206,6 +206,7 @@ function game.WildGround()
 end
 function game.SpeciesAbility(species, form, slot) return sdk.AbilityLabel(species, form, slot) end
 function game.ClockHour() return sdk.ClockHour() end
+function game.ClockWeekday() return sdk.ClockWeekday() end
 game.SetLook = sdk.SetLook
 game.LookShown = sdk.LookShown
 function game.PlaySound(seq) return sdk.PlaySound(seq) == 1 end

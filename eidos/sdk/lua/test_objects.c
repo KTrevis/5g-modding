@@ -232,6 +232,9 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_CLOCK_HOUR:
         r->result = 21;
         return 1;
+    case LUA_CLOCK_WEEKDAY:
+        r->result = 3;
+        return 1;
     case LUA_FIELD_OVERLAY:
         CHECK(bytes && (r->args[0] == 0 || r->args[0] == 512 * 12));
         CHECK(r->args[1] == (r->args[0] != 0));
@@ -668,6 +671,7 @@ int main(void)
     CHECK(bw_lua_eval(0, "assert(Mod.Game.SpeciesAbility(25,0,1)=='Static' and not Mod.Game.SpeciesAbility(25,0,2))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.PlaceName(391)=='Route 1')"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.ClockHour() == 21)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.ClockWeekday() == 3)"));
     CHECK(bw_lua_eval(0, "local p=Mod.Game.GetCameraTarget() assert(p.fineX == 7.75 and p.fineZ == 5.25)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay('x')"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay(string.rep('x', 513*12))"));

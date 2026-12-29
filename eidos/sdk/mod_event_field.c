@@ -549,7 +549,8 @@ typedef struct BwPortEncountMon {
     u8  hiddenAbility;  /* 0x07 */
     u8  reserved08[8];  /* 0x08 */
     u8  forcedGender;   /* 0x10 */
-    u8  reserved11[3];  /* 0x11 */
+    u8  slotPlusOne;     /* Eidos: zero when the roll is unknown */
+    u8  reserved12[2];  /* 0x12 */
 } BwPortEncountMon;
 
 BW_PORT_STATIC_ASSERT(encount_mon_species, offsetof(BwPortEncountMon, species) == 0x00u);
@@ -734,13 +735,8 @@ static u8 encounter_method(int encountType)
 /*
  * The slot of the encounter table the game rolled.
  *
- * The game rolls a slot of the table it loaded and keeps neither the
- * index nor the slot in the wild Pokemon it builds, so the port finds the
- * slot again by the species and the level it rolled: the slot whose
- * species is the one the encounter got and whose level range holds the
- * level it got.  A table that holds the species twice gives the first of
- * the two; a level the high level bias raised above the slot's range
- * leaves the slot at 0.
+ * The roll retains the exact slot even when several slots have the same
+ * species and level. Fall back to the first match for unmarked records.
  */
 static u8 encounter_slot(const BwPortEncountData *data,
                          const BwPortEncountParam *param,
@@ -777,6 +773,9 @@ static u8 encounter_slot(const BwPortEncountData *data,
         /* The swarm: its species comes from the save's own entry, not
          * from a table of the zone. */
         return 0u;
+    }
+    if (mons[0].slotPlusOne && mons[0].slotPlusOne <= count) {
+        return mons[0].slotPlusOne - 1u;
     }
     for (i = 0; i < count; i++) {
         if (table[i].species == mons[0].species &&

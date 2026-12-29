@@ -1,6 +1,6 @@
 local Trainer = require("trainer")
 local gentleman, boy, lass = {44,76}, {11,2}, {15,3}
-local fisher, sailor = {63,29}, {75,require("classes").sailor}
+local fisher, sailor = {12574,29}, {12571,require("classes").sailor}
 local function trainer(index, zone, x, z, dir, kind, name, party, before, after)
     local flag = "shipTrainer" .. index
     Trainer.place {id = flag, zone = zone, x = x, z = z, dir = dir, sprite = kind[1],

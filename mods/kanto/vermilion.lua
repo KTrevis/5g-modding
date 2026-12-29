@@ -108,7 +108,7 @@ for z = 12, 16, 2 do
     end
 end
 
-actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 12554, dir = 2,
+actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 82, dir = 2,
     talk = function()
         if state.beatSurge then Q.say("The whole port heard that last hit!") return end
         Q.say("The crew hid two switches under the bin lids. A wrong second pick resets both locks.")

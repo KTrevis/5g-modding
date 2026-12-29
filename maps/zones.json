@@ -6186,5 +6186,219 @@
       24
     ],
     "zone": 967
+  },
+  {
+    "chunks": [
+      2256
+    ],
+    "debug_warp": "968 328 176 184 1",
+    "matrix": 795,
+    "name": "Mt. Silver",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      11
+    ],
+    "zone": 968
+  },
+  {
+    "chunks": [
+      2257,
+      2258
+    ],
+    "debug_warp": "969 1352 128 184 1",
+    "matrix": 795,
+    "name": "Route 28",
+    "origin_x": 32,
+    "origin_z": 0,
+    "spawn": [
+      52,
+      11
+    ],
+    "zone": 969
+  },
+  {
+    "chunks": [
+      2259,
+      2260,
+      2261,
+      2262,
+      2263,
+      2264
+    ],
+    "debug_warp": "970 648 16 968 1",
+    "matrix": 797,
+    "name": "Mt. Silver Cave - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      40,
+      60
+    ],
+    "zone": 970
+  },
+  {
+    "chunks": [
+      2265,
+      2266,
+      2267,
+      2268
+    ],
+    "debug_warp": "971 408 80 200 1",
+    "matrix": 798,
+    "name": "Mt. Silver - Upper Mountainside",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      25,
+      12
+    ],
+    "zone": 971
+  },
+  {
+    "chunks": [
+      2269,
+      2270,
+      2271,
+      2272
+    ],
+    "debug_warp": "972 328 80 328 1",
+    "matrix": 799,
+    "name": "Mt. Silver - Lower Mountainside",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      20
+    ],
+    "zone": 972
+  },
+  {
+    "chunks": [
+      2273
+    ],
+    "debug_warp": "973 88 16 120 1",
+    "matrix": 800,
+    "name": "Mt. Silver Cave - East Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      7
+    ],
+    "zone": 973
+  },
+  {
+    "chunks": [
+      2274
+    ],
+    "debug_warp": "974 168 112 344 1",
+    "matrix": 801,
+    "name": "Mt. Silver Cave - North Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      21
+    ],
+    "zone": 974
+  },
+  {
+    "chunks": [
+      2275,
+      2276,
+      2277,
+      2278
+    ],
+    "debug_warp": "975 328 16 344 1",
+    "matrix": 802,
+    "name": "Mt. Silver Cave - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      21
+    ],
+    "zone": 975
+  },
+  {
+    "chunks": [
+      2279,
+      2280
+    ],
+    "debug_warp": "976 552 16 280 1",
+    "matrix": 803,
+    "name": "Mt. Silver Cave - 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      34,
+      17
+    ],
+    "zone": 976
+  },
+  {
+    "chunks": [
+      2284,
+      2285,
+      2286,
+      2287
+    ],
+    "debug_warp": "977 488 16 552 1",
+    "matrix": 804,
+    "name": "Mt. Silver - Summit",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      30,
+      34
+    ],
+    "zone": 977
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "978 120 0 296 1",
+    "matrix": 805,
+    "name": "Mt. Silver Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 978
+  },
+  {
+    "chunks": [
+      2283
+    ],
+    "debug_warp": "979 200 0 168 1",
+    "matrix": 806,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 979
+  },
+  {
+    "chunks": [
+      2288
+    ],
+    "debug_warp": "980 104 0 152 1",
+    "matrix": 807,
+    "name": "Route 28 House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 980
   }
 ]

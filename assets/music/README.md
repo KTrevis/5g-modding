@@ -68,3 +68,7 @@ Les quatre séquences sont ajoutées aux positions 2153 à 2156 et utilisent la 
 Les deux versions du thème du Maître proviennent de la bibliothèque locale de HeartGold. Au laboratoire, devant la porte nord de la Forêt de Jade et à la proue de l’Océane, [la rencontre](../../mods/kanto/rival_music.lua) lance la version GB Sounds (1336, banque 701, séquence 2157). Au départ de Red ou en cas de refus, le script rétablit la musique précédente sur la même carte.
 
 Les [duels de Red](../../mods/kanto/red_duel.lua) sélectionnent la version DS (1124, banque 722, séquence 2158) avec le paramètre facultatif `music` du profil de combat. Les autres dresseurs conservent leur thème natif. La séquence de victoire reste celle du jeu.
+
+## Mt. Silver
+
+Sequences 2159 (`HG_1078`) and 2160 (`HG_1001`) are added after the previous ones. The caves and mountainsides use 2159, the summit uses 2160. Route 28 and the foot of the mountain use 2145. Black's own sequences are unchanged.

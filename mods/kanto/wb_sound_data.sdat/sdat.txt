@@ -153,3 +153,7 @@ seq HG_1336 = hgss/1336.sseq bank=HG_B701 volume=73 cpr=30 ppr=64 player=0
 wavarc HG_W722 = hgss/722.swar
 bank HG_B722 = hgss/722.sbnk wavarc=OAKS_LAB_WAV,HG_W722
 seq HG_1124 = hgss/1124.sseq bank=HG_B722 volume=113 cpr=30 ppr=64 player=0
+
+# Mt. Silver: the cave (2159) and the silent summit (2160).
+seq HG_1078 = hgss/1078.sseq bank=HG_B733 volume=50 cpr=30 ppr=64 player=0
+seq HG_1001 = hgss/1001.sseq bank=HG_B702 volume=70 cpr=30 ppr=64 player=0

@@ -79,7 +79,7 @@ end
 snorlax(524, 268, 258, "clearedRoute12Snorlax", 12566, {{269, 258}, {268, 257}, {269, 257}})
 snorlax(536, 53, 203, "clearedRoute16Snorlax", 4240, {})
 
-actors.place {zone = 629, id = "pondAngler", x = 10, z = 6, dir = 1, sprite = 63, talk = function()
+actors.place {zone = 629, id = "pondAngler", x = 10, z = 6, dir = 1, sprite = 12574, talk = function()
     if state.gotGoodRod then return Q.say("Try the pond behind my house. Watch for a tug!") end
     if Q.ask("I have a spare Good Rod. Do you like fishing?") ~= 1 then
         return Q.say("Even on a quiet day I like to watch the water.")
@@ -90,7 +90,7 @@ actors.place {zone = 629, id = "pondAngler", x = 10, z = 6, dir = 1, sprite = 63
     Q.say("You received the Good Rod!")
 end}
 
-actors.place {zone = 621, id = "fuchsiaGuide", x = 13, z = 20, dir = 1, sprite = 12554, talk = function()
+actors.place {zone = 621, id = "fuchsiaGuide", x = 13, z = 20, dir = 1, sprite = 82, talk = function()
     if state.beatKoga then return Q.say("You saw through Koga's tricks!") end
     Q.say("Invisible walls divide the room. Keep right, then follow the back wall to the left.")
     Q.say("Koga relies on poison. Bring Antidotes and try a Psychic attack!")
