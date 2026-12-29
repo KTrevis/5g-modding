@@ -67,7 +67,8 @@ size.
 A texture rule needs no position. It names a texture by its size and texels, so every map and prop that uses
 the texture glows, casts light or ripples. Polygons of one texture that face the same way are one lamp when closer than a tile
 and a half, or two and a half for a light that reaches five tiles.
-A lamp stays known for ten seconds after it leaves the frame. The 24 lights nearest the player are drawn.
+A lamp stays known for up to ten seconds after it leaves the frame. Moving to a different map matrix group
+clears these lamps, even when two floors use the same coordinates. The 24 lights nearest the player are drawn.
 
 ## Android comparison build
 
