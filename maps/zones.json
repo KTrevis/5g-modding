@@ -676,16 +676,18 @@
   },
   {
     "chunks": [
+      791,
       719,
+      792,
       720
     ],
     "debug_warp": "471 2808 0 1576 1",
     "matrix": 281,
     "name": "Route 5",
-    "origin_x": 160,
+    "origin_x": 128,
     "origin_z": 96,
     "spawn": [
-      15,
+      47,
       2
     ],
     "zone": 471

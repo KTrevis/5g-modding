@@ -17,7 +17,7 @@
     {"bounds": [-12, 0, 12, 13], "terrain": "upper_cliff"},
     {"bounds": [-12, 13, 12, 8], "terrain": "cliff"},
     {"bounds": [-12, 21, 12, 11], "terrain": "upper_cliff"},
-    {"bounds": [-12, 32, 88, 8], "terrain": "upper_cliff"}
+    {"bounds": [-12, 32, 76, 8], "terrain": "upper_cliff"}
   ],
   "name": "Route 4 - East",
   "spawn": [
