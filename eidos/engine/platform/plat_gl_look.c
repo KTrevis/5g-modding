@@ -200,7 +200,8 @@ static const char k_look_glsl[] =
     "    vec2 edge = vec2(0.0);\n"
     "    vec3 dx = dFdx(p), dy = dFdy(p);\n"
     "    vec2 sx = dFdx(v_st), sy = dFdy(v_st);\n"
-    "    int near = int(v_lights + 0.5);\n"
+    /* (exact as it is: with the 24th light in it, adding 0.5 would round to another set) */
+    "    int near = int(v_lights);\n"
     "    for (int i = 0; near != 0; i++, near >>= 1) {\n"
     "        if ((near & 1) == 0) { continue; }\n"
     "        vec3 l = u_li[i * 2].xyz - p;\n"
