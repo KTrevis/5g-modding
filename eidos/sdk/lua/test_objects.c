@@ -3,6 +3,7 @@
 #include "map_regions.h"
 #include "access.h"
 #include "reward.h"
+#include "battle_profile.h"
 #include <stddef.h>
 #include "mod_loader.h"
 #include <stdio.h>
@@ -231,6 +232,12 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_CLOCK_HOUR:
         r->result = 21;
         return 1;
+    case LUA_CLOCK_WEEKDAY:
+        r->result = 3;
+        return 1;
+    case LUA_CLOCK_DAY:
+        r->result = 739000;
+        return 1;
     case LUA_FIELD_OVERLAY:
         CHECK(bytes && (r->args[0] == 0 || r->args[0] == 512 * 12));
         CHECK(r->args[1] == (r->args[0] != 0));
@@ -396,8 +403,20 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         return 1;
     }
     case LUA_TRAINER_DUEL:
-        CHECK(r->args[0] == 5 && !strcmp(bytes, "Blue"));
-        CHECK(r->args[1] == 1 && r->args[2] == 103);
+        if (r->args[1] == 34) {
+            BwRivalDuel duel;
+            CHECK(r->args[0] == sizeof duel && r->args[2] == 39);
+            memcpy(&duel, bytes, sizeof duel);
+            CHECK(!strcmp(duel.name, "Grunt") && duel.allies[0].species == 3 && duel.allies[1].species == 9);
+            CHECK(!strcmp(duel.vs.label[1], "Rudy") && !strcmp(duel.vs.label[4], "Petrel"));
+            CHECK(duel.allies[0].level == 37 && duel.allies[1].moves[3] == 401);
+        } else if (r->args[1] == 491) {
+            CHECK(r->args[0] == 4 && !strcmp(bytes, "Red"));
+            CHECK(r->args[2] == 100 && r->args[3] == 2158);
+        } else {
+            CHECK(r->args[0] == 5 && !strcmp(bytes, "Blue"));
+            CHECK(r->args[1] == 1 && r->args[2] == 103 && !r->args[3]);
+        }
         r->result = 1;
         return 1;
     case LUA_STARTER_RESULT: r->result = 3; return 1;
@@ -434,8 +453,13 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
     case LUA_ACTOR: {
         int op = r->args[0], k = r->args[1];
         if (op == ACTOR_MOVE_PROP) {
-            CHECK(k == 32*256 && r->args[2] == 18*256+166);
-            CHECK(r->position[0] == 31 && r->position[2] == 19 && r->args[3] == 0x4080);
+            if (k == 10*256+128) {
+                CHECK(r->args[2] == 5*256+128 && r->args[3] == 0x809a0080u);
+                CHECK(r->position[0] == 10 && r->position[2] == 64);
+            } else {
+                CHECK(k == 32*256 && r->args[2] == 18*256+166);
+                CHECK(r->position[0] == 31 && r->position[2] == 19 && r->args[3] == 0x4080);
+            }
             r->result = ACTOR_OK;
             return 1;
         }
@@ -600,6 +624,8 @@ int main(void)
           "  assert(Game.DefineTrainer('Calvin',2,{{21,14,51,64,45,31,43,training={ivs={1,2,3,4,5,31},evs={255,0,0,0,0,0},nature=17,friendship=201,shiny=true}},{10,7,19,33}},'Enough!',1,4,true) == 617)\n"
           "  assert(Game.CopyTrainer('Blue',91,{1,2,3,4,4},{[17]='Hit!',[20]='Wait!',[1]='Enough!'}) == 618)\n"
           "  assert(Game.StartTrainerDuel(1,'Blue',103))\n"
+          "  assert(Game.StartTrainerDuel(34,'Grunt',39,nil,{{3,37,345,188,202,36},{9,37,352,58,44,401},names={'Red','Rudy','Ariana','Archer','Petrel'}}))\n"
+          "  assert(Game.StartTrainerDuel(491,'Red',100,2158))\n"
           "  assert(Game.GivePokemon(25, 20) == 'party' and Game.GivePokemon(25, 21) == 'box')\n"
           "  assert(Game.GivePokemon(25, 22) == nil)\n"
           "  assert(Game.AddPartyMember(25, 20))\n"
@@ -648,6 +674,8 @@ int main(void)
     CHECK(bw_lua_eval(0, "assert(Mod.Game.SpeciesAbility(25,0,1)=='Static' and not Mod.Game.SpeciesAbility(25,0,2))"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.PlaceName(391)=='Route 1')"));
     CHECK(bw_lua_eval(0, "assert(Mod.Game.ClockHour() == 21)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.ClockDay() == 739000)"));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.ClockWeekday() == 3)"));
     CHECK(bw_lua_eval(0, "local p=Mod.Game.GetCameraTarget() assert(p.fineX == 7.75 and p.fineZ == 5.25)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay('x')"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FieldOverlay(string.rep('x', 513*12))"));
@@ -679,6 +707,7 @@ int main(void)
     CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,-1,3)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.Warp(391,4,5,3,32768)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.MoveProp(32,18,-1,0)"));
+    CHECK(!bw_lua_eval(0, "Mod.Game.MoveProp(10,5,10,64,128)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FocusCamera(-1,4)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.FocusCamera(9,4,65536)"));
     CHECK(!bw_lua_eval(0, "Mod.Game.SetTileCollision(9,4,'missing')"));
@@ -896,6 +925,7 @@ int main(void)
           " assert(lab:npc(12):sightDistance(6)==6)\n"
           " local d,why=lab:npc(12):sightDistance(6,2); assert(not d and why=='unseen')\n"
           " assert(Mod.Game.MoveProp(32,18.65,31.5,19.25))\n"
+          " assert(Mod.Game.MoveProp(10.5,5.5,10.5,64,0.6))\n"
           " assert(Mod.Game.FocusCamera(9,4,15))\n"
           " local p=Mod.Game.GetCameraTarget()\n"
           " assert(p.owned and p.remaining==12 and p.x==7 and p.z==5 and Mod.Game.FollowPlayer())\n"

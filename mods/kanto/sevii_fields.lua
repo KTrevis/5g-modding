@@ -1,4 +1,5 @@
 local fields = {
+    suicuneStage = "number",
     seviiBagReady = "boolean", seviiGideonWon = "boolean",
     shownMystic = "boolean", shownAurora = "boolean",
     mysticTicket = "boolean", auroraTicket = "boolean",

@@ -143,3 +143,31 @@ def generate(files):
                 yield f"hgss/{kind}/{i}/{offset}", blob
             index[kind].append(i)
     yield "hgss/sprites.json", json.dumps(index, separators=(",", ":")).encode()
+
+
+def local_overworld(raw, table, output):
+    """Provide the referenced library sheets for worktrees without the launcher."""
+    from pathlib import Path
+    import re
+    import ndspy.narc
+
+    members = set(re.findall(r"^\s*\w+\s*=\s*hgss:(\d+)\b", table.read_text(), re.M))
+    if not members:
+        return
+    bank = ndspy.narc.NARC((raw / "a/0/8/1").read_bytes()).files
+    output.mkdir(parents=True, exist_ok=True)
+    # Generated sheets share the library namespace but have no NARC member.
+    recipes = Path(__file__).resolve().parents[2] / "updates/generators/recipes.json"
+    generated = {job["output"] for job in json.loads(recipes.read_bytes()).values()}
+    for member in sorted(map(int, members)):
+        if f"hgss/overworld/{member}.png" in generated:
+            continue
+        png, _ = overworld(bank[member])
+        (output / f"{member}.png").write_bytes(png)
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+    import sys
+
+    local_overworld(*map(Path, sys.argv[1:]))

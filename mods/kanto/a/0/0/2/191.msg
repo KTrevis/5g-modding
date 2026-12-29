@@ -15,3 +15,8 @@
 119 = Sailor
 120 = Team Rocket
 121 = Team Rocket
+122 = Pokémon Trainer
+123 = Team Rocket
+124 = Team Rocket
+125 = Team Rocket
+126 = Hoenn Champion

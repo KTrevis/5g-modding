@@ -245,14 +245,20 @@ void bw_wild_slots_note(const void *slots, int count, int table, int season, int
     }
 }
 
-int bw_wild_slot_form(const void *slot)
+int bw_wild_slot_index(const void *slot)
 {
     const u8 *p = (const u8 *)slot;
 
     if (g_slots != NULL && p >= g_slots && p < g_slots + (u32)g_slot_count * SLOT_SIZE) {
-        return g_slot_forms[(p - g_slots) / SLOT_SIZE];
+        return (int)((p - g_slots) / SLOT_SIZE);
     }
-    return BW_WILD_FORM_NONE;
+    return -1;
+}
+
+int bw_wild_slot_form(const void *slot)
+{
+    int index = bw_wild_slot_index(slot);
+    return index < 0 ? BW_WILD_FORM_NONE : g_slot_forms[index];
 }
 
 int bw_wild_form(int table, int season, int type, int slot)

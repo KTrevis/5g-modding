@@ -4,7 +4,12 @@ local registered, scene, listener = {}, "trainer"
 local Q = {active = function() return scene end}
 local G = {
     OUTCOME_WIN = 0,
-    CopyTrainer = function(name, source, slots, lines)
+    CopyTrainer = function(name, source, slots, lines, intro, key)
+        if name == "Red" then
+            assert(source == 591 and key == 594 and intro == 38 and #slots == 6)
+            for _, id in ipairs({1,17,19,20}) do assert(lines[id] == "..." or lines[id] == "...!") end
+            return 720
+        end
         assert(#slots == (source == 11 and 2 or 1) and lines[1])
         if source == 11 then assert(name == "Brock" and lines[17] and lines[19]) end
         return 700 + source
@@ -56,6 +61,7 @@ assert(fight(npc, "Calvin", 2, team, b) and chosen == 617)
 assert(registered[2].ai == 0 and registered[2].rate == 12 and registered[2].line == b.after)
 assert(fight(npc, "Calvin", 2, team, a) and chosen == 616 and #registered == 2)
 assert(fight(npc, "Brock", 105, {team[1],team[1]}) and chosen == 711)
+assert(fight(npc, "Red", require("classes").red, {team[1],team[1],team[1],team[1],team[1],team[1]}) and chosen == 720)
 G.DefineTrainer = nil
 won, spoke = fight(npc, "Calvin", 2, team, a)
 assert(won and not spoke and chosen == 726)

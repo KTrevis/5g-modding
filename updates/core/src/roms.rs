@@ -62,11 +62,108 @@ impl std::fmt::Display for Missing {
 }
 impl std::error::Error for Missing {}
 
+// A compatible translation or revision has its own local NitroFS checksum.
+const SEQUEL_CACHE: &str = "roms/black2.nitro";
+
+pub(super) fn sequel() -> Result<Rom> {
+    let list: Vec<Rom> = serde_json::from_str(include_str!("../../roms.json"))?;
+    list.into_iter()
+        .find(|r| r.id == "black2")
+        .context("missing sequel descriptor")
+}
+
+fn is_sequel(r: &Rom) -> bool {
+    r.id == "black2"
+        && sequel().is_ok_and(|base| base.sha256 == r.sha256 && base.cache_sha256 == r.cache_sha256)
+}
+
+pub(super) fn header(file: &mut fs::File) -> Result<[u8; 512]> {
+    file.rewind()?;
+    let mut h = [0; 512];
+    file.read_exact(&mut h)?;
+    let mut crc = 0xffffu16;
+    for b in &h[..0x15e] {
+        crc ^= *b as u16;
+        for _ in 0..8 {
+            crc = (crc >> 1) ^ if crc & 1 != 0 { 0xa001 } else { 0 };
+        }
+    }
+    ensure!(
+        crc.to_le_bytes() == h[0x15e..0x160],
+        "Damaged DS cartridge header"
+    );
+    Ok(h)
+}
+
+// Match only the portrait members consumed by pwt.c. Edits to unrelated
+// trainers, padding or executables must not invalidate a compatible cartridge.
+fn trainer_data(bank: &[u8]) -> Option<()> {
+    let word = |i: usize| {
+        bank.get(i..i + 4)
+            .map(models::number)
+            .filter(|n| *n <= bank.len())
+    };
+    if bank.get(..4)? != b"NARC" || bank.get(16..20)? != b"BTAF" || word(24)? != 1504 {
+        return None;
+    }
+    let names = 16 + word(20)?;
+    if names < 28 + 1504 * 8 || bank.get(names..names + 4)? != b"BTNF" {
+        return None;
+    }
+    let data = names + word(names + 4)?;
+    if bank.get(data..data + 4)? != b"GMIF" {
+        return None;
+    }
+    let jobs: serde_json::Value =
+        serde_json::from_str(include_str!("../../generators/recipes.json")).ok()?;
+    let mut matched = false;
+    for job in jobs.as_object()?.values().filter(|j| j["module"] == "pwt") {
+        let i = job["inputs"][0]
+            .as_str()?
+            .strip_prefix("u32/")?
+            .parse::<usize>()
+            .ok()?;
+        if i >= 1504 {
+            return None;
+        }
+        matched = true;
+        let pos = 28 + 8 * i;
+        let bytes = bank.get(data + 8 + word(pos)?..data + 8 + word(pos + 4)?)?;
+        if bytes.len() as u64 != job["limit"].as_u64()?
+            || generators::hash(bytes) != job["sha256"].as_str()?
+        {
+            return None;
+        }
+    }
+    matched.then_some(())
+}
+
+fn valid_sequel(path: &Path) -> Result<bool> {
+    let mut file = fs::File::open(path)?;
+    let len = file.metadata()?.len();
+    ensure!(
+        (36..=MAX + (1 << 20)).contains(&len),
+        "invalid sequel cache size"
+    );
+    let mut digest = digest::Context::new(&digest::SHA256);
+    let mut remaining = len - 32;
+    let mut buf = vec![0; 256 << 10];
+    while remaining > 0 {
+        let n = remaining.min(buf.len() as u64) as usize;
+        file.read_exact(&mut buf[..n])?;
+        digest.update(&buf[..n]);
+        remaining -= n as u64;
+    }
+    let mut expected = [0; 32];
+    file.read_exact(&mut expected)?;
+    Ok(digest.finish().as_ref() == expected && trainer_data(&read_member(path, 418)?).is_some())
+}
+
 fn filename(r: &Rom) -> String {
     format!("roms/{}.nitro", r.sha256)
 }
 
-fn hash(file: &mut fs::File, max: u64) -> Result<String> {
+pub(super) fn hash(file: &mut fs::File, max: u64) -> Result<String> {
     file.rewind()?;
     let mut sha = digest::Context::new(&digest::SHA256);
     let mut buf = vec![0; 256 << 10];
@@ -83,21 +180,35 @@ fn hash(file: &mut fs::File, max: u64) -> Result<String> {
     Ok(hex::encode(sha.finish()))
 }
 
+fn missing(r: &Rom) -> Result<anyhow::Error> {
+    Ok(Missing(format!(
+        "{} ({})\n{}\n{}",
+        r.title,
+        if is_sequel(r) { "B2/W2" } else { &r.code },
+        r.id,
+        serde_json::to_string(r)?
+    ))
+    .into())
+}
+
 pub(super) fn require(root: &Path, list: &[Rom]) -> Result<()> {
     for r in list {
+        if is_sequel(r) {
+            check_path(root, SEQUEL_CACHE)?;
+            let path = root.join(SEQUEL_CACHE);
+            if path.exists() {
+                if valid_sequel(&path).unwrap_or(false) {
+                    continue;
+                }
+                return Err(missing(r)?);
+            }
+        }
         let path = filename(r);
         check_path(root, &path)?;
         if !fs::File::open(root.join(path))
             .is_ok_and(|mut f| hash(&mut f, MAX + (1 << 20)).is_ok_and(|h| h == r.cache_sha256))
         {
-            return Err(Missing(format!(
-                "{} ({})\n{}\n{}",
-                r.title,
-                r.code,
-                r.id,
-                serde_json::to_string(r)?
-            ))
-            .into());
+            return Err(missing(r)?);
         }
     }
     Ok(())
@@ -126,15 +237,26 @@ pub(super) fn clear(root: &Path) {
 }
 
 fn copy_nitro(rom: &mut fs::File, r: &Rom, out: &mut impl Write) -> Result<()> {
-    let mut header = [0; 512];
-    rom.rewind()?;
-    rom.read_exact(&mut header)?;
-    ensure!(
-        &header[12..16] == r.code.as_bytes() && hash(rom, r.size)? == r.sha256,
-        "Select the original {} ({}) ROM.",
-        r.title,
-        r.code
-    );
+    let size = rom.metadata()?.len();
+    let header = if is_sequel(r) {
+        let h = header(rom)?;
+        ensure!(
+            size <= MAX && matches!(&h[12..15], b"IRE" | b"IRD") && b"OFDIS".contains(&h[15]),
+            "Select Black 2 or White 2 (EN, FR, DE, IT, ES)."
+        );
+        h
+    } else {
+        let mut h = [0; 512];
+        rom.rewind()?;
+        rom.read_exact(&mut h)?;
+        ensure!(
+            &h[12..16] == r.code.as_bytes() && hash(rom, r.size)? == r.sha256,
+            "Select the original {} ({}) ROM.",
+            r.title,
+            r.code
+        );
+        h
+    };
     let fat = models::number(&header[0x48..]);
     let len = models::number(&header[0x4c..]);
     ensure!(
@@ -142,7 +264,7 @@ fn copy_nitro(rom: &mut fs::File, r: &Rom, out: &mut impl Write) -> Result<()> {
             && len > 0
             && len % 8 == 0
             && len <= 65536 * 8
-            && fat as u64 + len as u64 <= r.size,
+            && fat as u64 + len as u64 <= size,
         "invalid NitroFS table"
     );
     rom.seek(SeekFrom::Start(fat as u64))?;
@@ -154,11 +276,11 @@ fn copy_nitro(rom: &mut fs::File, r: &Rom, out: &mut impl Write) -> Result<()> {
         let start = models::number(row);
         let end = models::number(&row[4..]);
         ensure!(
-            start <= end && end as u64 <= r.size && (start == end || start >= 512),
+            start <= end && end as u64 <= size && (start == end || start >= 512),
             "invalid NitroFS range"
         );
         total += (end - start) as u64;
-        ensure!(total <= r.size, "oversize NitroFS");
+        ensure!(total <= size, "oversize NitroFS");
         out.write_all(&((end - start) as u32).to_le_bytes())?;
     }
     for row in table.as_chunks::<8>().0 {
@@ -202,13 +324,18 @@ pub(super) fn open_rom(path: &str) -> Result<fs::File> {
 pub(super) fn import(root: &Path, path: &str, r: &Rom) -> Result<()> {
     validate(std::slice::from_ref(r))?;
     let mut file = open_rom(path)?;
+    let family = is_sequel(r);
     ensure!(
-        file.metadata()?.len() == r.size,
+        family || file.metadata()?.len() == r.size,
         "Select the original {} ({}) ROM.",
         r.title,
         r.code
     );
-    let dest = filename(r);
+    let dest = if family {
+        SEQUEL_CACHE.to_owned()
+    } else {
+        filename(r)
+    };
     let tmp = format!("{dest}.tmp");
     check_path(root, &tmp)?;
     check_path(root, &dest)?;
@@ -216,10 +343,19 @@ pub(super) fn import(root: &Path, path: &str, r: &Rom) -> Result<()> {
     let temp = root.join(tmp);
     let result = (|| -> Result<()> {
         copy_nitro(&mut file, r, &mut BufWriter::new(fs::File::create(&temp)?))?;
-        ensure!(
-            hash(&mut fs::File::open(&temp)?, MAX + (1 << 20))? == r.cache_sha256,
-            "wrong NitroFS checksum"
-        );
+        let checksum = hash(&mut fs::File::open(&temp)?, MAX + (1 << 20))?;
+        if family {
+            ensure!(
+                trainer_data(&read_member(&temp, 418)?).is_some(),
+                "Incompatible Black 2 or White 2 trainer archive"
+            );
+            fs::OpenOptions::new()
+                .append(true)
+                .open(&temp)?
+                .write_all(&hex::decode(checksum)?)?;
+        } else {
+            ensure!(checksum == r.cache_sha256, "wrong NitroFS checksum");
+        }
         fs::rename(&temp, root.join(dest))?;
         Ok(())
     })();
@@ -233,9 +369,20 @@ pub(super) fn input(root: &Path, list: &[Rom], name: &str) -> Result<Vec<u8>> {
     let (id, member) = name.split_once('/').context("expected rom/id/file")?;
     let r = list.iter().find(|r| r.id == id).context("undeclared ROM")?;
     let index = member.parse::<usize>()?;
+    if is_sequel(r) {
+        check_path(root, SEQUEL_CACHE)?;
+        let path = root.join(SEQUEL_CACHE);
+        if path.exists() {
+            return read_member(&path, index);
+        }
+    }
     let path = filename(r);
     check_path(root, &path)?;
-    let mut file = fs::File::open(root.join(path))?;
+    read_member(&root.join(path), index)
+}
+
+fn read_member(path: &Path, index: usize) -> Result<Vec<u8>> {
+    let mut file = fs::File::open(path)?;
     let mut n = [0; 4];
     file.read_exact(&mut n)?;
     let count = models::number(&n);
@@ -390,15 +537,22 @@ mod tests {
             })
         };
         let next = signed(2, vec![rom.clone()]);
+        // The pre-6 bootstrap stored the entire response as installed state.
+        // On restart we must still request the ROM before committing revision 2.
+        let mut envelope: serde_json::Value = serde_json::from_slice(&old)?;
+        envelope["engine6"] = serde_json::from_slice(&next)?;
+        let combined = serde_json::to_vec(&envelope)?;
+        fs::write(root.join(STATE), &combined)?;
         let check = |channel: &Channel| sync(root, channel, false, &|| {}, 1);
-        let remote = serve(next.clone())?;
+        let remote = serve(combined.clone())?;
         let request = check(&remote).err().unwrap().downcast::<Missing>()?;
         assert!(request.0.starts_with("Test demo (TEST)\ndemo\n"));
-        assert_eq!(fs::read(root.join(STATE))?, old);
+        assert_eq!(fs::read(root.join(STATE))?, combined);
         assert!(check(&remote).err().unwrap().is::<Missing>());
         assert!(check(&serve(old)?).err().unwrap().is::<Missing>());
         import(root, &path, &rom)?;
-        assert_eq!(check(&serve(next)?)?.revision, 2);
+        assert_eq!(check(&serve(combined)?)?.revision, 2);
+        assert_eq!(fs::read(root.join(STATE))?, next);
         assert!(!root.join(WAITING).exists());
         assert_eq!(check(&remote)?.revision, 2);
         fs::remove_file(root.join(filename(&rom)))?;

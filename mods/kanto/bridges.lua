@@ -9,7 +9,7 @@ local routes = {
     [12] = {524,256,192}, [13] = {527,192,320},
     [14] = {530,192,352}, [15] = {533,128,352},
 }
-local fisher, camper, rocker = {63,29}, {11,2}, {56,30}
+local fisher, camper, rocker = {12574,29}, {11,2}, {56,30}
 local keeper, girl, beauty, biker = {30,50}, {31,49}, {84,65}, {62,72}
 
 local function trainer(route, index, kind, name, x, z, dir, range, party, before, after)
@@ -163,7 +163,7 @@ local function measure()
     Q.reward(6, "Net Ball", "Fishing record")
 end
 
-actors.place {zone = 525, id = "bridge-angler", sprite = 63, x = 4, z = 6, dir = 1, talk = function()
+actors.place {zone = 525, id = "bridge-angler", sprite = 12574, x = 4, z = 6, dir = 1, talk = function()
     if not state.gotSuperRod and not Q.player:hasItem(items.superRod) then
         if Q.ask("My brothers and I fish all over Kanto. Do you like fishing too?") ~= 1 then
             Q.say("You can still enjoy the view from the pier.")
@@ -175,7 +175,7 @@ actors.place {zone = 525, id = "bridge-angler", sprite = 63, x = 4, z = 6, dir =
     end
     measure()
 end}
-actors.place {zone = 717, id = "bridge-aide", sprite = 73, x = 4, z = 6, dir = 1, talk = function()
+actors.place {zone = 717, id = "bridge-aide", sprite = 12576, x = 4, z = 6, dir = 1, talk = function()
     if not state.gotExpShare then
         if Q.ask("I'm Professor Oak's aide. Have you caught 50 different Kanto species? May I check your Pokédex?") ~= 1 then return end
         local count = 0

@@ -65,7 +65,7 @@ local function rescue()
         Q.say("Mr. Fuji: Let's catch our breath before we go. Speak to me when you're ready.")
     end
 end
-actors.place {zone = TOP, id = "tower-fuji", x = 14, z = 7, sprite = 69, dir = 1,
+actors.place {zone = TOP, id = "tower-fuji", x = 14, z = 7, sprite = 12572, dir = 1,
     when = function() return not state.rescuedFuji end, talk = rescue}
 
 local function flute()
@@ -84,7 +84,7 @@ local function flute()
     Q.say("You received the Poké Flute from Mr. Fuji!")
     Q.say("Mr. Fuji: Play a tune beside a sleeping Pokémon. Even the soundest sleeper will wake up!")
 end
-actors.place {zone = HOME, id = "home-fuji", x = 5, z = 5, sprite = 69, dir = 1,
+actors.place {zone = HOME, id = "home-fuji", x = 5, z = 5, sprite = 12572, dir = 1,
     when = function() return state.rescuedFuji end, talk = flute}
 
 local function resident(zone, id, x, z, sprite, dir, talk)

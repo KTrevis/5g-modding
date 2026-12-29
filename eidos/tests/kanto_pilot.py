@@ -200,6 +200,36 @@ end)
 """
 
 
+# The field heap in Vermilion has little contiguous space for the menu background.
+ROAMERS = """
+local G, state = Mod.Game, Q.data
+local phase = 0
+Mod.OnFrame(function()
+    if Q.active() or not G.FieldReady() then return end
+    if phase == 0 then
+        state.metChen, state.starterChoice1g, state.blueBattleCompleted = true, 1, true
+        state.chenParcel, state.leagueChampion = "delivered", true
+        state.eonIntro, state.seviiNetwork = true, 7
+        assert(G.GivePokemon(18,65))
+        G.GetPartyMember(1).move1 = 19
+        assert(G.GetInventory():Add(421))
+        assert(G.GivePokedex())
+        assert(G.Warp(545,134,278,1))
+        phase = 1
+    elseif phase == 1 and G.Zone() == 545 then
+        if G.BadgeHas(2) == 0 then G.BadgeSet(2) end
+        assert(state.roamerRoute and state.roamer2Route and state.roamer3Route and state.latiasRoute)
+        phase = 2
+        print("test:roamers-ready")
+    elseif phase == 3 then
+        phase = 4
+        print("kanto-roamers-ok")
+    end
+end)
+Mod.On("menu.build", function() if phase == 2 then phase = 3 end end)
+"""
+
+
 FLY = """
 local G, state = Mod.Game, Q.data
 local started, allowed, denied, arrived
@@ -294,7 +324,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('game', 'save', 'data'):
         parser.add_argument('--' + name, type=Path, required=True)
-    parser.add_argument('--case', action='append', choices=('pilot', 'trainers', 'escort-48', 'escort-49', 'fly', 'round-trip', 'restart'))
+    parser.add_argument('--case', action='append', choices=('pilot', 'trainers', 'escort-48', 'escort-49', 'fly', 'round-trip', 'restart', 'roamers'))
     args = parser.parse_args()
     check_trainer_text(args.data)
     with tempfile.TemporaryDirectory(prefix='eidos-kanto-') as folder:
@@ -356,6 +386,24 @@ wait pc 1
         for lane in (48, 49):
             run_scene(ESCORT.replace('LANE', str(lane)), f'kanto-escort-ok-{lane}',
                       'await escort-ready\nkey UP 25\n')
+        run_scene(ROAMERS, 'kanto-roamers-ok', """await roamers-ready
+wait ready_field 1
+key X
+wait ready_field-menu 1
+key A
+wait ready_party_pick 1
+key A
+wait ready_party_menu 1
+key DOWN
+key A
+wait ready_townmap 1
+key B
+wait ready_party_pick 1
+key B
+wait ready_field-menu 1
+key B
+wait ready_field 1
+""", 'B')
         run_scene(FLY, 'kanto-fly-ok', 'await fly-ready\n' + fly_steps("R", 62, 83))
         run_scene(ROUND_TRIP, 'kanto-round-trip-ok',
                   'await fly-ready\n' + fly_steps("R", 105, 113)

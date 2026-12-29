@@ -33,7 +33,6 @@ ALTERNATES = {
     "saffron-engineer": "saffron-west", "saffron-staff": "saffron-south",
     "saffron-worker": "saffron-east", "saffron-owner": "saffron-north",
     "parkKabuto": "parkOmanyte",
-    "silphStaff-7-26-14": "silph-rival",
     **{f"victoryPlate{i}Rest": f"victoryPlate{i}" for i in range(1, 5)},
 }
 

@@ -42,7 +42,7 @@ Mod = {
         end,
         PartyCount = function() return 1 end,
         HealParty = function() heals = heals + 1 return true end,
-        Warp = function(z,x,y,d) assert(z==755 and x==16 and y==13 and d==0) warp=z return true end,
+        Warp = function(z,x,y,d) assert(z==755 and x==6 and y==21 and d==0) warp=z return true end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
             assert(row == zone - 528 and class == zone - 643 and state.leagueStage == zone - 755)

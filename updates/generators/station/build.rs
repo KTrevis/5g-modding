@@ -1,0 +1,77 @@
+// Build collision bitmasks from K5's plans. No ROM data is read at build time.
+use std::{env, fs, path::Path};
+
+fn main() {
+    let mut constants = String::new();
+    for (name, file) in [("HALL", "station"), ("PLATFORM", "platform")] {
+        let path = format!("../../../maps/plans/saffron-{file}.json");
+        println!("cargo:rerun-if-changed={path}");
+        let plan: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+        let masks: Vec<u32> = plan["rows"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| {
+                row.as_array()
+                    .unwrap()
+                    .iter()
+                    .enumerate()
+                    .fold(0, |mask, (x, t)| match t.as_str() {
+                        Some("grass") => mask | 1 << x,
+                        Some("blocked") => mask,
+                        _ => panic!("unexpected station tile"),
+                    })
+            })
+            .collect();
+        constants.push_str(&format!("const {name}: [u32;32] = {masks:?};\n"));
+    }
+    for (name, file, column) in [
+        ("WEST", "square", 0),
+        ("EAST", "square", 1),
+        ("SHOP", "shop", 0),
+    ] {
+        let grid = moon_grid(file, column);
+        constants.push_str(&format!("const {name}: &[u8] = &{grid:?};\n"));
+    }
+    fs::write(
+        Path::new(&env::var("OUT_DIR").unwrap()).join("walk.rs"),
+        constants,
+    )
+    .unwrap();
+}
+
+// Convert each tile of the Mt. Moon plans to the four WB collision fields.
+// The heights refer to Black's distance table, including the pond and stairs.
+fn moon_grid(file: &str, column: usize) -> Vec<u8> {
+    let path = format!("../../../maps/plans/mt-moon-{file}.json");
+    println!("cargo:rerun-if-changed={path}");
+    let plan: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
+    let mut grid = Vec::new();
+    for z in 0..32 {
+        for x in 32 * column..32 * (column + 1) {
+            let mut plane = (0, 0);
+            for p in plan["hgss_land"]["planes"].as_array().unwrap() {
+                let [a, b, w, d]: [usize; 4] = serde_json::from_value(p["bounds"].clone()).unwrap();
+                if (a..a + w).contains(&x) && (b..b + d).contains(&z) {
+                    plane = match (p["height"].as_f64().unwrap(), p["up"].as_str()) {
+                        (0.5, None) => (0, 120),
+                        (1., None) => (0, 14),
+                        (2., None) => (0, 35),
+                        (1., Some("north")) => (8, 56),
+                        (1., Some("south")) => (16, 69),
+                        (1., Some("west")) => (24, 56),
+                        (1., Some("east")) => (4, 69),
+                        _ => panic!("unsupported Mt. Moon height"),
+                    };
+                }
+            }
+            let flags = match plan["rows"][z][x].as_str().unwrap() {
+                "grass" => 128,
+                "blocked" => 1,
+                _ => panic!("unexpected Mt. Moon tile"),
+            };
+            grid.extend([plane.0, 0, plane.1, 0, 0, 0, flags, 0]);
+        }
+    }
+    grid
+}

@@ -157,6 +157,9 @@
  *   STD_GetStringLength  0x0208CC78  arm  arm9
  */
 #include "fld3d_ci_types.h"
+#ifdef EIDOS_FIELD_SCENES
+#include "battle_profile.h"
+#endif
 #include "../sdk_ioreg.h"
 #include "../ov074/fld3d_ci_name_types.h"
 
@@ -784,6 +787,11 @@ int FLD3D_CI_EventMain(struct GameEvent *event, int *state, void *workPtr)
         {
             int doneA;
             int finished;
+#ifdef EIDOS_FIELD_SCENES
+            /* Hold the joined banner before the VS burst so all six names can be read. */
+            if (ci->sequenceId == 0x0d && bw_battle.rivalTriple &&
+                bw_battle.vsFrame == 60 && bw_battle.vsHold++ < 24) break;
+#endif
             ci->frame += 1;
             doneA = FLD3D_CI_UpdateStartDelays(ci);
             doneB = FLD3D_CI_UpdateTrackA(ci);
@@ -888,6 +896,9 @@ int FLD3D_CI_UpdateTrackA(Fld3dCi *ci)
     if (ci->waitDelay[0] != 0) {
         (ci->waitDelay[0])--;
     } else {
+#ifdef EIDOS_FIELD_SCENES
+        if (ci->sequenceId == 0x0d && bw_battle.rivalTriple) bw_battle.vsFrame++;
+#endif
         object = G3D_UTIL_GetObject(ci->gfxUnits, (int)G3D_UTIL_GetUnitObjIdx(ci->gfxUnits, (u16)(ci->effectUnit)));
         count = G3D_SYSTEM_GetObjectAnimeCount(object);
         for (i = 0; i < count; i++)
@@ -1380,6 +1391,72 @@ int FLD3D_CI_IsAltFadeSequence(u16 sequenceId)
  * Sibling of FLD3D_CI_LoadPokemonIconTexture (same object layout at +0x88..+0x98), 16x16
  * tile copy with archive 0xB4 and file ids passed in.
  */
+#ifdef EIDOS_FIELD_SCENES
+
+/* In the VS archive each portrait is the top half of a 128x128 tiled
+ * texture. Keep the two playable portraits intact outside partner battles. */
+static void vs_layer(u8 *out, const u8 *src, const u8 *colors, int member)
+{
+    /* Source x at the left edge, visible columns, and direction in the
+     * VS archive's order. Mirror the rivals so they face the opponents. */
+    static const struct { int origin, left, right, step; } layout[] = {
+        {1, 34, 92, 1}, {-6, 30, 92, 1}, {105, 0, 60, -1}, {153, 74, 128, -1}
+    };
+    for (int y = 0; y < 64; y++) {
+        int row = (y / 8) * 512 + (y % 8) * 4;
+        int start = layout[member].left;
+        /* Trace the edge of each hairstyle where it meets Blue's face. */
+        if (member == 0 && y >= 24 && y <= 31) {
+            static const u8 fringe[] = {42, 41, 40, 41, 42, 42, 41, 40};
+            start = fringe[y - 24];
+        } else if (member == 1) {
+            if (y < 9) start = 44 - y / 3;
+            else if (y < 26) start = 41;
+            else if (y < 48) start = 41 - (y - 26) / 2;
+        }
+        for (int x = start; x < layout[member].right; x++) {
+            int sx = layout[member].origin + x * layout[member].step;
+            if ((unsigned)sx >= 128) continue;
+            int pixel = src[row + (sx / 8) * 32 + sx % 8 / 2] >> (4 * (sx & 1));
+            int color = colors[pixel & 15];
+            if (!color) continue;
+            if (member < 2 && x == start) color = 1;
+            int shift = 4 * (x & 1);
+            u8 *dst = out + row + (x / 8) * 32 + x % 8 / 2;
+            *dst = (*dst & ~(15 << shift)) | (color << shift);
+        }
+    }
+}
+
+static void vs_partners(Fld3dCi *ci, int female, u8 *out)
+{
+    static const u16 palette[16] = {
+        0, 0, 0x10a9, 0x1d0c, 0x21f4, 0x2a5a, 0x51a3, 0x2d4a,
+        0x311a, 0x4d79, 0x21d4, 0x46bb, 0x637f, 0x6ef7, 0x7fbd, 0x20d1
+    };
+    static const u8 colors[][16] = {
+        {0,6,6,13,7,2,7,2,3,8,10,11,12,1,13,14},
+        {0,15,9,2,2,3,8,6,9,7,10,11,12,1,13,14},
+        {0,1,3,4,5,10,12,11,13,14,7,7,2,0,0,0},
+        {0,1,2,7,3,3,7,15,10,8,13,8,11,5,14,12}
+    };
+    /* The field heap fits only one decompressed portrait. Keep the player
+     * in the unused bottom half of the canvas until both sides are drawn.
+     * NameExtraTask releases the last resource after the VRAM transfer. */
+    MIi_CpuCopy32(ci->chr->raw, out + 0x1000, 0x1000);
+    MIi_CpuClear32(0, out, 0x1000);
+    for (int member = 2; member <= 3; member++) {
+        GFL_HEAP_Free(ci->chrRes);
+        /* The pictures of the added classes 117 (Blue) and 122 (Red). */
+        ci->chrRes = ARC_UTIL_LoadBgCharDataFromArchive(0xb4, member == 2 ? 68 : 78, 1, &ci->chr, ci->heapId);
+        vs_layer(out, ci->chr->raw, colors[member], member);
+    }
+    vs_layer(out, out + 0x1000, colors[female], female);
+    MIi_CpuClear32(0, out + 0x1000, 0x1000);
+    for (int i = 0; i < 16; i++) ci->pltt->raw[i] = palette[i];
+}
+#endif
+
 void FLD3D_CI_LoadNameTexture(Fld3dCi *ci, const char *texName, const char *plttName, u32 chrFile, u32 plttFile)
 {
     u32 texOffset;
@@ -1414,6 +1491,10 @@ void FLD3D_CI_LoadNameTexture(Fld3dCi *ci, const char *texName, const char *pltt
             tile++;
         }
     }
+#ifdef EIDOS_FIELD_SCENES
+    if (bw_battle.rivalTriple && ci->sequenceId == 0x0d && chrFile < 2)
+        vs_partners(ci, chrFile, tileBuf);
+#endif
     BMP_ConvertToLinear(ci->canvas, 0, heapId);
     NNS_GfdRegisterNewVramTransferTask(0, texOffset, BMP_GetPixels(ci->canvas), 0x2000);
     NNS_GfdRegisterNewVramTransferTask(1, plttOffset, ci->pltt->raw, 0x20);
@@ -1629,6 +1710,10 @@ void FLD3D_CI_DrawMessageTexture(void *playerStatus, Fld3dCi *ci, const char *te
     palette = ci->pltt->raw;
     palette[1] = 0x7FFF;
     palette[2] = 0;
+#ifdef EIDOS_FIELD_SCENES
+    if (bw_battle.rivalTriple && ci->sequenceId == 0x0d && (!msgId || bw_battle.vs.label[2][0]))
+        STRBUF_Clear(text);
+#endif
     TEXT_TEXTURE_LoadTexPlttByName(texBlock, (char *)texName, palette, (char *)plttName, text, PM_LANG_JA(xOffset, 0), 0, 0x440, heapId, (struct TexKey *)texKey);
     GFL_HEAP_Free(ci->plttRes);
     GFL_HEAP_Free(text);

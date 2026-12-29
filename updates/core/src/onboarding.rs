@@ -125,36 +125,124 @@ fn read_at(file: &mut fs::File, pos: u64, size: usize) -> Result<Vec<u8>> {
 // Keep this outside extract/ (Black can replace it), mods/ and the updater journal.
 const LIBRARY: &str = "heartgold/ipkj-v1";
 
-#[derive(Deserialize)]
+#[derive(Deserialize, serde::Serialize)]
 struct Entry {
     id: u32,
     path: String,
     size: usize,
     sha256: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    members: Option<Vec<(usize, usize)>>,
+}
+
+// Only the archives used by signed conversions must match their reference.
+// Unrelated overlays, version-specific data and translations can vary.
+fn protected_inputs(recipe: &Recipe, files: &[Entry]) -> Result<BTreeSet<String>> {
+    let mut inputs = BTreeSet::new();
+    for &id in recipe.sources.values().flatten() {
+        inputs.insert(
+            files
+                .get(id as usize)
+                .context("invalid source")?
+                .path
+                .clone(),
+        );
+    }
+    let bytes = library_recipe()?;
+    let groups: Vec<library::Group> = serde_json::from_slice(&read(
+        &mut Archive::new(Cursor::new(&bytes))?,
+        "library.json",
+    )?)?;
+    for group in groups {
+        inputs.extend(group.inputs.into_iter().map(|(name, _)| name));
+    }
+    #[derive(Deserialize)]
+    struct Job {
+        #[serde(default)]
+        inputs: Vec<String>,
+    }
+    let jobs: BTreeMap<String, Job> =
+        serde_json::from_str(include_str!("../../generators/recipes.json"))?;
+    for job in jobs.values() {
+        inputs.extend(
+            job.inputs
+                .iter()
+                .filter_map(|s| s.strip_prefix("raw/").map(str::to_owned)),
+        );
+    }
+    Ok(inputs)
+}
+
+// Re-index variant NARCs such as SoulSilver's a/1/3/3. Never use an offset
+// from the player's index to select a conversion input.
+fn spans(data: &[u8]) -> Option<Vec<(usize, usize)>> {
+    if data.get(..4)? != b"NARC" || data.get(16..20)? != b"BTAF" {
+        return None;
+    }
+    let word = |i: usize| data.get(i..i + 4).map(number).filter(|n| *n <= data.len());
+    let count = number(data.get(24..28)?) & 65535;
+    let names = 16 + word(20)?;
+    if names < 28 + 8 * count || data.get(names..names + 4)? != b"BTNF" {
+        return None;
+    }
+    let body = names + word(names + 4)?;
+    if data.get(body..body + 4)? != b"GMIF" {
+        return None;
+    }
+    (0..count)
+        .map(|i| {
+            let first = word(28 + i * 8)?;
+            let last = word(32 + i * 8)?;
+            data.get(body + 8 + first..body + 8 + last)?;
+            Some((body + 8 + first, last - first))
+        })
+        .collect()
 }
 
 fn extract_library(
     root: &Path,
     file: &mut fs::File,
-    files: &[Entry],
-    index: &[u8],
+    files: &mut [Entry],
+    required: &BTreeSet<String>,
     digest: &str,
 ) -> Result<()> {
     let fat = number(&read_at(file, 0x48, 4)?) as u64;
     let table = read_at(file, fat, 8 * files.len())?;
-    for (id, (entry, range)) in files.iter().zip(table.chunks_exact(8)).enumerate() {
+    let mut total = 0;
+    for (id, (entry, range)) in files.iter_mut().zip(table.chunks_exact(8)).enumerate() {
         let start = number(range);
         let end = number(&range[4..]);
         ensure!(
-            entry.id as usize == id && start.checked_add(entry.size) == Some(end),
+            entry.id as usize == id && start <= end && (start == end || start >= 512),
             "invalid NitroFS file {id}"
         );
-        let bytes = read_at(file, start as u64, entry.size)?;
-        ensure!(hash(&bytes) == entry.sha256, "invalid NitroFS data {id}");
+        total += end - start;
+        ensure!(total <= ROM_SIZE as usize, "oversize HGSS data");
+        let bytes = read_at(file, start as u64, end - start)?;
+        let actual = hash(&bytes);
+        if actual != entry.sha256 {
+            ensure!(
+                !required.contains(&entry.path),
+                "Incompatible HGSS archive {}",
+                entry.path
+            );
+            entry.sha256 = actual;
+            entry.size = bytes.len();
+            entry.members = spans(&bytes);
+        }
+    }
+    // Validate the entire cartridge before replacing a working local library.
+    for (entry, range) in files.iter().zip(table.chunks_exact(8)) {
+        let bytes = read_at(file, number(range) as u64, entry.size)?;
+        ensure!(hash(&bytes) == entry.sha256, "ROM changed during import");
         put(root, &format!("{LIBRARY}/{}", entry.path), &bytes)?;
     }
     put(root, &format!("{LIBRARY}/source.sha256"), digest.as_bytes())?;
-    put(root, &format!("{LIBRARY}/files.json"), index)
+    put(
+        root,
+        &format!("{LIBRARY}/files.json"),
+        &serde_json::to_vec(files)?,
+    )
 }
 
 fn convert(root: &Path, recipe: &Recipe, zip: &mut Archive, files: &[Entry]) -> Result<bool> {
@@ -217,41 +305,39 @@ fn gold(root: &Path, path: Option<&str>) -> Result<i32> {
         })
     };
     let index = read(&mut zip, "files.json")?;
-    let files: Vec<Entry> = serde_json::from_slice(&index)?;
+    let mut files: Vec<Entry> = serde_json::from_slice(&index)?;
+    let required = protected_inputs(&recipe, &files)?;
     if let Some(path) = path {
         let mut file = roms::open_rom(path)?;
-        let mut sha = digest::Context::new(&digest::SHA256);
-        let mut buf = vec![0; 256 * 1024];
-        let mut size = 0;
-        loop {
-            let n = file.read(&mut buf)?;
-            if n == 0 {
-                break;
-            }
-            size += n as u64;
-            if size > ROM_SIZE {
-                return Ok(2);
-            }
-            sha.update(&buf[..n]);
-        }
-        if size != ROM_SIZE || hex::encode(sha.finish()) != recipe.sha256 {
-            return Ok(2);
-        }
-        extract_library(root, &mut file, &files, &index, &recipe.sha256)?;
-    } else {
-        // The small set of converted Kanto files alone cannot satisfy a full import.
-        check_path(root, &format!("{LIBRARY}/files.json"))?;
-        if fs::read(root.join(LIBRARY).join("files.json"))
-            .ok()
-            .as_ref()
-            != Some(&index)
+        let header = roms::header(&mut file)?;
+        if !matches!(&header[12..16], b"IPKJ" | b"IPGJ")
+            || number(&header[0x4c..]) != files.len() * 8
         {
             return Ok(2);
         }
-        for file in &files {
-            let name = format!("{LIBRARY}/{}", file.path);
+        let digest = roms::hash(&mut file, 512 << 20)?;
+        extract_library(root, &mut file, &mut files, &required, &digest)?;
+    } else {
+        check_path(root, &format!("{LIBRARY}/files.json"))?;
+        let cached = fs::read(root.join(LIBRARY).join("files.json")).unwrap_or_default();
+        let Ok(saved) = serde_json::from_slice::<Vec<Entry>>(&cached) else {
+            return Ok(2);
+        };
+        if saved.len() != files.len() {
+            return Ok(2);
+        }
+        for (reference, item) in files.iter().zip(saved) {
+            if item.id != reference.id
+                || item.path != reference.path
+                || (required.contains(&reference.path) && item.sha256 != reference.sha256)
+            {
+                return Ok(2);
+            }
+            let name = format!("{LIBRARY}/{}", reference.path);
             check_path(root, &name)?;
-            if !fs::read(root.join(name)).is_ok_and(|bytes| hash(&bytes) == file.sha256) {
+            if !fs::read(root.join(name))
+                .is_ok_and(|bytes| bytes.len() == item.size && hash(&bytes) == item.sha256)
+            {
                 return Ok(2);
             }
         }
@@ -301,6 +387,17 @@ unsafe extern "C" fn kanto_import(
                     put(root, name, &bytes)?;
                 }
             }
+        }
+        if setup == 2 {
+            let sequel = roms::sequel()?;
+            if !rom.is_null() {
+                roms::import(root, CStr::from_ptr(rom).to_str()?, &sequel)?;
+            }
+            return match roms::require(root, &[sequel]) {
+                Ok(()) => Ok(0),
+                Err(e) if e.is::<roms::Missing>() => Ok(2),
+                Err(e) => Err(e),
+            };
         }
         if setup != 0 {
             theme(root)?;
@@ -371,9 +468,10 @@ mod tests {
         }
         assert_eq!(gold(root, None)?, 2);
         let index = read(&mut zip, "files.json")?;
-        let entries: Vec<Entry> = serde_json::from_slice(&index)?;
+        let mut entries: Vec<Entry> = serde_json::from_slice(&index)?;
         assert_eq!(entries.len(), files.len());
-        extract_library(root, &mut file, &entries, &index, &recipe.sha256)?;
+        let required = protected_inputs(&recipe, &entries)?;
+        extract_library(root, &mut file, &mut entries, &required, &recipe.sha256)?;
         drop(file);
         library::prepare(root)?;
         let converted = root.join(library::LAYER);
@@ -421,6 +519,69 @@ mod tests {
         fs::write(&target, expected)?;
         fs::remove_dir_all(root.join(LIBRARY))?;
         assert_eq!(gold(root, None)?, 2);
+        Ok(())
+    }
+    #[test]
+    #[ignore = "requires local cartridge images"]
+    fn cartridge_pairs() -> Result<()> {
+        let home = tempfile::tempdir()?;
+        let root = home.path();
+        fs::create_dir(root.join("tools"))?;
+        let r = roms::sequel()?;
+        assert!(roms::import(root, &std::env::var("SS")?, &r).is_err());
+        assert_eq!(gold(root, Some(&std::env::var("W2")?))?, 2);
+        fs::create_dir_all(root.join("roms"))?;
+        fs::write(root.join("roms/pwt-418.narc"), b"partial")?;
+        assert!(roms::require(root, std::slice::from_ref(&r)).is_err());
+        for var in ["B2", "W2"] {
+            let path = std::env::var(var)?;
+            roms::import(root, &path, &r)?;
+            roms::require(root, std::slice::from_ref(&r))?;
+            assert_eq!(
+                roms::input(root, std::slice::from_ref(&r), "black2/418")?.len(),
+                1170896
+            );
+            // Later signed recipes can read any member after the picker closes.
+            let mut rom = fs::File::open(&path)?;
+            let h = roms::header(&mut rom)?;
+            let count = number(&h[0x4c..]) / 8;
+            let mut table = vec![0; count * 8];
+            rom.seek(SeekFrom::Start(number(&h[0x48..]) as u64))?;
+            rom.read_exact(&mut table)?;
+            let cache = root.join("roms/black2.nitro");
+            let mut size = 4 + 4 * count + 32;
+            for (id, row) in table.chunks_exact(8).enumerate() {
+                let start = number(row);
+                let len = number(&row[4..]) - start;
+                size += len;
+                if [0, 373, 418, count - 1].contains(&id) {
+                    let actual =
+                        roms::input(root, std::slice::from_ref(&r), &format!("black2/{id}"))?;
+                    let mut expected = vec![0; len];
+                    rom.seek(SeekFrom::Start(start as u64))?;
+                    rom.read_exact(&mut expected)?;
+                    assert!(actual == expected);
+                }
+            }
+            assert_eq!(fs::metadata(&cache)?.len(), size as u64);
+            assert!(
+                roms::input(root, std::slice::from_ref(&r), &format!("black2/{count}")).is_err()
+            );
+            fs::OpenOptions::new()
+                .write(true)
+                .open(cache)?
+                .set_len(size as u64 - 1)?;
+            assert!(roms::require(root, std::slice::from_ref(&r))
+                .unwrap_err()
+                .is::<roms::Missing>());
+        }
+        for var in ["HG", "SS"] {
+            let path = std::env::var(var)?;
+            assert_eq!(gold(root, Some(&path))?, 0);
+            assert_eq!(gold(root, None)?, 0);
+            library::prepare(root)?;
+            fs::remove_dir_all(root.join(library::LAYER))?;
+        }
         Ok(())
     }
 }

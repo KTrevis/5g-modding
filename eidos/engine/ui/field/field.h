@@ -234,7 +234,7 @@ int field_item_show_active(void);
 int field_mon_show(EidosUiCtx *c, const FieldNow *f);
 int field_item_show(EidosUiCtx *c, const FieldNow *f);
 int field_cutin_other(const FieldNow *f);
-void field_cutin_view(EidosUiView *view, const FieldNow *f, int cw, int ch);
+void field_cutin_view(EidosUiCtx *c, EidosUiView *view, const FieldNow *f, int cw, int ch);
 
 /* cgear.c */
 int field_shortcut_any(const FieldNow *f);

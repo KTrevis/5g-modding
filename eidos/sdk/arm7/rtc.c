@@ -132,6 +132,27 @@ int bw_arm7_rtc_hour(void)
     return t.hour;
 }
 
+/* Civil days, independent of DST and changes in the UTC offset. */
+int bw_arm7_rtc_day(void)
+{
+    static const int before[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    BwArm7Time t;
+    now(&t);
+    if (t.month < 1 || t.month > 12) return 0;
+    int y = t.year - 1;
+    int leap = t.year % 4 == 0 && (t.year % 100 != 0 || t.year % 400 == 0);
+    return 365*y + y/4 - y/100 + y/400 + before[t.month - 1] + t.day
+        + (t.month > 2 && leap);
+}
+
+int bw_arm7_rtc_weekday(void)
+{
+    BwArm7Time t;
+
+    now(&t);
+    return t.week;
+}
+
 static void put32(u32 addr, u32 v)
 {
     *(volatile u32 *)bw_ds_ptr(addr) = v;

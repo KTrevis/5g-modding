@@ -30,6 +30,29 @@ def encounter_row(grass=None, surf=None, fishing=None, plan={}):
 
 
 class WildEncounters(unittest.TestCase):
+    @unittest.skipUnless((MAPS.parent / "extract/heartgold/raw/a/0/3/7").is_file(),
+                         "requires local HeartGold encounters")
+    def test_mt_silver_heartgold_tables(self):
+        from maps.hgss_land import PLACES, narc, wild
+
+        tables = narc("a/0/3/7")
+        for zone, place in PLACES.items():
+            plan = json.loads((MAPS / "plans" / (place["file"] + ".json")).read_text())
+            with self.subTest(zone=zone):
+                if place["wild"] is None:
+                    self.assertNotIn("grass_encounters", plan)
+                    continue
+                data = tables[place["wild"]]
+                self.assertEqual(data[20:44], data[44:68])  # morning and day
+                ground, water, rates = wild(data)
+                self.assertEqual(plan["grass_encounters"], ground["grass_encounters"])
+                if zone in (968, 969, 970):
+                    for key, method, index in (("surf_encounters", "surf", 1),
+                                               ("fishing_encounters", "super", 5),
+                                               ("665", "old", 3), ("666", "good", 4)):
+                        source = plan["rod_encounters"] if key.isdigit() else plan
+                        self.assertEqual(source[key], {"rate": rates[index], "slots": water[method]})
+
     def test_kanto_species(self):
         johto = set()
         for path in (MAPS / "plans").glob("*.json"):
@@ -51,6 +74,7 @@ class WildEncounters(unittest.TestCase):
         self.assertEqual(johto, {
             161, 165, 167, 177, 187, 193, 194, 198, 201, 202,
             206, 211, 214, 218, 220, 225, 227, 231, 246,
+            195, 208, 215, 232, 247,  # Mt. Silver
         })
 
     def test_every_kanto_species_can_be_caught(self):
@@ -125,7 +149,7 @@ class WildEncounters(unittest.TestCase):
                     expected_rods[key] = shared.setdefault(expected, index)
         self.assertEqual(rods, expected_rods)
         self.assertEqual(weights, expected_weights)
-        self.assertEqual(len(fishing_zones), 50)
+        self.assertEqual(len(fishing_zones), 53)
         for item in (665, 666):
             zones = {key & 0xffff for key in rods if key >> 16 == item}
             self.assertEqual(zones, fishing_zones | {496, 0xffff})
@@ -202,4 +226,4 @@ class WildEncounters(unittest.TestCase):
         caves = {442,455,456,457,511,512,513,641,735,736,737,738,742,743,
                  744,745,746,751,752,753,763,764,765}
         self.assertEqual({z for z in ground if z < 810}, routes | caves)
-        self.assertEqual(len([z for z in ground if z >= 810]), 45)
+        self.assertEqual(len([z for z in ground if z >= 810]), 54)

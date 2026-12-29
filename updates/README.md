@@ -91,11 +91,31 @@ et le contenu dans la même transaction. Si le moteur Windows conservé sur
 le serveur est trop ancien, la publication exige de le reconstruire.
 Distribuer les applications mobiles compatibles avant de relever le minimum.
 
+### Windows upgrade from engine 5
+
+Include Windows in the first engine 6 deployment. The publisher keeps two
+independently signed releases in the same response. The outer release retains
+the last two-ROM mods and maps and updates the Windows runtime, launcher and
+bootstrap. Keep those package ZIPs available for players who skip releases.
+The Windows process must exit before the new launcher can take over.
+
+On restart, the new launcher checks the existing Black and HeartGold imports
+and asks for Black 2 or White 2 if missing. Engine 6 reads the signed
+`engine6` entry from the network and commits it after the required import.
+The installed state always describes the outer release until that commit.
+Content-only and reports-only publications retain the upgrade path.
+
 ### Ajouter un jeu Nintendo DS obligatoire
 
-Both initial imports are required. Select Black or White (EN, FR, DE, IT, ES) and Japanese HeartGold (IPKJ).
-[roms.json](roms.json) liste les jeux **supplémentaires**. La liste est vide
-par défaut. Elle ne contient aucune option pour ignorer un jeu.
+Kanto requires Black or White (EN, FR, DE, IT, ES), Japanese HeartGold or SoulSilver
+(IPKJ/IPGJ), and Black 2 or White 2 (EN, FR, DE, IT, ES). [roms.json](roms.json) declares additional
+mandatory cartridges. For unattended imports, set `KANTO_ROM_BLACK2` to the
+Black 2 or White 2 .nds path. The stable `black2` descriptor covers both
+games. The client checks the header and the required PWT data. It stores all
+NitroFS files by ID in `roms/black2.nitro` with a SHA-256 trailer. A complete
+legacy Black 2 cache remains valid. A profile with only the old PWT archive
+needs one more import. The picker can then release the original ROM. HGSS checks the archives used by the
+conversion recipes. Unrelated edits and removed trailing padding are accepted.
 
 Distribuer le moteur 4 et son lanceur sur Windows, Android, macOS et Linux
 avant de publier la première exigence. Sur Windows, laisser le lanceur se
@@ -121,7 +141,7 @@ démarrage ne savent pas demander une troisième ROM.
 4. Publier avec `./deploy game`. Le serveur reçoit le manifeste signé et
    les programmes. Garder les ROM et les extractions hors du dépôt.
 
-Le client vérifie une ROM complète de 512 Mio au maximum. Il conserve les
+Other descriptors require a complete ROM of at most 512 MiB. Il conserve les
 fichiers NitroFS par numéro dans `roms/<sha256>.nitro`. Il vérifie ce cache
 au démarrage. Changer les fichiers utilisés par les programmes ne nécessite
 pas un nouvel import. Une modification de la ROM exigée ou un cache corrompu
@@ -137,7 +157,7 @@ identifiant et publier une nouvelle révision. Le cache local reste intact.
 
 ### Génération des ressources sur le client
 
-Kanto exige désormais le moteur 5. Distribuer une première fois les applications
+Kanto requires engine 6 for signed portrait selectors and full sequel imports. Distribuer une première fois les applications
 compatibles pour Windows, macOS, Linux et Android. Ensuite, `./deploy game`
 compile les programmes de [generators](generators/) avec le SDK WASI d’Eidos.
 L’archive `maps` signée contient les modules WebAssembly, les paramètres et les
@@ -156,7 +176,11 @@ restent utilisables avec le lanceur local.
 - [recipes.json](generators/recipes.json) lists operations in dependency order.
   Inputs come from the package (`art/`), the IPKJ NitroFS
   cache (`raw/`), Black or White (`black/data/`), the HGSS library (`library/`),
-  Kanto (`base/`) or previous operations (`generated/`).
+  Black 2 or White 2 (`rom/black2/<file ID>`), Kanto (`base/`) or previous
+  operations (`generated/`). All three imports retain the complete NitroFS
+  data locally. New signed recipes can select other files without a new import.
+  For [PWT portraits](generators/pwt.c), pass `u32/<member ID>` as a
+  little-endian selector before `rom/black2/418`.
   Une opération peut produire une ressource de taille variable. Le champ
   facultatif `sha256` impose une empreinte de sortie. Il est obligatoire
   pour la table Lua du diplôme, générée par [diploma.c](generators/diploma.c)
@@ -186,6 +210,14 @@ restent utilisables avec le lanceur local.
   a change, run `./kenon-map sync`, then copy the hashes from `kenon-map.json`
   to `recipes.json`. The tests reject any difference between Kenon, the plan
   and the program.
+- The [station generator](generators/station/) builds the hall, platform,
+  shared texture bank and two furniture files. The collision masks come
+  from the two Saffron plans at build time. The [shared model code](../kenon/core/src/station.rs)
+  combines the closed train of field block 264 with the glass roof of
+  boarding scene 0. The same generator builds Mt. Moon Square and its shop
+  from HGSS blocks 393, 394 and 234, including the pond reflection, the animated
+  shop door and the stairs. It copies Like Mail to the new Heart Mail slot 678.
+  Both Rust generators use [the same ABI](generators/wasm.rs).
 - Le cache se trouve dans `tools/generated` et son index dans
   `tools/generation.json`. Le jeu charge les correctifs explicites de modèles
   en dernier. Les sources ROM et les sauvegardes ne sont jamais des destinations.
@@ -464,10 +496,10 @@ approprié et utiliser le canal habituel de la plateforme.
 
 ### Écrans du lanceur
 
-Le build utilise le thème de [ui](ui/) si aucune capture privée n’est installée.
-Pour personnaliser les écrans, générer `setup.png` et `home.png`
-dans `~/.config/kanto-deploy/ui/` avec le [générateur local](../assets/heartgold/README.md).
-Les captures restent hors du dépôt. Le déploiement avec `--windows-engine`
+The launcher uses the three-column [setup artwork](../assets/heartgold/README.md)
+from `~/.config/kanto-deploy/ui/setup-pairs.png` and the existing private
+`home.png`. Old two-column setup images are ignored. Builds without private
+artwork use the built-in text theme. Le déploiement avec `--windows-engine`
 les envoie aux joueurs Windows. Les autres plateformes conservent le thème
 du build.
 
@@ -599,10 +631,10 @@ KANTO_PUBLISHED="$published" KANTO_BUNDLE="$work/onboarding.zip" cargo test --lo
 
 ### Vérifier le client Mac ou Linux
 
-Depuis la racine du dépôt, exécuter le test avec les chemins des deux ROM locales.
+Run the test from the repository root with all three local cartridges.
 
 ```sh
-python3 updates/test_onboarding.py /chemin/Eidos.app /chemin/Black.nds /chemin/HeartGold.nds
+python3 updates/test_onboarding.py /chemin/Eidos.app /chemin/Black.nds /chemin/HeartGold.nds /path/to/Black2.nds
 ```
 
 Le test utilise un profil temporaire et fournit les chemins au lieu d’ouvrir les

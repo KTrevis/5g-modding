@@ -119,6 +119,7 @@ def main():
     licenses = {"SDL3.txt": os.path.join(os.path.dirname(sdl), os.path.basename(sdl).replace(TAG, "src"),
                                          "LICENSE.txt")}
     if a.kanto_channel:
+        args.append("--kanto")
         licenses["Yoga.txt"] = os.path.join(host, "_deps/yoga-src/LICENSE")
         licenses["Lua.html"] = os.path.join(host, "_deps/lua54-src/doc/readme.html")
     for name, path in licenses.items():

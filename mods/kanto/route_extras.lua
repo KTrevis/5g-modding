@@ -40,9 +40,9 @@ local function aide(flag, minimum, item, name, tip)
         Q.say(tip)
     end
 end
-resident(510, "tunnel-aide", 73, 5, 16, 3, aide("gotEverstone", 20, 229, "Everstone",
+resident(510, "tunnel-aide", 12576, 5, 16, 3, aide("gotEverstone", 20, 229, "Everstone",
     "Give it to a Pokémon to stop it evolving. Take it back when you're ready."))
-resident(718, "cycling-aide", 73, 11, 6, 2, aide("gotAmuletCoin", 40, 223, "Amulet Coin",
+resident(718, "cycling-aide", 12576, 11, 6, 2, aide("gotAmuletCoin", 40, 223, "Amulet Coin",
     "Let the holder join a Trainer battle. If you win, the prize money doubles!"))
 
 local function solo(zone, id, sprite, class, name, x, z, party, before, after)

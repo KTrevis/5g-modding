@@ -1,0 +1,9 @@
+# Professor Oak opens a new game (eidos/docs/game-tables.md).
+professor = 118         # trainer class: Oak, HeartGold's opening drawing
+scale = 152             # percent: undo the smaller size of his battle picture
+friend = 122            # trainer class: Red, on the left of the band
+rival = 117             # trainer class: Blue, on the right
+pokemon = 183           # Marill, as in HeartGold
+music = 2161            # HG_1010 in wb_sound_data.sdat/sdat.txt
+lines = 33              # a/0/0/2/44.msg
+backdrop = kanto.intro  # updates/generators/intro.c

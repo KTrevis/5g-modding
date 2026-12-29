@@ -10,6 +10,8 @@
 455 139 30 Mt. Moon - 1F
 456 139 30 Mt. Moon - B1F
 457 139 30 Mt. Moon - B2F
+983 139 30 Mt. Moon Square
+984 139 30 Mt. Moon Gift Shop
 458 191 41 Cerulean City
 468 194 28 Route 24
 469 218 15 Route 25
@@ -110,3 +112,18 @@
 948 49 156 Tanoby Key
 956 49 156 Trainer Tower - Lobby
 967 79 134 Rocket Warehouse
+969 43 82 Route 28
+968 58 56 Mt. Silver
+970 58 56 Mt. Silver Cave - 1F
+971 58 56 Mt. Silver - Upper Mountainside
+972 58 56 Mt. Silver - Lower Mountainside
+973 58 56 Mt. Silver Cave - East Chamber
+974 58 56 Mt. Silver Cave - North Chamber
+975 58 56 Mt. Silver Cave - 2F
+976 58 56 Mt. Silver Cave - 3F
+977 58 56 Mt. Silver - Summit
+978 58 56 Mt. Silver Pokémon Center
+979 58 56 Link Room
+980 43 82 Route 28 House
+981 191 70 Saffron Station
+982 191 70 Saffron Station - Platform

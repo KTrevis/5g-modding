@@ -74,7 +74,7 @@ Mod = {
         end,
         HealParty = function() healed = true return true end,
         Warp = function(id,x,z,dir)
-            assert(healed and id == 755 and x == 16 and z == 13 and dir == 0)
+            assert(healed and id == 755 and x == 6 and z == 21 and dir == 0)
             zone = id
             return true
         end,
@@ -100,7 +100,7 @@ bindField(function(_, _, update)
     tick = update
 end, {playerIdle = yes, position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = {leagueStage = "number", leagueChampion = "boolean",
+Q.state {fields = {foughtRedLeague = "boolean", leagueStage = "number", leagueChampion = "boolean",
     starterChoice1g = "number", rivalName = "string"}}
 package.loaded.intro = {rival = function() return state.rivalName or "Blue" end, player = function() return "Leaf" end}
 require("champion")
@@ -132,6 +132,7 @@ reload(0)
 assert(zone == 755 and starts == 0 and state.leagueStage == 0)
 for i, team in ipairs({{18,65,112,103,130,6}, {214,65,248,59,103,9}, {18,65,112,130,59,3}}) do
     expected, state.starterChoice1g, state.rivalName = team, i, i == 2 and "Rudy" or nil
+    state.foughtRedLeague = true
     state.leagueChampion = i > 1
     state.seviiComplete = i == 2
     for _, result in ipairs({1,4,0}) do
@@ -141,6 +142,7 @@ for i, team in ipairs({{18,65,112,103,130,6}, {214,65,248,59,103,9}, {18,65,112,
         assert(state.leagueChampion == (i > 1))
         if result == 0 then
             local text = table.concat(lines, " ")
+            assert((text:find("Red got here before you") ~= nil) == (i == 1))
             assert(text:find((state.rivalName or "Blue") .. ", I'm disappointed"))
             assert(text:find("love and trust") and text:find("bond you share"))
             assert(state.leagueStage == 6 and player.x == 6 and player.z == 3)

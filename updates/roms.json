@@ -1,1 +1,10 @@
-[]
+[
+  {
+    "id": "black2",
+    "title": "Pokémon Black 2 or White 2 (EN, FR, DE, IT, ES)",
+    "code": "IREO",
+    "size": 536870912,
+    "sha256": "2e6b2415354aa41471bc7617068dce059a59931bf5c4348a264f8043f297683a",
+    "cache_sha256": "bd17892e540037d8737916debeb7998d27fac9089277a66f6aed12fcd6144260"
+  }
+]

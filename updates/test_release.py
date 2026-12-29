@@ -681,7 +681,7 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(archive.read("Kanto/tools/ui/launcher.dll"), b"native launcher")
             self.assertEqual(archive.read("Kanto/tools/ui/SDL3.dll"), b"dll")
             self.assertEqual(archive.read("Kanto/tools/ui/home.png"), b"custom home")
-            self.assertEqual(archive.read("Kanto/tools/ui/setup.png"), b"custom setup")
+            self.assertEqual(archive.read("Kanto/tools/ui/setup.png"), (release.HERE / "ui/setup.png").read_bytes())
             self.assertEqual(archive.read("Kanto/tools/ui/buttons.png"), (release.HERE / "ui/buttons.png").read_bytes())
             self.assertEqual([p for p in archive.namelist() if p.count("/") == 1], ["Kanto/eidos.exe"])
             self.assertEqual(archive.read("Kanto/eidos.exe"), b"built bootstrap")
@@ -705,9 +705,15 @@ class UpdateTests(unittest.TestCase):
             publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
         with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
             shared = client.verify(tar.extractfile("manifest.json").read(), self.key.public_key())
+            self.assertNotIn("K5.apk", tar.getnames())
             for name in ("android", "windows_bootstrap", "windows_assets"):
                 self.assertEqual(shared[name], original[name])
                 self.assertIn(original[name]["sha256"] + ".zip", tar.getnames())
+        new["android"] = dict(original["android"], version=302)
+        with patch("subprocess.check_output", side_effect=[raw, ""]), patch("subprocess.run") as run:
+            publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
+        with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
+            self.assertEqual(tar.extractfile("K5.apk").read(), b"apk")
         for change in ({"version": 301}, {"version": 300}, {"version": 302, "certificate": "cd" * 32}):
             new["android"] = dict(original["android"], **change)
             with patch("subprocess.check_output", return_value=raw), self.assertRaises(ValueError):
@@ -752,6 +758,47 @@ class UpdateTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Rebuild Windows"):
             release.write_manifest(self.public, self.key, data)
         self.assertEqual((self.public / "manifest.json").read_bytes(), raw)
+
+    def test_windows_upgrade_before_third_rom(self):
+        from cryptography.exceptions import InvalidSignature
+        publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
+        key = self.key.public_key()
+        old = client.verify(self.raw, key)
+        old["min_engine"] = old["packages"]["engine"]["engine_version"] = 5
+        old["maps"] = release.package(self.public, {"mods/kanto/a/0/1": b"old maps"})
+        release.write_manifest(self.public, self.key, old)
+        previous = (self.public / "manifest.json").read_bytes()
+        new = client.verify(self.manifest(100), key)
+        new["min_engine"] = new["packages"]["engine"]["engine_version"] = 6
+        new["roms"] = json.loads((release.HERE / "roms.json").read_bytes())
+        new["windows_ui"] = release.package(self.public, {name: b"ui" for name in client.WINDOWS_UI})
+        with self.assertRaisesRegex(ValueError, "Rebuild the Windows launcher"):
+            release.windows_transition(previous, self.key, new)
+        new["windows_bootstrap"] = release.package(self.public, {"eidos.exe": b"MZnew"})
+        for revision in (100, 300):
+            new["revision"] = revision
+            new["packages"]["kanto"] = release.package(
+                self.public, {"mods/kanto/eidos_mod.json": str(revision).encode()})
+            with patch("subprocess.check_output", side_effect=[previous, ""]), patch("subprocess.run") as run:
+                publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
+            with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
+                previous = tar.extractfile("manifest.json").read()
+                self.assertIn(old["maps"]["sha256"] + ".zip", tar.getnames())
+            bridge = client.verify(previous, key, legacy=True)
+            self.assertEqual(bridge["revision"], revision - 1)
+            self.assertFalse(bridge.get("roms"))
+            self.assertEqual(bridge["packages"]["kanto"], old["packages"]["kanto"])
+            self.assertEqual(bridge["maps"], old["maps"])
+            self.assertEqual(bridge["windows_ui"], new["windows_ui"])
+            self.assertEqual(bridge["windows_bootstrap"], new["windows_bootstrap"])
+            self.assertEqual(client.verify(previous, key), new)
+            # Later content-only deployments must retain the Windows upgrade.
+            if revision == 100:
+                del new["packages"]["engine"], new["windows_ui"], new["windows_bootstrap"]
+        envelope = json.loads(previous)
+        envelope["engine6"]["release"]["roms"] = []
+        with self.assertRaises(InvalidSignature):
+            client.verify(client.encode(envelope), key)
 
     def test_signed_launcher_survives_content_releases(self):
         publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
@@ -809,6 +856,9 @@ class UpdateTests(unittest.TestCase):
         pkg = data["maps"]
         self.assertIn(name, pkg["files"])
         self.assertIn("mods/kanto/kanto.dex", pkg["files"])
+        self.assertIn("mods/kanto/sprites/flight-wings.png", pkg["files"])
+        self.assertIn("mods/kanto/sprites/burrow.png", pkg["files"])
+        self.assertIn("mods/kanto/sprites/pond-splash.png", pkg["files"])
         with zipfile.ZipFile(self.public / (pkg["sha256"] + ".zip")) as archive:
             self.assertEqual(archive.read(name), payload)
         raw = (self.public / "manifest.json").read_bytes()
@@ -887,6 +937,11 @@ class UpdateTests(unittest.TestCase):
             self.assertNotIn("mods/kanto/kanto.badgecase", maps.namelist())
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             jobs = json.loads(archive.read("recipes.json"))
+            alert, = [job for job in jobs if job["module"] == "alert"]
+            self.assertEqual(alert["inputs"], ["raw/a/1/0/3"])
+            self.assertEqual(alert["output"], "hgss/overworld/65534.png")
+            for package in (pkg, data["packages"]["kanto"]):
+                self.assertNotIn("mods/kanto/" + alert["output"], package["files"])
             groups = json.loads(archive.read("groups.json"))
             self.assertEqual(len(groups), 9)
             modules = set(groups.values()) | {job["module"] for job in jobs}
