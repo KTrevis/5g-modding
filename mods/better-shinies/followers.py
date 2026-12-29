@@ -2,6 +2,7 @@
 import base64
 import io
 import json
+import struct
 import sys
 
 from PIL import Image
@@ -9,7 +10,7 @@ from PIL import Image
 from preview import ROOT, catalog, open_archive, palette, pose
 
 OUT = ROOT.parents[1] / "build-atlas/shinies/followers"
-TABLE = ROOT.parent / "quality-of-life" / "eidos/tables/overworld-colours.txt"
+TABLE = ROOT.parent / "quality-of-life" / "eidos/tables/overworld-hgss-slots.txt"
 
 
 def pack(rgb):
@@ -30,31 +31,60 @@ def battle(archive, species, colors):
     return result
 
 
-def crop_sheet(sheet):
-    """Remove transparent padding in the viewer only, keeping a stable walk origin."""
-    w, h = sheet.width // 3, sheet.height // 4
-    frames = [sheet.crop((x*w, y*h, (x+1)*w, (y+1)*h)) for y in range(4) for x in range(3)]
-    left, top, right, bottom = zip(*(f.getbbox() for f in frames))
-    box = min(left), min(top), max(right), max(bottom)
-    w, h = box[2] - box[0], box[3] - box[1]
-    result = Image.new("RGBA", (3*w, 4*h))
-    for j, frame in enumerate(frames):
-        result.paste(frame.crop(box), (j % 3 * w, j // 3 * h))
-    return result
-
-
 def encoded(image):
     buf = io.BytesIO()
     image.save(buf, format="PNG")
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def field_sheets(data, species, slots, colors):
+    """Match the eight HGSS poses and the two palettes consumed by Eidos."""
+    start, end = struct.unpack_from("<II", data, 4 * (species - 1))
+    side = {4160: 32, 16448: 64}[end-start]
+    pixels = bytes(v for b in data[start:end-64] for v in (b & 15, b >> 4))
+    normal, shiny = [list(struct.unpack_from("<16H", data, p)) for p in (end-64, end-32)]
+    custom = shiny.copy()
+    changes = []
+    used = set(pixels)
+    for index, slot in sorted(slots.items(), key=lambda pair: int(pair[0])):
+        j = int(index)
+        if not 1 <= j <= 15 or j not in used or not 1 <= slot <= 15:
+            raise ValueError(f"{species}: invalid HGSS slot {j} or battle slot {slot}")
+        if colors[slot] != shiny[j]:
+            custom[j] = colors[slot]
+            changes.append(f"{j:02X}={custom[j]:04X}")
+    if not changes:
+        raise ValueError(f"{species}: no visible HGSS change")
+    return changes, (pixels, side, normal, shiny, custom)
+
+
+def render_sheets(pixels, side, *palettes):
+    stride = side * side
+    frames = [pixels[i*stride:(i+1)*stride] for i in range(8)]
+    # Crop all variants to the same bounds to keep feet aligned during playback.
+    bounds = [Image.frombytes("L", (side, side), f).getbbox() for f in frames]
+    left, top, right, bottom = zip(*bounds)
+    box = min(left), min(top), max(right), max(bottom)
+    w, h = box[2]-box[0], box[3]-box[1]
+    result = Image.new("P", (w*2, h*4))
+    for j, frame in enumerate(frames):
+        tile = Image.frombytes("P", (side, side), frame).crop(box)
+        result.paste(tile, (j%2*w, j//2*h))
+    result.info["transparency"] = 0
+    variants = []
+    for pal in palettes:
+        result.putpalette([x for c in pal for x in unpack(c)[:3]])
+        variants.append(encoded(result))
+    return [w, h, *variants]
+
+
 def generate(review=True):
     archive = open_archive()
     text = (ROOT / "palettes.json").read_text()
     catalog(text)
-    slots = json.loads((ROOT / "follower-slots.json").read_text())
-    lines, entries = [], []
+    hgss = json.loads((ROOT / "hgss-slots.json").read_text())
+    data = (ROOT.parent / "followers/kanto.followers").read_bytes()
+    indexed, entries = [], []
     for rule in json.loads(text):
         i = rule["species"]
         colors = palette(archive, 20 * i + 19)
@@ -63,42 +93,26 @@ def generate(review=True):
                 value = palette(archive, 20 * value[0] + 19)[value[1]]
             colors[int(key)] = value
         colors = [pack(bytes.fromhex(c[1:])) for c in colors]
-        sheet = Image.open(ROOT.parent / "followers/sprites" / f"{i:04}-shiny.png").convert("RGBA")
-        visible = {pack(c) for _, c in sheet.getcolors() if c[3]}
-        mapping = {}
-        for src, slot in slots[str(i)].items():
-            key = int(src, 16)
-            if key not in visible or not 1 <= slot <= 15:
-                raise ValueError(f"{i}: invalid field colour {src} or battle slot {slot}")
-            if colors[slot] != key:
-                mapping[key] = colors[slot]
-        if not mapping or len(mapping) > 15:
-            raise ValueError(f"{i}: expected 1–15 colour changes")
-        lines.append(f"{0x3C00+i:04X} " + " ".join(f"{k:04X}={v:04X}" for k, v in mapping.items()))
+        changes, art = field_sheets(data, i, hgss[str(i)], colors)
+        indexed.append(f"{0x3C00+i:04X} " + " ".join(changes))
         if review:
-            lookup = {c: unpack(mapping.get(pack(c), pack(c))) if c[3] else c
-                      for _, c in sheet.getcolors()}
-            pixels = sheet.get_flattened_data() if hasattr(sheet, "get_flattened_data") else sheet.getdata()
-            sheet.putdata([lookup[c] for c in pixels])
-            sheet = crop_sheet(sheet)
             views = battle(archive, i, [(0, 0, 0, 0)] + [unpack(c) for c in colors[1:]])
-            entries.append([i, rule["name"], *map(encoded, views), encoded(sheet),
-                            sheet.width // 3, sheet.height // 4])
-    if set(slots) != {str(r["species"]) for r in json.loads(text)}:
+            entries.append([i, rule["name"], *map(encoded, views), *render_sheets(*art)])
+    if set(hgss) != {str(r["species"]) for r in json.loads(text)}:
         raise ValueError("Field and battle catalogues differ")
-    return "\n".join(lines) + "\n", entries
+    return "\n".join(indexed) + "\n", entries
 
 
 if __name__ == "__main__":
     check = "--check" in sys.argv
-    table, entries = generate(not check)
+    indexed, entries = generate(not check)
     if check:
-        if TABLE.read_text() != table:
+        if TABLE.read_text() != indexed:
             raise SystemExit("Rebuild the field palettes with followers.py")
     else:
         OUT.mkdir(exist_ok=True, parents=True)
         page = (ROOT / "followers.html").read_text()
         payload = json.dumps(entries, ensure_ascii=False).replace("<", r"\u003c")
         (OUT / "index.html").write_text(page.replace("/*DATA*/", payload))
-        TABLE.write_text(table)
+        TABLE.write_text(indexed)
         print(OUT / "index.html")
