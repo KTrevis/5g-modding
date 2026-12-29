@@ -166,14 +166,21 @@ elseif(IOS)
     # top-level CMakeLists.txt)
     file(STRINGS ${_root}/CMakeLists.txt _ver REGEX "^project[(]eidos VERSION ")
     string(REGEX REPLACE ".*VERSION ([0-9.]+).*" "\\1" EIDOS_APP_VERSION "${_ver}")
+    if(EIDOS_KANTO_CHANNEL)
+        set(_ios_id org.projectholon.k5)
+        set(_ios_name K5)
+    else()
+        set(_ios_id org.projectholon.eidos)
+        set(_ios_name eidos)
+    endif()
     add_executable(eidos MACOSX_BUNDLE ${_host_sources})
     set_target_properties(eidos PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST ${_root}/ios/Info.plist.in
-        MACOSX_BUNDLE_GUI_IDENTIFIER org.projectholon.eidos
-        MACOSX_BUNDLE_BUNDLE_NAME eidos
+        MACOSX_BUNDLE_GUI_IDENTIFIER ${_ios_id}
+        MACOSX_BUNDLE_BUNDLE_NAME ${_ios_name}
         MACOSX_BUNDLE_SHORT_VERSION_STRING ${EIDOS_APP_VERSION}
         MACOSX_BUNDLE_BUNDLE_VERSION ${EIDOS_APP_VERSION}
-        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER org.projectholon.eidos
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER ${_ios_id}
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"
         # the icons stay separate PNGs, as Info.plist.in names them
         XCODE_ATTRIBUTE_COMBINE_HIDPI_IMAGES NO)
