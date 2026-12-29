@@ -45,7 +45,7 @@ for i,id in ipairs({244,245,243}) do
     roll=2
     events["encounter.wild"](e) assert(e.species==16 and e.level==3)
     roll=1
-    events["encounter.wild"](e) assert(e.species==id and e.level==50)
+    events["encounter.wild"](e) assert(e.species==id and e.level==65)
     local mon={species=id,finished=0,personality=0xffffffff,ivs=0x32341234,nature=11,hp=172,status=0}
     events.roamer(mon)
     assert(mon.roaming==1)
@@ -122,3 +122,57 @@ assert(s.roamerDone and s.roamer2Done and s.roamer3Done and encounter()==16)
 print("Sevii trio: legacy completion, shared route, separate identities and captures OK")
 assert(#pins==0)
 reset() assert(#pins==0)
+
+-- Steven releases Latias independently of Celio's network.
+for key in pairs(s) do s[key]=nil end
+dex={}
+math.random=function() return 1 end
+ready()
+assert(#pins==0 and not s.latiasRoute and encounter()==16)
+s.eonIntro=true
+local refresh=require("sevii_roamer")
+refresh()
+assert(#pins==1 and pins[1].species==380 and pins[1].zone==429)
+entries[440](429)
+assert(s.latiasRoute==440 and not s.roamerRoute and not s.roamer2Route and not s.roamer3Route)
+local wild={zone=440,method=0,double_=0,species=16,level=3}
+events["encounter.wild"](wild)
+assert(wild.species==380 and wild.level==60)
+local latias={species=380,finished=0,personality=123,ivs=321,nature=7,hp=110,status=0}
+events.roamer(latias)
+assert(latias.roaming==1)
+entries[440](440)
+latias.finished,latias.hp,latias.status=1,13,4
+events.roamer(latias)
+events["battle.end"]({wild=1,outcome=2})
+local campaign=require("save")
+local function reload()
+    local loaded=campaign.decode(campaign.encode(s))
+    reset()
+    for key in pairs(s) do s[key]=nil end
+    for key,value in pairs(loaded) do s[key]=value end
+    ready()
+end
+reload()
+assert(s.eonIntro and s.latiasRoute==429 and #pins==1 and encounter()==380)
+local after={species=380,finished=0}
+events.roamer(after)
+for _,key in ipairs({"personality","ivs","nature","hp","status"}) do
+    assert(after[key]==latias[key],key)
+end
+events["battle.end"]({wild=1,outcome=2})
+
+-- All four can occupy one route. Catching Latias leaves each beast intact.
+s.seviiNetwork,s.latiasRoute=7,429
+refresh()
+assert(#pins==4 and encounter()==244)
+-- The encounter roll and the species selection both use a denominator of four.
+local rolls={1,4}
+math.random=function(n) assert(n==4) return table.remove(rolls,1) end
+assert(encounter()==380 and #rolls==0)
+dex[380]=1
+events["battle.end"]({wild=1,outcome=3})
+reload()
+assert(s.latiasDone and not s.latiasIdentity and not s.latiasRoute and #pins==3)
+for i,id in ipairs({244,245,243}) do assert(pins[i].species==id and pins[i].zone==429) end
+print("Latias: independent unlock, four shared markers, save round trip and capture OK")

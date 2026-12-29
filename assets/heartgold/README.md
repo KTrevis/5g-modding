@@ -12,7 +12,7 @@ déclarée dans [source.py](source.py) est acceptée. Noir et Blanc conservent
 leur import habituel. Le lancement direct du moteur contourne cette étape.
 
 Le [convertisseur](player.py) livré avec le lanceur fonctionne hors ligne.
-It does not retain the ROM. The launcher checks [657 direct outputs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
+It does not retain the ROM. The launcher checks [582 direct outputs](../../eidos/launcher/src-tauri/src/heartgold.sha256)
 and [141 Kenon outputs](packs.sha256) before publishing the cache under
 `launcher/heartgold-ipkj-v1` in the Eidos data directory.
 Il installe les fichiers manquants dans le mod.
@@ -45,15 +45,14 @@ extracteur C et le même convertisseur Rust que les autres plateformes.
 Le joueur n’a besoin ni de Python ni de Kenon. Pour mettre à jour la DLL,
 suivre le [guide de publication](../../updates/README.md).
 
-Pour générer les écrans du lanceur, utiliser Node avec `@resvg/resvg-js`
-2.6.2 et les polices Barlow latines en TTF (`barlow500.ttf` à
-`barlow900.ttf` par pas de 100). Fournir trois captures PNG locales.
-Les deux premières sont les écrans titre DS en 256 × 192 et la dernière
-est une capture de Bourg Palette dans Eidos en 16:9 (palletRun.mp4 à 1,88 s). Conserver les captures et
-les fichiers générés hors du dépôt.
+Build the Kanto setup artwork with Node 22.2 or newer, `@resvg/resvg-js`
+2.6.2 and the WASI SDK. Prepare the English Black and Japanese HGSS archives
+first. The title generator reads the original layers in a/0/2/6 and a/0/4/6
+and the English Black 2 cartridge. Keep the private art outside the repository.
+The existing home screen is independent. Use `-` for a neutral, text-only build.
 
 ```sh
-node updates/ui/launcher.cjs noir.png heartgold.png kanto.png polices/ Kanto/tools/ui/
+node updates/ui/launcher.cjs /path/to/Black2.nds ~/.config/kanto-deploy/ui
 ```
 
 ### Développement dans le dépôt
@@ -65,10 +64,19 @@ un accès au registre Python à cette étape. Pour préparer une session cachée
 utiliser `HEARTGOLD_JP` ou fournir le fichier une fois en ligne de commande.
 
 ```sh
-./game-assets prepare --rom /chemin/HeartGold.nds
+./game-assets prepare --rom /chemin/HeartGold.nds --black2 /path/to/Black2.nds
 ./game-assets catalog
 ./game-assets catalog --find cycle_bike
 ```
+
+Kanto requires one cartridge from each pair. Black or White and Black 2
+or White 2 support EN, FR, DE, IT and ES. Use Japanese HeartGold or SoulSilver
+for the second slot. Local setup accepts a .nds or single-game ZIP for
+`--black2`. The [trainer generator](../../updates/generators/pwt.c) reads
+NitroFS file 418 and verifies eight members for each of the eleven animated
+battle portraits. All target slots follow Black’s 760 original members. Local setup caches all NitroFS files by ID under
+`extract/black2/raw/`. Later recipes can reuse the cache without the ROM. The publisher still uses the original
+Japanese HeartGold reference to build conversion recipes.
 
 Le cache se trouve dans `~/Library/Caches/kenon-assets`. La variable
 `KENON_ASSET_CACHE` permet de choisir un autre emplacement. Le verrou
@@ -116,7 +124,7 @@ Elle utilise les scripts du dépôt, les tables ci-dessous, les correctifs et le
 manifeste texte du mod. Elle ne lit ni le ZIP de modèles ni les PNG de référence
 pour produire les sorties.
 
-## 913 sorties directes vérifiées
+## HGSS reconstruction inventory
 
 | Nombre | Ressources | Reproduction |
 | ---: | --- | --- |
@@ -129,8 +137,9 @@ pour produire les sorties.
 | 14 | Planches de PNJ | [Membres et décalages](sprites.tsv) de `a/0/8/1`. Conversion de la palette et réorganisation des 12 poses. Le capitaine remonte de 1 px, le client du casino se décale de 2 px à droite et de 1 px vers le haut, Peter de 1 px à gauche. Comparaison RGBA hors couleur des pixels transparents. |
 | 5 | Planches particulières de PNJ | Pierre, Ondine, Blue, Chen et Major Bob. [Formats et ordre des poses](walking.py) |
 | 1 | Vélo de décor | Texture rouge `c_bike01` du modèle `cycle_bike01`, membre 83 de `a/1/4/8`. |
-| 130 | 15 portraits de combat | Huit membres par personnage, sauf les images externes de Lorelei et Agatha (cinq membres d’animation chacune). |
-| 22 | 11 bandeaux VS | Image et palette par personnage. |
+| 4 | Additional walking sprites | Red, Archer, Ariana and Petrel. |
+| 82 | Battle portraits | Nine sets of eight members plus five animation files each for Lorelei and Agatha. |
+| 28 | VS banners | Eleven individual trainers, two Team Rocket emblems and the executives’ composite portrait, each with a palette. |
 | 440 | Bibliothèque sonore | 362 séquences et leurs banques et échantillons. [Catalogue](../music/hgss.csv) |
 | 3 | Laboratoire de Chen | Doubles de la séquence 1103, de la banque 700 et des échantillons 700. |
 | 24 | [Machines à sous](../casino/README.md) | 3 modules Lua, 15 séquences et 3 paires banque/échantillons. |
@@ -154,13 +163,12 @@ des planches composites. Les portraits et bandeaux sont générés séparément.
   utilise directement les 16 entrées de palette du membre 162. Le contrôle
   vérifie l’empreinte RGBA de cette version propre. Elle diffère de la planche
   de référence, conservée dans le dépôt.
-- [portraits.tsv](portraits.tsv) donne le membre source, la destination, le
-  placement, la permutation des indices et les corrections des couleurs BGR555.
-  Les portraits proviennent de `a/0/5/8` et les bandeaux de `a/1/0/9`.
-  [Le convertisseur](portraits.py) recompose les cellules, inverse les deux
-  blocs du bandeau de Giovanni et duplique la texture retournée de Blue.
-  La vérification compare les membres après décompression LZ11
-  des images. L’encodage compressé peut différer.
+- [portraits.tsv](portraits.tsv) lists HGSS source members, destinations, offsets,
+  palette indices and BGR555 adjustments. [The converter](portraits.py) reads
+  battle poses from `a/0/5/8` and VS banners from `a/1/0/9`. It reverses the two
+  blocks for Giovanni’s banner. Verification compares decompressed LZ11 data.
+  [PWT battle portraits](../sprites/compat-battle.md#kanto-battle-portraits) use
+  a separate import. The HGSS catalog still indexes the original poses.
 - Les portraits et bandeaux ont leurs propres numéros, après les 760 membres de
   `a/0/7/2` et les 44 de `a/1/8/0`. Ne jamais remplacer ceux de Noir. Le mod
   les associe à ses [classes de dresseurs](../../eidos/docs/game-tables.md#trainer_classestxt).

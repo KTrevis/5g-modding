@@ -12,12 +12,18 @@ local links = {
 -- Preserve the original starter-dependent slot in older saves.
 local beasts, pokemon = {244,245,243}, {}
 for i=1,#beasts do
-    pokemon[i] = {level=50, species=function(s)
+    pokemon[i] = {level=65, species=function(s)
         return beasts[((s.starterChoice1g or 1) + i - 2) % #beasts + 1]
     end}
 end
+-- Share the route graph and the single encounter roll, but unlock Latias separately.
+local latias = 380
+pokemon[4] = {prefix="latias", level=60, species=latias}
 return require("mods.adventure.roamers").register {
     prefix="roamer", pokemon=pokemon, zones=zones, links=links,
     outdoor=require("geography").outdoor, aliases={[747]=20},
-    enabled=function(s) return s.seviiNetwork==7 end,
+    enabled=function(s, species)
+        if species==latias then return s.eonIntro end
+        return s.seviiNetwork==7
+    end,
 }

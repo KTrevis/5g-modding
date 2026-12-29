@@ -20,8 +20,8 @@ import numpy as np
 
 
 def export_casino(rom, MOD, update_manifest=True):
-    if rom.idCode != b"IPKJ":
-        raise SystemExit("Expected Japanese HeartGold (IPKJ)")
+    if rom.idCode not in (b"IPKJ", b"IPGJ"):
+        raise SystemExit("Expected Japanese HeartGold or SoulSilver")
     archive = ndspy.narc.NARC(rom.getFileByName("a/1/2/7"))
     fs = [ndspy.lz10.decompress(bytes(x)) if x[0]==16 else bytes(x) for x in archive.files]
     assert len(fs)==25

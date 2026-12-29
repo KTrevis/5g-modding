@@ -206,6 +206,8 @@ function game.WildGround()
 end
 function game.SpeciesAbility(species, form, slot) return sdk.AbilityLabel(species, form, slot) end
 function game.ClockHour() return sdk.ClockHour() end
+-- Local Gregorian day number (1 = January 1, 1 CE).
+function game.ClockDay() return sdk.ClockDay() end
 function game.ClockWeekday() return sdk.ClockWeekday() end
 game.SetLook = sdk.SetLook
 game.LookShown = sdk.LookShown

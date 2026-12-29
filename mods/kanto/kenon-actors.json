@@ -307,5 +307,7 @@
   "978": {"slots": 1, "cells": {"5,16": "silver-climber"}},
   "980": {"slots": 2, "cells": {"2,5": "silver-fearow", "5,5": "silver-idol"}},
   "981": {"slots": 3, "cells": {"15,10": "station-attendant", "18,5": "station-passenger", "9,15": "station-worker"}},
-  "982": {"slots": 1, "cells": {"12,15": "platform-worker"}}
+  "982": {"slots": 1, "cells": {"12,15": "platform-worker"}},
+  "983": {"slots": 1, "cells": {"8,11": "moon-gift"}},
+  "984": {"slots": 2, "cells": {"5,5": "moon-clerk", "9,7": "moon-hiker"}}
 }

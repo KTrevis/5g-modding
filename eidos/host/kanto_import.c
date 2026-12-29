@@ -48,7 +48,7 @@ static int SDLCALL convert(void *context)
     int status = job->request ?
         kanto_extra_import(job->root, job->rom, job->request, job->error, sizeof job->error) :
         job->kind == PICK_BLACK ? black(job) :
-        kanto_import(job->root, 0, job->rom, job->error, sizeof job->error);
+        kanto_import(job->root, job->kind == PICK_SEQUEL ? 2 : 0, job->rom, job->error, sizeof job->error);
     SDL_SetAtomicInt(&job->done, 1);
     return status;
 }
@@ -91,12 +91,16 @@ int kanto_onboard(KantoUI *ui, const char *root, char *error, size_t capacity)
     int result = kanto_import(root, 0, NULL, error, capacity);
     if (result == 1) return 1;
     bool gold = result == 0;
-    while (!noir || !gold) {
+    result = kanto_import(root, 2, NULL, error, capacity);
+    if (result == 1) return 1;
+    bool sequel = result == 0;
+    while (!noir || !gold || !sequel) {
         int kind;
         const char *input = path;
         if (ui) {
             ui->black = noir;
             ui->gold = gold;
+            ui->sequel = sequel;
             kind = kanto_frame(ui);
             if (kind == CLOSE) return 2;
             if (!kind) {
@@ -104,7 +108,8 @@ int kanto_onboard(KantoUI *ui, const char *root, char *error, size_t capacity)
                 continue;
             }
             const char *title = kind == PICK_BLACK ? "Pokémon Black or White - EN, FR, DE, IT, ES (.nds)"
-                                                  : "Pokémon HeartGold - Japan - IPKJ (.nds)";
+                : kind == PICK_GOLD ? "Pokémon HeartGold or SoulSilver - Japan (.nds)"
+                : "Pokémon Black 2 or White 2 - EN, FR, DE, IT, ES (.nds)";
             path[0] = 0;
             int pick = choose(title, path, sizeof path);
             if (pick == BW_PICK_CANCELLED) continue;
@@ -114,10 +119,10 @@ int kanto_onboard(KantoUI *ui, const char *root, char *error, size_t capacity)
                 continue;
             }
         } else {
-            kind = noir ? PICK_GOLD : PICK_BLACK;
-            input = getenv(noir ? "HEARTGOLD_JP" : "KANTO_BLACK_ROM");
+            kind = !noir ? PICK_BLACK : !gold ? PICK_GOLD : PICK_SEQUEL;
+            input = getenv(!noir ? "KANTO_BLACK_ROM" : !gold ? "HEARTGOLD_JP" : "KANTO_ROM_BLACK2");
             if (!input || !*input) {
-                SDL_strlcpy(error, "Run the launcher to select both ROMs.", capacity);
+                SDL_strlcpy(error, "Run the launcher to select all three ROMs.", capacity);
                 return 1;
             }
         }
@@ -131,7 +136,8 @@ int kanto_onboard(KantoUI *ui, const char *root, char *error, size_t capacity)
         if (status) {
             const char *message = status == 1 && job.error[0] ? job.error :
                 kind == PICK_BLACK ? "Select Pokémon Black or White (.nds) in English, French, German, Italian or Spanish."
-                                   : "Select an unmodified Japanese Pokémon HeartGold ROM (IPKJ).";
+                : kind == PICK_GOLD ? "Select Japanese HeartGold or SoulSilver (.nds)."
+                : "Select Black 2 or White 2 (.nds).";
             if (!ui) {
                 SDL_strlcpy(error, message, capacity);
                 return 1;
@@ -140,7 +146,8 @@ int kanto_onboard(KantoUI *ui, const char *root, char *error, size_t capacity)
             continue;
         }
         if (kind == PICK_BLACK) noir = true;
-        else gold = true;
+        else if (kind == PICK_GOLD) gold = true;
+        else sequel = true;
     }
     return 0;
 }

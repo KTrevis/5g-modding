@@ -2689,6 +2689,10 @@ fn compile(
         zones.push(serde_json::json!({"name":plan.name,"zone":zone,"chunks":plan.chunks,"matrix":matrix,"spawn":plan.spawn,"origin_x":layout.origin_x,"origin_z":layout.origin_z,"debug_warp":warp}));
     }
     write_fishing(plans, &project, &dir.join("mod"), next_encounter)?;
+    if plans.contains_key(&984) {
+        // Heart Mail uses a new ID with Black's Like Mail behavior.
+        project.write_member(24, 678, &b.member(Member { arc: 24, index: 142 })?)?;
+    }
     project.write_member(12, 0, &headers)?;
     project.write_msg_lines(2, 89, &names)?;
     resources.write(&project)?;

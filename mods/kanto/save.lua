@@ -8,7 +8,7 @@ for _, name in ipairs({
     "blaine", "route23", "viridian_gym",
     "sabrina", "silph", "saffron", "silph_office",
     "tower_floors", "tower_fuji",
-    "moon", "cerulean", "cerulean_cave", "cape",
+    "eon", "moon", "cerulean", "cerulean_cave", "cape",
     "passages", "ship", "harbor", "vermilion",
     "mansion", "island",
     "detour", "east", "tunnel", "plant", "seafoam", "victory",

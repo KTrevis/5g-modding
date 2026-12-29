@@ -409,3 +409,5 @@
 669 = Route 28 House
 670 = Saffron Station
 671 = Saffron Station - Platform
+672 = Mt. Moon Square
+673 = Mt. Moon Gift Shop

@@ -367,6 +367,7 @@ __pycache__/
 /mods/kanto/a/0/4/9/783
 /mods/kanto/a/0/4/9/784
 /mods/kanto/a/0/4/9/785
+/mods/kanto/a/0/4/9/786
 /mods/kanto/a/0/4/9/787
 /mods/kanto/a/0/4/9/788
 /mods/kanto/a/0/4/9/789
@@ -407,6 +408,8 @@ __pycache__/
 
 /mods/kanto/a/0/7/2/896
 /mods/kanto/a/0/7/2/897
+/mods/kanto/a/0/7/2/89[89]
+/mods/kanto/a/0/7/2/90[0-2]
 /mods/kanto/a/0/7/2/903
 /mods/kanto/a/0/7/2/904
 /mods/kanto/a/0/7/2/905
@@ -432,6 +435,8 @@ __pycache__/
 /mods/kanto/a/0/7/2/925
 /mods/kanto/a/0/7/2/926
 /mods/kanto/a/0/7/2/927
+/mods/kanto/a/0/7/2/92[89]
+/mods/kanto/a/0/7/2/93[0-5]
 /mods/kanto/a/1/8/0/80
 /mods/kanto/a/1/8/0/81
 /mods/kanto/sprites/rival-red.png
@@ -453,3 +458,17 @@ __pycache__/
 /mods/kanto/a/0/1/4/290
 /mods/kanto/a/1/7/6/80
 /mods/kanto/a/2/2/9/80
+
+# Mt. Moon Square, gift shop and Heart Mail, rebuilt from local games.
+/mods/kanto/a/0/1/4/291
+/mods/kanto/a/0/1/4/292
+/mods/kanto/a/0/0/8/2291
+/mods/kanto/a/0/0/8/2292
+/mods/kanto/a/0/0/8/2293
+/mods/kanto/a/2/2/9/81
+/mods/kanto/a/1/7/6/81
+/mods/kanto/a/2/2/9/82
+/mods/kanto/a/1/7/6/82
+/mods/kanto/a/0/2/4/678
+
+/mods/kanto/hgss/overworld/*.png

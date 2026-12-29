@@ -203,6 +203,10 @@ Pewter, Cerulean, Vermilion, Lavender, Celadon, Fuchsia and Saffron use [indexed
 
 ### Mt. Moon
 
+- Walk south from [15, 30] or [33, 21] on 1F to reach [Mt. Moon Square](plans/mt-moon-square.json) (983). Both exits stay before the fossil choice. The [gift shop](plans/mt-moon-shop.json) (984) opens from 10:00 to 17:59.
+- The [square script](../mods/kanto/moon_square.lua) uses local time. Approach the south stairs between Monday 20:00 and Tuesday 03:59 to see the Clefairy. Leaving the square removes the reflection and any unclaimed Moon Stone. A save on the square preserves them until the event ends.
+- The flower beds on either side of the pond can trigger a wild Clefable after the League. The pond itself is decorative. The six tiles behind the shop counter are reserved for the clerk.
+
 - From the Pokémon Center of Route 4, enters the cave on the right. At [ground floor](plans/mt-moon.json) (455), walk on the northwest scale from any free neighbouring tile. The other two descents lead to additional rooms.
 - At [First basement](plans/mt-moon-b1f.json) (456), follow the gallery south and then east. At [second basement](plans/mt-moon-b2f.json) (457), bypass the central massif east and then south. Go north-west. The last gallery of the first basement leads to Route 4 East.
 - The plans of FireRed and LeafGreen begin in [8, 12] in each matrix of 64 × 64 tiles. The seven inter-story links follow FireRed passing events ([1F](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_1F/map.json), [B1F](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_B1F/map.json), [B2F](https://github.com/pret/pokefirered/blob/master/data/maps/MtMoon_B2F/map.json)). The steps of the second basement remain at ground level.

@@ -183,24 +183,10 @@ def generate(files):
 
             image = np.roll(image, (dy, dx), axis=(0, 1))
             texture = np.zeros((128, 256), dtype=np.uint8)
-            if row["name"] == "blue":
-                small = np.concatenate([tiled(image[y:y+h, x:x+w]) for x, y, w, h in BODY])
-                image = image[:, ::-1]
-            elif row["name"] == "red":
-                small = tiled(image)
-                # The three 80x80 poses share a single 256-wide combat texture.
-                for i in range(3):
-                    frame = cells(bank[source][3200*i:], False, False)
-                    texture[:80, 80*i:80*(i+1)] = lookup[frame]
-            else:
-                small = tiled(image)
-            if row["name"] != "red":
-                texture[:80, :80] = image
-            yield BATTLE / str(target), graphics(small, 80, 80)
+            texture[:80, :80] = image
+            yield BATTLE / str(target), graphics(tiled(image), 80, 80)
             yield BATTLE / str(target + 1), graphics(texture.flatten(), 256, 128, True)
             yield BATTLE / str(target + 7), colors
-            if row["name"] == "red":
-                continue  # red-vs/build.py writes his three poses
             for offset, data in rig().items():
                 yield BATTLE / str(target + offset), data
 

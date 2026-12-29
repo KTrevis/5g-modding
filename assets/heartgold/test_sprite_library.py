@@ -41,6 +41,34 @@ class TestSpriteLibrary(unittest.TestCase):
             self.assertEqual(png.size, {13: (384, 32), 108: (32, 32), 4096: (256, 32),
                                         4335: (384, 64)}[row["like"]])
 
+    def test_local_steven_matches_library(self):
+        mod = RAW.parents[2] / "mods/kanto"
+        table = (mod / "eidos/tables/overworld.txt").read_text()
+        self.assertIn("0x3123 = hgss:59 like 0x0D", table.splitlines())
+        self.assertEqual(self.index["overworld"]["59"]["like"], 13)
+        sheet = "hgss/overworld/59.png"
+        self.assertEqual((mod / sheet).read_bytes(), self.outputs[sheet])
+
+    def test_pwt_battle_portraits(self):
+        import black2
+        import hashlib
+
+        root = RAW.parents[2]
+        original = NARC((root / "extract/black/raw/a/0/7/2").read_bytes())
+        targets = {760: 102, 768: 103, 776: 104, 784: 105, 800: 106, 808: 107,
+                   816: 108, 848: 138, 856: 137, 896: 187, 928: 139}
+        self.assertLessEqual(len(original.files), min(targets))
+        self.assertEqual(len(black2.JOBS), 8 * len(targets))
+        self.assertEqual(len(black2.OUTPUTS), len(black2.JOBS))
+        for job in black2.JOBS:
+            member = int(Path(job["output"]).name)
+            self.assertEqual(job["output"], f"a/0/7/2/{member}")
+            index = targets[member - member % 8] * 8 + member % 8
+            self.assertEqual(job["inputs"], [f"u32/{index}", "rom/black2/418"])
+            data = (root / "mods/kanto" / job["output"]).read_bytes()
+            self.assertEqual(len(data), job["limit"])
+            self.assertEqual(hashlib.sha256(data).hexdigest(), job["sha256"])
+
     def test_walk_directions(self):
         source = files("a/0/8/1")[165]
         start = 20 + sprites.u32(source, 40)
@@ -56,15 +84,9 @@ class TestSpriteLibrary(unittest.TestCase):
         assets = dict(portraits.generate(files))
         self.assertEqual(assets[Path("mods/kanto/sprites/rival-red.png")],
                          self.outputs["hgss/overworld/170.png"])
-        texture = portraits.decompress_lz11(assets[portraits.BATTLE / "897"])
-        packed = np.frombuffer(texture, np.uint8, 16384, 48)
-        atlas = np.stack((packed & 15, packed >> 4), axis=1).reshape(128, 256)
-        source = files("a/0/5/8")[545]
-        for i in range(3):
-            expected = portraits.cells(source[3200*i:], False, False)
-            np.testing.assert_array_equal(atlas[:80, i*80:(i+1)*80], expected)
-        self.assertFalse(atlas[80:].any())
-        self.assertFalse(atlas[:, 240:].any())
+        # Red keeps his HGSS walk cycle, while his full battle set comes from PWT.
+        for member in range(896, 904):
+            self.assertNotIn(portraits.BATTLE / str(member), assets)
 
     def test_rocket_executives(self):
         portraits = sprites.portraits

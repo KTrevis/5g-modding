@@ -206,6 +206,8 @@
 "end\n"
 "function game.SpeciesAbility(species, form, slot) return sdk.AbilityLabel(species, form, slot) end\n"
 "function game.ClockHour() return sdk.ClockHour() end\n"
+"-- Local Gregorian day number (1 = January 1, 1 CE).\n"
+"function game.ClockDay() return sdk.ClockDay() end\n"
 "function game.ClockWeekday() return sdk.ClockWeekday() end\n"
 "game.SetLook = sdk.SetLook\n"
 "game.LookShown = sdk.LookShown\n"

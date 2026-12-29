@@ -580,6 +580,11 @@ fn a_cave_exit_shows_daylight() {
                     assert!(!plan.validate().unwrap()[4 * plan.width() + 6]);
                     continue;
                 }
+                // The gift shop door is half a tile west of the model pivot.
+                if door.to == [984, 0] {
+                    let shop = plan.props.iter().find(|p| p.model == 49444).unwrap();
+                    assert_eq!([x as f32 + 0.5, z as f32 + 0.5], [shop.at[0] - 0.5, shop.at[1] + 1.]);
+                }
                 // Imported lands keep HeartGold's facades and door tiles.
                 if plan.hgss_land.is_some() {
                     assert!(!plan.validate().unwrap()[(z + 1) * plan.width() + x]);

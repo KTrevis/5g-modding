@@ -41,7 +41,12 @@ def publish(home, mode, bundle):
         holes.write_text(holes.read_text().replace("icon[(v*24+u)*4+3]=255", "icon[(v*24+u)*4+3]=128"))
     elif mode == "broken":
         holes.write_text('#include "input.h"\nint generate(const u8 *p,u32 n,u8 *o,u32 c){__builtin_trap();}\n')
-    required = []
+    # Only the optional sequel pass uses a local commercial cartridge.
+    jobs = json.loads((folder / "recipes.json").read_bytes())
+    if mode != "sequel":
+        jobs = {k: v for k, v in jobs.items() if not any(i.startswith("rom/") for i in v.get("inputs", []))}
+    (folder / "recipes.json").write_text(json.dumps(jobs))
+    required = json.loads(roms.CONFIG.read_bytes()) if mode == "sequel" else []
     if mode == "rom":
         data = bytearray(1024)
         data[12:16] = b"TEST"

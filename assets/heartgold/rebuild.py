@@ -166,11 +166,12 @@ def verify(out):
     with (HERE / "sprites.tsv").open() as stream:
         expected.update(Path("maps/plans") / (row["name"] + ".png")
                         for row in csv.DictReader(stream, delimiter="\t"))
-    # Exclude artwork that does not come from HeartGold.
-    for folder, excluded in [(portraits.VS, {60, 61, 64, 65, 70, 71, 78, 79}), (portraits.BATTLE, {824, 825, 831, 840, 841, 847, *range(898, 903)})]:
-        for path in (ROOT / folder).iterdir():
-            if path.name.isdigit() and int(path.name) not in excluded:
-                expected.add(path.relative_to(ROOT))
+    # The installed mod also has PWT portraits and original artwork.
+    manifest = ROOT / "eidos/launcher/src-tauri/src/heartgold.sha256"
+    for line in manifest.read_text().splitlines():
+        relative = Path("mods/kanto") / line.split("  ", 1)[1]
+        if relative.parent in (portraits.VS, portraits.BATTLE):
+            expected.add(relative)
     if expected != paths:
         raise ValueError(f"Missing: {expected - paths}, unexpected: {paths - expected}")
     # The reference for Surge is a noisy rescan, so pin the clean IPKJ pixels.

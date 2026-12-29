@@ -31,7 +31,7 @@ function roamers.register(config)
         routes[zone] = route
     end
     for i, mon in ipairs(config.pokemon) do
-        local key = i==1 and prefix or prefix..i
+        local key = mon.prefix or (i==1 and prefix or prefix..i)
         slots[i] = {route=key.."Route", done=key.."Done", identity=key.."Identity", mon=mon}
     end
     local function species(slot)
@@ -39,8 +39,8 @@ function roamers.register(config)
         if type(id)=="function" then return id(s) end
         return id
     end
-    local function active()
-        return not config.enabled or config.enabled(s)
+    local function active(slot)
+        return not s[slot.done] and (not config.enabled or config.enabled(s, species(slot)))
     end
     local function relocate(slot)
         local current = routes[s[slot.route]]
@@ -60,13 +60,11 @@ function roamers.register(config)
     end
     local function refresh()
         local pins = {}
-        if active() then
-            for _,slot in ipairs(slots) do
-                if not s[slot.done] then
-                    if not routes[s[slot.route]] then relocate(slot) end
-                    if config.visible==nil or config.visible(s, species(slot)) then
-                        pins[#pins+1] = {zone=s[slot.route], species=species(slot)}
-                    end
+        for _,slot in ipairs(slots) do
+            if active(slot) then
+                if not routes[s[slot.route]] then relocate(slot) end
+                if config.visible==nil or config.visible(s, species(slot)) then
+                    pins[#pins+1] = {zone=s[slot.route], species=species(slot)}
                 end
             end
         end
@@ -90,10 +88,14 @@ function roamers.register(config)
         Q.map(zone):onEnter(function(from, reason)
             rolled = nil
             local seam = routes[zone] and routes[zone]==routes[from]
-            if active() and reason~="load" and from~=zone and not seam then
-                s[older],s[previous] = s[previous],routes[from]
+            if reason~="load" and from~=zone and not seam then
+                local moved = false
                 for _,slot in ipairs(slots) do
-                    if not s[slot.done] then move(slot) end
+                    if active(slot) then
+                        if not moved then s[older],s[previous] = s[previous],routes[from] end
+                        move(slot)
+                        moved = true
+                    end
                 end
             end
             refresh()
@@ -101,13 +103,13 @@ function roamers.register(config)
     end
     Mod.On("encounter.wild",function(e)
         rolled=nil
-        if not active() or not routes[e.zone] or e.double_~=0 or e.species==0 or searches.active() then return end
+        if not routes[e.zone] or e.double_~=0 or e.species==0 or searches.active() then return end
         if config.accept then
             if not config.accept(e) then return end
         elseif e.method~=G.ENCOUNTER_GRASS and e.method~=G.ENCOUNTER_SURF then return end
         local candidates = {}
         for _,slot in ipairs(slots) do
-            if not s[slot.done] and routes[e.zone]==routes[s[slot.route]] then
+            if active(slot) and routes[e.zone]==routes[s[slot.route]] then
                 candidates[#candidates+1] = slot
             end
         end
@@ -117,12 +119,11 @@ function roamers.register(config)
     end)
     local format = "<I4I4BI2I4"
     Mod.OnRoamer(function(e)
-        if not active() then return end
         -- The field can reload during battle. At settlement the engine has
         -- checked the roaming flag, so recover the slot from the species.
         if e.finished==1 then
             for _,slot in ipairs(slots) do
-                if species(slot)==e.species and s[slot.identity] then rolled=slot break end
+                if s[slot.identity] and species(slot)==e.species and active(slot) then rolled=slot break end
             end
         end
         if not rolled or species(rolled)~=e.species then return end

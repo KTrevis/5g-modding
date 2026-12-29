@@ -45,3 +45,4 @@
 673 = AuroraTicket
 674 = VS Seeker
 675 = Link Cable
+678 = Heart Mail

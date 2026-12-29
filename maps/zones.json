@@ -6430,5 +6430,36 @@
       14
     ],
     "zone": 982
+  },
+  {
+    "chunks": [
+      2291,
+      2292
+    ],
+    "debug_warp": "983 456 32 152 1",
+    "matrix": 810,
+    "name": "Mt. Moon Square",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      28,
+      9
+    ],
+    "zone": 983
+  },
+  {
+    "chunks": [
+      2293
+    ],
+    "debug_warp": "984 88 16 136 1",
+    "matrix": 811,
+    "name": "Mt. Moon Gift Shop",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 984
   }
 ]

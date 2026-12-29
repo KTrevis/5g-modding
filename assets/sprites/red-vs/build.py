@@ -159,11 +159,9 @@ def back(frames):
     yield palette
 
 
-def rig(parts, per_pose, sequences, tracks=None):
+def rig(parts, per_pose, sequences, tracks):
     # MCSS reads the actual texture rectangles from the fixed-point cell header.
     count = len(parts)
-    if tracks is None:
-        tracks = [(2, [(i, 4)]) for i in range(count)]
     poses = len(tracks) // per_pose
     cells = pack("<HH5I", count, 0, 24, 1, 0, 0, 0)
     cells += b"".join(pack("<HHI", 1, 0, 6*i) for i in range(count)) + bytes(count*6)
@@ -183,9 +181,6 @@ def rig(parts, per_pose, sequences, tracks=None):
 
 
 def assets():
-    front = [(-40, 80, 80, 80, i*80, 0) for i in range(3)]
-    for member, data in enumerate(rig(front, 1, [(1, [(0, 82), (1, 12), (2, 12), (0, 12)])])):
-        yield portraits.BATTLE/str(898+member), data
     vs, colors = encode(np.array(Image.open(HERE/"red-vs.png")), True)
     canvas = np.zeros((128, 128), np.uint8)
     canvas[:64, 12:108] = vs

@@ -107,14 +107,23 @@ pub fn bank(ground: &[u8], scene: &[u8]) -> Result<Vec<u8>> {
 
 /// Match the black clear colour around the original hall, even on wide screens.
 pub fn hall(field: &[u8]) -> Result<Vec<u8>> {
-    let model = nsbmd::parse(field).ok_or("Invalid station hall")?;
+    interior(field, "yst_fl01", [-6., 28., -6., 34.])
+}
+
+/// The original HGSS camera never shows the space outside the room.
+pub fn gift_shop(field: &[u8]) -> Result<Vec<u8>> {
+    interior(field, "kusu_fl03", [-8., 21., -8., 25.])
+}
+
+fn interior(field: &[u8], texture: &str, bounds: [f32; 4]) -> Result<Vec<u8>> {
+    let model = nsbmd::parse(field).ok_or("Invalid HGSS interior")?;
     let floor = model
         .draws
         .iter()
-        .find(|d| model.materials[d.material].texture.as_deref() == Some("yst_fl01"))
-        .ok_or("Missing station floor")?;
-    let border = border(-6., 28., -6., 34.);
-    Ok(nsbmd::extend_shape(field, floor.shape, &border).ok_or("Cannot seal station hall")?)
+        .find(|d| model.materials[d.material].texture.as_deref() == Some(texture))
+        .ok_or("Missing interior floor")?;
+    let border = border(bounds[0], bounds[1], bounds[2], bounds[3]);
+    Ok(nsbmd::extend_shape(field, floor.shape, &border).ok_or("Cannot seal interior")?)
 }
 
 /// Seal the floor and three edges, leaving the camera side open.

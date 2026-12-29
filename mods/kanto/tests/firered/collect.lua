@@ -83,6 +83,9 @@ local function collect(file, src, record)
         local code=assert(src:match("(local team = teams%[state.starterChoice1g%].-)local won = Trainer.fight"))
         for _,late in ipairs({"false","true"}) do variants(late=="true" and "route22Late" or "route22Early","local late="..late.." "..code) end
         handled=1
+    elseif file=="eon_museum" then
+        append("record('museum-steven','Steven',team)")
+        handled=1
     elseif file=="sevii_lostelle" then
         append("for i,party in ipairs(teams) do record('lostelle'..i,names[i],party) end")
         handled=1

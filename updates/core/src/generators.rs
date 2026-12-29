@@ -161,6 +161,7 @@ pub(super) fn prepare(
             ensure!(safe(rel), "unsafe input");
             let data = match kind {
                 "art" => art::decode(rel, entry(&mut zip, rel)?)?,
+                "u32" => rel.parse::<u32>()?.to_le_bytes().to_vec(),
                 "rom" => roms::input(root, required, rel)?,
                 "raw" => read(root, &format!("heartgold/ipkj-v1/{rel}"))?,
                 "library" => read(root, &format!("{}/{rel}", library::LAYER))?,
@@ -283,7 +284,13 @@ mod tests {
 
     // A profile after both ROM imports, before any release.
     fn imported(repo: &Path, root: &Path) -> Result<()> {
-        for name in ["a/2/0/1", "a/0/1/4"] {
+        let recipes: BTreeMap<String, serde_json::Value> =
+            serde_json::from_str(include_str!("../../generators/recipes.json"))?;
+        for name in recipes.values()
+            .filter_map(|j| j["inputs"].as_array())
+            .flatten()
+            .filter_map(|i| i.as_str()?.strip_prefix("black/data/"))
+        {
             let dest = root.join("extract/data").join(name);
             fs::create_dir_all(dest.parent().unwrap())?;
             fs::copy(repo.join("extract/black/raw").join(name), dest)?;
@@ -414,7 +421,7 @@ mod tests {
                 assert!(roms::require(root, &release.roms)
                     .unwrap_err()
                     .is::<roms::Missing>());
-                assert_eq!(release.min_engine, 5);
+                assert_eq!(release.min_engine, 6);
                 let path = root.join("demo.nds");
                 roms::import(root, path.to_str().unwrap(), &release.roms[0])?;
                 fs::remove_file(path)?;
@@ -478,6 +485,10 @@ mod tests {
         }
         for (name, digest) in [
             (
+                "a/0/4/9/786",
+                "b31450ab08778e9e713eec85d75dba9008b367b11cd0845825cb12b6c8675d6f",
+            ),
+            (
                 "kanto.followers",
                 "6c1a4ad44c31f2a11227792405776571e49d39884f7ad0b2918b4c8aafeff586",
             ),
@@ -536,6 +547,18 @@ mod tests {
         );
         publish("rom")?;
         assert_eq!(fs::read(root.join(LAYER).join("kanto.demo"))?, b"lacol");
+        if let Ok(path) = std::env::var("B2") {
+            roms::import(root, &path, &roms::sequel()?)?;
+            publish("sequel")?;
+            let jobs: BTreeMap<String, serde_json::Value> =
+                serde_json::from_str(include_str!("../../generators/recipes.json"))?;
+            for job in jobs.values().filter(|j| j["module"] == "pwt") {
+                assert_eq!(
+                    hash(&fs::read(root.join(LAYER).join(job["output"].as_str().unwrap()))?),
+                    job["sha256"].as_str().unwrap()
+                );
+            }
+        }
         Ok(())
     }
 }
