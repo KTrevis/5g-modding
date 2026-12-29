@@ -125,6 +125,7 @@ class BlackContent(unittest.TestCase):
         exports = {
             "adventure/checkpoints.lua": {"checkpoint_ids", "checkpoint_site", "checkpoint_tile", "checkpoint_mode"},
             "adventure/rods.lua": {"rod_items", "rod_members", "rod_shortcuts", "rod_codes", "rod_weights"},
+            "kanto/field_services.lua": {"encounter_grace"},  # added zones only
             "navdex/main.lua": {"item_shortcuts", "item_codes"},  # shortcut 200, item 676
             "visual-effects/field.lua": {"door_travel"},  # only SLID blocks
         }
@@ -177,7 +178,7 @@ class BlackContent(unittest.TestCase):
                     continue  # Intentional camera settings
                 self.assertEqual(file.parent.name, "kanto", file)
                 self.assertIn(table, {"kanto_centers", "map_markers", "kanto_rods", "kanto_weights", "kanto_shortcuts",
-                                      "extra_tm", "trade_items"})
+                                      "extra_tm", "trade_items", "encounter_grace"})
                 for line in (file.parent / name).read_text().splitlines():
                     if not line.partition("#")[0].strip():
                         continue

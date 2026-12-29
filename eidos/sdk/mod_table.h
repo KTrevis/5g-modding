@@ -89,6 +89,9 @@ int bw_checkpoint_read(int id, int *zone, int *town, int *x, int *z);
 int bw_fishing_is_rod(u32 item);
 int bw_fishing_member(u16 rod, u16 zone);
 int bw_fishing_pick_slot(u16 rod, u16 zone, u32 roll);
+/* Steps after a battle that hardly ever start another in this zone, from the
+ * exported table encounter_grace. 0 leaves Black's roll alone. */
+int bw_encounter_grace(u16 zone);
 /* Stable save codes 26..254. Code 25 is the native empty slot. */
 u32 bw_fishing_shortcut_item(u32 code);
 u32 bw_field_shortcut_item(u32 code);

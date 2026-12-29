@@ -20,5 +20,6 @@ require("mods.adventure.rods")({
     pick = require("mods.adventure.fishing"),
 })
 
+Mod.ExportTable("encounter_grace", assert(Mod.ReadTable("encounter_grace")))
 require("mods.adventure.repel")()
 Mod.Game.SetMoveReminder(true)

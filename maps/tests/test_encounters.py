@@ -81,6 +81,14 @@ class WildEncounters(unittest.TestCase):
         self.assertEqual(sorted(places), sorted(rare))
         self.assertEqual(set(range(1, 152)) - wild, scripted)
 
+    def test_dungeon_floors_pause_after_a_battle(self):
+        lines = (ARCHIVES.parent / "encounter_grace.txt").read_text().splitlines()
+        grace = dict(tuple(map(int, line.split(" = "))) for line in lines if not line.startswith("#"))
+        plans = [json.loads(p.read_text()) for p in (MAPS / "plans").glob("*.json")]
+        floors = {p["zone"] for p in plans if p.get("floor_encounters")}
+        self.assertEqual(grace, dict.fromkeys(floors, 8))
+        self.assertGreaterEqual(min(grace), 428)
+
     def test_published_rods_and_weights(self):
         manifest = json.loads((ARCHIVES.parent / "kenon-map.json").read_text())["files"]
 
