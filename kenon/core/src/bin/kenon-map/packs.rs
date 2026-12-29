@@ -865,6 +865,30 @@ pub struct Resources {
     records: Vec<u8>,
 }
 impl Resources {
+    /// Add the Champion's textures to their bank. `rom-compile` rebuilds the
+    /// bank players already hold, and saves this one in `generated` instead.
+    pub fn champion(&mut self, b: &Bridge, plans: &BTreeMap<usize, Plan>, generated: Option<&Path>) -> Result<()> {
+        let Some(zone) = plans.values().find(|p| p.league_land() == Some(mesh::CHAMPION)).map(|p| p.zone) else {
+            return Ok(());
+        };
+        let area = self.areas[&zone] as usize;
+        let bank = self.files.iter_mut().find(|f| f.0 == 14 && f.1 == area).ok_or("Missing Champion bank")?;
+        let bytes = kenon_core::champion::bank(
+            &bank.2,
+            rom_asset!("assets/models/hgss/league/41.nsbtx"),
+            rom_asset!("assets/models/hgss/league/65.nsbtx"),
+            &b.member(Member { arc: 14, index: kenon_core::champion::WATER })?,
+        )?;
+        match generated {
+            Some(dir) => {
+                fs::create_dir_all(dir.join("a/0/1/4"))?;
+                save(&dir.join(format!("a/0/1/4/{area}")), &bytes)?
+            }
+            None => bank.2 = bytes,
+        }
+        Ok(())
+    }
+
     pub fn write(&self, project: &Project) -> Result<()> {
         for (arc, index, bytes) in &self.files {
             project.write_member(*arc, *index, bytes)?;
@@ -938,7 +962,7 @@ pub fn prepare(
                 // Museum exhibits, gyms and mansion statues.
                 444..=446 | 476..=477 | 735..=738 => 283,
                 // Silph, Cerulean and the original Link Room bank.
-                756..=759 | 464..=465 | 481..=491 | 723..=724 | 797..=803
+                756..=760 | 464..=465 | 481..=491 | 723..=724 | 797..=803
                 | 830 | 834 | 839 | 847 | 854 | 859 | 865 | 979 => 284,
                 _ => 282,
             }
@@ -957,12 +981,17 @@ pub fn prepare(
         pools.entry(area).or_default().extend(group);
     }
     for (&area, group) in &pools {
-        let ids: BTreeSet<_> = group
+        let mut ids: BTreeSet<_> = group
             .iter()
             .filter(|p| !p.cycling_road)
             .flat_map(|p| p.textures().filter(move |id| !p.hgss_interior() || *id == btx::TOWER))
             .filter(|id| btx::is_generated(*id) || nitro3d::terrain(id).is_some() || maprender::ground_slot(id).is_some())
             .collect();
+        if area == FIRST {
+            // The first Champion room used this sheet. Players already hold
+            // the bank with it, so keep the bank as distributed.
+            ids.insert("km244_040king");
+        }
         let mut models: BTreeSet<_> = group
             .iter()
             .flat_map(|p| {

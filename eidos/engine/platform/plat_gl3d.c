@@ -3364,10 +3364,12 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
             eidos_look_shadows(g, s);
             g->glBindFramebuffer(GL_FRAMEBUFFER, fb->fbo);
             glViewport(0, 0, w, h);
+            eidos_look_depth(g, s);
             p3d_set(g, &g_p3[2]);
             g->glUseProgram(g->p3d);
             eidos_look_uniforms(g, g->p3d, s);
             prev_depth_eq = -1;
+            prev_mask = -1;
         } else
 #endif
         p3d_use(g, gpu_own_depth(s, backdrop));

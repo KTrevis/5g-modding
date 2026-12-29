@@ -205,7 +205,7 @@
   "757": {"slots": 1, "cells": {"6,11": "league-Bruno"}},
   "758": {"slots": 1, "cells": {"6,10": "league-Agatha"}},
   "759": {"slots": 1, "cells": {"6,10": "league-Lance"}},
-  "760": {"slots": 2, "cells": {"7,16": "maitre-oak", "8,9": "maitre-rival"}},
+  "760": {"slots": 2, "cells": {"5,17": "maitre-oak", "6,10": "maitre-rival"}},
   "763": {"slots": 3, "cells": {"18,25": "caveItem1", "50,6": "caveItem2", "24,5": "caveItem3"}},
   "764": {"slots": 3, "cells": {"45,16": "caveItem4", "21,22": "caveItem5", "30,9": "caveItem6"}},
   "765": {"slots": 4, "cells": {"37,16": "caveItem7", "44,6": "caveItem8", "19,17": "mewtwo", "20,6": "vs-giovanni"}},
@@ -303,6 +303,7 @@
   "972": {"slots": 2, "cells": {"27,46": "silverItem6", "15,45": "silverItem7"}},
   "973": {"slots": 1, "cells": {"5,4": "silverItem8"}},
   "975": {"slots": 9, "cells": {"38,3": "sevii-rock-silver-1", "37,2": "sevii-rock-silver-2", "3,18": "sevii-rock-silver-3", "3,19": "sevii-rock-silver-4", "2,20": "sevii-rock-silver-5", "17,37": "silverItem10", "37,17": "silverItem11", "25,7": "silverItem12", "17,11": "silverItem9"}},
+  "977": {"slots": 1, "cells": {"30,11": "silver-red"}},
   "978": {"slots": 1, "cells": {"5,16": "silver-climber"}},
   "980": {"slots": 2, "cells": {"2,5": "silver-fearow", "5,5": "silver-idol"}}
 }

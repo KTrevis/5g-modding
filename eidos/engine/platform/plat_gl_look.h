@@ -18,6 +18,9 @@ void eidos_look_uniforms(EidosGl *g, GLuint prog, const G3dSnapshot *s);
 /* The polygons' normals and kinds as vertex attribute 4 of the bound vertex array, one a vertex in the order the
  * polygons' own vertices are sent (each a fan). */
 int eidos_look_vertices(EidosGl *g, const G3dSnapshot *s);
+/* The opaque polygons' depth, laid before they are lit, so that what another one hides is not lit first. Into the
+ * bound target, with eidos_look_vertices's array bound. */
+void eidos_look_depth(EidosGl *g, const G3dSnapshot *s);
 /* The sun's shadow map, from the vertices bound (attributes 0 and 1).  Changes the framebuffer, the viewport, the
  * program and the depth state. */
 void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s);

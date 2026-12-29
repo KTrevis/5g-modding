@@ -35,12 +35,10 @@ appartient au mod.
 
 ### Version portable de Kanto pour Windows
 
-Ouvrir `eidos.exe` dans le dossier décompressé. Choisir les deux ROM .nds non compressées
-dans l’ordre souhaité. Noir anglais (IRBO) fournit les données de base.
-HeartGold japonais (IPKJ) peut être importé en premier. Chaque import
-réussi persiste. Annuler un sélecteur ramène au lanceur. Une fois les deux
-imports terminés, l’accueil affiche **Play**. Les sauvegardes restent dans
-`profile/saves`.
+Open `eidos.exe` in the extracted folder. Select two uncompressed `.nds`
+files in either order. Use Black or White (EN, FR, DE, IT, ES) and Japanese
+HeartGold (IPKJ). Cancelling the picker preserves completed imports.
+Select **Play** once both imports finish. Saves stay in `profile/saves`.
 
 Construire avec `./deploy build --platform windows`. La DLL utilise le même
 extracteur C et le même convertisseur Rust que les autres plateformes.
@@ -118,11 +116,11 @@ Elle utilise les scripts du dépôt, les tables ci-dessous, les correctifs et le
 manifeste texte du mod. Elle ne lit ni le ZIP de modèles ni les PNG de référence
 pour produire les sorties.
 
-## 911 sorties directes vérifiées
+## 913 sorties directes vérifiées
 
 | Nombre | Ressources | Reproduction |
 | ---: | --- | --- |
-| 149 | Modèles, textures et animations inchangés | Extraction directe aux positions de [models.tsv](models.tsv). |
+| 151 | Modèles, textures et animations inchangés | Extraction directe aux positions de [models.tsv](models.tsv). |
 | 36 | Façades et portes retouchées | Correctifs binaires appliqués aux originaux japonais. |
 | 9 | Route 17 | Découpage des blocs 176 à 179 en moitiés est et ouest, adaptation du relief et de l’eau, sélection des textures de la banque 16. [Scripts](../models/hgss/cycling/) |
 | 18 | Rues | [Découpes et corrections de palette](streets/recipes.json) des textures de `a/0/4/4`. |
@@ -220,7 +218,12 @@ Comparer les fichiers dans `SORTIE/mod`, puis publier avec `./kenon-map sync`.
 Les commandes `sync`, `watch` et `dev` actualisent les empreintes de
 `packs.sha256` à chaque publication de Kanto. Si un fichier déclaré manque,
 la publication s’arrête. Versionner `packs.sha256` avec `kenon-map.json`.
-Ajouter toute nouvelle sortie HGSS au manifeste et à `.gitignore`.
+The manifest describes the base that players have already imported. A new or
+changed HGSS resource goes through a [WebAssembly program](../../updates/README.md#génération-des-ressources-sur-le-client)
+and `.gitignore`. Publishing then keeps the distributed hash in `packs.sha256`.
+The Champion's room works this way, with block `a/0/0/8/1560` and bank
+`a/0/1/4/284`. `./game-assets prepare` installs these versions for local play
+and keeps the base in the cache.
 Les retouches du joueur sont conservées.
 
 Les [index historiques de sprites](../sprites/hgss/README.md) conservent

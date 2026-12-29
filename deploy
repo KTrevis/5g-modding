@@ -144,6 +144,7 @@ done
 (cd public && sha256sum -c "../$stage/checksums" >/dev/null)
 docker compose -p kanto-updates config -q
 docker compose -p kanto-updates up -d --wait --wait-timeout 60
+if test -f "$stage/K5.apk"; then mv "$stage/K5.apk" public/K5.apk; fi
 mv "$stage/manifest.json" public/manifest.json
 docker compose -p kanto-updates ps
 """
@@ -183,6 +184,7 @@ def publish(remote, public, release, key, listen, console):
     from manifest import verify
     from release import write_manifest
 
+    android = release.get("android")
     previous = subprocess.check_output(
         remote
         + [
@@ -229,6 +231,13 @@ for p in *.zip; do test ! -f "$p" || sha256sum "$p"; done
         for name in ("nginx.conf", "compose.yaml"):
             tar.add(UPDATES / name, arcname=name)
         tar.add(public / "manifest.json", arcname="manifest.json")
+        # Serve the same signed APK to first-time players and the in-app updater.
+        if android:
+            archive = public / (android["sha256"] + ".zip")
+            with zipfile.ZipFile(archive) as apk, apk.open("Kanto.apk") as stream:
+                info = tarfile.TarInfo("K5.apk")
+                info.size = apk.getinfo("Kanto.apk").file_size
+                tar.addfile(info, stream)
         packages = list(release["packages"].items())
         for component in ("maps", "windows_ui", "windows_bootstrap", "windows_assets", "android"):
             if component in release:

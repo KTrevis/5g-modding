@@ -68,13 +68,22 @@ for area in (94, 130, 138):
 
 
 def heartgold_packs(manifest, hashes):
-    """Keep the converter's explicit file list and use the fresh compiler output."""
+    """Keep the converter's explicit file list and use the fresh compiler output.
+
+    A pack extended by a WebAssembly generator keeps its distributed version.
+    """
+    recipes = manifest.parents[2] / "updates/generators/recipes.json"
+    jobs = json.loads(recipes.read_text()).values() if recipes.exists() else []
+    generated = {job["output"] for job in jobs}
     lines = []
     for line in manifest.read_text().splitlines():
         _, name = line.split("  ")
         key = "mod/" + name
         if key not in hashes:
             raise ValueError(f"Missing HeartGold pack: {name}")
+        if name in generated:
+            lines.append(line + "\n")
+            continue
         lines.append(f"{hashes[key]}  {name}\n")
     return "".join(lines)
 

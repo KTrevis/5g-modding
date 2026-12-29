@@ -7,7 +7,11 @@ mod margins;
 mod tomb;
 use super::tile::Terrain;
 use super::*;
-use kenon_core::nsbmd;
+use kenon_core::{
+    champion::{self, half_words, keep_shape as filter_room_shape, vtx16, Point},
+    nsbmd,
+};
+pub use champion::LAND as CHAMPION;
 
 // Black desk_book01 and desk_book02, shared with the desks in block 506.
 pub const BOOKS: [&str; 2] = ["km213_024", "km213_025"];
@@ -58,7 +62,6 @@ const BEACH_PROFILE: [BankStrip; 2] = [
 // its neighbours and crashes the game when the zone loads.
 const BLOCK_BYTES: usize = 110_600;
 
-pub type Point = [f32; 3];
 pub type Face = ([Point; 4], [[f32; 2]; 4]);
 
 struct DoorLeaf {
@@ -3284,32 +3287,8 @@ fn encode_terrain(faces: &[Face], compact: bool, material: &str, palette: Option
     if compact {
         return pack_terrain(faces, color);
     }
-    let mut bytes = Vec::new();
-    let mut word = |v: u32| bytes.extend(v.to_le_bytes());
-    word(if color.is_some() { 0x00002040 } else { 0x00002140 });
-    word(1); // BEGIN quads
-    word(color.unwrap_or(511 << 10));
-    for (points, uv) in faces {
-        for i in [0, 2] {
-            word(0x23222322);
-            for k in [i, i + 1] {
-                let [x, y, z] = vtx16(points[k]);
-                word(half_words(uv[k][0] * 16., uv[k][1] * 16.));
-                word(x | y << 16);
-                word(z);
-            }
-        }
-    }
-    word(0x41);
-    bytes
-}
-
-fn half_words(a: f32, b: f32) -> u32 {
-    (a.round() as i16 as u16 as u32) | ((b.round() as i16 as u16 as u32) << 16)
-}
-
-fn vtx16([x, y, z]: Point) -> [u32; 3] {
-    [x - 16., y, z - 16.].map(|v| (v * 1024.).round() as i16 as u16 as u32)
+    let color = color.map_or([0x2140, 511 << 10], |c| [0x2040, c]);
+    champion::quads(color, faces)
 }
 
 // Shortest lossless list for the same quads. Neighbours sharing an edge and
@@ -3462,34 +3441,6 @@ fn walk_plane(terrain: Terrain, row: usize) -> [u8; 4] {
     (u32::from(normal) << 2 | u32::from(dist) << 16).to_le_bytes()
 }
 
-// Preserve the native colour and UV on each retained triangle.
-fn filter_room_shape(
-    walls: &mut Vec<u8>,
-    triangles: &[nsbmd::Triangle],
-    remove: impl Fn(&nsbmd::Triangle) -> bool,
-) {
-    walls.clear();
-    walls.extend([0x40, 0, 0, 0, 0, 0, 0, 0]);
-    for tri in triangles {
-        if remove(tri) {
-            continue;
-        }
-        for v in tri {
-            walls.extend([0x20, 0x22, 0x23, 0]); // COLOR, TEXCOORD, VTX_16
-            let [r, g, b] = v.color.map(|c| (c * 31.).round() as u32);
-            walls.extend((r | g << 5 | b << 10).to_le_bytes());
-            for t in v.uv {
-                walls.extend(((t * 16.) as i16).to_le_bytes());
-            }
-            for c in v.pos {
-                walls.extend(((c * 4096.) as i16).to_le_bytes());
-            }
-            walls.extend([0; 2]);
-        }
-    }
-    walls.extend([0x41, 0, 0, 0]);
-}
-
 // Native blocks that serve as templates, by number of materials: 21, 25 and 26.
 const TEMPLATES: [usize; 3] = [3, 43, 50];
 
@@ -3535,6 +3486,13 @@ fn block_with(
     if let Some(land) = &plan.hgss_land {
         return wrap_block(&land::block(b, land, index, plan.width() / 32)?, plan, rows, blocked, [first, start], index);
     }
+    if plan.league_land() == Some(CHAMPION) {
+        let body = champion::model(
+            rom_asset!("assets/models/hgss/league/291.nsbmd"),
+            rom_asset!("assets/models/hgss/league/295.nsbmd"),
+        )?;
+        return wrap_block(&body, plan, rows, blocked, [first, start], index);
+    }
     if plan.hgss_interior() {
         // HGSS clears to black. Black's wider camera exposes the sky outside
         // the shell, so extend the opaque path with a black quad underneath.
@@ -3574,26 +3532,13 @@ fn block_with(
             .iter()
             .find(|d| model.materials[d.material].texture.as_deref() == Some(floor))
             .ok_or("Missing HGSS interior floor")?;
-        let mut backdrop = Mesh::default();
-        if plan.league_land().is_some() {
-            backdrop.floor(BACKDROP, -12., -12., -4., 48., 48.);
-            // Seal the horizon behind the ribs and spires for low battle angles.
-            let corners = [[-3., 25.], [-3., -2.], [16., -2.], [16., 25.]];
-            for edge in corners.windows(2) {
-                let [[x, z], [u, v]] = [edge[0], edge[1]];
-                backdrop.quad(
-                    BACKDROP,
-                    [[x, -4., z], [u, -4., v], [u, 12., v], [x, 12., z]],
-                    16.,
-                    16.,
-                );
-            }
+        let commands = if plan.league_land().is_some() {
+            champion::backdrop()
         } else {
+            let mut backdrop = Mesh::default();
             backdrop.room_backdrop(room.bounds, 0);
-        }
-        let mut commands = encode_faces(&backdrop.0[BACKDROP], false, BACKDROP);
-        commands[1] = 0x20; // GX COLOR instead of NORMAL
-        commands[8..12].copy_from_slice(&0u32.to_le_bytes());
+            champion::quads([0x2040, 0], &backdrop.0[BACKDROP])
+        };
         let mut lists = nsbmd::model_lists(source).ok_or("Missing interior geometry")?;
         if plan.silph_lobby() && index == 0 {
             // HGSS leaves the side walls open below their caps. Continue
@@ -4658,6 +4603,19 @@ fn wrap_block(
     }
     out.extend([0; 4]);
     Ok(out)
+}
+
+#[test]
+fn champion_generator_matches_the_plan() -> Result<()> {
+    let mut plan: Plan = serde_json::from_str(include_str!("../../../../../maps/plans/champion.json"))?;
+    plan.expand_room()?;
+    let blocked = plan.validate()?;
+    let league = rom_asset!("assets/models/hgss/league/291.nsbmd");
+    let hall = rom_asset!("assets/models/hgss/league/295.nsbmd");
+    let body = champion::model(league, hall)?;
+    let expected = wrap_block(&body, &plan, &plan.rows, &blocked, [0, 0], 0)?;
+    assert!(champion::block(league, hall)? == expected);
+    Ok(())
 }
 
 #[test]

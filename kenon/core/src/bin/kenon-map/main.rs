@@ -1092,7 +1092,7 @@ impl Plan {
             }
         }
         if let Some(land) = r.league_land {
-            if !(291..=294).contains(&land) || r.bounds != [2, 3, 9, 18] || self.chunks.len() != 1 {
+            if !(291..=mesh::CHAMPION).contains(&land) || r.bounds != [2, 3, 9, 18] || self.chunks.len() != 1 {
                 return Err("Invalid HeartGold League room".into());
             }
             for row in &mut self.rows[6..8] {
@@ -2985,7 +2985,11 @@ fn run() -> Result<()> {
             } else {
                 path.parent().unwrap_or(Path::new("."))
             };
-            resources.sprites(&b, &plans, folder, args[0] == "rom-compile")?;
+            let rom_only = args[0] == "rom-compile";
+            resources.sprites(&b, &plans, folder, rom_only)?;
+            if !rom_only {
+                resources.champion(&b, &plans, None)?;
+            }
             if args[0] == "check" {
                 for (&zone, plan) in &plans {
                     let (rows, offset, origin) = layouts
@@ -3062,6 +3066,9 @@ fn run() -> Result<()> {
                     dir,
                     args[0] == "build",
                 )?;
+                if rom_only {
+                    resources.champion(&b, &plans, Some(&dir.join("generated")))?;
+                }
                 if let Some(output) = &regional {
                     output.publish(&dir.join("mod"), false)?;
                 }
@@ -3514,6 +3521,7 @@ mod tests {
             (include_str!("../../../../../maps/plans/elite-four-bruno.json"), 292, 11),
             (include_str!("../../../../../maps/plans/elite-four-agatha.json"), 294, 10),
             (include_str!("../../../../../maps/plans/elite-four-lance.json"), 293, 10),
+            (include_str!("../../../../../maps/plans/champion.json"), mesh::CHAMPION, 10),
         ] {
             let mut plan: Plan = serde_json::from_str(src).unwrap();
             plan.expand_room().unwrap();

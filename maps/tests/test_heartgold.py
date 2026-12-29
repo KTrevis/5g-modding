@@ -93,8 +93,13 @@ class HeartGold(unittest.TestCase):
 
     def test_pack_hashes_match_published_maps(self):
         files = json.loads((ROOT / "mods/kanto/kenon-map.json").read_text())["files"]
+        jobs = json.loads((ROOT / "updates/generators/recipes.json").read_text()).values()
+        generated = {job["output"]: job["sha256"] for job in jobs if job["output"].startswith("a/")}
         for line in (HG / "packs.sha256").read_text().splitlines():
             expected, name = line.split("  ")
+            if name not in generated:
+                self.assertEqual(expected, files["mod/" + name], name)
+        for name, expected in generated.items():
             self.assertEqual(expected, files["mod/" + name], name)
 
     def test_local_player_outputs(self):

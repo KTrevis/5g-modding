@@ -24,7 +24,7 @@ bool kanto_open_at(KantoUI *ui, const char *root)
     int width = 1080;
     if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &bounds))
         width = SDL_min(width, SDL_min(bounds.w * 9 / 10, bounds.h * 1080 / 720));
-    ui->window = SDL_CreateWindow("Eidos  |  Kanto", width, width * 640 / 1080, SDL_WINDOW_RESIZABLE);
+    ui->window = SDL_CreateWindow("K5", width, width * 640 / 1080, SDL_WINDOW_RESIZABLE);
     if (!ui->window) return false;
     SDL_SetWindowAspectRatio(ui->window, 1080.f / 640, 1080.f / 640);
     ui->renderer = SDL_CreateRenderer(ui->window, "software");
@@ -128,12 +128,30 @@ int kanto_frame(KantoUI *ui)
         if (ui->page > 0) notes_arrow(ui->renderer, newer, -1);
         if (ui->page + 1 < ui->pages) notes_arrow(ui->renderer, older, 1);
     }
-    if (ui->ready) button(ui, PLAY, ui->updating ? 7 : ui->busy ? 6 : 4);
-    else if (ui->busy == -1) button(ui, PICK_BLACK, 6);
-    else {
-        button(ui, PICK_BLACK, ui->busy == PICK_BLACK ? 5 : ui->black ? 2 : 0);
-        button(ui, PICK_GOLD, ui->busy == PICK_GOLD ? 5 : ui->gold ? 2 : ui->queued ? 3 : 1);
+    if (ui->loading) {
+        SDL_SetRenderDrawBlendMode(ui->renderer, SDL_BLENDMODE_BLEND);
+        SDL_SetRenderDrawColor(ui->renderer, 32, 36, 44, 140);
+        SDL_RenderFillRect(ui->renderer, NULL);
+        button(ui, PLAY, 8);
+    } else if (ui->ready) {
+        button(ui, PLAY, ui->updating ? 7 : ui->busy ? 6 : 4);
+    } else {
+        /* Cover the old labels baked into private setup backgrounds. */
+        for (int i = 0; i < 2; ++i)
+            SDL_RenderTexture(ui->renderer, ui->buttons, &(SDL_FRect){0, (9+i)*76, 270, 76},
+                              &(SDL_FRect){65 + 556*i, 355, 378, 106});
+        button(ui, PICK_BLACK, ui->busy == -1 ? 6 : ui->busy == PICK_BLACK ? 5 : ui->black ? 2 : 0);
+        if (ui->busy != -1)
+            button(ui, PICK_GOLD, ui->busy == PICK_GOLD ? 5 : ui->gold ? 2 : ui->queued ? 3 : 1);
     }
     SDL_RenderPresent(ui->renderer);
     return 0;
+}
+
+void kanto_loading(KantoUI *ui)
+{
+    ui->loading = true;
+    ui->busy = PLAY;
+    SDL_SetWindowTitle(ui->window, "K5 | Loading...");
+    kanto_frame(ui);
 }

@@ -280,6 +280,102 @@ pub(super) fn mount(
 #[cfg(all(test, feature = "onboarding"))]
 mod tests {
     use super::*;
+
+    // A profile after both ROM imports, before any release.
+    fn imported(repo: &Path, root: &Path) -> Result<()> {
+        for name in ["a/2/0/1", "a/0/1/4"] {
+            let dest = root.join("extract/data").join(name);
+            fs::create_dir_all(dest.parent().unwrap())?;
+            fs::copy(repo.join("extract/black/raw").join(name), dest)?;
+        }
+        fs::create_dir_all(root.join("heartgold/ipkj-v1"))?;
+        let raw = repo.join("extract/heartgold/raw");
+        for item in
+            serde_json::from_slice::<Vec<serde_json::Value>>(&fs::read(raw.join("files.json"))?)?
+        {
+            let name = item["path"].as_str().unwrap();
+            let dest = root.join("heartgold/ipkj-v1").join(name);
+            fs::create_dir_all(dest.parent().unwrap())?;
+            fs::copy(raw.join(name), dest)?;
+        }
+        // Keep the pinned offline import separate from generated overrides.
+        for list in [
+            "eidos/launcher/src-tauri/src/heartgold.sha256",
+            "assets/heartgold/packs.sha256",
+        ] {
+            for line in fs::read_to_string(repo.join(list))?.lines() {
+                let (_, rel) = line.split_once("  ").unwrap();
+                let dest = root.join(".mods/kanto").join(rel);
+                fs::create_dir_all(dest.parent().unwrap())?;
+                fs::copy(repo.join("extract/heartgold/kanto/mods/kanto").join(rel), dest)?;
+            }
+        }
+        // Model patches also read from this layer.
+        fs::write(
+            root.join("heartgold/ipkj-v1/files.json"),
+            fs::read(raw.join("files.json"))?,
+        )?;
+        Ok(())
+    }
+
+    // Kenon's own compilation, with the hashes of its published manifest.
+    fn champion_matches_kenon(repo: &Path, root: &Path) -> Result<()> {
+        let manifest = fs::read(repo.join("mods/kanto/kenon-map.json"))?;
+        let manifest: serde_json::Value = serde_json::from_slice(&manifest)?;
+        for name in ["a/0/0/8/1560", "a/0/1/4/284"] {
+            let data = fs::read(root.join(LAYER).join(name))?;
+            assert!(data == fs::read(repo.join("mods/kanto").join(name))?, "{name}");
+            assert_eq!(manifest["files"][format!("mod/{name}")], hash(&data), "{name}");
+        }
+        // The imported bank stays as distributed for the next launch's check.
+        let base = fs::read(root.join(".mods/kanto/a/0/1/4/284"))?;
+        assert!(include_str!("../../../assets/heartgold/packs.sha256")
+            .contains(&format!("{}  a/0/1/4/284", hash(&base))));
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "set KANTO_PUBLISHED to a folder with the live manifest, its packages and channel.json"]
+    fn published_client_gets_the_champion_room() -> Result<()> {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(2).unwrap();
+        let published = std::path::PathBuf::from(std::env::var("KANTO_PUBLISHED")?);
+        let tmp = tempfile::tempdir()?;
+        let root = tmp.path();
+        imported(repo, root)?;
+        library::prepare(root)?;
+        let channel: Channel = serde_json::from_slice(&fs::read(published.join("channel.json"))?)?;
+        let raw = fs::read(published.join("manifest.json"))?;
+        let old = verify(&raw, &hex::decode(channel.key)?, false)?;
+        let get = |dir: &Path, pkg: &Package| Ok(fs::read(dir.join(format!("{}.zip", pkg.sha256)))?);
+        install(root, None, &old, &raw, || {}, |pkg| get(&published, pkg))?;
+        mod_paths(root, &old)?;
+        assert!(!root.join(LAYER).join("a/0/0/8/1560").exists());
+        let before = fs::read(root.join(".mods/kanto/a/0/0/8/1560"))?;
+
+        let out = std::process::Command::new("python3")
+            .current_dir(repo.join("updates"))
+            .args(["-c", "import sys, release; from pathlib import Path; home = Path(sys.argv[1]); \
+                   key = release.signing_key(home); release.build(None, home / 'public', key); \
+                   (home / 'pub').write_bytes(key.public_key().public_bytes_raw())"])
+            .arg(root)
+            .output()?;
+        ensure!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+        let raw = fs::read(root.join("public/manifest.json"))?;
+        let new = verify(&raw, &fs::read(root.join("pub"))?, false)?;
+        assert!(new.min_engine <= old.min_engine, "needs a new application");
+        assert!(!new.maps.as_ref().unwrap().files.iter().any(|n| n.ends_with("a/0/0/8/1560")));
+        install(root, Some(&old), &new, &raw, || {}, |pkg| get(&root.join("public"), pkg))?;
+        assert!(mod_paths(root, &new)?.contains(LAYER));
+        champion_matches_kenon(repo, root)?;
+        assert_ne!(before, fs::read(root.join(LAYER).join("a/0/0/8/1560"))?);
+        // The next launch has no network and nothing left to build.
+        fs::remove_dir_all(root.join("public"))?;
+        recover(root)?;
+        mod_paths(root, &new)?;
+        assert!(prepare(root, &root.join("test"), root, new.maps.as_ref().unwrap(), &[])?.is_empty());
+        champion_matches_kenon(repo, root)
+    }
+
     #[test]
     #[ignore = "requires local ROM cache, deployment Python packages and WASI SDK"]
     fn real_recipes() -> Result<()> {
@@ -335,40 +431,10 @@ mod tests {
             );
             Ok(())
         };
-        fs::create_dir_all(root.join("extract/data/a/2/0"))?;
-        fs::copy(
-            repo.join("extract/black/raw/a/2/0/1"),
-            root.join("extract/data/a/2/0/1"),
-        )?;
-        fs::create_dir_all(root.join("heartgold/ipkj-v1"))?;
-        let raw = repo.join("extract/heartgold/raw");
-        for item in
-            serde_json::from_slice::<Vec<serde_json::Value>>(&fs::read(raw.join("files.json"))?)?
-        {
-            let name = item["path"].as_str().unwrap();
-            let dest = root.join("heartgold/ipkj-v1").join(name);
-            fs::create_dir_all(dest.parent().unwrap())?;
-            fs::copy(raw.join(name), dest)?;
-        }
-        // Keep the pinned offline import separate from generated overrides.
-        for list in [
-            "eidos/launcher/src-tauri/src/heartgold.sha256",
-            "assets/heartgold/packs.sha256",
-        ] {
-            for line in fs::read_to_string(repo.join(list))?.lines() {
-                let (_, rel) = line.split_once("  ").unwrap();
-                let dest = root.join(".mods/kanto").join(rel);
-                fs::create_dir_all(dest.parent().unwrap())?;
-                fs::copy(repo.join("mods/kanto").join(rel), dest)?;
-            }
-        }
-        // Model patches also read from this layer.
-        fs::write(
-            root.join("heartgold/ipkj-v1/files.json"),
-            fs::read(raw.join("files.json"))?,
-        )?;
+        imported(repo, root)?;
         library::prepare(root)?;
         publish("initial")?;
+        champion_matches_kenon(repo, root)?;
         // Simulate an interrupted move from the shared folder while the new
         // client has already reconstructed the ROM assets in .mods.
         let key = fs::read(root.join("pub"))?;
