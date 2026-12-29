@@ -20,16 +20,21 @@ extern void ov010_FLDMMDL_InitGridPosition(struct Mmdl *, u32, u32, u32, u16) BW
 extern int ov010_FLDMMDL_EndAcmd(struct Mmdl *) BW_PORT_WEAK;
 extern u32 ov010_FLDMMDL_MOVE_HitCheckMoveCurrent(struct Mmdl *, s16, s16, int, u16) BW_PORT_WEAK;
 
+extern void ov010_FLDMMDL_SetDrawStatus(struct Mmdl *, u16) BW_PORT_WEAK;
+extern void ov010_FLDMMDL_SetDrawOffsetOutside(struct Mmdl *, const struct BwPortVecFx32 *) BW_PORT_WEAK;
+extern void ov010_FLDMMDL_SetMoveBit(struct Mmdl *, u32) BW_PORT_WEAK;
+
 typedef struct {
     struct Mmdl *record;
     u32 owner, token, avatar, object, sprite, event;
     u16 zone, command, live_zone;
     u32 next_zone; /* One plus the permitted destination, zero for zone-local actors. */
-    int moving, scene, linger;
+    int moving, scene, linger, decoration;
     s16 home_x, home_z; /* Where the mod placed it. */
     s16 target_x, target_z;
     struct BuildModelNode *door;
     s16 door_x, door_z;
+    int leaving_door;
 } LuaActor;
 
 enum { ACTOR_CAP = 32, FIELD_PAUSED = 0x20, RAIL_MOVEMENT = 0x2000 };
@@ -224,7 +229,20 @@ static int move_prop(struct GameSystem *gs, BwLuaRequest *r)
     int count = 0;
     struct BuildModelEntry **entries = ov021_FIELD_BUILDMODEL_CollectEntriesInRect(man, rect, 0, &count);
     if (!entries) return ACTOR_BUSY;
-    struct BuildModelEntry *entry = count == 1 ? entries[0] : NULL;
+    /* Stacked props can share a pivot. Match the map's local elevation
+     * within half a 1/256-tile step and still reject ambiguous requests. */
+    int height = (u32)r->args[3] >> 16;
+    int y = (height - 32768) * 256;
+    struct BuildModelEntry *entry = NULL;
+    for (int i = 0; i < count; ++i) {
+        struct LuaPlacement *p = entries[i]->instance;
+        if (height && (!p || p->y < y - 128 || p->y > y + 128)) continue;
+        if (entry) {
+            entry = NULL;
+            break;
+        }
+        entry = entries[i];
+    }
     GFL_HEAP_Free(entries);
     if (!entry || !entry->visible || !entry->instance) return ACTOR_BLOCKED;
     int pos[3];
@@ -506,7 +524,7 @@ extern void *eidos_flyover_field(void) __attribute__((weak));
  * camera wait until the player has control. */
 static int arrival_op(int op)
 {
-    return op == ACTOR_SPAWN || op == ACTOR_NEXT || op == ACTOR_READ || op == ACTOR_FACE ||
+    return op == ACTOR_DECORATION || op == ACTOR_SPAWN || op == ACTOR_NEXT || op == ACTOR_READ || op == ACTOR_FACE ||
            op == ACTOR_DESPAWN || op == ACTOR_BARRIER || op == ACTOR_MOVE_PROP ||
            op == ACTOR_GUEST;
 }
@@ -527,7 +545,10 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     int quiet = ready && !ov010_FLDMMDL_SysCheckStatusBit(sys, FIELD_PAUSED);
     int scene = op == ACTOR_SCENE;
     if (scene) op = ACTOR_NATIVE;
-    int create = op == ACTOR_NATIVE || op == ACTOR_SPAWN;
+    int decoration = op == ACTOR_DECORATION;
+    if (decoration && (!ov010_FLDMMDL_SetDrawOffsetOutside || !ov010_FLDMMDL_SetMoveBit))
+        return ACTOR_BLOCKED;
+    int create = decoration || op == ACTOR_NATIVE || op == ACTOR_SPAWN;
     /* Map entry can keep movement paused after the field event ends.
      * Removing an idle native object needs no movement lease or resume. */
     if (op == ACTOR_MOVE_PROP) return move_prop(gs, r);
@@ -611,7 +632,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             FLDMMDL_OnMoveBitMovePause(m);
         } else {
             u32 handle = 0;
-            LuaGuest *guest = find_guest(owner, current_zone(), key, x, z);
+            LuaGuest *guest = decoration ? NULL : find_guest(owner, current_zone(), key, x, z);
             if (guest) {
                 m = guest_record(guest);
                 int walks = m && ov010_FLDMMDL_CheckMoveBitAcmd(m);
@@ -636,8 +657,10 @@ static int actor_request(u32 owner, BwLuaRequest *r)
                 if (!m) { forget(avatar); return ACTOR_STALE; }
                 avatar->scripted = 1;
                 ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
-                ov010_FLDMMDL_SetStatusBitFellowHit(m, 1);
-                if (blocked(m, x, z, dir)) {
+                ov010_FLDMMDL_SetStatusBitFellowHit(m, !decoration);
+                if (decoration) {
+                    a->decoration = 1;
+                } else if (blocked(m, x, z, dir)) {
                     bw_mod_avatar_delete(handle);
                     return ACTOR_BLOCKED;
                 }
@@ -688,7 +711,10 @@ static int actor_request(u32 owner, BwLuaRequest *r)
                 if (op != ACTOR_READ) return ACTOR_MOVING;
             } else {
                 a->moving = 0;
-                if (a->door && a->target_x == a->door_x && a->target_z == a->door_z) {
+                if (a->leaving_door) {
+                    a->leaving_door = 0;
+                    play_actor_door(a, 1);
+                } else if (a->door && a->target_x == a->door_x && a->target_z == a->door_z) {
                     ov010_FLDMMDL_SetStatusBitVanish(m, 1);
                     play_actor_door(a, 1);
                 }
@@ -708,6 +734,13 @@ static int actor_request(u32 owner, BwLuaRequest *r)
         if (op == ACTOR_OPEN_DOOR) {
             int result = open_actor_door(a, gs);
             if (result != ACTOR_OK) return result;
+            /* Stage an exit behind the opening leaf. Only the first southward
+             * step reveals the actor. Its destination still uses collision. */
+            if (r->args[3]) {
+                a->leaving_door = 1;
+                ov010_FLDMMDL_SetStatusBitVanish(m, 1);
+                ov010_FLDMMDL_InitGridPosition(m, a->door_x, ov010_FLDMMDL_GetGridNowY(m), a->door_z, 1);
+            }
         }
         if (op == ACTOR_DESPAWN) {
             if (!FLDMMDL_DeleteMmdl) return ACTOR_BUSY;
@@ -717,14 +750,35 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             *a = (LuaActor){0};
             return ACTOR_OK;
         }
+        if (op == ACTOR_POSE) {
+            /* Render relative to the anchor in 1/256 tiles. Keep the grid untouched. */
+            if (!a->decoration || dir > 7 || r->args[3] > 65535) return ACTOR_BLOCKED;
+            struct BwPortVecFx32 offset = {x * 256, ((int)r->args[3] - 32768) * 256, z * 256};
+            /* The field shadow otherwise stays on the anchor after takeoff. */
+            ov010_FLDMMDL_SetMoveBit(m, 0x8000); /* FLDEFF_SHADOW_HIDE_MOVE_BIT */
+            ov010_FLDMMDL_SetDrawOffsetOutside(m, &offset);
+            /* Move pause also freezes the billboard. Decorations use movement
+             * code zero, so the native animation can run without a grid step. */
+            if ((dir & 4) && ov010_FLDMMDL_SetDrawStatus && ov010_FLDMMDL_OffMoveBitMovePause) {
+                ov010_FLDMMDL_OffMoveBitMovePause(m);
+                ov010_FLDMMDL_SetDrawStatus(m, 3); /* MMDL_DRAWSTA_WALK_8F */
+            } else if (!ov010_FLDMMDL_CheckMoveBitMovePause(m)) {
+                if (ov010_FLDMMDL_SetDrawStatus) ov010_FLDMMDL_SetDrawStatus(m, 0);
+                FLDMMDL_OnMoveBitMovePause(m);
+            }
+            FLDMMDL_SetDirAll(m, dir & 3);
+        }
         if (op == ACTOR_FACE) FLDMMDL_SetDirAll(m, dir);
         if (op == ACTOR_TELEPORT || op == ACTOR_STEP) {
+            if (a->leaving_door && (op != ACTOR_STEP || dir != 1 ||
+                x != a->door_x || z != a->door_z + 1)) return ACTOR_BLOCKED;
             int entering = a->door && op == ACTOR_STEP && dir == 0 &&
                            x == a->door_x && z == a->door_z;
             if (!entering && blocked(m, x, z, dir)) return ACTOR_BLOCKED;
             if (op == ACTOR_TELEPORT)
                 ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
             else {
+                if (a->leaving_door) ov010_FLDMMDL_SetStatusBitVanish(m, 0);
                 a->target_x = x;
                 a->target_z = z;
                 a->command = FLDMMDL_ACMD_ConvertCodeByDir(dir,

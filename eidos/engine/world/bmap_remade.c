@@ -16,6 +16,8 @@
 #define ROCK_WATER "key=ACE6FF+6AA4C5+52839C+41627B,ripple=1,faces=water"
 
 static const BmapRemade k_remade[] = {
+    /* The gym statue has only a front and sides. Complete its back above the floor shadow. */
+    { "gym_statue", rm_tower, "mirror=-16:16:0.1:64:0,two=-16:16:0.1:64" },
     { "b0_00040", rm_rock, ROCK_CAVE },             /* small cave rock */
     { "b0_00039", rm_rock, ROCK_CAVE },             /* cave rock */
     { "b1_00258", rm_rock, ROCK_OPEN },             /* small open-air rock */

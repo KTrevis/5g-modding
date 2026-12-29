@@ -635,6 +635,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mp.c               # multiplayer: the lobby, the start and the pause
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/link.c             # Link sessions: the radio over the relay
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mp_trainer.c       # a multiplayer game's intro: the player's own name and body
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/new_game_professor.c # a mod's own professor in the new game's intro
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_event_link.c   # v7: trade.link and battle.link
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/tls_roots.c        # the roots a TLS relay is checked against
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/tls_mozilla_roots.c # Mozilla's roots, for downloads (tools/ca_roots.py)

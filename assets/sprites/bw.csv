@@ -13,7 +13,7 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 11,11,2D,16,32,7,5,Boy in orange,class + visual,2 Youngster ×13,,,35,,2,446|479,SPRITE_YOUNGSTER
 12,12,2D,17,32,7,5,School Kid ♂,class + visual,4 School Kid ×5,,,19,,1,436,SPRITE_COOLTRAINER_M|SPRITE_SUPER_NERD|SPRITE_GAMEBOY_KID
 13,13,2D,18,32,12,6,Boy in white,class + visual,41 Rich Boy ×2,,,12,,0,,
-14,14,2D,19,32,7,5,Brown-haired girl in orange,visual,,,,15,,1,475,SPRITE_GIRL|SPRITE_BRUNETTE_GIRL
+14,14,2D,19,32,7,5,Brown-haired girl in orange,visual,,,,15,,0,,SPRITE_GIRL|SPRITE_BRUNETTE_GIRL
 15,15,2D,20,32,7,5,Girl in yellow,class + visual,3 Lass ×7,,,26,,1,464,SPRITE_COOLTRAINER_F|SPRITE_GIRL|SPRITE_BRUNETTE_GIRL
 16,16,2D,21,32,7,5,School Kid ♀,class + visual,5 School Kid ×4,,,15,,1,436,SPRITE_COOLTRAINER_F
 17,17,2D,22,32,12,6,Girl in a white dress,class + visual,42 Lady ×2,,,22,,0,,SPRITE_BEAUTY|SPRITE_DAISY
@@ -34,12 +34,12 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 32,32,2D,37,32,7,5,Veteran ♂,class + visual,70 Veteran ×4,,,24,,0,,
 33,33,2D,38,32,7,5,Veteran ♀,class + visual,71 Veteran ×4,,,9,,0,,
 34,34,2D,39,32,12,6,Breeder ♂,class + visual,17 Pokémon Breeder ×2,,,4,,0,,
-35,35,2D,40,32,7,5,Breeder ♀,class + visual,18 Pokémon Breeder ×2,,,7,,2,432|438,
+35,35,2D,40,32,7,5,Breeder ♀,class + visual,18 Pokémon Breeder ×2,,,7,,1,438,
 36,36,2D,41,32,7,5,Ranger ♂,class + visual,24 Pokémon Ranger ×9,,,15,,0,,SPRITE_SAFARI_ZONE_WORKER
 37,37,2D,42,32,7,5,Ranger ♀,class + visual,25 Pokémon Ranger ×8,,,14,,0,,
 38,38,2D,43,32,7,5,Cyclist ♂,visual,,,,1,,0,,
 39,39,2D,44,32,7,5,Cyclist ♀,visual,,,,1,,0,,
-40,40,2D,45,32,12,6,Swimmer ♂,class + visual,84 Swimmer ♂ ×5,,,5,,1,464,SPRITE_COOLTRAINER_M|SPRITE_SWIMMER
+40,40,2D,45,32,12,6,Swimmer ♂,class + visual,84 Swimmer ♂ ×5,,,5,,0,,SPRITE_COOLTRAINER_M|SPRITE_SWIMMER
 41,41,2D,46,32,12,6,Swimmer ♀,class + visual,85 Swimmer ♀ ×5,,,5,,0,,SPRITE_SWIMMER
 42,42,2D,47,32,7,5,Waiter,class + visual,8 Waiter ×2,,,3,,0,,SPRITE_WAITER
 43,43,2D,48,32,7,5,Waitress,class + visual,9 Waitress ×2,,,11,,0,,
@@ -69,19 +69,19 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 67,67,2D,72,32,7,5,Worker in a helmet,class + visual,44 Worker ×6,,,28,,0,,
 68,68,2D,73,32,7,5,Man in a green uniform,visual,,,,15,,0,,SPRITE_SAFARI_ZONE_WORKER|SPRITE_GUARD
 69,69,2D,74,32,7,5,Old man in green,visual,,,,4,,4,449|466|467|491,SPRITE_MR_FUJI|SPRITE_GRAMPS|SPRITE_WARDEN
-70,70,2D,75,32,12,6,Deliveryman,visual,,,,14,,18,439|447|453|463|492|497|510|547|596|625|727|829|833|838|846|853|858|864,
+70,70,2D,75,32,12,6,Deliveryman,visual,,,,14,,19,439|447|453|463|492|497|510|547|596|625|727|829|833|838|846|853|858|864|978,
 71,71,2D,76,32,7,5,Pilot,class + visual,43 Pilot ×2,,,8,,0,,SPRITE_CAPTAIN
 72,72,2D,77,32,7,5,Police officer,class + visual,86 Policeman ×1,,,27,,6,543|710|712|716|795|796,SPRITE_GUARD
-73,73,2D,78,32,7,5,Scientist ♂,class + visual,52 Scientist ×8,,,28,,5,433|436|438,SPRITE_SUPER_NERD|SPRITE_SCIENTIST
+73,73,2D,78,32,7,5,Scientist ♂,class + visual,52 Scientist ×8,,,28,,3,436|438,SPRITE_SUPER_NERD|SPRITE_SCIENTIST
 74,74,2D,79,32,12,6,Scientist ♀,class + visual,46 Scientist ×5,,,15,,0,,SPRITE_SCIENTIST
 75,75,2D,80,32,7,5,Man in a blue uniform,visual,,,,14,,0,,
 76,76,2D,81,32,7,5,Woman in a blue uniform,visual,,,,41,,0,,
-77,77,2D,82,32,7,5,Clerk in a blue apron,visual,,,,39,,37,439|447|453|463|465|492|497|510|547|596|625|727|829|833|838|846|853|858|864,SPRITE_BIKE_SHOP_CLERK|SPRITE_CLERK
-78,78,2D,83,32,9,12,Pokémon Center nurse,visual,,,,14,,18,439|447|453|463|492|497|510|547|596|625|727|829|833|838|846|853|858|864,SPRITE_NURSE
-79,79,2D,84,32,12,6,Pokémon Center receptionist,visual,,,,13,,18,439|447|453|463|492|497|510|547|596|625|727|829|833|838|846|853|858|864,SPRITE_LINK_RECEPTIONIST
+77,77,2D,82,32,7,5,Clerk in a blue apron,visual,,,,39,,39,439|447|453|463|465|492|497|510|547|596|625|727|829|833|838|846|853|858|864|978,SPRITE_BIKE_SHOP_CLERK|SPRITE_CLERK
+78,78,2D,83,32,9,12,Pokémon Center nurse,visual,,,,14,,19,439|447|453|463|492|497|510|547|596|625|727|829|833|838|846|853|858|864|978,SPRITE_NURSE
+79,79,2D,84,32,12,6,Pokémon Center receptionist,visual,,,,13,,19,439|447|453|463|492|497|510|547|596|625|727|829|833|838|846|853|858|864|978,SPRITE_LINK_RECEPTIONIST
 80,80,2D,85,32,12,6,Receptionist in orange,visual,,,,3,,1,481,
-81,81,2D,86,32,12,6,Male Center staff with headset,visual,,,,13,,18,439|447|453|463|492|497|510|547|596|625|727|829|833|838|846|853|858|864,
-82,82,2D,87,32,12,6,Female Center staff with headset,visual,,,,13,,19,439|447|453|463|477|492|497|510|547|596|625|727|829|833|838|846|853|858|864,SPRITE_LINK_RECEPTIONIST
+81,81,2D,86,32,12,6,Male Center staff with headset,visual,,,,13,,19,439|447|453|463|492|497|510|547|596|625|727|829|833|838|846|853|858|864|978,
+82,82,2D,87,32,12,6,Female Center staff with headset,visual,,,,13,,20,439|447|453|463|477|492|497|510|547|596|625|727|829|833|838|846|853|858|864|978,SPRITE_LINK_RECEPTIONIST
 83,83,2D,88,32,7,5,Man in black with glasses,visual,,,,13,,0,,
 84,84,2D,89,32,12,6,Parasol Lady,class + visual,65 Parasol Lady ×7,,,15,,0,,
 85,85,2D,90,32,9,12,Cilan,visual,,,,2,,0,,

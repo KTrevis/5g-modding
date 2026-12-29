@@ -4,7 +4,7 @@ local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
 local items = require("items")
 local THIRD, FOURTH, FIFTH, SIXTH = 504, 505, 506, 507
-local MEDIUM, PSYCHIC = 184, 36
+local MEDIUM, PSYCHIC = 12570, 36
 
 local function channeler(zone, index, name, x, z, dir, range, level, species, count, before, after)
     local party = {}

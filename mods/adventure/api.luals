@@ -91,8 +91,8 @@
 ---@field links integer[][] Adjacent route indices, one list per route.
 ---@field aliases? table<integer,integer> Extra zone ID to route index.
 ---@field outdoor? integer[] Zones triggering movement. Defaults to zones.
----@field pokemon {species:integer|fun(state:table):integer,level:integer}[] Stable save order, distinct species.
----@field enabled? fun(state:table):boolean
+---@field pokemon {species:integer|fun(state:table):integer,level:integer,prefix?:string}[] Stable save order, distinct species.
+---@field enabled? fun(state:table,species:integer):boolean
 ---@field visible? fun(state:table,species:integer):boolean
 ---@field encounter? integer One encounter in this many eligible rolls. Default 4.
 ---@field jump? integer One long jump in this many moves. Default 16.

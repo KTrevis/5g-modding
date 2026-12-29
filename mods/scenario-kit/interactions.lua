@@ -175,9 +175,9 @@ function NPC:walkTo(x, z)
     release()
     return ok, err
 end
-function NPC:battle(trainer, name, class)
+function NPC:battle(trainer, name, class, music, rivals)
     assert(G.Zone() == self.zone, "unavailable")
-    return combat.trainer(trainer, name, class)
+    return combat.trainer(trainer, name, class, music, rivals)
 end
 function Map:npc(id)
     assert(math.type(id) == "integer" and id >= 0 and id <= 65535, "invalid NPC")

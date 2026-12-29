@@ -89,6 +89,7 @@ def main():
         "-DCMAKE_TOOLCHAIN_FILE=%s/build/cmake/android.toolchain.cmake" % nd,
         "-DANDROID_ABI=" + ABI, "-DANDROID_PLATFORM=" + a.platform,
         "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+        "-DEIDOS_ANDROID_HD2D=" + os.environ.get("EIDOS_ANDROID_HD2D", "ON"),
         "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_C_FLAGS=-O2",
         "-DEIDOS_WASM_MODULE=" + os.path.abspath(a.module),
         "-DWABT_ROOT=" + t["WABT_ROOT"], "-DWASM2C=" + t["WASM2C"], "-DWASM_OPT=" + t["WASM_OPT"],

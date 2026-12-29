@@ -4,6 +4,7 @@
  */
 
 #include "field.h"
+#include "battle_profile.h"
 #include "../badges.h"
 #include "lua/reward.h"
 
@@ -480,7 +481,42 @@ int field_cutin_other(const FieldNow *f)
     return !g_show.on && !g_mon_show.on && cutin_running(f);
 }
 
-void field_cutin_view(EidosUiView *view, const FieldNow *f, int cw, int ch)
+/* A name belongs to its portrait, even when the player renamed Blue. */
+static void vs_label(EidosUiCtx *c, int center, int y, int k, const char *name)
+{
+    int w = ui_text_w(name, UI_FONT_LARGE) * k;
+    int x = center - w / 2;
+    if (x + w + 4 > c->canvas->w) x = c->canvas->w - w - 4;
+    if (x < 4) x = 4;
+    ui_text(c, x, y + k * ui_text_y(16, UI_FONT_LARGE), name, UI_WHITE, 0, UI_FONT_LARGE, k);
+}
+
+extern const u16 *MYSTATUS_GetName(const void *mystatus) WEAK;
+
+static void vs_names(EidosUiCtx *c, const FieldNow *f, float zoom)
+{
+    int w = c->canvas->w, h = c->canvas->h;
+    float scale = (w * 3 < h * 4 ? w / 256.f : h / 192.f) * zoom;
+    int k = (int)(scale + 0.35f);
+    if (k < 1) k = 1;
+    int top = h / 2 - (int)(64 * scale) - 16 * k - 1;
+    int bottom = h / 2 + 1;
+    const BwVsNames *vs = &bw_battle.vs;
+    char player[48] = "";
+    void *me = GAME_DATA_GetMyStatus(rdp(f->gs, 0x1C));
+    if (me && MYSTATUS_GetName) ui_utf8(MYSTATUS_GetName(me), 16, player, sizeof player, UI_TEXT_LINES);
+    if (top < 0) top = 0;
+    vs_label(c, w/2 - 100*scale, top, k, vs->label[1][0] ? vs->label[1] : "Blue");
+    vs_label(c, w/2 - 64*scale, bottom, k, player);
+    vs_label(c, w/2 - 29*scale, top, k, vs->label[0][0] ? vs->label[0] : "Red");
+    if (vs->label[2][0]) {
+        vs_label(c, w/2 + 22*scale, top, k, vs->label[2]);
+        vs_label(c, w/2 + 57*scale, bottom, k, vs->label[3]);
+        vs_label(c, w/2 + 92*scale, top, k, vs->label[4]);
+    }
+}
+
+void field_cutin_view(EidosUiCtx *c, EidosUiView *view, const FieldNow *f, int cw, int ch)
 {
     /* The game's own steps (FLD3D_CI_EventMain's state, the event's seq):
      * 0 fades the field to white, 2 and 3 capture the screen, 4 loads the
@@ -501,6 +537,11 @@ void field_cutin_view(EidosUiView *view, const FieldNow *f, int cw, int ch)
         zc = 1.0f;
     } else if (zc > 4.0f / 3.0f) {
         zc = 4.0f / 3.0f;
+    }
+    if (bw_battle.rivalTriple && cutin_sequence(f, NULL) == 0x0d) {
+        if (zc > 1.16f) zc = 1.16f;
+        if (step == 7 && bw_battle.vsFrame >= 45 && bw_battle.vsFrame <= 84)
+            vs_names(c, f, zc);
     }
     /* a badge's case at the DS screen's own size: the game frames it to
      * fill its screen top to bottom (its right end already beyond it), so

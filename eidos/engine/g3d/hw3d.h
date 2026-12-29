@@ -149,6 +149,10 @@ void g3d_hw_field_tick(int enabled);
  * the frame at g3d_hw_scale() as usual (the capture and the 2D layer
  * priorities need it).  NULL before the first swap or while disabled.
  */
+/* Borrowed field scenery. Clip z = w - 512 in 20.12 fixed point,
+ * so window depth is 1 - 0.0625 / view distance. */
+#define G3D_MARGIN_TEXTURE 0x4B414E5400000000ull
+
 typedef struct G3dSnapTex {
     u32 w, h;
     u8 *rgba;               /* owned copy, w*h*4 */
@@ -215,9 +219,10 @@ typedef struct G3dBackdrop {
     u32 front_only;
 } G3dBackdrop;
 
-/* Called on the game's thread while a snapshot is built; fills `out`
+struct G3dSnapshot;
+/* Called on the game's thread while a snapshot is built; fills its backdrop
  * (already zeroed).  NULL (the default) means no backdrop. */
-typedef void (*G3dBackdropHook)(G3dBackdrop *out);
+typedef void (*G3dBackdropHook)(struct G3dSnapshot *s);
 void g3d_hw_set_backdrop_hook(G3dBackdropHook hook);
 /* From a backdrop hook only (the snapshot is being built): one more
  * polygon after the game's, a quad with an image of its own, drawn like
@@ -242,7 +247,6 @@ u32 g3d_hw_snapshot_clear_color(void);
 
 /* Called last while a snapshot is built, on the game's thread: fills s->look
  * (already zeroed). */
-struct G3dSnapshot;
 typedef void (*G3dLookHook)(struct G3dSnapshot *s);
 void g3d_hw_set_look_hook(G3dLookHook hook);
 /* Frames given a look since the renderer last drew one: it sets this to 0. */

@@ -9,6 +9,7 @@ plugins {
     id 'com.android.application'
 }
 
+def kanto = project.findProperty("eidos.kanto") == "true"
 def sdlSource = project.findProperty('eidos.sdl')
 def jniLibsDir = project.findProperty('eidos.jniLibs')
 if (sdlSource == null || jniLibsDir == null) {
@@ -32,13 +33,14 @@ android {
     compileSdkVersion 35
     buildFeatures { buildConfig = true }
     defaultConfig {
-        buildConfigField "boolean", "KANTO", (project.findProperty("eidos.kanto") == "true").toString()
-        applicationId "org.projectholon.eidos"
+        buildConfigField "boolean", "KANTO", kanto.toString()
+        applicationId = kanto ? "org.projectholon.k5" : "org.projectholon.eidos"
+        resValue "string", "app_name", (kanto ? "K5" : "eidos")
         minSdkVersion 26
         targetSdkVersion 35
         // the game's version (project(eidos VERSION x.y.z) of the top-level
         // CMakeLists.txt); the code orders them: x * 10000 + y * 100 + z
-        def buildNumber = project.findProperty("eidos.kanto") == "true" ? System.getenv("KANTO_MOBILE_BUILD") : null
+        def buildNumber = kanto ? System.getenv("KANTO_MOBILE_BUILD") : null
         versionCode (buildNumber ? buildNumber.toInteger() : eidosVersionCode())
         versionName eidosVersion()
         ndk {
@@ -82,7 +84,7 @@ android {
 }
 
 // Vanilla Eidos never requests package installation.
-if (project.findProperty("eidos.kanto") == "true") {
+if (kanto) {
     android.sourceSets.debug.manifest.srcFile 'src/kanto/AndroidManifest.xml'
     android.sourceSets.release.manifest.srcFile 'src/kanto/AndroidManifest.xml'
 }

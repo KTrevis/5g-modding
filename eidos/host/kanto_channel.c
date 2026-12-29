@@ -17,6 +17,7 @@ static int error(const char *text)
 
 static KantoUI ui;
 
+#ifndef SDL_PLATFORM_ANDROID
 /* The game has its own video reference by the time it requests a window.
  * Mobile hosts must release the launcher window before creating another. */
 void kanto_release_window(void)
@@ -27,6 +28,7 @@ void kanto_release_window(void)
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
     ui.window = NULL;
 }
+#endif
 
 int kanto_channel_start(int *argc, char ***argv)
 {
@@ -60,9 +62,17 @@ int kanto_channel_start(int *argc, char ***argv)
     if (visible && !status && !ui.closing) {
         ui.busy = 0;
         while (!ui.closing && kanto_frame(&ui) != PLAY) SDL_Delay(24);
+#ifndef SDL_PLATFORM_ANDROID
         if (!ui.closing) kanto_loading(&ui);
+#endif
     }
+#ifdef SDL_PLATFORM_ANDROID
+    /* Release the launcher surface and its landscape hint before the game
+     * initializes SDL. Android then sizes the game for the current rotation. */
+    if (visible) kanto_close(&ui);
+#else
     if (visible && (ui.closing || status)) kanto_close(&ui);
+#endif
     if (ui.closing) return 2;
     if (status) return error(mods);
 

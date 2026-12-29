@@ -3,8 +3,8 @@ zone_bw,name,count,sprites_in_placement_order
 429,Route 1,0,
 430,Player's House,1,12565
 431,Player's Bedroom,0,
-432,Rival's House,1,35
-433,Prof. Oak's Lab,5,12549|12548|154|73|73
+432,Rival's House,1,12569
+433,Prof. Oak's Lab,5,12549|12548|154|12576|12576
 434,Viridian City,0,
 435,Viridian North House,2,25|9
 436,Viridian Trainers’ School,3,73|16|12
@@ -35,7 +35,7 @@ zone_bw,name,count,sprites_in_placement_order
 461,Cerulean Burgled House,0,
 462,Cerulean West House,1,18
 463,Cerulean Pokémon Center,7,70|79|82|81|78|77|77
-464,Cerulean Gym,3,12546|15|40
+464,Cerulean Gym,3,12546|15|12577
 465,Cerulean Bike Shop,8,77|12547|12547|12547|12547|12547|12547|12547
 466,Cerulean South House,2,29|69
 467,Cerulean East House,1,69
@@ -46,7 +46,7 @@ zone_bw,name,count,sprites_in_placement_order
 472,Route 5 Day Care,0,
 473,Saffron City,0,
 474,Copycat's House,1,26
-475,Copycat's Bedroom,1,14
+475,Copycat's Bedroom,1,12568
 476,Saffron Dojo,0,
 477,Saffron Gym,9,183|184|183|184|12558|183|184|183|82
 478,Trainers Club,2,18|22
@@ -394,3 +394,16 @@ zone_bw,name,count,sprites_in_placement_order
 965,Trainer Tower - Roof,0,
 966,Trainer Tower - Elevator,0,
 967,Rocket Warehouse,0,
+968,Mt. Silver,0,
+969,Route 28,0,
+970,Mt. Silver Cave - 1F,0,
+971,Mt. Silver - Upper Mountainside,0,
+972,Mt. Silver - Lower Mountainside,0,
+973,Mt. Silver Cave - East Chamber,0,
+974,Mt. Silver Cave - North Chamber,0,
+975,Mt. Silver Cave - 2F,0,
+976,Mt. Silver Cave - 3F,0,
+977,Mt. Silver - Summit,0,
+978,Mt. Silver Pokémon Center,7,70|79|82|81|78|77|77
+979,Link Room,0,
+980,Route 28 House,0,

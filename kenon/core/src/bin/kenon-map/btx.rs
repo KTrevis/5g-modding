@@ -4,6 +4,13 @@ use kenon_core::g3d::{RawPalette, RawTexture, Tex0};
 use kenon_core::texset;
 pub use texset::{dictionary, rebind};
 
+fn paint(palette: &mut RawPalette, colors: &[u32]) {
+    for (pair, &rgb) in palette.data.chunks_exact_mut(2).zip(colors) {
+        let bgr = ((rgb >> 19) & 31) | ((rgb >> 6) & 992) | ((rgb << 7) & 31744);
+        pair.copy_from_slice(&(bgr as u16).to_le_bytes());
+    }
+}
+
 #[derive(Default)]
 pub struct Pack {
     images: BTreeMap<String, RawTexture>,
@@ -29,7 +36,6 @@ pub const LAWN_EDGE: &str = "hg_ve_dirt";
 pub const CAVE_SAND: &str = "km_cavesand";
 pub const SAFFRON_FENCE: &str = "hg_sa_fence";
 pub const POKEDEX: &str = "km_pokedex";
-pub const DECOR: &str = "km_decor";
 pub const OPTICS: &str = "km254_056hof";
 pub const ARCADE: &str = "km_arcade";
 pub const TOWER: &str = "km_tower";
@@ -102,7 +108,6 @@ pub fn town_sheet(id: &str) -> Option<&'static [u8]> {
 fn indexed_png(id: &str) -> Option<&'static [u8]> {
     match id {
         POKEDEX => Some(include_bytes!("league/pokedex.png")),
-        DECOR => Some(include_bytes!("league/decor.png")),
         "km_sky" => Some(include_bytes!("league/sky.png")),
         "km_basalt" => Some(include_bytes!("league/basalt.png")),
         "km_magma" => Some(include_bytes!("league/magma.png")),
@@ -127,7 +132,7 @@ fn lawn(rgb: u32) -> u32 {
 }
 
 pub fn is_generated(id: &str) -> bool {
-    indexed_png(id).is_some()
+    matches!(id, "km_rail" | "km_farlight") || indexed_png(id).is_some()
         || matches!(id, TOWER | ARCADE | PANELS | POOL | ICE | FROST | CAVE_SAND | DIRT_SAND | SLATE_SAND | ICE_SAND | BLUE_SAND |  PIPE | MALL | LIFT | LIFT_FRAME | GRAVES)
 }
 
@@ -139,6 +144,9 @@ pub fn preview(id: &str) -> Result<kenon_core::image::Rgba> {
         .and_then(|set| set.decode(0))
         .ok_or_else(|| "Cannot read tile texture".into())
 }
+
+/// Five-bit colour of the hidden stars.
+const STAR: [u16; 3] = [3, 19, 30];
 
 impl Pack {
     pub fn slate_rock(&mut self, name: &str) {
@@ -160,6 +168,50 @@ impl Pack {
     }
 
     // Keep HeartGold's indexed patterns. Only change the colour tables.
+    // Restrict bank 26 to the hall. Preserve the screens, plants and shop products.
+    pub fn league_lobby(&mut self, bank: &Tex0, surround: &Tex0) -> Result<()> {
+        for name in [
+            "bike_02_2", "fs_room4", "fs_room5", "fs_room8", "fs_room9",
+            "p_lea_fs1", "p_lea_fs2", "p_lea_fs3", "p_lea_fs4", "p_lea_kabe1",
+            "p_lea_kabe2", "p_lea_mark3", "p_lea_mark4", "p_lea_obj2", "p_lea_plant",
+            "p_lea_slopea", "p_lea_tes1", "p_lea_tes2", "p_lea_tes3", "p_lea_yuka1",
+            "p_screen", "pc_ent", "pc_fuchi1", "pc_glassa", "pc_pcbase",
+            "pc_room3", "pc_room4", "pc_room5", "pc_room6",
+        ] {
+            let set = if name == "bike_02_2" { surround } else { bank };
+            let target = format!("{name}_pl");
+            let palette = if name == "bike_02_2" { name } else { &target };
+            let i = set.textures.iter().position(|t| t.name == name).ok_or("Missing lobby texture")?;
+            let j = set.palettes.iter().position(|p| p.name == palette).ok_or("Missing lobby palette")?;
+            self.texture(set, i, name)?;
+            // Mutate only this sector's copy. Match the original shading ramps
+            // across the landing and staircase so the runner stays continuous.
+            let mut colors = set.raw_palette(j).ok_or("Invalid lobby palette")?;
+            let ramp: &[u32] = match name {
+                "p_lea_yuka1" => &[0x536689, 0x455b7a, 0x304568],
+                "p_lea_slopea" => &[
+                    0x962445, 0x661936, 0xab3153, 0x72203d, 0x772142,
+                    0xba395c, 0x872444, 0xc3465f, 0xd2526a, 0xe8757b,
+                ],
+                "p_lea_kabe1" => &[
+                    0x101932, 0x192442, 0x1d3156, 0x29466c, 0x223960, 0x41658b,
+                    0xb99057, 0xf4d690, 0x9eb7ca, 0xacc5da, 0xb5cddd,
+                    0xc0d9e3, 0xcadfe8, 0xd5e9ec, 0xe2eff2, 0xfff5dd,
+                ],
+                "p_lea_kabe2" => &[0x859fbc],
+                "p_lea_tes1" => &[0x101b31, 0x172b44, 0x233d60, 0x35557e, 0x52769a],
+                "p_lea_tes2" => &[0x69402f, 0x975231, 0xba773c, 0xe0a14a, 0xffd77c],
+                "p_lea_tes3" => &[0xfffdf0, 0xffce68, 0xffeba2, 0xc28b46, 0x5c3a2a, 0x99512f],
+                "p_lea_mark3" | "p_lea_mark4" =>
+                    &[0x223c55, 0xffffe8, 0xffedb5, 0xffce65, 0xe9b560, 0xbe894c],
+                _ => &[],
+            };
+            paint(&mut colors, ramp);
+            self.colors.insert(target, colors);
+        }
+        Ok(())
+    }
+
     // Lorelei and Agatha use different palettes for the same inlay.
     pub fn league_bank(&mut self, bank: &Tex0) -> Result<()> {
         for id in ["km_lg_ice", "km_dojo", "hg_i_mft", "km_ghost", "km_fossil"] {
@@ -172,12 +224,6 @@ impl Pack {
             self.texture(bank, i, &t.name)?;
             let index = bank.palette_index(i).ok_or("Missing League palette")?;
             let mut palette = bank.raw_palette(index).ok_or("Invalid League palette")?;
-            let paint = |palette: &mut RawPalette, colors: &[u32]| {
-                for (pair, &rgb) in palette.data.chunks_exact_mut(2).zip(colors) {
-                    let bgr = ((rgb >> 19) & 31) | ((rgb >> 6) & 992) | ((rgb << 7) & 31744);
-                    pair.copy_from_slice(&(bgr as u16).to_le_bytes());
-                }
-            };
             match t.name.as_str() {
                 "gof_mark" => {
                     paint(
@@ -236,7 +282,55 @@ impl Pack {
         Ok(())
     }
 
+    /// A copy of a 16-colour sky with stars in its blue. By day their colour
+    /// melts into it. At night they shine (ambiances.lua).
+    pub fn starry(&mut self, set: &Tex0, i: usize, name: &str) -> Result<()> {
+        let mut sky = set.raw_texture(i).ok_or("Missing sky")?;
+        let mut palette = set.raw_palette(set.palette_index(i).ok_or("Missing sky colours")?).ok_or("Missing sky colours")?;
+        let format = u16::from_le_bytes([sky.params[0], sky.params[1]]);
+        let wide = 8usize << (format >> 4 & 7);
+        if format >> 10 & 7 != 3 {
+            return Err("The sky needs 16 colours".into());
+        }
+        let texel = |data: &[u8], at: usize| data[at / 2] >> (at % 2 * 4) & 15;
+        let used: Vec<u8> = (0..sky.data.len() * 2).map(|at| texel(&sky.data, at)).collect();
+        let free = (1..16u8).rev().find(|c| !used.contains(c)).ok_or("No free sky colour")?;
+        palette.data.resize(palette.data.len().max(32), 0);
+        palette.data[free as usize * 2..][..2].copy_from_slice(&(STAR[0] | STAR[1] << 5 | STAR[2] << 10).to_le_bytes());
+        let mut seed = 77u32;
+        for _ in 0..48 {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+            let (x, y) = ((seed >> 8) as usize % wide, (seed >> 18) as usize % (used.len() / wide));
+            // The first column of the picture is all sky.
+            let clear = x > 1 && x + 2 < wide && y > 1 && (y + 2) * wide < used.len()
+                && (y - 2..y + 3).all(|v| (x - 2..x + 3).all(|u| used[v * wide + u] == used[y * wide]));
+            if clear {
+                let at = y * wide + x;
+                sky.data[at / 2] = sky.data[at / 2] & !(15 << (at % 2 * 4)) | free << (at % 2 * 4);
+            }
+        }
+        self.images.insert(name.into(), sky);
+        self.colors.insert(format!("{name}_pl"), palette);
+        Ok(())
+    }
+
     pub fn generated(&mut self, id: &str) -> Result<()> {
+        if id == "km_rail" {
+            // One flat band per shade. The rails only pick a colour.
+            let mut px = [0; 4096];
+            for i in 0..8 { px[i*512..(i+1)*512].fill(8 + i as u8); }
+            self.pal16(id, px, [0,0,0,0,0,0,0,0,
+                0x203759,0x405e7a,0x6a929b,0xb6e5ca,0xffefb5,0xd36539,0x278781,0xf5faf0]);
+            return Ok(());
+        }
+        if id == "km_farlight" {
+            // Windows of the far coast, the wood and Celadon, then the road lights. They shine at night (ambiances.lua).
+            let px = std::array::from_fn(|i| (i % 64 / 8) as u8);
+            let mut colors = [0; 16];
+            colors[..4].copy_from_slice(&[0x346f72, 0x4a7321, 0xa8c8d8, 0xbdc5c5]);
+            self.pal16(id, px, colors);
+            return Ok(());
+        }
         if let Some(bytes) = indexed_png(id) {
             let mut reader = png::Decoder::new(std::io::Cursor::new(bytes)).read_info()?;
             let info = reader.info();
@@ -260,10 +354,6 @@ impl Pack {
             }
             let mut pixels = [0; 4096];
             reader.next_frame(&mut pixels)?;
-            if id == DECOR {
-                // Exclude the obsolete vending signs from the shared field atlas.
-                pixels[52 * 64..].fill(0);
-            }
             if pixels.iter().any(|&v| v >= 16) {
                 return Err("Palette index out of bounds".into());
             }
@@ -804,6 +894,17 @@ impl Pack {
         }
         self.colors.insert(name.into(), p);
         Ok(())
+    }
+    /// Repaint the palettes that `chosen` names.
+    pub fn tint(&mut self, chosen: impl Fn(&str) -> bool, paint: impl Fn([u8; 3]) -> [u8; 3]) {
+        for (_, p) in self.colors.iter_mut().filter(|(name, _)| chosen(name)) {
+            for c in p.data.chunks_exact_mut(2) {
+                let v = u16::from_le_bytes([c[0], c[1]]);
+                let rgb = [0, 5, 10].map(|shift| ((v >> shift & 31) * 255 / 31) as u8);
+                let [r, g, b] = paint(rgb).map(|x| (u16::from(x) * 31 + 127) / 255);
+                c.copy_from_slice(&(v & 0x8000 | b << 10 | g << 5 | r).to_le_bytes());
+            }
+        }
     }
     pub fn encode(&self) -> Result<Vec<u8>> {
         texset::encode(&self.images, &self.colors, false)

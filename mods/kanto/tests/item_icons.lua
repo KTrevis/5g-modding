@@ -15,7 +15,7 @@ local expected={
     oldRod={353,354}, goodRod={355,356}, vsSeeker={441,442},
     meteorite={385,386}, triPass={451,452}, rainbowPass={453,454},
     ruby={464,463}, sapphire={464,465}, mysticTicket={457,458}, auroraTicket={459,460},
-    linkCable={1009,1010},
+    linkCable={1009,1010}, heartMail={152,153},
 }
 local rows={}
 for key,tile,palette in read("eidos/tables/item_icons.txt"):gmatch("(%d+) = (%d+) (%d+)") do

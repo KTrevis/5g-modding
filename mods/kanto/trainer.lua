@@ -20,7 +20,9 @@ local leaderRows = {
 local function resolve(name, class, party)
     local leader = leaderRows[class]
     local row
-    if class == classes.blue and name == "Blue" and #party == 4 then
+    if class == classes.red and name == "Red" then
+        row = #party == 6 and 594 or #party == 4 and 491 or rowsBySize[#party]
+    elseif class == classes.blue and name == "Blue" and #party == 4 then
         row = 90 -- Same VS portrait as the lab duel, with four party slots.
     elseif class == classes.blue and name == "Blue" and #party == 5 then
         row = 91 -- Dedicated Tower duel with one extra party slot.

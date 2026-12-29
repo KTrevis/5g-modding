@@ -746,7 +746,7 @@ static int hgss_follower(FILE *pack, const Line *line, BwPng *png)
             png->palette[i][j] = ((colour >> (5*j)) & 31) << 3;
         png->palette[i][3] = i ? 255 : 0;
     }
-    /* HeartGold stores north, south, west, east. Black repeats idle between steps. */
+    /* The follower pack stores north, south, west, east. Black repeats idle between steps. */
     static const u8 poses[] = {0,1,1, 2,3,3, 4,5,5, 6,7,7};
     for (unsigned i = 0; i < 12; i++) {
         const u8 *src = data + poses[i]*side*side/2;

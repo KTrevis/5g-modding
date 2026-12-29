@@ -18,6 +18,20 @@ fn set(bytes: &[u8]) -> Result<Tex0<'_>> {
 const SPRING: usize = 0;
 
 fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> Result<Vec<u8>> {
+    // A HeartGold ground only uses its own sheet. Leave the rest of the
+    // texture memory to the actors.
+    if let Some(land) = group.iter().find_map(|p| p.hgss_land.as_ref()) {
+        let mut pack = Pack::default();
+        if matches!(land.bank, 13 | 27) {
+            return Ok(nitro3d::bank(land.bank).ok_or("Missing Mt. Moon sheet")?.to_vec());
+        }
+        if land.bank == kenon_core::station::BANK {
+            return kenon_core::station::bank(nitro3d::bank(land.bank).ok_or("Missing station sheet")?,
+                                            nitro3d::boarding_scene().ok_or("Missing train")?);
+        }
+        land::textures(b, &mut pack, land)?;
+        return pack.encode();
+    }
     let base = maprender::ground_textures(b, 2, season)?;
     let template = set(&base)?;
     let mut pack = Pack::default();
@@ -48,6 +62,11 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
     }
     if group.iter().any(|p| p.celadon_gym()) {
         add_sheet(rom_asset!("assets/models/hgss/celadon/52.nsbtx"))?;
+    }
+    if group.iter().any(|p| p.league_entrance()) {
+        let lobby = set(rom_asset!("assets/models/hgss/league/26.nsbtx"))?;
+        let surround = set(rom_asset!("assets/models/hgss/name-rater/27.nsbtx"))?;
+        pack.league_lobby(&lobby, &surround)?;
     }
     if group.iter().any(|p| p.league_land().is_some()) {
         pack.league_bank(&set(rom_asset!("assets/models/hgss/league/41.nsbtx"))?)?;
@@ -172,6 +191,37 @@ fn aircraft_wings(list: &[u8]) -> Result<Vec<u8>> {
     if original != 64 || triangles.len() != 44 {
         return Err("Unexpected aircraft suspension geometry".into());
     }
+    Ok(rigid_triangles(triangles))
+}
+
+// Keep the bow in the visible half of this 32-tile field. The stern and
+// wheelhouse are behind the player and would intersect the low camera.
+fn liner_bow(file: &[u8]) -> Result<Vec<u8>> {
+    let model = nsbmd::parse(file).ok_or("Missing liner")?;
+    if model.name != "c03_ship_01" || model.pos_scale != 64. {
+        return Err("Unexpected liner geometry".into());
+    }
+    // The hull hides its foam from the deck, but the battle view draws that
+    // flat sheet upright. The harbour keeps it.
+    let foam: BTreeSet<_> = model.draws.iter()
+        .filter(|d| model.materials[d.material].texture.as_deref() == Some("C3Ship_wa")).map(|d| d.shape).collect();
+    let lists: Vec<_> = model.shapes.into_iter().enumerate().map(|(shape, mut tris)| {
+        if foam.contains(&shape) {
+            return vec![0; 4];
+        }
+        tris.retain(|t| t.iter().any(|v| v.pos[2] < -1.75));
+        for v in tris.iter_mut().flatten() {
+            // Keep the pivot in view even from the tip of the bow. Vertices
+            // stop at 8 units and would wrap round past that.
+            v.pos[2] = (v.pos[2] + 24. / 6.75).min(7.99);
+            v.pos[1] = v.pos[1].min(0.59);
+        }
+        rigid_triangles(tris)
+    }).collect();
+    nsbmd::replace_map_lists(file, &lists).ok_or_else(|| "Cannot isolate bow".into())
+}
+
+fn rigid_triangles(triangles: Vec<nsbmd::Triangle>) -> Vec<u8> {
     let mut bytes = Vec::new();
     let mut word = |value: u32| bytes.extend(value.to_le_bytes());
     let fixed = |v: f32, scale: f32| (v * scale).round() as i16 as u16 as u32;
@@ -188,7 +238,7 @@ fn aircraft_wings(list: &[u8]) -> Result<Vec<u8>> {
         word(z);
     }
     word(0x41);
-    Ok(bytes)
+    bytes
 }
 
 // The original sink01 is open on its right. Close that side
@@ -358,6 +408,9 @@ const LIFT_DOWN: u16 = 0xe001;
 
 // HeartGold field and room models use separate ranges above Black's catalog.
 pub fn hgss(code: u16) -> Option<&'static [u8]> {
+    if code == panorama::MODEL {
+        return Some(panorama::model());
+    }
     // Preserve Kanto's edited facades and hand-tuned variants.
     curated(code).or_else(|| nitro3d::prop(code))
 }
@@ -382,7 +435,7 @@ fn curated(code: u16) -> Option<&'static [u8]> {
     if code >= 0xd000 {
         return catalog!("room", 0xd000,
             1, 3, 5, 6, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 28, 30,
-            39, 40, 45, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67,
+            39, 40, 41, 45, 48, 49, 60, 61, 62, 63, 64, 65, 66, 67,
             68, 69, 70, 71, 74, 75, 78, 79, 80, 85, 86, 88, 89, 90, 91, 92,
             93, 94, 95, 99, 101, 102, 103, 104, 107, 108, 109, 129, 130, 134, 135, 136, 137, 139, 143, 150, 159,
             160, 177, 199, 200, 202, 204, 208, 211, 212, 218,
@@ -390,9 +443,9 @@ fn curated(code: u16) -> Option<&'static [u8]> {
     }
     // Field numbers + 1000 identify scaled variants.
     catalog!("field", 0xc000,
-        15, 16, 24, 29, 31, 33, 42, 87, 94, 133, 151, 215, 216, 217, 219, 220, 221, 225, 237, 238, 240, 241, 243, 245,
+        15, 16, 24, 29, 31, 32, 33, 42, 87, 94, 133, 151, 215, 216, 217, 219, 220, 221, 225, 237, 238, 240, 241, 243, 245,
         250, 251, 252, 253, 254, 255, 256, 257, 258, 259, 260, 261, 276, 277, 278, 280, 284, 286, 288, 292, 293, 294, 297, 299, 300,
-        301, 302, 303, 306, 307, 310, 311, 313, 314, 315, 316, 317, 318, 329, 330, 1015, 1280, 1288
+        301, 302, 303, 306, 307, 308, 310, 311, 313, 314, 315, 316, 317, 318, 319, 320, 321, 329, 330, 1015, 1280, 1288
     )
 }
 
@@ -517,6 +570,11 @@ impl Buildings {
                 rom_asset!("assets/models/hgss/vermilion/195.nsbta"),
                 rom_asset!("assets/models/hgss/vermilion/196.nsbtp"),
                 rom_asset!("assets/models/hgss/vermilion/197.nsbca"),
+            ],
+            // Both waterfalls of Mt. Silver share the same foam.
+            49471 | 49472 => &[
+                rom_asset!("assets/models/hgss/mt-silver/84.nsbtp"),
+                rom_asset!("assets/models/hgss/mt-silver/85.nsbta"),
             ],
             53456 => &[rom_asset!("assets/models/hgss/elevator/224.nsbta")],
             LIFT_DOWN => &[rom_asset!("assets/models/hgss/elevator/225.nsbta")],
@@ -681,6 +739,13 @@ impl Buildings {
             *lists.get_mut(1).ok_or("Missing elevator shaft")? = vec![0; 4];
             file = nsbmd::replace_map_lists(&file, &lists).ok_or("Cannot recess elevator")?;
         }
+        // Original scale 64. Keep the pier visible and place the walkable
+        // bow at height 2 * 108/64, just below the actors' feet.
+        if matches!(shape, Shape::Moored | Shape::Promenade) {
+            if shape == Shape::Promenade { file = liner_bow(&file)?; }
+            let scale = if shape == Shape::Moored { 40 } else { 108 };
+            nsbmd::set_rigid_scale(&mut file, scale).ok_or("Invalid Royal Unova model")?;
+        }
         // The frontal flight shares the source model but spans two lanes.
         if shape == Shape::Narrow {
             nsbmd::halve_depth(&mut file).ok_or("Invalid stair depth")?;
@@ -790,6 +855,9 @@ impl Buildings {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Shape {
     Native,
+    // Royal Unova at the pier and at character scale.
+    Moored,
+    Promenade,
     // A side stair kept within its own lane.
     Narrow,
     // A flat rock with its picture flipped left to right.
@@ -870,6 +938,14 @@ pub fn prepare(
     let mut pools: BTreeMap<usize, Vec<&Plan>> = BTreeMap::new();
     let mut next = 0;
     for ((indoor, _), group) in groups {
+        if let Some(land) = group.iter().find_map(|p| p.hgss_land.as_ref()) {
+            if group.iter().any(|p| p.hgss_land.as_ref().is_none_or(|l| l.bank != land.bank)) {
+                return Err(format!("Zone {}: one map needs one HGSS bank", group[0].zone).into());
+            }
+            let area = land::sector(land.bank).ok_or("HGSS bank without a sector")?;
+            pools.entry(area).or_default().extend(group);
+            continue;
+        }
         let custom = group.iter().any(|p| {
             p.props.iter().any(|m| {
                 m.static_pose
@@ -888,11 +964,13 @@ pub fn prepare(
         // the three DS banks by sharing the largest furniture sets.
         let area = if indoor {
             match group[0].zone {
+                // The League lobby needs 29 textures, more than the shared banks can spare.
+                755 => 285,
                 // Museum exhibits, gyms and mansion statues.
                 444..=446 | 476..=477 | 735..=738 => 283,
                 // Silph, Cerulean and the original Link Room bank.
                 756..=760 | 464..=465 | 481..=491 | 723..=724 | 797..=803
-                | 830 | 834 | 839 | 847 | 854 | 859 | 865 => 284,
+                | 830 | 834 | 839 | 847 | 854 | 859 | 865 | 979 => 284,
                 _ => 282,
             }
         } else {
@@ -932,6 +1010,10 @@ pub fn prepare(
         // Keep the original Black slots (including attached doors) in each
         // shared pack. Other towns and rooms refer to them by local number.
         for plan in group {
+            // The former bow door shared its slot with other maps.
+            if plan.zone == 675 {
+                models.insert((39846, false, Shape::Native));
+            }
             if !plan.props.iter().any(|p| hgss(p.model).is_some()) {
                 continue;
             }
@@ -952,6 +1034,8 @@ pub fn prepare(
                 583 => &[32804, 33709],
                 575 => &[41119, 41636, 42028, 43038, 43039, 43421],
                 620 => &[4, 5, 42017, 42028, 43038],
+                // Keep the former lab stair slot so other interiors retain their model IDs.
+                731 => &[32772],
                 748 => &[4],
                 _ => &[],
             };
@@ -961,6 +1045,8 @@ pub fn prepare(
         let mut models: Vec<_> = models.into_iter().collect();
         // The cut plant takes the original's place so later local IDs stay put.
         models.sort_by_key(|&(code, fixed, shape)| (match code {
+            panorama::MODEL => 12,
+            _ if matches!(shape, Shape::Moored | Shape::Promenade) => 11,
             _ if shape == Shape::Mirrored => 10,
             // Append Victory Road's rock without renumbering the shared furniture.
             32790 if fixed => 9,
@@ -1459,7 +1545,7 @@ mod tests {
                 count += 1;
             }
         }
-        assert_eq!(count, 51);
+        assert_eq!(count, 52);
         Ok(())
     }
 

@@ -1,10 +1,31 @@
 {
+  "snorlax": {
+    "module": "snorlax",
+    "inputs": ["black/data/a/0/4/9"],
+    "output": "a/0/4/9/786",
+    "limit": 12680,
+    "sha256": "b31450ab08778e9e713eec85d75dba9008b367b11cd0845825cb12b6c8675d6f"
+  },
+  "alert": {
+    "module": "alert",
+    "inputs": ["raw/a/1/0/3"],
+    "output": "hgss/overworld/65534.png",
+    "limit": 12533,
+    "sha256": "fb43f79a9577059b2a83d165db0da0ee79ed4756532bad446a15757faca8ac44"
+  },
   "followers": {
     "module": "followers",
-    "inputs": ["raw/a/0/8/1"],
+    "inputs": ["black/data/a/0/4/9", "black/data/a/0/0/4"],
     "output": "kanto.followers",
     "limit": 2200312,
     "sha256": "6c1a4ad44c31f2a11227792405776571e49d39884f7ad0b2918b4c8aafeff586"
+  },
+  "intro": {
+    "module": "intro",
+    "inputs": ["raw/a/1/2/0"],
+    "output": "kanto.intro",
+    "limit": 9536,
+    "sha256": "61eb069989b9cd096f0e0f407ff26832e97db8c254aaf7050fc88e3aa89a3b5d"
   },
   "badges": {
     "module": "mesh",
@@ -83,5 +104,243 @@
     "output": "a/0/1/4/284",
     "limit": 262144,
     "sha256": "0520bd573f3b54b7f6e6b9cb975af7cd59743fbf38ac2477a6bb405624411d7f"
-  }
+  },
+  "station_hall": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/6/5"
+    ],
+    "output": "a/0/0/8/2289",
+    "limit": 32768,
+    "sha256": "7066d87a7fb80bd4a99709be495739898a91f37e7184c51d260104bc59c8bf9b"
+  },
+  "station_platform": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/6/5",
+      "raw/a/2/3/3"
+    ],
+    "output": "a/0/0/8/2290",
+    "limit": 110592,
+    "sha256": "3a1ec561405f820d9336682d26517aef3d7351b9129fc5cfc1c88f1b0bc0f41b"
+  },
+  "station_bank": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/4/4",
+      "raw/a/2/3/3"
+    ],
+    "output": "a/0/1/4/290",
+    "limit": 65536,
+    "sha256": "5bebf43f77c19c65557eec4b675d823764906f6a03b7c6b60eaa21ee01e4310d"
+  },
+  "station_furniture": {
+    "module": "station",
+    "inputs": [
+      "base/a/2/2/9/79",
+      "raw/a/1/4/8"
+    ],
+    "output": "a/2/2/9/80",
+    "limit": 16384,
+    "sha256": "29b81c226e3a90f17901844f66e26e9389c6679a48f9efc80e6ea1535f50f837"
+  },
+  "station_furniture_bank": {
+    "module": "station",
+    "inputs": [
+      "base/a/1/7/6/79",
+      "raw/a/1/4/8"
+    ],
+    "output": "a/1/7/6/80",
+    "limit": 8192,
+    "sha256": "a5c530989b83fc8e61b5dee03095595673c5ee27eadd5de607880095ffec030d"
+  },
+  "moon_bank": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/4/4"
+    ],
+    "output": "a/0/1/4/291",
+    "limit": 32768,
+    "sha256": "e9d54b207b4dbaf6f55667ae3f21ecb224d1339e701a7d8624fab764c8d47399"
+  },
+  "moon_shop_bank": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/4/4",
+      "raw/a/1/4/8"
+    ],
+    "output": "a/0/1/4/292",
+    "limit": 32768,
+    "sha256": "ec5be1af86ef401d8af7321691ccc4e87d59a56adf35f3bc13b8d50692b5da12"
+  },
+  "moon_west": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/6/5",
+      "raw/a/0/4/0"
+    ],
+    "output": "a/0/0/8/2291",
+    "limit": 49152,
+    "sha256": "a3f572dcfe6cb6a073650fabf8e0b1614cdba6ba519e148237f93ba7a4ef883e"
+  },
+  "moon_east": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/6/5",
+      "generated/a/0/1/4/291"
+    ],
+    "output": "a/0/0/8/2292",
+    "limit": 24576,
+    "sha256": "cf81de40994f20191b048cdfa5e91fe421376d9884227ab18d738ad6e04c0fec"
+  },
+  "moon_shop": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/6/5",
+      "raw/a/1/4/8"
+    ],
+    "output": "a/0/0/8/2293",
+    "limit": 16384,
+    "sha256": "8244882c5560c2ea1a9dc2787ad37b2dbc627407de5d300dc9b8b6b2c2dc1dfb"
+  },
+  "moon_facade": {
+    "module": "station",
+    "inputs": [
+      "base/a/2/2/9/79",
+      "raw/a/0/4/0",
+      "raw/a/1/0/6"
+    ],
+    "output": "a/2/2/9/81",
+    "limit": 8192,
+    "sha256": "5c2cbb53572aea4f9976bef1cc7d7397d3e6cad494ed0fdec91d53d8c106dfbb"
+  },
+  "moon_facade_bank": {
+    "module": "station",
+    "inputs": [
+      "base/a/1/7/6/79",
+      "raw/a/0/4/0"
+    ],
+    "output": "a/1/7/6/81",
+    "limit": 12288,
+    "sha256": "5760cb1a067faf7279f245417207fdda084ab955ed8d1d4a4180ba2d0dc6e815"
+  },
+  "moon_furniture": {
+    "module": "station",
+    "inputs": [
+      "base/a/2/2/9/79",
+      "raw/a/1/4/8",
+      "generated/a/0/0/8/2293"
+    ],
+    "output": "a/2/2/9/82",
+    "limit": 8192,
+    "sha256": "da3f58907df2a45b308822218352b4171f7ef6ab178134a9ce9b6519e880cd64"
+  },
+  "moon_furniture_bank": {
+    "module": "station",
+    "inputs": [
+      "base/a/1/7/6/79",
+      "raw/a/1/4/8",
+      "generated/a/0/0/8/2293"
+    ],
+    "output": "a/1/7/6/82",
+    "limit": 4096,
+    "sha256": "97b8b0a341883926ace22bcda0d83a6c4781e93a55b35ab37cbd992949d7c8a0"
+  },
+  "moon_mail": {
+    "module": "station",
+    "inputs": [
+      "black/data/a/0/2/4"
+    ],
+    "output": "a/0/2/4/678",
+    "limit": 36,
+    "sha256": "b0292789b9580fe6c11554a3c1a43758f88a9c885b442177f4e9ce0c487cd35f"
+  },
+  "brock_0": {"module": "pwt", "inputs": ["u32/816", "rom/black2/418"], "output": "a/0/7/2/760", "limit": 715, "sha256": "c94e283f09916c01a9e416c558dfd2485ee1a474c5bd23ca69c8a44fe721ebbe"},
+  "brock_1": {"module": "pwt", "inputs": ["u32/817", "rom/black2/418"], "output": "a/0/7/2/761", "limit": 2207, "sha256": "3a1992ab07f60292833a76b44caf0eeb016f597aa8347cb1b179805c5d3ff54a"},
+  "brock_2": {"module": "pwt", "inputs": ["u32/818", "rom/black2/418"], "output": "a/0/7/2/762", "limit": 546, "sha256": "f1bf9a3325659d042282e40a611ff876115d0dce0eba6377bd1980aa100f9415"},
+  "brock_3": {"module": "pwt", "inputs": ["u32/819", "rom/black2/418"], "output": "a/0/7/2/763", "limit": 773, "sha256": "f79df7d0f4a927b4e8488630d51ac5700942f52c89b0cfc262774ac624754334"},
+  "brock_4": {"module": "pwt", "inputs": ["u32/820", "rom/black2/418"], "output": "a/0/7/2/764", "limit": 148, "sha256": "03f388148d9e87f44358f1856a53c00859ac2ff7e84efd43dc03bc5d40b33ed4"},
+  "brock_5": {"module": "pwt", "inputs": ["u32/821", "rom/black2/418"], "output": "a/0/7/2/765", "limit": 142, "sha256": "03b7d74367ddf3820549783f0666ec2e0a2b6a18c469616b111568e3515db911"},
+  "brock_6": {"module": "pwt", "inputs": ["u32/822", "rom/black2/418"], "output": "a/0/7/2/766", "limit": 924, "sha256": "75ce2a39aaab76d07d99c9c04199caf7b8bffbde2b63190076184275d16817eb"},
+  "brock_7": {"module": "pwt", "inputs": ["u32/823", "rom/black2/418"], "output": "a/0/7/2/767", "limit": 72, "sha256": "03543fcc9423a045d9686621891e0fbf5fd678c9ca4260fc7f4c650b512d697a"},
+  "misty_0": {"module": "pwt", "inputs": ["u32/824", "rom/black2/418"], "output": "a/0/7/2/768", "limit": 958, "sha256": "6c86f19786a30f4d584d17e2a1af8815185d2ef39d0349b820e31b77c86737e2"},
+  "misty_1": {"module": "pwt", "inputs": ["u32/825", "rom/black2/418"], "output": "a/0/7/2/769", "limit": 2468, "sha256": "8069e340bd5ae02ea8a53acf8207c3528901fe00b7b692d54c16e52a92a39a33"},
+  "misty_2": {"module": "pwt", "inputs": ["u32/826", "rom/black2/418"], "output": "a/0/7/2/770", "limit": 693, "sha256": "682c789d640044b83eb6ee1e54161ea4d33641ef571db39756a07f603a0f7bb6"},
+  "misty_3": {"module": "pwt", "inputs": ["u32/827", "rom/black2/418"], "output": "a/0/7/2/771", "limit": 1468, "sha256": "9b8c38420699f7a1bbe8c27afe6bcb112063c084d9c08729a23484a378cd2d7d"},
+  "misty_4": {"module": "pwt", "inputs": ["u32/828", "rom/black2/418"], "output": "a/0/7/2/772", "limit": 188, "sha256": "1ac2873340c2a9ca9b0edec44658cb038f7f70cb3afe866983f21f848c2afcb4"},
+  "misty_5": {"module": "pwt", "inputs": ["u32/829", "rom/black2/418"], "output": "a/0/7/2/773", "limit": 142, "sha256": "4966f81cb4989a5f9eeff31c466cc12174af887f1b78a62f57a7202c6383ef09"},
+  "misty_6": {"module": "pwt", "inputs": ["u32/830", "rom/black2/418"], "output": "a/0/7/2/774", "limit": 1116, "sha256": "9c0cb35f0bc7e1def0ce525dc524b1d643e932477295070b6be2d7fc83810237"},
+  "misty_7": {"module": "pwt", "inputs": ["u32/831", "rom/black2/418"], "output": "a/0/7/2/775", "limit": 72, "sha256": "32406a5d72a80f60effeef2345a471f7943c890c8d5918334ee793944dc39fb1"},
+  "surge_0": {"module": "pwt", "inputs": ["u32/832", "rom/black2/418"], "output": "a/0/7/2/776", "limit": 1245, "sha256": "1bd42daacfd9d44f65654cfa40a389ad20308313c7588b18a86b402f699cc9ec"},
+  "surge_1": {"module": "pwt", "inputs": ["u32/833", "rom/black2/418"], "output": "a/0/7/2/777", "limit": 3204, "sha256": "dfb927cb461580fcfd8f17d4c8e38af0dc45f400bfbad763d48f24b5fac1ecb4"},
+  "surge_2": {"module": "pwt", "inputs": ["u32/834", "rom/black2/418"], "output": "a/0/7/2/778", "limit": 543, "sha256": "b731ab58cbe66cefb87fd46053998eb57a134341885761282559eb50c50a0526"},
+  "surge_3": {"module": "pwt", "inputs": ["u32/835", "rom/black2/418"], "output": "a/0/7/2/779", "limit": 918, "sha256": "5dad45292deab3ddeac04f71f3f9a608a0f9211f297606361934528dc7d55718"},
+  "surge_4": {"module": "pwt", "inputs": ["u32/836", "rom/black2/418"], "output": "a/0/7/2/780", "limit": 180, "sha256": "52cc11a809246971d01a7acdcb49960ad258f68f31cc494f6c2b67c40d9e21ea"},
+  "surge_5": {"module": "pwt", "inputs": ["u32/837", "rom/black2/418"], "output": "a/0/7/2/781", "limit": 143, "sha256": "29f4208b9b1928abd80ab19195c3e849e7021e9c556b609db54adebf27f7f375"},
+  "surge_6": {"module": "pwt", "inputs": ["u32/838", "rom/black2/418"], "output": "a/0/7/2/782", "limit": 924, "sha256": "80a36f66d1373c8a1427514714cfbe633ded67d6a875d06d60c372aebd0423f0"},
+  "surge_7": {"module": "pwt", "inputs": ["u32/839", "rom/black2/418"], "output": "a/0/7/2/783", "limit": 72, "sha256": "2bd1ecf1922256e8515c5dbde62ee988b713dd2ebc54500173d9fcde8e80491a"},
+  "erika_0": {"module": "pwt", "inputs": ["u32/840", "rom/black2/418"], "output": "a/0/7/2/784", "limit": 920, "sha256": "85527deb08b3f163c2ea7308494173351b9a44c6d946ac1e462cd0b76e8fea0a"},
+  "erika_1": {"module": "pwt", "inputs": ["u32/841", "rom/black2/418"], "output": "a/0/7/2/785", "limit": 2813, "sha256": "a54657d687e19d362307b0d6ceae79ccd2172e9ce6e4c70dcd359d9e5772dfff"},
+  "erika_2": {"module": "pwt", "inputs": ["u32/842", "rom/black2/418"], "output": "a/0/7/2/786", "limit": 684, "sha256": "1559c7ae142707c8d470b0b5f82f7136038640162fdbdf5da6d52cdf67100fa8"},
+  "erika_3": {"module": "pwt", "inputs": ["u32/843", "rom/black2/418"], "output": "a/0/7/2/787", "limit": 922, "sha256": "a81bcbb0718a34c25f8ae0259f440fc2447e275b5e63d5deaab92a7ca92a8533"},
+  "erika_4": {"module": "pwt", "inputs": ["u32/844", "rom/black2/418"], "output": "a/0/7/2/788", "limit": 172, "sha256": "4dd3451920fffe635146fe2371dc893f2d953ec8d73e0c36ca6c83c73189280e"},
+  "erika_5": {"module": "pwt", "inputs": ["u32/845", "rom/black2/418"], "output": "a/0/7/2/789", "limit": 142, "sha256": "dac0d051f709e79aa7d0cd9b48ae14a5bf461edf7be889a9d12cceea291a0d8b"},
+  "erika_6": {"module": "pwt", "inputs": ["u32/846", "rom/black2/418"], "output": "a/0/7/2/790", "limit": 1116, "sha256": "efd2f55133a8a1e4f4217f4cf66fcf81df10638049d2bb1db8367dabdb1237b9"},
+  "erika_7": {"module": "pwt", "inputs": ["u32/847", "rom/black2/418"], "output": "a/0/7/2/791", "limit": 72, "sha256": "ca50ef0b10dc0fdfeccef406095b1620d6df99435cd82b213e5eb2e2b225f517"},
+  "sabrina_0": {"module": "pwt", "inputs": ["u32/848", "rom/black2/418"], "output": "a/0/7/2/800", "limit": 1036, "sha256": "9e22c1adb5d3c526380dcc0f10ce0172dc597754fabb15303e70eee096766d53"},
+  "sabrina_1": {"module": "pwt", "inputs": ["u32/849", "rom/black2/418"], "output": "a/0/7/2/801", "limit": 3136, "sha256": "a1058926b3071c306f9523d2909e2609dca41257ea2ff655b87fd7bf1db524b1"},
+  "sabrina_2": {"module": "pwt", "inputs": ["u32/850", "rom/black2/418"], "output": "a/0/7/2/802", "limit": 931, "sha256": "3a14f26874d86051ac58406971a8fab3345941bfd40233691d8a7b82d96082cf"},
+  "sabrina_3": {"module": "pwt", "inputs": ["u32/851", "rom/black2/418"], "output": "a/0/7/2/803", "limit": 1999, "sha256": "15e7c65085ff20aa39fb3544fae0f3512e033cbba129ff129d36865bccfb36ca"},
+  "sabrina_4": {"module": "pwt", "inputs": ["u32/852", "rom/black2/418"], "output": "a/0/7/2/804", "limit": 188, "sha256": "5bcd3ef1480117405fd12e408197d4946c1c2777db4be2ca79edf278cf5e9ede"},
+  "sabrina_5": {"module": "pwt", "inputs": ["u32/853", "rom/black2/418"], "output": "a/0/7/2/805", "limit": 420, "sha256": "ad7fb84b2beb15f2814d321034f8ef1e3b6cbf88dbbf2d31576961745259d9b2"},
+  "sabrina_6": {"module": "pwt", "inputs": ["u32/854", "rom/black2/418"], "output": "a/0/7/2/806", "limit": 1548, "sha256": "7a7cd0c052db3cf568fd422983bc0fe09d222fed5323dca1c82916ef84d87db7"},
+  "sabrina_7": {"module": "pwt", "inputs": ["u32/855", "rom/black2/418"], "output": "a/0/7/2/807", "limit": 72, "sha256": "3ac9bd298112903f6f970c7cae96cef19c7449c38225b7c53e10f71d35f5a44c"},
+  "blaine_0": {"module": "pwt", "inputs": ["u32/856", "rom/black2/418"], "output": "a/0/7/2/808", "limit": 978, "sha256": "926e82be1a540cd4c6c1a52ec02b6337260ce7f9c9824a1c158c70fb08d9963a"},
+  "blaine_1": {"module": "pwt", "inputs": ["u32/857", "rom/black2/418"], "output": "a/0/7/2/809", "limit": 2699, "sha256": "bee39cb82ff8c0c65d317557aaaae5e0c60e6994fa0f149d4dac0bd5e1f242f3"},
+  "blaine_2": {"module": "pwt", "inputs": ["u32/858", "rom/black2/418"], "output": "a/0/7/2/810", "limit": 746, "sha256": "5499a49f31376fda8c395e95bad7f5e32464f16dcb8f490250cf2cf4144740a5"},
+  "blaine_3": {"module": "pwt", "inputs": ["u32/859", "rom/black2/418"], "output": "a/0/7/2/811", "limit": 663, "sha256": "d36ca1b7d27622b30d7f75e5e77d03f3be5bd4cfc0bdb322fc7fc8745bea2122"},
+  "blaine_4": {"module": "pwt", "inputs": ["u32/860", "rom/black2/418"], "output": "a/0/7/2/812", "limit": 172, "sha256": "ff38b34587aeeadd1c05d3534e71000b63e62dbda9c808c9cd46240b3bbb8942"},
+  "blaine_5": {"module": "pwt", "inputs": ["u32/861", "rom/black2/418"], "output": "a/0/7/2/813", "limit": 142, "sha256": "dac0d051f709e79aa7d0cd9b48ae14a5bf461edf7be889a9d12cceea291a0d8b"},
+  "blaine_6": {"module": "pwt", "inputs": ["u32/862", "rom/black2/418"], "output": "a/0/7/2/814", "limit": 1164, "sha256": "95b0f0e734dd4db52acaf13519b3ad21144373c2350d66b59d538be1020bc416"},
+  "blaine_7": {"module": "pwt", "inputs": ["u32/863", "rom/black2/418"], "output": "a/0/7/2/815", "limit": 72, "sha256": "6d3c9907018e4382b1bd29072b659cfde8149b83c5755a0c6befc16e96f40eb7"},
+  "giovanni_0": {"module": "pwt", "inputs": ["u32/864", "rom/black2/418"], "output": "a/0/7/2/816", "limit": 910, "sha256": "3b956a279317fdf232c0ef054da3a5803d40e7207b921bd920e351b470c9b58b"},
+  "giovanni_1": {"module": "pwt", "inputs": ["u32/865", "rom/black2/418"], "output": "a/0/7/2/817", "limit": 2466, "sha256": "d3d198617fb2407f14a5159d19eb1384b77d8b9e8cfa42cd885325ac60f81b6f"},
+  "giovanni_2": {"module": "pwt", "inputs": ["u32/866", "rom/black2/418"], "output": "a/0/7/2/818", "limit": 602, "sha256": "7e5b4f81c32146bb080232d5c7ece3118dad3cd4cbd2a94d315f92bea25fe4ce"},
+  "giovanni_3": {"module": "pwt", "inputs": ["u32/867", "rom/black2/418"], "output": "a/0/7/2/819", "limit": 537, "sha256": "f7de4b5efc32d2cb645655587ee50834ab760240fa38582941a5bee63725e9d1"},
+  "giovanni_4": {"module": "pwt", "inputs": ["u32/868", "rom/black2/418"], "output": "a/0/7/2/820", "limit": 156, "sha256": "8c2a84b21573be6369150116ec693e8da235ddfe4e21149c382d6ecefe122a5a"},
+  "giovanni_5": {"module": "pwt", "inputs": ["u32/869", "rom/black2/418"], "output": "a/0/7/2/821", "limit": 290, "sha256": "c1da1569877fd0a6c4c96f6cef99d941931dff3fef2a3f195fa6600c82f75ae0"},
+  "giovanni_6": {"module": "pwt", "inputs": ["u32/870", "rom/black2/418"], "output": "a/0/7/2/822", "limit": 876, "sha256": "885e1a715e47f87760d21133696cc0a1ef5fa8b29da2ddf7e78afbb430579c63"},
+  "giovanni_7": {"module": "pwt", "inputs": ["u32/871", "rom/black2/418"], "output": "a/0/7/2/823", "limit": 72, "sha256": "9af689524c08824160d17f9e12caee3091e86bdb7d02b59989369322ae9d16ed"},
+  "lance_0": {"module": "pwt", "inputs": ["u32/1104", "rom/black2/418"], "output": "a/0/7/2/848", "limit": 1359, "sha256": "ce85d318f23492ba11581c9fa2ddae69b6dec7f40b2b42b7dd1137d0a22b4de6"},
+  "lance_1": {"module": "pwt", "inputs": ["u32/1105", "rom/black2/418"], "output": "a/0/7/2/849", "limit": 4466, "sha256": "b2b1da2a2b0beb8536b8f1204376470698bd53db325f2e7b0b47538c33c5f68a"},
+  "lance_2": {"module": "pwt", "inputs": ["u32/1106", "rom/black2/418"], "output": "a/0/7/2/850", "limit": 847, "sha256": "be3f45f4aa76c29ed155e7fc37cc69cba452cc2c0f9e9ea7d04b9d907e271528"},
+  "lance_3": {"module": "pwt", "inputs": ["u32/1107", "rom/black2/418"], "output": "a/0/7/2/851", "limit": 1180, "sha256": "3f951b671495ae8a6bb19ce1bd5b6925ab8685bfd670e877ba1c3405502359f9"},
+  "lance_4": {"module": "pwt", "inputs": ["u32/1108", "rom/black2/418"], "output": "a/0/7/2/852", "limit": 188, "sha256": "b0a62b02e34802135ffc7c9774d2af9c82ec5460e21a89ee451ce9ea22df6291"},
+  "lance_5": {"module": "pwt", "inputs": ["u32/1109", "rom/black2/418"], "output": "a/0/7/2/853", "limit": 144, "sha256": "3300d90c914c8899a8de7e0e2b24d0f92089688323f5abf201da05afaa1691f7"},
+  "lance_6": {"module": "pwt", "inputs": ["u32/1110", "rom/black2/418"], "output": "a/0/7/2/854", "limit": 1308, "sha256": "ea5c7efaa0c2170cc180ca9943e37c15b7e7dbbb036bf99804ee72dd41d5bbe2"},
+  "lance_7": {"module": "pwt", "inputs": ["u32/1111", "rom/black2/418"], "output": "a/0/7/2/855", "limit": 72, "sha256": "859e63aa57d4ad7cbfcd838d170a65698d97b4007410de3dfe21048d9f70d69b"},
+  "blue_0": {"module": "pwt", "inputs": ["u32/1096", "rom/black2/418"], "output": "a/0/7/2/856", "limit": 849, "sha256": "bea8d82163ffb24da0ccd78cb8ea2dd958e0829fdadd01ab8bf5fa1df79d310d"},
+  "blue_1": {"module": "pwt", "inputs": ["u32/1097", "rom/black2/418"], "output": "a/0/7/2/857", "limit": 2489, "sha256": "794fa4772505ab6653bfc90d5bae991ee4b7330b488de8543395f3096d2382f3"},
+  "blue_2": {"module": "pwt", "inputs": ["u32/1098", "rom/black2/418"], "output": "a/0/7/2/858", "limit": 630, "sha256": "b3ea2be36ec8775a58b9789e2122bc433f0ddd26a39f3063d45538c0de32c30f"},
+  "blue_3": {"module": "pwt", "inputs": ["u32/1099", "rom/black2/418"], "output": "a/0/7/2/859", "limit": 915, "sha256": "92e581b6eaba8b7bbc5df10008141be132cb3f7ed70c88b04c5a8ca29d1321ca"},
+  "blue_4": {"module": "pwt", "inputs": ["u32/1100", "rom/black2/418"], "output": "a/0/7/2/860", "limit": 148, "sha256": "c654cdca3680361ca50ffd4ef5543d0c944b23a2e595b41db4e011e67d04b601"},
+  "blue_5": {"module": "pwt", "inputs": ["u32/1101", "rom/black2/418"], "output": "a/0/7/2/861", "limit": 144, "sha256": "4f2c11c151175cc6d489f28f759185b1d1a4a00d63b64c3ff49a7ace3d5a3a91"},
+  "blue_6": {"module": "pwt", "inputs": ["u32/1102", "rom/black2/418"], "output": "a/0/7/2/862", "limit": 1020, "sha256": "85b7417763087ad6658711ddc0744271d6b4215c8e5de9fab88d43e97d709455"},
+  "blue_7": {"module": "pwt", "inputs": ["u32/1103", "rom/black2/418"], "output": "a/0/7/2/863", "limit": 72, "sha256": "3cbd64c0f5acb822b0d24a16ca06e17c2bf5d09e4d21cc01625efef10f8ceee6"},
+  "red_0": {"module": "pwt", "inputs": ["u32/1496", "rom/black2/418"], "output": "a/0/7/2/896", "limit": 820, "sha256": "0e1d207c639ed469c3401a64f1177ca96b0db643e138f8778293b9820e195d5b"},
+  "red_1": {"module": "pwt", "inputs": ["u32/1497", "rom/black2/418"], "output": "a/0/7/2/897", "limit": 2429, "sha256": "b225518da37aac28c1fe5be4b48d256226d5d2fa25f0b91faf1304fe3bf6f630"},
+  "red_2": {"module": "pwt", "inputs": ["u32/1498", "rom/black2/418"], "output": "a/0/7/2/898", "limit": 420, "sha256": "f388405a859d279589d24794d404000d717528320f3f8c4f76d68c73d4d74c96"},
+  "red_3": {"module": "pwt", "inputs": ["u32/1499", "rom/black2/418"], "output": "a/0/7/2/899", "limit": 434, "sha256": "29784c82353f86bc183536776c6697e5646d67d20dc796316c66f46681580b7d"},
+  "red_4": {"module": "pwt", "inputs": ["u32/1500", "rom/black2/418"], "output": "a/0/7/2/900", "limit": 116, "sha256": "073363cc3a8e66505330e109c9f7b1821a1600ed0c0021d7e9cefdbde8a7297d"},
+  "red_5": {"module": "pwt", "inputs": ["u32/1501", "rom/black2/418"], "output": "a/0/7/2/901", "limit": 143, "sha256": "e4a7c749d862861f7ccb009cfc8a720d08cc297ed8ecd262d5667203056441be"},
+  "red_6": {"module": "pwt", "inputs": ["u32/1502", "rom/black2/418"], "output": "a/0/7/2/902", "limit": 828, "sha256": "ed05f2bafc445954112f0a36cf9daffde8e17b0c7bc1d248e83495ccb980c65c"},
+  "red_7": {"module": "pwt", "inputs": ["u32/1503", "rom/black2/418"], "output": "a/0/7/2/903", "limit": 72, "sha256": "5a1e78a2e2233126935f24e9dd53172f01600f4f445496f90e3c0837e030677b"},
+  "steven_0": {"module": "pwt", "inputs": ["u32/1112", "rom/black2/418"], "output": "a/0/7/2/928", "limit": 907, "sha256": "47163398623640652f0528764b91319ef20d08544d1de0110865e152efbaf20e"},
+  "steven_1": {"module": "pwt", "inputs": ["u32/1113", "rom/black2/418"], "output": "a/0/7/2/929", "limit": 2265, "sha256": "879894447639d8c5d78992861513299fb83aa7fb35657ac97b576159f10235c1"},
+  "steven_2": {"module": "pwt", "inputs": ["u32/1114", "rom/black2/418"], "output": "a/0/7/2/930", "limit": 710, "sha256": "095c3d0ddc934199a3381a5f4cd1020949a2bda56d6344aa51d0a0561cd2ba76"},
+  "steven_3": {"module": "pwt", "inputs": ["u32/1115", "rom/black2/418"], "output": "a/0/7/2/931", "limit": 1089, "sha256": "232b4c8a9d4c10606f7858b9e3319878c40a70f0d6d8ad2ac61be2f24f667249"},
+  "steven_4": {"module": "pwt", "inputs": ["u32/1116", "rom/black2/418"], "output": "a/0/7/2/932", "limit": 196, "sha256": "818add0b3bbb1df678e7c33ad841b68785d1ae3bd111fd89623a80bd71b5e229"},
+  "steven_5": {"module": "pwt", "inputs": ["u32/1117", "rom/black2/418"], "output": "a/0/7/2/933", "limit": 338, "sha256": "a8beec8ce570f9b0a8f5905eee7780b9f504898dd1374d3d854df39ce5c854f8"},
+  "steven_6": {"module": "pwt", "inputs": ["u32/1118", "rom/black2/418"], "output": "a/0/7/2/934", "limit": 1356, "sha256": "76c849ab5550288cfe5c57855dbfc360d2d23a4be1630ed155dd29e0c2989a21"},
+  "steven_7": {"module": "pwt", "inputs": ["u32/1119", "rom/black2/418"], "output": "a/0/7/2/935", "limit": 72, "sha256": "43cfaedb53e58398ae81b313b815a9d1df2177450b1926e67679d7f117790aeb"}
 }

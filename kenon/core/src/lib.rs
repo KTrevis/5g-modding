@@ -56,6 +56,7 @@ pub mod source;
 pub mod spa;
 pub mod species_add;
 pub mod starters;
+pub mod station;
 pub mod tables;
 pub mod text_from;
 pub mod texset;

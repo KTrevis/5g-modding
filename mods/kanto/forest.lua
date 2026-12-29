@@ -37,3 +37,75 @@ visitor(440, "forest-habitats", 12, 38, 92, 3, "Some Pokémon live only in fores
 visitor(440, "forest-bushes", 69, 43, 92, 2, "Have you noticed the bushes by the road? A special Pokémon move can cut them down.")
 visitor(441, "route2-flash", 11, 5, 8, 3, "Once a Pokémon learns Flash, you can get through Rock Tunnel.")
 visitor(441, "route2-scientist", 73, 11, 8, 2, "A fainted Pokémon can't fight, but it can still use moves like Cut!")
+
+-- Red walks out from the centre of the north gate once per visit.
+local duelRed = require("red_duel")
+local patrol = require("mods.actors.patrol")
+local move = patrol.Move
+local red = require("rival_sprites").red
+local startRivalMusic = require("rival_music")
+local approached
+local function waiting()
+    return not Q.data.foughtRedForest and not Q.data.beatBrock
+end
+
+local function challengeRed(actor, approach)
+    local state = Q.data
+    if not waiting() then return end
+    local restore = startRivalMusic("red")
+    local p = Q.player:position()
+    if approach then
+        local path = {move.down(1)}
+        if p.x == 9 then path[2] = move.left(1) end
+        Q.walk(actor, path)
+        actor:Face(1)
+    end
+    local function decline()
+        if approach then
+            local path = {move.up(1)}
+            if p.x == 9 then path[2] = move.right(1) end
+            Q.walk(actor, path)
+            actor:Face(1)
+        end
+        restore()
+    end
+    Q.say("Red: ...")
+    if approach then
+        Q.say("Red points to a badge pinned to his vest.")
+        Q.reward({badge = 0}, "Red's Boulder Badge", "Pewter City Gym", 0)
+    end
+    if Mod.Game.PartyCount() == 0 or Q.ask("Red holds up a Poké Ball. Battle him?") ~= 1 then
+        return decline()
+    end
+    local won = duelRed("forest", forest:npc(actor:Inspect().object), "foughtRedForest", restore)
+    if won == nil then return decline() end
+    if not won then return end
+    Q.say("Red tips his cap to you.")
+    local path = {move.up(1)}
+    -- Placement refreshes during the scene. Retire Red only under the fade.
+    actors.leave(actor, path, "fade", function(npc)
+        state.foughtRedForest = true
+        return npc:Despawn()
+    end)
+    restore()
+end
+
+actors.onEnter(442, function()
+    if not patrol.GetNPC("red-forest") then approached = false end
+end)
+local revealRed = actors.place {zone = 442, id = "red-forest", sprite = red.sprite, x = 10, z = 22, dir = 1,
+    when = function() return approached and waiting() end, talk = challengeRed}
+forest:onStep(function(e)
+    -- The sign occupies (11,24). Both walkable lanes lead past Red.
+    if e.z ~= 24 or (e.x ~= 9 and e.x ~= 10) or approached or not waiting() then return end
+    Q.run("red-forest", function()
+        approached = true
+        revealRed()
+        local actor = patrol.GetNPC("red-forest")
+        if not actor then
+            approached = false
+            return
+        end
+        challengeRed(actor, true)
+    end)
+end)

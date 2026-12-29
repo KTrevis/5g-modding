@@ -745,9 +745,11 @@ static char **mobile_args(int *argc)
 #endif
 #if defined(__ANDROID__)
     setenv("EIDOS_EDGE_MARGIN", "2", 1);
+#ifndef EIDOS_ANDROID_NO_HD2D
     setenv("EIDOS_LOOK_ES", "1", 1);
     /* Avoid supersampling on mobile GPUs. */
     setenv("EIDOS_LOOK_SIZE", "0", 0);
+#endif
 #endif
 #if defined(__ANDROID__) || (defined(__APPLE__) && TARGET_OS_IPHONE)
     /* a phone: the on-screen controller's button on the hint bar (engine/ui/touchpad.c) */
@@ -771,6 +773,11 @@ static char **mobile_args(int *argc)
         }
         fclose(f);
     }
+#ifdef EIDOS_ANDROID_NO_HD2D
+    /* Enforce the build restriction after env.txt without changing saved preferences. */
+    setenv("EIDOS_LOOK_ES", "0", 1);
+    setenv("EIDOS_LOOK", "0", 1);
+#endif
     snprintf(file, sizeof file, "%sargs.txt", pref);
     if ((f = fopen(file, "r")) != NULL) {
         while (n < 63 && fgets(line, sizeof line, f) != NULL) {

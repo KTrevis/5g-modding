@@ -223,7 +223,12 @@ pub fn add_prop(
     y: f32,
     rot: f32,
 ) -> Result<(usize, usize), Error> {
-    let (chunk, ox, oz) = chunk_at(bridge, zone, x, z)?;
+    // Distant scenery can stand outside its map. The nearest chunk holds it.
+    let far = zonemap::zone_chunks(bridge, zone)?
+        .into_iter()
+        .fold([1; 2], |[w, d], (a, b, _)| [w.max(a + 1), d.max(b + 1)]);
+    let inside = |v: f32, chunks: usize| v.clamp(0., chunks as f32 * CHUNK_TILES - 1.);
+    let (chunk, ox, oz) = chunk_at(bridge, zone, inside(x, far[0]), inside(z, far[1]))?;
     let mut bytes = load(bridge, chunk)?;
     let index = append(&mut bytes, &record(x, y, z, rot, model, ox, oz))?;
     store(bridge, chunk, &bytes)?;

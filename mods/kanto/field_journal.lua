@@ -10,8 +10,8 @@ local notes = {
     {497, "Fuji", 29, 9, 12, "Nobody can tell me where Mr. Fuji was born. His oldest letters smell faintly of sea salt.", champion, 2},
     {473, "The club", 14, 36, 18, "The Trainers Club asked Lance for an autograph. He signed the back of their door!", champion, 2},
     {581, "The cape shop", 26, 11, 13, "Lance orders his capes here. The tailor keeps a fire extinguisher next to the fitting room.", champion, 2},
-    {755, "Agatha", 46, 20, 14, "Agatha lets her ghosts rearrange the furniture. Even the cleaners carry a map.", champion},
-    {755, "Dragon family", 31, 9, 12, "Lance's cousin sent him a practice schedule. He hasn't taken a day off since.", champion},
+    {755, "Agatha", 46, 15, 16, "Agatha lets her ghosts rearrange the furniture. Even the cleaners carry a map.", champion},
+    {755, "Dragon family", 31, 8, 22, "Lance's cousin sent him a practice schedule. He hasn't taken a day off since.", champion},
     {485, "The lab", 73, 20, 7, "Giovanni offered me a private laboratory. The contract never mentioned a way out."},
     {488, "The takeover", 73, 48, 9, "The first thing Giovanni ordered was a list of staff with keys. He forgot the cleaning crew."},
 }

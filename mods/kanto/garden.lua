@@ -18,7 +18,7 @@ actors.place {id = "celadon-gym-tree", zone = 575, x = 81, z = 211, sprite = mov
         end
     end}
 
-actors.place {id = "celadon-guide", zone = GYM, x = 8, z = 44, sprite = 12554, dir = 2,
+actors.place {id = "celadon-guide", zone = GYM, x = 8, z = 44, sprite = 82, dir = 2,
     talk = function()
         Q.say(state.beatErika and "That Rainbow Badge looks great on you, champ!"
             or "Erika's Pokémon can put your team to sleep. Got any Awakenings in your Bag?")

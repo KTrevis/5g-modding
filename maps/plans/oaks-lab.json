@@ -17,8 +17,8 @@
     {"sprite": 12549, "sheet": "prof-oak.png", "at": [7, 3]},
     {"sprite": 12548, "sheet": "rival-blue.png", "at": [6, 4]},
     {"sprite": 154, "at": [3, 10]},
-    {"sprite": 73, "at": [4, 11]},
-    {"sprite": 73, "at": [12, 10]}
+    {"sprite": 12576, "sheet": "lab-aide.png", "at": [4, 11]},
+    {"sprite": 12576, "sheet": "lab-aide.png", "at": [12, 10]}
   ],
   "props": [
     {"model": 32935, "at": [2.0, 3.0], "bounds": [1, 2, 2, 2]},

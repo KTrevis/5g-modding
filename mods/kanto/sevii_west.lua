@@ -19,7 +19,7 @@ local function quiet() return s.seviiTrip~=1 or (s.lostelleStage or 0)>=3 end
 -- Swimmers approach the player only across water. Garrett stays one tile
 -- farther offshore and sees one tile farther to cover the same beach.
 -- Avoid placing swimmers directly below a bank (see maps/audit_people.py).
-local woman, man, belt, girl, crush = {41,85},{40,84},{46,51},{31,49},{47,64}
+local woman, man, belt, girl, crush = {12578,85},{12577,84},{46,51},{31,49},{47,64}
 local function rival(zone,name,x,z,kind,team,before,after,when,partner,dir,swims,sight)
     local id="west-"..name:lower()
     local _,battle=Trainer.place {zone=zone,id=id,x=x,z=z,dir=dir or 1,sight=sight or 2,stationary=not swims,
@@ -70,7 +70,7 @@ person(812,"doduo",4181,120,36,function() G.PlayCry(84) Q.say("Doduo: Kwee! Kwee
 local boarding = require("ferry_boarding")
 for i=1,3 do
     local board,zone,x,z=boarding(i+1,-1)
-    person(zone,"sailor"..i,67,x,z,function()
+    person(zone,"sailor"..i,12571,x,z,function()
         if not s.seviiTrip or s.seviiTrip==0 then return Q.say("Ask Bill about a pass before boarding.") end
         if Q.ask("Board the ferry? Pick your destination on deck.")~=1 then return end
         if not board() then Q.say("The gangway is busy. You can also board at the end of the pier.") end
@@ -78,8 +78,8 @@ for i=1,3 do
 end
 person(810,"shells",11,16,149,"I comb Treasure Beach after the tide goes out. Look south of One Island for the sandbar.",nil,2)
 local function riders() return not quiet() end
-person(812,"port-biker1",62,117,74,"Kanto Riders! Vrrrooom! My engine's so quiet I have to do the noise myself.",riders,3)
-person(812,"port-biker2",62,126,74,"Hey! Who's paying for the gang's holiday? You?",riders,2)
+person(812,"port-biker1",12573,117,74,"Kanto Riders! Vrrrooom! My engine's so quiet I have to do the noise myself.",riders,3)
+person(812,"port-biker2",12573,126,74,"Hey! Who's paying for the gang's holiday? You?",riders,2)
 
 -- The nurse and the two sales staff downstairs belong to the native Center.
 person(829,"pallet",8,5,16,"You came from Pallet Town? I've never seen that name on our ferry board.",nil,3)
@@ -174,7 +174,7 @@ end)
 person(811,"seller",26,39,50,"The shopkeeper's brother works at the Game Corner to pay for new stock.",function() return shopLevel()>=2 end,2)
 witness(811,"beauty",84,44,44,"Bruno on Two Island","I saw Bruno carrying his own luggage off the ship. One training weight in each hand!",function() return shopLevel()>=3 end)
 person(811,"collector",73,35,52,"I check this stall after every shipment. They get some rare imports.",function() return shopLevel()>=4 end,3)
-person(811,"stall-sailor",67,33,57,"The brothers who started this stall came all the way from Celadon.",nil,3)
+person(811,"stall-sailor",12571,33,57,"The brothers who started this stall came all the way from Celadon.",nil,3)
 person(811,"jumper",8,46,57,"Lostelle picks Berries on Three Island. I wish I could go with her!",nil,2)
 person(811,"cape-boy",30,26,58,"The teacher at Cape Brink wants to see the first Pokémon in your party.",nil,0)
 
