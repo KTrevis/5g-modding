@@ -230,7 +230,7 @@ enter(458)
 local cut, moves = false, require("field_moves")
 moves.cut = function() return cut end
 talk("cerulean-tree")
-assert(actors["cerulean-tree"].x == 171 and actors["cerulean-tree"].z == 94 and not state.cutCerulean)
+assert(actors["cerulean-tree"].x == 171 and actors["cerulean-tree"].z == 95 and not state.cutCerulean)
 cut = true
 talk("cerulean-tree")
 assert(state.cutCerulean and not actors["cerulean-tree"])

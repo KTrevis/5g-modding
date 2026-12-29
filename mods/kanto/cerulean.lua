@@ -108,14 +108,15 @@ actors.place {id = "cerulean-officer", zone = 458, x = 175, z = 75, sprite = 72,
 actors.place {id = "cerulean-officer-side", zone = 458, x = 176, z = 75, sprite = 72,
     when = function() return state.gotSSTicket end, talk = officer}
 
--- Without Cut, the way south goes through the burgled house. The gap itself is
--- the last row of the zone, out of reach from Route 5, so the tree stands just
--- inside the city, where both sides can cut it.
-actors.place {id = "cerulean-tree", zone = 458, x = 171, z = 94, sprite = moves.cutTreeSprite, dir = 1,
-    when = function() return not state.cutCerulean end,
-    talk = function(actor)
-        if moves.cut() and actor:Despawn() then state.cutCerulean = true end
-    end}
+-- Without Cut, the way south goes through the burgled house. The gap is the
+-- last row of the city, so its tile answers for the tree on the Route 5 side.
+local function cutTree()
+    if moves.cut() then state.cutCerulean = true return true end
+end
+local function treeStands() return not state.cutCerulean end
+actors.place {id = "cerulean-tree", zone = 458, x = 171, z = 95, sprite = moves.cutTreeSprite, dir = 1,
+    when = treeStands, talk = function(actor) if cutTree() then actor:Despawn() end end}
+Q.map(471):onInteract(171, 95, cutTree, treeStands)
 
 actors.place {id = "cerulean-owner", zone = 461, x = 4, z = 5, sprite = 63,
     talk = function()
