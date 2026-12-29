@@ -283,7 +283,7 @@ mod tests {
 
     // A profile after both ROM imports, before any release.
     fn imported(repo: &Path, root: &Path) -> Result<()> {
-        for name in ["a/2/0/1", "a/0/1/4"] {
+        for name in ["a/2/0/1", "a/0/1/4", "a/0/4/9", "a/0/0/4"] {
             let dest = root.join("extract/data").join(name);
             fs::create_dir_all(dest.parent().unwrap())?;
             fs::copy(repo.join("extract/black/raw").join(name), dest)?;
