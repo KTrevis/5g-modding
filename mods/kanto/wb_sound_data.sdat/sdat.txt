@@ -157,3 +157,6 @@ seq HG_1124 = hgss/1124.sseq bank=HG_B722 volume=113 cpr=30 ppr=64 player=0
 # Mt. Silver: the cave (2159) and the silent summit (2160).
 seq HG_1078 = hgss/1078.sseq bank=HG_B733 volume=50 cpr=30 ppr=64 player=0
 seq HG_1001 = hgss/1001.sseq bank=HG_B702 volume=70 cpr=30 ppr=64 player=0
+
+# 2161 - Professor Oak's opening speech (new-game-professor.txt)
+seq HG_1010 = hgss/1010.sseq bank=HG_B702 volume=92 cpr=30 ppr=64 player=0

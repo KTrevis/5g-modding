@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent
 
 def check_pack():
     job = json.loads((ROOT.parents[1] / "updates/generators/recipes.json").read_text())["followers"]
+    assert job["inputs"] == ["black/data/a/0/4/9", "black/data/a/0/0/4"]
     pack = (ROOT / job["output"]).read_bytes()
     assert sha256(pack).hexdigest() == job["sha256"]
     offsets = struct.unpack_from("<494I", pack)
@@ -52,7 +53,7 @@ def check():
             assert image.crop((x, y, x + cell[0], y + cell[1])).getbbox(), (name, i)
     assert len(codes) == 1298 and len(names) == 312
     assert names == credited == {f"sprites/{p.name}" for p in (ROOT / "sprites").glob("*.png")}
-    print(f"493 HeartGold entries and {len(names)} PNG sheets verified", dict(counts))
+    print(f"493 Black entries and {len(names)} PNG sheets verified", dict(counts))
 
 
 if __name__ == "__main__":

@@ -6,12 +6,26 @@
     "limit": 12680,
     "sha256": "b31450ab08778e9e713eec85d75dba9008b367b11cd0845825cb12b6c8675d6f"
   },
+  "alert": {
+    "module": "alert",
+    "inputs": ["raw/a/1/0/3"],
+    "output": "hgss/overworld/65534.png",
+    "limit": 12533,
+    "sha256": "fb43f79a9577059b2a83d165db0da0ee79ed4756532bad446a15757faca8ac44"
+  },
   "followers": {
     "module": "followers",
-    "inputs": ["raw/a/0/8/1"],
+    "inputs": ["black/data/a/0/4/9", "black/data/a/0/0/4"],
     "output": "kanto.followers",
     "limit": 2200312,
     "sha256": "6c1a4ad44c31f2a11227792405776571e49d39884f7ad0b2918b4c8aafeff586"
+  },
+  "intro": {
+    "module": "intro",
+    "inputs": ["raw/a/1/2/0"],
+    "output": "kanto.intro",
+    "limit": 9536,
+    "sha256": "61eb069989b9cd096f0e0f407ff26832e97db8c254aaf7050fc88e3aa89a3b5d"
   },
   "badges": {
     "module": "mesh",

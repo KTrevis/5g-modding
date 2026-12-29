@@ -1,5 +1,5 @@
 /*
- * patches: src/game/ov204/intro_cmd.c INTRO_CMD_GetScenarioRow
+ * patches: src/game/ov204/intro_cmd.c INTRO_CMD_GetScenarioRow INTRO_CMD_CmdAddSlot
  * keeps declarations
  *
  * port hook "mp_intro" (sdk/mp_trainer.h, docs/multiplayer.md): the
@@ -30,10 +30,23 @@
  * never show.  The two places the scenes go on at are scenarios of the
  * port's own numbers (11 and 12), past the game's 0 to 10.
  *
- * Without the hook this is the game's own function.
+ * A mod's own professor (sdk/new_game_professor.h): the rows come from its
+ * copies, and INTRO_CMD_CmdAddSlot shows the mod's trainer classes in place
+ * of the professor. The two friends and the player wait hidden in slots 2 to
+ * 4 for the second part, where the band shows them.
+ *
+ * Without the hook and without such a mod these are the game's own functions.
  *
  * symbols:
  *   gIntroScenarioTables 0x021C0AB8 data a4
+ *   gIntroMcssArg 0x021BFFE4 data a1
+ *   INTRO_MCSS_AddSlot 0x021BF624 thumb ov204
+ *   INTRO_G3D_AddPokemonSlot 0x021BF67C thumb ov204
+ *   INTRO_G3D_SetSlotMepachi 0x021BF7CC thumb ov204
+ *   INTRO_G3D_SetVanishFlag 0x021BF720 thumb ov204
+ *   MCSS_TOOL_MakeAddWorkFromTrainer 0x02017214 thumb
+ *   MCSS_SetScale 0x02015CAC thumb
+ *   MYSTATUS_GetSex 0x02008550 thumb
  */
 
 typedef unsigned int u32;
@@ -50,6 +63,13 @@ typedef struct IntroCommand {
 } IntroCommand;
 
 extern IntroCommand *const gIntroScenarioTables[];
+
+/* sdk/new_game_professor.h, spelled out the same way. */
+extern const void *bw_professor_rows(u32 n, const void *game);
+extern u32 bw_professor_class(void);
+extern u32 bw_professor_friend(void);
+extern u32 bw_professor_rival(void);
+extern u32 bw_professor_scale(void);
 
 /* the command tags of gIntroCmdCommandTable this file writes */
 #define INTRO_TAG_SET_SCENARIO 1u
@@ -73,7 +93,7 @@ static void go_on(IntroCommand *row, u32 scenario)
 
 static IntroCommand *game_row(u32 n)
 {
-    return gIntroScenarioTables[n];
+    return (IntroCommand *)bw_professor_rows(n, gIntroScenarioTables[n]);
 }
 
 IntroCommand *INTRO_CMD_GetScenarioRow(u32 n)
@@ -102,4 +122,78 @@ IntroCommand *INTRO_CMD_GetScenarioRow(u32 n)
     default:
         return game_row(n);
     }
+}
+
+/* src/game/ov204/intro_types.h, the fields this function reads */
+typedef struct IntroSlotWork {
+    void *object;
+    u32 animFinished;
+    u32 loopAnim;
+} IntroSlotWork;
+typedef struct IntroPictures {
+    u32 heapId;
+    void *sys;
+    IntroSlotWork slots[8];
+} IntroPictures;
+typedef struct IntroWorkHead {
+    u32 heapId;
+    u32 *args;                      /* IntroArgs: the player's status is word 0, the mode word 2 */
+    IntroPictures *mcss;
+} IntroWorkHead;
+
+extern const char gIntroMcssArg[];
+extern void INTRO_MCSS_AddSlot(char *p, u32 x, u32 y, u32 z, void *work, unsigned char slot);
+extern void INTRO_G3D_AddPokemonSlot(char *p, u32 x, u32 y, u32 z, u32 species, unsigned char slot);
+extern void INTRO_G3D_SetSlotMepachi(unsigned char *p, unsigned char slot, int flag);
+extern void INTRO_G3D_SetVanishFlag(unsigned char *p, int flag, unsigned char slot);
+extern void MCSS_TOOL_MakeAddWorkFromTrainer(u32 trainerClass, void *out, u32 isBack);
+extern u32 MYSTATUS_GetSex(void *myStatus);
+extern void MCSS_SetScale(void *object, u32 *scale);
+
+#define INTRO_SECOND_PART 7u
+#define FRIEND_SLOT 2               /* BW_PROFESSOR_FRIEND_SLOT, _RIVAL_SLOT */
+#define RIVAL_SLOT 3
+#define PLAYER_SLOT 4               /* BW_PROFESSOR_PLAYER_SLOT */
+#define PIXEL 0x400u                /* a quarter of a unit of the scene's camera */
+#define FEET (0u - 46u * PIXEL)     /* the floor INTRO_CMD_CmdMoveVoice drops the Pokemon on */
+#define BAND_FEET (0u - 15u * PIXEL)    /* where the game's actors stand on the band */
+#define BAND_SIDE (64u * PIXEL)     /* from the player to each friend */
+
+/* A trainer class's battle picture, its feet at (x, y). */
+static void add_trainer(IntroPictures *mcss, unsigned char slot, u32 trainerClass, u32 percent, u32 x, u32 y)
+{
+    u32 work[9], scale[3];
+
+    MCSS_TOOL_MakeAddWorkFromTrainer(trainerClass, work, 0);
+    work[8] = 0;                    /* heapMode, as the game's professor */
+    INTRO_MCSS_AddSlot((char *)mcss, x, y, 0, work, slot);
+    scale[0] = scale[1] = 0x10000u * percent / 100u;
+    scale[2] = 0x1000u;
+    MCSS_SetScale(mcss->slots[slot].object, scale);
+}
+
+int INTRO_CMD_CmdAddSlot(char *p, int unused, unsigned *q)
+{
+    IntroWorkHead *work = (IntroWorkHead *)p;
+    char *mcss = (char *)work->mcss;
+
+    (void)unused;
+    if (q[1] != 0) {
+        INTRO_G3D_AddPokemonSlot(mcss, q[2], q[3], 0x1000, q[1], (unsigned char)q[0]);
+    } else if (bw_professor_class() != 0) {
+        add_trainer(work->mcss, (unsigned char)q[0], bw_professor_class(), bw_professor_scale(), 0, FEET);
+        if (work->args[2] == INTRO_SECOND_PART) {
+            add_trainer(work->mcss, FRIEND_SLOT, bw_professor_friend(), 100, 0u - BAND_SIDE, BAND_FEET);
+            add_trainer(work->mcss, RIVAL_SLOT, bw_professor_rival(), 100, BAND_SIDE, BAND_FEET);
+            /* the game's classes 0 and 1: the boy and the girl */
+            add_trainer(work->mcss, PLAYER_SLOT, MYSTATUS_GetSex((void *)work->args[0]), 100, 0, BAND_FEET);
+            INTRO_G3D_SetVanishFlag((unsigned char *)mcss, 0, PLAYER_SLOT);
+            INTRO_G3D_SetVanishFlag((unsigned char *)mcss, 0, FRIEND_SLOT);
+            INTRO_G3D_SetVanishFlag((unsigned char *)mcss, 0, RIVAL_SLOT);
+        }
+    } else {
+        INTRO_MCSS_AddSlot(mcss, q[2], q[3], 0, (void *)gIntroMcssArg, (unsigned char)q[0]);
+        INTRO_G3D_SetSlotMepachi((unsigned char *)mcss, (unsigned char)q[0], 1);
+    }
+    return 1;
 }

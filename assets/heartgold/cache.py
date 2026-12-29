@@ -82,45 +82,32 @@ def build(dest, generate):
         stage.rename(dest)
 
 
-def prepare_followers(raw):
-    """Run the release generator locally with the host compiler."""
+def run_generator(name, dest, prefix, source):
+    """Run a release generator locally with the host compiler. Its inputs are under `prefix`, found in `source`."""
     import ctypes
     import struct
 
     folder = ROOT / "updates/generators"
-    job = json.loads((folder / "recipes.json").read_text())["followers"]
-    dest = ROOT / "mods/followers/kanto.followers"
+    job = json.loads((folder / "recipes.json").read_text())[name]
     if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == job["sha256"]:
         return
     with tempfile.TemporaryDirectory() as work:
-        lib = Path(work) / "followers.so"
-        subprocess.run(["cc", "-shared", "-fPIC", folder / "followers.c", "-o", lib], check=True)
-        data = (raw / "a/0/8/1").read_bytes()
-        src = struct.pack("<I", len(data)) + data
+        lib = Path(work) / f"{name}.so"
+        subprocess.run(["cc", "-shared", "-fPIC", folder / f"{job['module']}.c", "-o", lib], check=True)
+        src = bytearray()
+        for path in job["inputs"]:
+            archive = (source / path.removeprefix(prefix)).read_bytes()
+            src.extend(struct.pack("<I", len(archive)))
+            src.extend(archive)
+            src.extend(bytes(-len(archive) % 4))
         out = ctypes.create_string_buffer(job["limit"])
-        size = ctypes.CDLL(str(lib)).generate(src, len(src), out, len(out))
+        size = ctypes.CDLL(str(lib)).generate(bytes(src), len(src), out, len(out))
         if not size or hashlib.sha256(out[:size]).hexdigest() != job["sha256"]:
-            raise ValueError("Unexpected HeartGold follower pack")
+            raise ValueError(f"Unexpected generator output for {name}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
             tmp.write(out[:size])
         os.replace(tmp.name, dest)
-
-
-def generate_snorlax(stage, job):
-    import ctypes
-    import struct
-    archive = (DATA / "a/0/4/9").read_bytes()
-    src = struct.pack("<I", len(archive)) + archive + bytes(-len(archive) % 4)
-    with tempfile.TemporaryDirectory() as work:
-        lib = Path(work) / "snorlax.so"
-        subprocess.run(["cc", "-shared", "-fPIC", ROOT / "updates/generators/snorlax.c", "-o", lib], check=True)
-        out = ctypes.create_string_buffer(job["limit"])
-        size = ctypes.CDLL(str(lib)).generate(src, len(src), out, len(out))
-        if size != len(out) or hashlib.sha256(out.raw).hexdigest() != job["sha256"]:
-            raise ValueError("Invalid Route 12 Snorlax")
-        dest = stage / "generated" / job["output"]
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(out.raw)
 
 
 def prepare(rom, black2_rom=None):
@@ -174,8 +161,10 @@ def prepare(rom, black2_rom=None):
 
     build(raw, unpack)
     link(raw, LOCAL / "heartgold/raw")
-    prepare_followers(raw)
+    run_generator("intro", ROOT / "mods/kanto/kanto.intro", "raw/", raw)
+    run_generator("alert", ROOT / "mods/kanto/hgss/overworld/65534.png", "raw/", raw)
     if DATA.is_dir():
+        run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
         link(DATA, LOCAL / "black/raw")
     inputs = [HERE / name for name in ("source.py", "library.py", "rebuild.py", "portraits.py", "sprite_library.py", "walking.py", "streets.py", "packs.py")]
     table = ROOT / "mods/kanto/eidos/tables/overworld.txt"
@@ -187,6 +176,7 @@ def prepare(rom, black2_rom=None):
     if DATA.exists():
         # Distinguish standalone HGSS extraction.
         inputs += [HERE / "packs.sha256", ROOT / "updates/generators/recipes.json"]
+        inputs += [ROOT / "updates/generators/snorlax.c", ROOT / "updates/generators/input.h", DATA / "a/0/4/9"]
     generated = CACHE / ("kanto-" + digest(inputs + [raw / "source.sha256"]))
 
     def reconstruct(stage):
@@ -194,7 +184,7 @@ def prepare(rom, black2_rom=None):
         subprocess.run([exe, HERE / "rebuild.py", raw, "--output", stage], check=True)
         if DATA.exists():
             from packs import compile_maps, generated_outputs
-            generate_snorlax(stage, black2.RECIPES["snorlax"])
+            run_generator("snorlax", stage / "generated" / black2.RECIPES["snorlax"]["output"], "black/data/", DATA)
             kenon = ROOT / "kenon"
             subprocess.run(["cargo", "build", "--quiet", "--locked", "--release", "--target-dir",
                             kenon / "target", "-p", "kenon-core", "--bin", "kenon-map"], cwd=kenon, check=True)
@@ -205,8 +195,6 @@ def prepare(rom, black2_rom=None):
         subprocess.run([exe, HERE / "library.py", raw,
                         stage / "assets/models/hgss/heartgold-jp.zip"], check=True)
 
-    if DATA.exists():
-        inputs += [ROOT / "updates/generators/snorlax.c", ROOT / "updates/generators/input.h", DATA / "a/0/4/9"]
     build(generated, reconstruct)
     link(generated, LOCAL / "heartgold/kanto")
     install(generated, overrides)
@@ -302,7 +290,7 @@ def catalog(raw, query):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "catalog"])
+    parser.add_argument("command", choices=["prepare", "catalog", "followers"])
     parser.add_argument("--rom", type=Path)
     parser.add_argument("--black2", type=Path, help="import all NitroFS files from Black 2 or White 2 (.nds or .zip)")
     parser.add_argument("--find", help="search both catalogs, one JSON record per result")
@@ -310,6 +298,9 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (CACHE / "setup.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.command == "followers":
+            run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
+            return
         raw = prepare(args.rom, args.black2)
         if args.command == "catalog" or args.find:
             catalog(raw, args.find)

@@ -6,12 +6,19 @@ shows no follower. Forms use the species' default appearance. The follower has n
 
 ## Artwork
 
-Species 1–493 use the Japanese HeartGold archive `a/0/8/1`. Run
-`./game-assets prepare` to build the local `kanto.followers` pack.
-Kanto updates use the same [generator](../../updates/generators/followers.c)
-compiled to WebAssembly. It runs on the player's device. The pack contains eight
-poses and both palettes for each default form. Without it, only species
-494–649 can follow. No HeartGold graphics are included in the download.
+Species 1–493 use Black's field sprites (`a/0/4/9`) and shiny battle
+palettes (`a/0/0/4`). Run `./game-assets followers` with Black's extracted
+data to build `kanto.followers` without HeartGold. The full Kanto setup
+also runs this step and still needs HeartGold for other assets.
+
+Local builds and Kanto updates use the same [generator](../../updates/generators/followers.c).
+Updates compile it to WebAssembly and run it on the player's device.
+The [recipe](../../updates/generators/followers.inc) selects the default
+form, aligns side views and maps shiny battle colours to field slots.
+The signed differences between packed BGR555 values preserve the previous
+HeartGold field shades. Six-pose sprites mirror the west steps for east.
+The resulting eight poses and both palettes match the previous pack byte
+for byte. The download contains no follower pack.
 
 The 312 Unova sheets come from two [PokeMMO](https://forums.pokemmo.com/) mods. Shinies
 carry sparkles.
@@ -32,7 +39,7 @@ both sheets of a species wins.
       /path/to/unova/sprites/followsprites /path/to/complete/sprites/followsprites
     python3 mods/followers/check_sprites.py
 
-For the indexed HeartGold palettes, see
+For the indexed field palettes, see
 [Better Shinies](../better-shinies/README.md#shiny-followers).
 
 The field plays idle, step, idle, step. The importer stands each direction on

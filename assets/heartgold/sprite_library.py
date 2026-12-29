@@ -147,6 +147,7 @@ def generate(files):
 
 def local_overworld(raw, table, output):
     """Provide the referenced library sheets for worktrees without the launcher."""
+    from pathlib import Path
     import re
     import ndspy.narc
 
@@ -155,7 +156,12 @@ def local_overworld(raw, table, output):
         return
     bank = ndspy.narc.NARC((raw / "a/0/8/1").read_bytes()).files
     output.mkdir(parents=True, exist_ok=True)
+    # Generated sheets share the library namespace but have no NARC member.
+    recipes = Path(__file__).resolve().parents[2] / "updates/generators/recipes.json"
+    generated = {job["output"] for job in json.loads(recipes.read_bytes()).values()}
     for member in sorted(map(int, members)):
+        if f"hgss/overworld/{member}.png" in generated:
+            continue
         png, _ = overworld(bank[member])
         (output / f"{member}.png").write_bytes(png)
 

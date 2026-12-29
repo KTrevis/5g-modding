@@ -493,6 +493,10 @@ mod tests {
                 "6c1a4ad44c31f2a11227792405776571e49d39884f7ad0b2918b4c8aafeff586",
             ),
             (
+                "hgss/overworld/65534.png",
+                "fb43f79a9577059b2a83d165db0da0ee79ed4756532bad446a15757faca8ac44",
+            ),
+            (
                 "kanto.holes",
                 "cf8e4f0e237ea981599e9d33955d325d4ab133479abc5b2ca61d34168e911485",
             ),
