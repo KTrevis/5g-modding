@@ -434,6 +434,16 @@ Run `./kenon-map sync` after editing the plans. Kenon shares identical alternate
 
 The centre of the passage tile [x, z] is [x + 0.5; z + 0.5]. The pivot of the building depends on the model. For houses 4 and 5, places the pivot at x + 1 and z - 0.75. The door is a half tile to the left of the pivoted. For a south-facing gate 41639, uses x - 0.5 and z - 2.5. Checks the threshold in play before and after the passage. Test `kanto_doors_match_the_visible_thresholds` controls the positions of the already calibrated models.
 
+## Outdoor camera audit
+
+Run `./game-assets prepare` first. Use `python3 maps/audit_void.py` to list candidate viewpoints as JSON lines. The scan follows open tiles from spawns and warp points in each shared matrix. It checks adjacent empty chunks within 11 tiles horizontally, 7 north and 6 south. The default sample keeps a maximum exposure per chunk, direction and travel mode. Zones without a candidate get a northern control point with an empty `edges` object. Add `--all` for every candidate tile or repeat `--zone 429` with other IDs to limit the scan.
+
+With Pillow installed, run `python3 maps/audit_void.py --zone 429 --capture build-atlas/edges`. It starts a hidden single-screen Eidos session, warps to each sample and writes PNGs and `results.jsonl`. A row includes local and matrix coordinates. The scan flags purple background connected to the screen edge covering at least 0.2% of the view below the HUD. Run `python3 maps/audit_void.py --image screenshot.png` on an existing capture. A null result indicates a possible transition mask.
+
+The projection estimates a wide phone view. Trees and scenery beyond the map can hide a gap. Review captures for purple scenery. The scan excludes rooms, caves and retired ferry maps, ignores story requirements and does not simulate Surf activation or one-way movement.
+
+The single-screen GPU renderer extends the outdoor scenery in `eidos/sdk/field_margins.inc`. When adding a map, select its terrain in `margin_kind`. The renderer reads installed campaign textures and projects the scenery behind the loaded blocks. It adds no collision, warp or grid data. Keep the tree dimensions in sync with Kenon's `Mesh::tree`. Run `python3 -m unittest maps.tests.test_audit_void` to check coverage and the detector.
+
 ## Kanto Publishing Controls
 
 - `python3 maps/audit_people.py` compares every person's sprite with the ground of their tile: swimmers on land or right below a bank, walkers in water, people in a blocked tile or outside the map. It also runs in the integrity tests. Actors that a scene spawns directly are not covered.
