@@ -149,6 +149,11 @@ static const OutsideCell k_outside[] = {
  * longer allocate a full tile buffer (stubs/reimpl_02040B94.c). */
 #define FIELD_MENU_ROOM 0x10000u
 
+/* Kanto's outdoor buildings use up that headroom and the save prompt ran
+ * out of memory. Heap 1 keeps about 110 KB unused behind the field, so the
+ * field takes 48 KB of it. Heap 1 itself does not grow. */
+#define FIELD_SPARE_ROOM 0xC000u
+
 static int g_granted;                   /* heap 1 got both reserves at boot */
 
 static int on(void)
@@ -289,7 +294,7 @@ unsigned eidos_map_edges_cols(unsigned cols, unsigned rows, unsigned layout)
  * (stubs/ov/patch_ov021_field_event_check.c). */
 unsigned eidos_map_edges_heap(unsigned cols, unsigned rows, unsigned layout, unsigned block_buffer, unsigned zone)
 {
-    unsigned menu = g_granted ? FIELD_MENU_ROOM : 0u;
+    unsigned menu = g_granted ? FIELD_MENU_ROOM + FIELD_SPARE_ROOM : 0u;
     g_window_file_max = 0;
     if (widened(cols, rows, layout)) {
         g_window_file_max = block_buffer > 8u ? block_buffer - 8u : 0u;
