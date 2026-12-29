@@ -39,7 +39,7 @@ local function spawn(spec)
     function actor:Inspect() return self end
     function actor:IsValid() return actors[spec.id] == self end
     function actor:Despawn()
-        assert(self.z == (spec.id == "cerulean-thief" and 79 or 76))
+        assert(spec.id == "cerulean-tree" or self.z == (spec.id == "cerulean-thief" and 79 or 76))
         actors[spec.id] = nil
         return true
     end
@@ -226,6 +226,16 @@ talk(2)
 assert(starts["Misty"] == 2 and starts["Diana"] == 1 and starts["Luis"] == 1)
 assert(state.gotTM11 and bag[items.tm11] == 1)
 enter(458)
+-- The tree closes the southern gap until Cut works, and stays down afterward.
+local cut, moves = false, require("field_moves")
+moves.cut = function() return cut end
+talk("cerulean-tree")
+assert(actors["cerulean-tree"].x == 171 and actors["cerulean-tree"].z == 94 and not state.cutCerulean)
+cut = true
+talk("cerulean-tree")
+assert(state.cutCerulean and not actors["cerulean-tree"])
+reload()
+assert(state.cutCerulean and not actors["cerulean-tree"])
 assert(actors["cerulean-officer"].x == 175 and not actors["cerulean-officer-side"])
 talk("cerulean-officer")
 state.gotSSTicket = true

@@ -6,6 +6,7 @@ local registry = require("mods.regions.registry")
 local rocket = require("rocket")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
+local moves = require("field_moves")
 local state, player, M = Q.data, Q.player, Patrol.Move
 local actors, Trainer, items = require("actors"), require("trainer"), require("items")
 local city, gym = Q.map(458), Q.map(464)
@@ -106,6 +107,15 @@ actors.place {id = "cerulean-officer", zone = 458, x = 175, z = 75, sprite = 72,
     when = function() return not state.gotSSTicket end, talk = officer}
 actors.place {id = "cerulean-officer-side", zone = 458, x = 176, z = 75, sprite = 72,
     when = function() return state.gotSSTicket end, talk = officer}
+
+-- Without Cut, the way south goes through the burgled house. The gap itself is
+-- the last row of the zone, out of reach from Route 5, so the tree stands just
+-- inside the city, where both sides can cut it.
+actors.place {id = "cerulean-tree", zone = 458, x = 171, z = 94, sprite = moves.cutTreeSprite, dir = 1,
+    when = function() return not state.cutCerulean end,
+    talk = function(actor)
+        if moves.cut() and actor:Despawn() then state.cutCerulean = true end
+    end}
 
 actors.place {id = "cerulean-owner", zone = 461, x = 4, z = 5, sprite = 63,
     talk = function()
