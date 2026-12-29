@@ -484,12 +484,16 @@ end
 -- Expose only actor operations. Other services sharing the native dispatch
 -- (camera, terrain, player) have their own bounds and dedicated accessors.
 local actorOps = {spawn=0, native=1, next=2, read=3, step=4, face=5, teleport=6,
-    stop=7, despawn=8, despawnNative=9, scene=12, openDoor=17, sight=18, alert=19}
+    stop=7, despawn=8, despawnNative=9, scene=12, openDoor=17, sight=18, alert=19, guest=22}
 function game.Actor(operation, key, direction, flags, x, z)
     local op = assert(actorOps[operation], "unknown actor operation")
     if op == 0 then
         integer(key, 1, 65535, "sprite")
-        integer(flags or 0, 0, 65536, "next zone")
+        -- The next zone plus one, then 0x20000 (stays in view) and 0x40000 (roams).
+        integer(flags or 0, 0, 0x7ffff, "spawn flags")
+    elseif op == 22 then
+        integer(key, 1, 65535, "sprite")
+        integer(flags, 0, 65535, "zone")
     elseif op == 1 or op == 9 or op == 12 then
         integer(key, 0, 32767, "object")
     elseif op == 2 then
@@ -498,11 +502,11 @@ function game.Actor(operation, key, direction, flags, x, z)
         integer(direction, 1, 255, "sight range")
         integer(flags, 0, 4, "direction")
     end
-    if op == 0 or op == 4 or op == 6 then
+    if op == 0 or op == 4 or op == 6 or op == 22 then
         integer(x, 0, 32767, "x")
         integer(z, 0, 32767, "z")
     end
-    if op == 0 or op == 4 or op == 5 or op == 6 then
+    if op == 0 or op == 4 or op == 5 or op == 6 or op == 22 then
         integer(direction, 0, 3, "direction")
     end
     return sdk.Actor(op, key, direction, flags, x, z)

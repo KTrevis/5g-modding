@@ -25,7 +25,8 @@ typedef struct {
     u32 owner, token, avatar, object, sprite, event;
     u16 zone, command, live_zone;
     u32 next_zone; /* One plus the permitted destination, zero for zone-local actors. */
-    int moving, scene;
+    int moving, scene, linger;
+    s16 home_x, home_z; /* Where the mod placed it. */
     s16 target_x, target_z;
     struct BuildModelNode *door;
     s16 door_x, door_z;
@@ -296,6 +297,8 @@ static void release_actor(LuaActor *a)
     *a = (LuaActor){0};
 }
 
+static void clear_guests(u32 owner);
+
 void bw_lua_actors_clear(u32 owner)
 {
     if (owner == ~0u || focus.owner == owner) focus.camera = NULL;
@@ -304,6 +307,156 @@ void bw_lua_actors_clear(u32 owner)
             barriers[i] = barriers[--barrier_count];
     for (LuaActor *a = actors; a < actors + ACTOR_CAP; a++)
         if (a->record && (owner == ~0u || a->owner == owner)) release_actor(a);
+    clear_guests(owner);
+}
+
+/* Guests: the placed actors of the zones in view, the counterpart of
+ * sdk/zone_people.c for the characters a mod adds. The mod names the ones
+ * near the player (ACTOR_GUEST). A guest has no lease, so nobody can talk to
+ * it or move it. Entering its zone turns it into the actor again, and an
+ * actor whose zone the player leaves on foot becomes one. */
+enum {
+    GUEST_CAP = 24, GUEST_ROOM = 24, GUEST_STALE = 60, GUEST_FADE = 30,
+    SPAWN_NEXT_ZONE = 0x1ffff, SPAWN_LINGER = 0x20000, SPAWN_ROAMS = 0x40000
+};
+typedef struct {
+    u32 avatar, owner, sprite, seen;
+    u16 zone;
+    s16 x, z;
+} LuaGuest;
+static LuaGuest guests[GUEST_CAP];
+static u32 guest_clock, guest_open;
+static void *guest_field;
+
+extern int eidos_ui_enabled(void) BW_PORT_WEAK;
+extern int eidos_scene_tile_shown(int x, int z, int height) BW_PORT_WEAK;
+extern void *GAME_DATA_GetFieldWork(const void *) BW_PORT_WEAK;
+extern int ov010_MAP_MATRIX_GetZoneIdByPos(const void *, int, int) BW_PORT_WEAK;
+extern int ov010_MAP_MATRIX_IsInRangeByPos(const void *, int, int) BW_PORT_WEAK;
+extern void ov010_FLDMMDL_GetPos(const struct Mmdl *, int *) BW_PORT_WEAK;
+
+static int blocked(struct Mmdl *m, s16 x, s16 z, u16 dir);
+
+static int guests_on(void)
+{
+    return eidos_ui_enabled && eidos_ui_enabled() && eidos_scene_tile_shown &&
+           GAME_DATA_GetFieldWork && ov010_MAP_MATRIX_GetZoneIdByPos &&
+           ov010_MAP_MATRIX_IsInRangeByPos && ov010_FLDMMDL_GetPos;
+}
+
+static struct Mmdl *guest_record(LuaGuest *g)
+{
+    BwModAvatar *avatar = g->avatar ? avatar_of(g->avatar) : NULL;
+    return avatar ? avatar_record(avatar) : NULL;
+}
+
+static void drop_guest(LuaGuest *g)
+{
+    if (g->avatar) bw_mod_avatar_delete(g->avatar);
+    *g = (LuaGuest){0};
+}
+
+static int guest_shown(LuaGuest *g)
+{
+    struct Mmdl *m = guest_record(g);
+    int pos[3];
+    if (!m || !guests_on()) return 0;
+    ov010_FLDMMDL_GetPos(m, pos);
+    return eidos_scene_tile_shown(ov010_FLDMMDL_GetGridNowX(m), ov010_FLDMMDL_GetGridNowZ(m), pos[1]);
+}
+
+static LuaGuest *find_guest(u32 owner, u16 zone, u32 sprite, s16 x, s16 z)
+{
+    for (LuaGuest *g = guests; g < guests + GUEST_CAP; g++)
+        if (g->avatar && g->owner == owner && g->zone == zone && g->sprite == sprite &&
+            g->x == x && g->z == z) return g;
+    return NULL;
+}
+
+static LuaGuest *free_guest(void)
+{
+    for (LuaGuest *g = guests; g < guests + GUEST_CAP; g++) if (!g->avatar) return g;
+    return NULL;
+}
+
+/* The zone's own actors come first. */
+static int evict_guest(void)
+{
+    LuaGuest *found = NULL;
+    for (LuaGuest *g = guests; g < guests + GUEST_CAP; g++) {
+        if (!g->avatar) continue;
+        found = g;
+        if (!guest_shown(g)) break;
+    }
+    if (found) drop_guest(found);
+    return found != NULL;
+}
+
+/* The actor stays where it is, in the middle of a step too. */
+static int keep_as_guest(LuaActor *a)
+{
+    LuaGuest *g;
+    if (!a->avatar || !a->linger || a->door || a->live_zone != a->zone || !guests_on() ||
+        !same_record(a) || !(g = free_guest())) return 0;
+    *g = (LuaGuest){a->avatar, a->owner, a->sprite, guest_clock, a->zone, a->home_x, a->home_z};
+    *a = (LuaActor){0};
+    return 1;
+}
+
+static void clear_guests(u32 owner)
+{
+    for (LuaGuest *g = guests; g < guests + GUEST_CAP; g++)
+        if (g->avatar && (owner == ~0u || g->owner == owner)) drop_guest(g);
+}
+
+static int add_guest(u32 owner, BwLuaRequest *r, int fading)
+{
+    u32 sprite = (u32)r->args[1], zone = (u32)r->args[3];
+    s16 x = r->position[0], z = r->position[2];
+    LuaGuest *g = find_guest(owner, (u16)zone, sprite, x, z);
+    if (g) {
+        g->seen = guest_clock;
+        return ACTOR_OK;
+    }
+    struct Mmdl *player = FLDMMDL_SysSearchObjId(pool(), BW_MOD_AVATAR_OBJ_ID_PLAYER);
+    const void *matrix = guests_on() ? GAME_DATA_GetFieldWork(g_game_data) : NULL;
+    int cx = x * 65536 + 32768, cz = z * 65536 + 32768, pos[3];
+    if (!player || !matrix || zone == current_zone() || x < 0 || z < 0 ||
+        ov010_MAP_MATRIX_IsInRangeByPos(matrix, cx, cz) != 1 ||
+        ov010_MAP_MATRIX_GetZoneIdByPos(matrix, cx, cz) != (int)zone) return ACTOR_STALE;
+    ov010_FLDMMDL_GetPos(player, pos);
+    if (!fading && eidos_scene_tile_shown(x, z, pos[1])) return ACTOR_BUSY; /* Never pop in. */
+    if (!(g = free_guest()) || pool_free(pool()) <= GUEST_ROOM) return ACTOR_FULL;
+    u32 handle = create_in_zone(sprite, x, z, (u8)r->args[2], (u16)zone);
+    if (!handle) return ACTOR_FULL;
+    BwModAvatar *avatar = avatar_of(handle);
+    struct Mmdl *m = avatar_record(avatar);
+    if (!m) { forget(avatar); return ACTOR_STALE; }
+    avatar->scripted = 1;
+    ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, (u16)r->args[2]);
+    ov010_FLDMMDL_SetStatusBitFellowHit(m, 1);
+    /* Also refused while that part of the map is not loaded. */
+    if (blocked(m, x, z, (u16)r->args[2])) {
+        bw_mod_avatar_delete(handle);
+        return ACTOR_BLOCKED;
+    }
+    *g = (LuaGuest){handle, owner, sprite, guest_clock, (u16)zone, x, z};
+    return ACTOR_OK;
+}
+
+static void guests_frame(void)
+{
+    struct GameSystem *gs = bw_mod_state_quiet_field();
+    if (!gs) return; /* A battle or an event: the mod cannot name them. */
+    void *field = GAMESYSTEM_GetFieldMap ? GAMESYSTEM_GetFieldMap(gs) : NULL;
+    ++guest_clock;
+    if (field != guest_field) { guest_field = field; guest_open = guest_clock; }
+    for (LuaGuest *g = guests; g < guests + GUEST_CAP; g++) {
+        if (!g->avatar) continue;
+        if (!guest_record(g)) drop_guest(g);
+        else if (!guests_on() || (guest_clock - g->seen > GUEST_STALE &&
+                 (g->zone == current_zone() || !guest_shown(g)))) drop_guest(g);
+    }
 }
 
 static int native_object(struct Mmdl *m)
@@ -350,7 +503,8 @@ extern void *eidos_flyover_field(void) __attribute__((weak));
 static int arrival_op(int op)
 {
     return op == ACTOR_SPAWN || op == ACTOR_NEXT || op == ACTOR_READ || op == ACTOR_FACE ||
-           op == ACTOR_DESPAWN || op == ACTOR_BARRIER || op == ACTOR_MOVE_PROP;
+           op == ACTOR_DESPAWN || op == ACTOR_BARRIER || op == ACTOR_MOVE_PROP ||
+           op == ACTOR_GUEST;
 }
 
 static int actor_request(u32 owner, BwLuaRequest *r)
@@ -374,6 +528,9 @@ static int actor_request(u32 owner, BwLuaRequest *r)
      * Removing an idle native object needs no movement lease or resume. */
     if (op == ACTOR_MOVE_PROP) return move_prop(gs, r);
     if (op == ACTOR_CAMERA) return camera_request(owner, gs, r);
+    if (op == ACTOR_GUEST)
+        return ready ? add_guest(owner, r, !bw_mod_state_quiet_field() ||
+                                 guest_clock - guest_open <= GUEST_FADE) : ACTOR_BUSY;
     if (op == ACTOR_FACING) {
         if (!ready || !ov010_FLDMMDL_GetDirDisp) return ACTOR_BUSY;
         m = FLDMMDL_SysSearchObjId(sys, BW_MOD_AVATAR_OBJ_ID_PLAYER);
@@ -449,24 +606,47 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             a->scene = scene;
             FLDMMDL_OnMoveBitMovePause(m);
         } else {
-            u32 handle = bw_mod_avatar_create(key, x, z, dir);
-            if (!handle) return ACTOR_FULL;
-            BwModAvatar *avatar = avatar_of(handle);
-            m = avatar_record(avatar);
-            if (!m) { forget(avatar); return ACTOR_STALE; }
-            avatar->scripted = 1;
-            ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
-            ov010_FLDMMDL_SetStatusBitFellowHit(m, 1);
-            if (blocked(m, x, z, dir)) {
-                bw_mod_avatar_delete(handle);
-                return ACTOR_BLOCKED;
+            u32 handle = 0;
+            LuaGuest *guest = find_guest(owner, current_zone(), key, x, z);
+            if (guest) {
+                m = guest_record(guest);
+                int walks = m && ov010_FLDMMDL_CheckMoveBitAcmd(m);
+                if (m && ((r->args[3] & SPAWN_ROAMS) || (!walks &&
+                          ov010_FLDMMDL_GetGridNowX(m) == x && ov010_FLDMMDL_GetGridNowZ(m) == z))) {
+                    handle = guest->avatar;
+                    *guest = (LuaGuest){0};
+                    if (walks) {
+                        /* Wait for the step it was taking. */
+                        a->moving = 1;
+                        a->command = ov010_FLDMMDL_GetAcmdCode(m);
+                        a->target_x = ov010_FLDMMDL_GetGridNowX(m);
+                        a->target_z = ov010_FLDMMDL_GetGridNowZ(m);
+                    } else if (!(r->args[3] & SPAWN_ROAMS)) FLDMMDL_SetDirAll(m, dir);
+                } else drop_guest(guest);
+            }
+            if (!handle) {
+                while (!(handle = bw_mod_avatar_create(key, x, z, dir)))
+                    if (!evict_guest()) return ACTOR_FULL;
+                BwModAvatar *avatar = avatar_of(handle);
+                m = avatar_record(avatar);
+                if (!m) { forget(avatar); return ACTOR_STALE; }
+                avatar->scripted = 1;
+                ov010_FLDMMDL_InitGridPosition(m, x, ov010_FLDMMDL_GetGridNowY(m), z, dir);
+                ov010_FLDMMDL_SetStatusBitFellowHit(m, 1);
+                if (blocked(m, x, z, dir)) {
+                    bw_mod_avatar_delete(handle);
+                    return ACTOR_BLOCKED;
+                }
             }
             a->avatar = handle;
+            a->linger = (r->args[3] & SPAWN_LINGER) != 0;
+            a->home_x = x;
+            a->home_z = z;
         }
         a->owner = owner;
         a->record = m;
         a->zone = a->live_zone = ov010_FLDMMDL_GetZoneId(m);
-        a->next_zone = a->avatar ? (u32)r->args[3] : 0;
+        a->next_zone = a->avatar ? (u32)r->args[3] & SPAWN_NEXT_ZONE : 0;
         a->object = FLDMMDL_GetObjId(m);
         a->sprite = FLDMMDL_GetObjCode(m);
         a->event = FLDMMDL_GetEventId(m);
@@ -485,7 +665,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
             a->next_zone = 0;
         }
         if (op == ACTOR_STOP || !same_record(a) || a->live_zone != zone) {
-            release_actor(a);
+            if (op == ACTOR_STOP || !keep_as_guest(a)) release_actor(a);
             return op == ACTOR_STOP ? ACTOR_OK : ACTOR_STALE;
         }
         /* Lua avatars have no autonomous route to interrupt. */

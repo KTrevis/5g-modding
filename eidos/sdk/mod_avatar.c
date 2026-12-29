@@ -307,9 +307,10 @@ BW_PORT_STATIC_ASSERT(header_pos_y,
 /* The port's own constants                                            */
 /* ------------------------------------------------------------------ */
 
-/* How many avatars the port holds at once.  A session has a handful of
- * other players and the pool has 64 records. */
-#define BW_MOD_AVATAR_MAX 16
+/* How many avatars the port holds at once: 16 for a session's players and
+ * the mods' actors, and the guests of the zones in view (lua/actors.inc).
+ * The pool has 64 records. */
+#define BW_MOD_AVATAR_MAX 40
 
 /*
  * The first object's id the port gives its avatars.  The game's own ids
@@ -804,7 +805,7 @@ static void step_avatar(BwModAvatar *a, struct Mmdl *mmdl)
  *
  * The answer is the avatar's handle, or 0 when there is no room.
  */
-u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
+static u32 create_in_zone(u32 sprite, s16 x, s16 z, u8 dir, u16 zone)
 {
     struct MmdlSys *sys;
     struct Mmdl *mmdl;
@@ -846,7 +847,7 @@ u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
     header.pos.grid.pos_y = 0;
 
     mmdl = FLDMMDL_AddMmdl(sys, (const struct MmdlHeader *)&header,
-                           (int)current_zone());
+                           (int)zone);
     if (mmdl == NULL) {
         return 0u;       /* the pool had no room after all */
     }
@@ -902,6 +903,11 @@ u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
     step_avatar(a, mmdl);
 
     return handle_of(a, index);
+}
+
+u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
+{
+    return create_in_zone(sprite, x, z, dir, current_zone());
 }
 
 /*
@@ -1060,6 +1066,7 @@ u32 bw_mod_avatar_sweep(void)
 void bw_mod_avatar_frame(void)
 {
 #ifdef EIDOS_LUA
+    guests_frame();
     follower_frame();
 #endif
     u32 i;

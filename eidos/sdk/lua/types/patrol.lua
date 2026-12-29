@@ -12,10 +12,10 @@
 function Mod.Game.OnZoneEnter(zone, callback) end
 
 ---Low-level, mod-scoped actor operation. Coordinates are in tiles.
----@param operation 'spawn'|'native'|'next'|'read'|'step'|'face'|'teleport'|'stop'|'despawn'|'despawnNative'|'scene'|'openDoor'|'sight'|'alert'
+---@param operation 'spawn'|'native'|'next'|'read'|'step'|'face'|'teleport'|'stop'|'despawn'|'despawnNative'|'scene'|'openDoor'|'sight'|'alert'|'guest'
 ---@param key integer Sprite, object ID, actor cursor or mod-owned token.
 ---@param direction? integer Direction 0..3, or sight range 1..255.
----@param flags? integer Spawn next-zone ID plus one, run flag or sight direction 0..4.
+---@param flags? integer Spawn next-zone ID plus one (0x20000 stays in view, 0x40000 roams), guest zone, run flag or sight direction 0..4.
 ---@param x? integer
 ---@param z? integer
 ---@return integer status, integer token, integer object, integer facing, integer x, integer y, integer z
