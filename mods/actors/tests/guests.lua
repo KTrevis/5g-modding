@@ -23,13 +23,14 @@ local function named()
     for _ = 1, 8 do update() end
     local list = {}
     for _, call in ipairs(calls) do
-        assert(call.op == "guest" and call.flags == 2)
-        list[#list+1] = call.key .. ":" .. call.dir .. ":" .. call.x .. "," .. call.z
+        assert(call.op == "guest" and call.flags & 0xffff == 2)
+        list[#list+1] = (call.flags > 0xffff and "-" or "") .. call.key .. ":" .. call.dir .. ":" .. call.x .. "," .. call.z
     end
     return table.concat(list, " ")
 end
 assert(named() == "11:2:104,90 12:1:96,120")
-open = false
+open = false -- It leaves at once, and is no longer named.
+assert(named() == "11:2:104,90 -12:1:96,120")
 assert(named() == "11:2:104,90")
 
 -- The engine keeps a placed actor in view, and the tile a roaming one reached.

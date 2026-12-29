@@ -317,7 +317,7 @@ void bw_lua_actors_clear(u32 owner)
  * actor whose zone the player leaves on foot becomes one. */
 enum {
     GUEST_CAP = 24, GUEST_ROOM = 24, GUEST_STALE = 60, GUEST_FADE = 30,
-    SPAWN_NEXT_ZONE = 0x1ffff, SPAWN_LINGER = 0x20000, SPAWN_ROAMS = 0x40000
+    GUEST_LEAVES = 0x10000, SPAWN_NEXT_ZONE = 0x1ffff, SPAWN_LINGER = 0x20000, SPAWN_ROAMS = 0x40000
 };
 typedef struct {
     u32 avatar, owner, sprite, seen;
@@ -411,9 +411,13 @@ static void clear_guests(u32 owner)
 
 static int add_guest(u32 owner, BwLuaRequest *r, int fading)
 {
-    u32 sprite = (u32)r->args[1], zone = (u32)r->args[3];
+    u32 sprite = (u32)r->args[1], zone = (u32)r->args[3] & 0xffff;
     s16 x = r->position[0], z = r->position[2];
     LuaGuest *g = find_guest(owner, (u16)zone, sprite, x, z);
+    if (r->args[3] & GUEST_LEAVES) {
+        if (g) drop_guest(g);
+        return ACTOR_OK;
+    }
     if (g) {
         g->seen = guest_clock;
         return ACTOR_OK;

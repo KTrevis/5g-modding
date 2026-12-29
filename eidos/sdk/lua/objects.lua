@@ -493,7 +493,8 @@ function game.Actor(operation, key, direction, flags, x, z)
         integer(flags or 0, 0, 0x7ffff, "spawn flags")
     elseif op == 22 then
         integer(key, 1, 65535, "sprite")
-        integer(flags, 0, 65535, "zone")
+        -- The zone, then 0x10000 once its condition no longer holds.
+        integer(flags, 0, 0x1ffff, "zone")
     elseif op == 1 or op == 9 or op == 12 then
         integer(key, 0, 32767, "object")
     elseif op == 2 then

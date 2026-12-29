@@ -73,3 +73,5 @@ Actors a scene spawns by itself still go at the zone line.
 
 `EIDOS_ZONE_PEOPLE_TRACE=1` logs each copy made, kept, handed back and
 removed, and the number of people when the field opens.
+
+Pressing A on a character of the next zone runs the `onInteract` of the tile it stands on, registered for the zone the player is in. A character whose `when` stops holding leaves at once.

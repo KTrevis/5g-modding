@@ -263,7 +263,8 @@ function Patrol.Watch(spec)
     watchlist[#watchlist+1] = spec
 end
 
-local GUEST_TICKS, GUEST_X, GUEST_Z = 8, 34, 24
+local GUEST_TICKS, GUEST_X, GUEST_Z, LEAVES = 8, 34, 24, 0x10000
+local shown = {}
 local guestTicks = 0
 local function showGuests()
     guestTicks = guestTicks - 1
@@ -273,8 +274,12 @@ local function showGuests()
     if not player then return end
     for _, spec in ipairs(watchlist) do
         if spec.zone ~= zone and math.abs(spec.x - player.x) <= GUEST_X
-            and math.abs(spec.z - player.z) <= GUEST_Z and (not spec.when or spec.when()) then
-            game.Actor(GUEST, spec.sprite, spec.dir or 1, spec.zone, spec.x, spec.z)
+            and math.abs(spec.z - player.z) <= GUEST_Z then
+            local here = not spec.when or spec.when()
+            if here or shown[spec] then
+                game.Actor(GUEST, spec.sprite, spec.dir or 1, spec.zone + (here and 0 or LEAVES), spec.x, spec.z)
+            end
+            shown[spec] = here or nil
         end
     end
 end
