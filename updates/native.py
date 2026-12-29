@@ -209,7 +209,7 @@ def mac_app(host):
     import tempfile
 
     version = re.search(r"project\(eidos VERSION ([0-9.]+)", (EIDOS / "CMakeLists.txt").read_text())[1]
-    app = host.parent / "Eidos.app"
+    app = host.parent / "K5.app"
     with tempfile.TemporaryDirectory(dir=host.parent) as tmp:
         stage = Path(tmp) / app.name
         contents = stage / "Contents"
@@ -224,7 +224,7 @@ def mac_app(host):
         shutil.copy2(host / "_deps/yoga-src/LICENSE", resources / "Yoga.txt")
         shutil.copy2(host / "_deps/lua54-src/doc/readme.html", resources / "Lua.html")
         info = dict(CFBundleExecutable="eidos", CFBundleIconFile="icon.icns",
-                    CFBundleIdentifier="org.projectholon.eidos.kanto", CFBundleName="Eidos",
+                    CFBundleIdentifier="org.projectholon.eidos.kanto", CFBundleName="K5",
                     CFBundlePackageType="APPL", CFBundleShortVersionString=version,
                     CFBundleVersion=version, NSHighResolutionCapable=True)
         info.update(plistlib.loads((EIDOS / "host/switch2.plist").read_bytes()))

@@ -24,7 +24,7 @@ bool kanto_open_at(KantoUI *ui, const char *root)
     int width = 1080;
     if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &bounds))
         width = SDL_min(width, SDL_min(bounds.w * 9 / 10, bounds.h * 1080 / 720));
-    ui->window = SDL_CreateWindow("Eidos  |  Kanto", width, width * 640 / 1080, SDL_WINDOW_RESIZABLE);
+    ui->window = SDL_CreateWindow("K5", width, width * 640 / 1080, SDL_WINDOW_RESIZABLE);
     if (!ui->window) return false;
     SDL_SetWindowAspectRatio(ui->window, 1080.f / 640, 1080.f / 640);
     ui->renderer = SDL_CreateRenderer(ui->window, "software");
@@ -152,6 +152,6 @@ void kanto_loading(KantoUI *ui)
 {
     ui->loading = true;
     ui->busy = PLAY;
-    SDL_SetWindowTitle(ui->window, "Kanto | Loading...");
+    SDL_SetWindowTitle(ui->window, "K5 | Loading...");
     kanto_frame(ui);
 }

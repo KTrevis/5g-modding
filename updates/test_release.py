@@ -704,9 +704,15 @@ class UpdateTests(unittest.TestCase):
             publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
         with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
             shared = client.verify(tar.extractfile("manifest.json").read(), self.key.public_key())
+            self.assertNotIn("K5.apk", tar.getnames())
             for name in ("android", "windows_bootstrap", "windows_assets"):
                 self.assertEqual(shared[name], original[name])
                 self.assertIn(original[name]["sha256"] + ".zip", tar.getnames())
+        new["android"] = dict(original["android"], version=302)
+        with patch("subprocess.check_output", side_effect=[raw, ""]), patch("subprocess.run") as run:
+            publish(["ssh", "test"], self.public, new, self.key, "0.0.0.0:8080", Mock())
+        with tarfile.open(fileobj=io.BytesIO(run.call_args.kwargs["input"])) as tar:
+            self.assertEqual(tar.extractfile("K5.apk").read(), b"apk")
         for change in ({"version": 301}, {"version": 300}, {"version": 302, "certificate": "cd" * 32}):
             new["android"] = dict(original["android"], **change)
             with patch("subprocess.check_output", return_value=raw), self.assertRaises(ValueError):

@@ -284,10 +284,10 @@ def package_macos(args, scratch):
 
 DESKTOP = """[Desktop Entry]
 Type=Application
-Name=eidos
+Name={name}
 Comment=Pokemon Black native port
 Exec=eidos
-Icon=eidos
+Icon={icon}
 Categories=Game;
 Terminal=false
 """
@@ -311,12 +311,14 @@ def package_linux(args, scratch):
     shutil.copy2(exe, os.path.join(appdir, "usr/bin/eidos"))
     os.chmod(os.path.join(appdir, "usr/bin/eidos"), 0o755)
     icon = os.path.join(ROOT, "assets", "icon-256.png")     # tools/mkicon.py
-    check_name("eidos.png")
-    shutil.copy2(icon, os.path.join(appdir, "eidos.png"))
-    shutil.copy2(icon, os.path.join(appdir, "usr/share/icons/hicolor/256x256/apps/eidos.png"))
+    icon_name = "k5" if args.kanto else "eidos"
+    desktop = icon_name + ".desktop"
+    check_name(icon_name + ".png")
+    shutil.copy2(icon, os.path.join(appdir, icon_name + ".png"))
+    shutil.copy2(icon, os.path.join(appdir, "usr/share/icons/hicolor/256x256/apps", icon_name + ".png"))
     for d in (appdir, os.path.join(appdir, "usr/share/applications")):
-        with open(os.path.join(d, "eidos.desktop"), "w", newline="\n") as fh:
-            fh.write(DESKTOP)
+        with open(os.path.join(d, desktop), "w", newline="\n") as fh:
+            fh.write(DESKTOP.format(name="K5" if args.kanto else "eidos", icon=icon_name))
     with open(os.path.join(appdir, "AppRun"), "w", newline="\n") as fh:
         fh.write(APPRUN)
     os.chmod(os.path.join(appdir, "AppRun"), 0o755)
@@ -345,8 +347,8 @@ def package_linux(args, scratch):
                APPIMAGE_EXTRACT_AND_RUN="1", NO_STRIP="1",
                LDAI_VERSION=args.version)
     subprocess.check_call([args.linuxdeploy, "--appdir", appdir,
-                           "--desktop-file", os.path.join(appdir, "eidos.desktop"),
-                           "--icon-file", os.path.join(appdir, "eidos.png"),
+                           "--desktop-file", os.path.join(appdir, desktop),
+                           "--icon-file", os.path.join(appdir, icon_name + ".png"),
                            "--output", "appimage"], env=env, cwd=args.out)
     if not os.path.isfile(out):
         # linuxdeploy's AppImage plugin names the file itself when OUTPUT
@@ -403,7 +405,7 @@ def self_test():
     bad = ["black.nds", "a/0/0/2", "extract/data/x.txt", "data/foo",
            "arm9_dec.bin", "x/y.narc", "saves/slot1.sav"]
     good = ["eidos.exe", "SDL3.dll", "README.txt", "LICENSE", "LEGAL.md",
-            "usr/lib/libSDL3.so.0", "eidos.png"]
+            "usr/lib/libSDL3.so.0", "eidos.png", "k5.png"]
     for b in bad:
         try:
             check_name(b)
@@ -438,6 +440,7 @@ def main(argv):
                          "is found in the build directory when not given")
     ap.add_argument("--license", action="append", default=[], metavar="NAME=FILE",
                     help="a dependency's license to include (linux, repeat)")
+    ap.add_argument("--kanto", action="store_true", help="use the K5 desktop entry (linux)")
     ap.add_argument("--linuxdeploy", help="path to linuxdeploy (linux)")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args(argv)

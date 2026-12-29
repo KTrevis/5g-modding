@@ -227,7 +227,8 @@ def android_package(public, version, debug):
     if not apk.is_file() or apk.stat().st_size > 128 << 20:
         raise ValueError("Missing or oversize signed Android APK")
     identity = subprocess.check_output([sdk / "aapt", "dump", "badging", apk], text=True)
-    if (not identity.startswith(f"package: name='org.projectholon.eidos' versionCode='{version}' ")
+    if (not identity.startswith(f"package: name='org.projectholon.k5' versionCode='{version}' ")
+            or "application-label:'K5'" not in identity.splitlines()
             or "android.permission.REQUEST_INSTALL_PACKAGES" not in identity
             or ("application-debuggable" in identity) != debug):
         raise ValueError("Wrong Android package, version, build type or missing updater")
