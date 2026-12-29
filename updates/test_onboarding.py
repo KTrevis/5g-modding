@@ -1,4 +1,4 @@
-"""Smoke-test an actual Kanto macOS app or Linux AppImage with two local cartridge images."""
+"""Smoke-test an actual Kanto macOS app or Linux AppImage with three local cartridge images."""
 
 import argparse
 import hashlib
@@ -11,7 +11,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def smoke(app, black, gold):
+def smoke(app, black, gold, black2):
     binary = app.resolve()
     if app.suffix != ".AppImage":
         binary /= "Contents/MacOS/eidos"
@@ -22,6 +22,7 @@ def smoke(app, black, gold):
                    EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1")
         env.pop("KANTO_BLACK_ROM", None)
         env.pop("HEARTGOLD_JP", None)
+        env.pop("KANTO_ROM_BLACK2", None)
 
         def start(**roms):
             result = subprocess.run(
@@ -36,7 +37,8 @@ def smoke(app, black, gold):
             rom.seek(12)
             code = rom.read(4).decode("ascii")
         assert code[:3] in ("IRB", "IRA") and code[3:] in ("O", "F", "D", "I", "S")
-        start(KANTO_BLACK_ROM=str(black.resolve()), HEARTGOLD_JP=str(gold.resolve()))
+        start(KANTO_BLACK_ROM=str(black.resolve()), HEARTGOLD_JP=str(gold.resolve()),
+              KANTO_ROM_BLACK2=str(black2.resolve()))
         assert json.loads((root / "extract/eidos_manifest.json").read_bytes())["gamecode"] == code
         assert (root / "extract/data/a").is_dir()
         files = {}
@@ -47,6 +49,10 @@ def smoke(app, black, gold):
                 path = root / ".mods/kanto" / name
                 assert hashlib.sha256(path.read_bytes()).hexdigest() == digest, name
                 files[path] = path.stat().st_mtime_ns
+        jobs = json.loads((ROOT / "updates/generators/recipes.json").read_bytes())
+        for job in jobs.values():
+            if job["module"] in ("pwt", "snorlax"):
+                assert hashlib.sha256((root / "tools/generated" / job["output"]).read_bytes()).hexdigest() == job["sha256"]
         library = root / "heartgold/ipkj-v1"
         index = json.loads((library / "files.json").read_bytes())
         assert len(index) == 511
@@ -78,4 +84,5 @@ if __name__ == "__main__":
     parser.add_argument("app", type=Path)
     parser.add_argument("black", type=Path)
     parser.add_argument("gold", type=Path)
+    parser.add_argument("black2", type=Path)
     smoke(**vars(parser.parse_args()))

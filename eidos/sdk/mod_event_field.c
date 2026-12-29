@@ -1219,12 +1219,26 @@ static void apply_menu_build(const BwEventPayload *in, BwEventCall *call)
  */
 #define BW_PORT_MENU_BUTTON_SAVE 5
 
+/* FIELD_MENU_LoadGraphics uploads the 28,864-byte background before the
+ * menu allocates its actors. In dense cities the field heap can be too
+ * fragmented. Use the still-empty menu heap for that synchronous load. */
+extern u32 GFL_HEAP_GetAllocatableSize(u32 heapId) __attribute__((weak));
+static void menu_scratch(const BwEventPayload *in, BwEventCall *call)
+{
+    (void)in;
+    if (call->a[0] == 0x70 && call->a[1] == 0x15 && GFL_HEAP_GetAllocatableSize &&
+        GFL_HEAP_GetAllocatableSize(0x15) < 0x8000 && GFL_HEAP_GetAllocatableSize(0x70) >= 0x8000) {
+        call->a[1] = 0x70;
+    }
+}
+
 static void apply_menu_save(const BwEventPayload *in, BwEventCall *call)
 {
     BwPortFieldMenu *menu = (BwPortFieldMenu *)(uintptr_t)call->ret;
     u32 i;
 
     (void)in;
+    if (menu && menu->heapId == 0x70 && menu->subHeapId == 0x70) menu->subHeapId = 0x15;
     if (menu == NULL || !bw_mp_hide_save()) {
         return;
     }
@@ -1697,6 +1711,9 @@ static const BwEventBinding g_field_rows[] = {
 
     { BW_MOD_REGION_OVL(10), 0x0215FCE0u, BW_EVENT_MENU_OPEN, BW_EVENT_BEFORE,
       BW_SCOPE_ANY, 0u, 0u, build_menu_open, NULL, refuse_menu_open, NULL },
+
+    { BW_MOD_REGION_OVL(21), 0x021A836Cu, BW_EVENT_PORT, BW_EVENT_BEFORE,
+      BW_SCOPE_ANY, 0u, 0u, NULL, menu_scratch, NULL, NULL },
 
     { BW_MOD_REGION_OVL(21), 0x021A836Cu, BW_EVENT_MENU_BUILD, BW_EVENT_AFTER,
       BW_SCOPE_ANY, 0u, 0u, build_menu_build, apply_menu_build, NULL, NULL },

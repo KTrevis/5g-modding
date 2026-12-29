@@ -53,7 +53,7 @@ static int margin_kind(unsigned zone)
     case 509: case 514: case 518: case 521: case 530: case 533: case 536:
     case 575: case 620: case 680: case 681: case 682: case 683: case 748:
     case 429: case 434: case 440: case 442: case 443: case 473: case 515:
-    case 545: case 887: case 888: case 968: case 969: case 972:
+    case 545: case 887: case 888: case 968: case 969: case 972: case 983:
         return FOREST;
     case 539: case 524: case 527: case 542: case 650: case 725: case 726: case 740:
     case 741: case 747: case 810: case 811: case 812: case 813: case 814:

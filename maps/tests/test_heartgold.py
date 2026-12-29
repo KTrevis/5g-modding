@@ -37,8 +37,8 @@ class HeartGold(unittest.TestCase):
                 (generated / name).write_bytes(b"new")
                 (root / name).write_bytes(b"custom" if name == "edited" else b"old")
             with patch.multiple(cache, ROOT=root, HERE=root, LOCAL=root):
-                cache.install(generated)
-                cache.install(generated)
+                cache.install(generated, {})
+                cache.install(generated, {})
                 self.assertEqual((root / "legacy").read_bytes(), b"new")
                 self.assertEqual((root / "edited").read_bytes(), b"custom")
                 self.assertEqual((root / "unrelated").read_bytes(), b"old")
@@ -48,7 +48,7 @@ class HeartGold(unittest.TestCase):
                 self.assertEqual(report.read_text().splitlines(), ["edited", "unrelated"])
                 (root / "edited").unlink()
                 (root / "unrelated").unlink()
-                cache.install(generated)
+                cache.install(generated, {})
                 self.assertFalse(report.exists())
 
     def test_inventory(self):
@@ -83,7 +83,7 @@ class HeartGold(unittest.TestCase):
                                        if p.stem not in external])
         with (HG / "portraits.tsv").open() as stream:
             rows = list(csv.DictReader(stream, delimiter="\t"))
-        for kind, members in [("battle", [*range(760, 824, 8), 832, 848, 856, 872, 880, 888, 896]),
+        for kind, members in [("battle", [792, 832, 872, 880, 888]),
                               ("vs", [*range(44, 60, 2), 62, 66, 68])]:
             self.assertCountEqual([int(r["target"]) for r in rows if r["kind"] == kind], members)
         for row in rows:
@@ -93,8 +93,8 @@ class HeartGold(unittest.TestCase):
 
     def test_pack_hashes_match_published_maps(self):
         files = json.loads((ROOT / "mods/kanto/kenon-map.json").read_text())["files"]
-        jobs = json.loads((ROOT / "updates/generators/recipes.json").read_text()).values()
-        generated = {job["output"]: job["sha256"] for job in jobs if job["output"].startswith("a/")}
+        from assets.heartgold.packs import generated_outputs
+        generated = generated_outputs()
         for line in (HG / "packs.sha256").read_text().splitlines():
             expected, name = line.split("  ")
             if name not in generated:
@@ -113,12 +113,15 @@ class HeartGold(unittest.TestCase):
                 self.assertNotIn(name, entries)
                 self.assertEqual(sha256((cache / name).read_bytes()).hexdigest(), expected, name)
                 entries[name] = expected
-        self.assertEqual(len(entries), 798)
+        self.assertEqual(len(entries), 723)
         for asset in ("a/0/0/8/1540", "a/0/1/4/285", "a/1/7/6/75", "a/2/2/9/75",
-                      "a/0/7/2/896", "a/0/7/2/903", "a/0/7/2/904", "a/0/7/2/912", "a/0/7/2/920",
+                      "a/0/7/2/904", "a/0/7/2/912", "a/0/7/2/920",
                       "a/1/8/0/80", "a/1/8/0/81", "sprites/rival-red.png",
                       "sprites/rocket-ariana.png", "sprites/rocket-archer.png", "sprites/rocket-petrel.png"):
             self.assertIn(asset, entries)
+        for base in (760, 768, 776, 784, 800, 808, 816, 848, 856, 896, 928):
+            for member in range(base, base + 8):
+                self.assertNotIn(f"a/0/7/2/{member}", entries)
         for external in ("a/0/4/9/779", "a/0/4/9/780"):
             self.assertNotIn(external, entries)
         if (ROOT / ".git").exists():

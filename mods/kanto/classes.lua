@@ -7,4 +7,5 @@ return {
     lorelei = 113, bruno = 114, agatha = 115, lance = 116,
     blue = 117, oak = 118, sailor = 119, rocketMale = 120, rocketFemale = 121,
     red = 122, executives = 123, -- Ariana, with Archer (124) and Petrel (125) at her sides
+    steven = 126,
 }

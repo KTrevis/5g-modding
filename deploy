@@ -154,7 +154,7 @@ def publish_reports(remote, key):
     """Update only the signed manifest, preserving all published packages."""
     import hashlib
     from manifest import validate_reports, verify
-    from release import write_manifest
+    from release import windows_transition, write_manifest
 
     settings = validate_reports(json.loads((UPDATES / "reports.json").read_bytes()))
     read = remote + ['cat "$HOME/.kanto-updates/public/manifest.json"']
@@ -167,7 +167,7 @@ def publish_reports(remote, key):
         raise ValueError("Stale revision. Check the local clock.")
     data.update(reports=settings, revision=revision)
     with tempfile.TemporaryDirectory() as tmp:
-        write_manifest(Path(tmp), key, data)
+        write_manifest(Path(tmp), key, data, transition=windows_transition(previous, key, data))
         raw = (Path(tmp) / "manifest.json").read_bytes()
     command = f"EXPECTED={hashlib.sha256(previous).hexdigest()}\n" + LOCK_RELEASE + """
 cat > "$stage/manifest.json"
@@ -182,7 +182,7 @@ def publish(remote, public, release, key, listen, console):
     import hashlib
 
     from manifest import verify
-    from release import write_manifest
+    from release import windows_transition, write_manifest
 
     android = release.get("android")
     previous = subprocess.check_output(
@@ -214,7 +214,9 @@ def publish(remote, public, release, key, listen, console):
         # A platform omitted from this build must remain available to late clients.
         if old.get("desktop"):
             release["desktop"] = {**old["desktop"], **release.get("desktop", {})}
-        write_manifest(public, key, release)
+    transition = windows_transition(previous, key, release)
+    if previous:
+        write_manifest(public, key, release, transition=transition)
     # zsh rejects unmatched globs before the loop can skip a missing ZIP.
     inventory = """
 cd "$HOME/.kanto-updates/public" 2>/dev/null || exit 0
@@ -243,6 +245,17 @@ for p in *.zip; do test ! -f "$p" || sha256sum "$p"; done
             if component in release:
                 packages.append((component, release[component]))
         packages.extend(release.get("desktop", {}).items())
+        if transition:
+            # Late upgrades still need the old content on the server.
+            present = {pkg["sha256"] for _, pkg in packages}
+            retained = dict(transition["packages"])
+            for name in ("maps", "windows_assets"):
+                if name in transition:
+                    retained[name] = transition[name]
+            for name, pkg in retained.items():
+                if pkg["sha256"] not in present:
+                    packages.append(("legacy/" + name, pkg))
+                    present.add(pkg["sha256"])
         for component, pkg in packages:
             digest = pkg["sha256"]
             name = digest + ".zip"

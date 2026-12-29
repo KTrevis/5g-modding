@@ -174,7 +174,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
     data = {
         "format": 3,
-        "min_engine": max(engine["minimum"], 5 if "kanto" in mods else 2 if "followers" in mods else 1),
+        "min_engine": max(engine["minimum"], 6 if "kanto" in mods else 2 if "followers" in mods else 1),
         "platform": "all",
         "api": 7,
         "version": version,
@@ -294,8 +294,43 @@ def desktop_package(public, platform, path, revision):
     return target, dict(package(public, files), revision=revision)
 
 
-def write_manifest(public, key, data):
-    raw = encode({"release": data, "signature": key.sign(encode(data)).hex()})
+def windows_transition(previous, key, data):
+    """Keep the last two-cartridge content usable by pre-6 Windows updaters."""
+    if not previous:
+        return None
+    old = verify(previous, key.public_key(), previous=True, legacy=True)
+    if "engine" not in old["packages"] or "kanto" not in old["mods"]:
+        return None
+    if "engine6" not in json.loads(previous) and (
+            old.get("roms") or not any(r["id"] == "black2" for r in data.get("roms", []))):
+        return None
+    engine = data["packages"].get("engine", {})
+    if engine.get("engine_version", 0) < 6 or not all(k in data for k in ("windows_ui", "windows_bootstrap")):
+        raise ValueError("Rebuild the Windows launcher and bootstrap with engine 6")
+    if data["revision"] - 1 <= old["revision"]:
+        raise ValueError("No revision available for the Windows launcher update")
+    # Old clients run their installed generator interpreter during install.
+    # Preserve the last compatible maps, mods and asset package across releases.
+    old["packages"]["engine"] = engine
+    old.update(revision=data["revision"] - 1, min_engine=6)
+    for field in ("windows_ui", "windows_bootstrap", "desktop", "android", "reports"):
+        if field in data:
+            old[field] = data[field]
+    return old
+
+
+def write_manifest(public, key, data, *, transition=None):
+    def signed(value):
+        return {"release": value, "signature": key.sign(encode(value)).hex()}
+
+    envelope = signed(data)
+    if transition is not None:
+        envelope = dict(signed(transition), engine6=envelope)
+    raw = encode(envelope)
+    if len(raw) > 2 << 20:
+        raise ValueError("Signed release exceeds the launcher limit")
+    if transition is not None:
+        verify(raw, key.public_key(), legacy=True)
     verify(raw, key.public_key())
     draft = public / ".manifest"
     draft.write_bytes(raw)

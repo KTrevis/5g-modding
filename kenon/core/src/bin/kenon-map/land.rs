@@ -42,7 +42,7 @@ pub struct Plane {
 /// Each bank has its own sector after the shared ones, so that importing a
 /// place leaves the textures and models of the other maps alone.
 const FIRST_SECTOR: usize = 286;
-const BANKS: [usize; 5] = [10, 80, 96, 102, station::BANK];
+const BANKS: [usize; 7] = [10, 80, 96, 102, station::BANK, 13, 27];
 
 pub fn sector(bank: usize) -> Option<usize> {
     Some(FIRST_SECTOR + BANKS.iter().position(|&b| b == bank)?)
@@ -59,7 +59,7 @@ pub fn bank(index: usize) -> Option<&'static [u8]> {
             }
         };
     }
-    if index == station::BANK { return nitro3d::bank(index); }
+    if matches!(index, station::BANK | 13 | 27) { return nitro3d::bank(index); }
     banks!(10, 80, 96, 102)
 }
 
@@ -74,7 +74,7 @@ fn model(index: usize) -> Option<&'static [u8]> {
             }
         };
     }
-    if matches!(index, station::PLATFORM | station::HALL) { return nitro3d::land(index); }
+    if matches!(index, station::PLATFORM | station::HALL | 234 | 393 | 394) { return nitro3d::land(index); }
     models!(
         123, 124, 125, 568, 569, 570, 571, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581,
         582, 583, 584, 585, 586, 587, 588, 589, 590, 591, 592, 593
@@ -99,6 +99,11 @@ pub fn validate(plan: &Plan) -> Result<()> {
         matches!(*id, station::PLATFORM | station::HALL) != (land.bank == station::BANK)
     }) {
         return wrong("station models need the station texture bank".into());
+    }
+    if land.models.iter().any(|&id| {
+        matches!(id, 393 | 394) != (land.bank == 13) || (id == 234) != (land.bank == 27)
+    }) {
+        return wrong("Mt. Moon model and texture bank do not match".into());
     }
     if plan.room.is_some() || plan.relief.is_some() || plan.pokemon_center {
         return wrong("an HGSS ground already has its own relief".into());
@@ -356,6 +361,8 @@ fn dress(b: &Bridge, land: &Land, source: &[u8], corner: [usize; 2]) -> Result<V
 /// around the caves.
 pub fn block(b: &Bridge, land: &Land, index: usize, columns: usize) -> Result<Vec<u8>> {
     let source = model(land.models[index]).ok_or("Unknown HGSS ground model")?;
+    if land.bank == 13 { return Ok(source.to_vec()); }
+    if land.bank == 27 { return station::gift_shop(source); }
     if land.bank == station::BANK {
         if land.models[index] == station::PLATFORM {
             return station::platform(source, nitro3d::boarding_scene().ok_or("Missing train")?);

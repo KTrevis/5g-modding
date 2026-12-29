@@ -148,6 +148,7 @@ static int access_call(lua_State *L)
     case LUA_WILD_TABLE:
     case LUA_WILD_SPOT:
     case LUA_CLOCK_HOUR:
+    case LUA_CLOCK_DAY:
     case LUA_CLOCK_WEEKDAY:
     case LUA_LOOK:
     case LUA_LOOK_SHOWN:
@@ -421,7 +422,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"FieldOverlay", LUA_FIELD_OVERLAY, -1}, {"FieldPanel", LUA_FIELD_PANEL, -1},
         {"WildTable", LUA_WILD_TABLE, -1}, {"WildSpot", LUA_WILD_SPOT, -1},
         {"AbilityLabel", LUA_ABILITY_LABEL, -1}, {"PlaceName", LUA_PLACE_NAME, -1}, {"PlayCry", LUA_PLAY_CRY, -1},
-        {"PixelScreen", LUA_PIXEL_SCREEN, -1}, {"ClockHour", LUA_CLOCK_HOUR, -1}, {"ClockWeekday", LUA_CLOCK_WEEKDAY, -1}, {"SetLook", LUA_LOOK, -1}, {"LookShown", LUA_LOOK_SHOWN, -1},
+        {"PixelScreen", LUA_PIXEL_SCREEN, -1}, {"ClockHour", LUA_CLOCK_HOUR, -1}, {"ClockWeekday", LUA_CLOCK_WEEKDAY, -1}, {"ClockDay", LUA_CLOCK_DAY, -1}, {"SetLook", LUA_LOOK, -1}, {"LookShown", LUA_LOOK_SHOWN, -1},
         {"FieldTimer", LUA_FIELD_TIMER, -1}, {"RecordBoard", LUA_RECORD_BOARD, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1}, {"Warp", LUA_WARP, -1},

@@ -22,6 +22,9 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
     // texture memory to the actors.
     if let Some(land) = group.iter().find_map(|p| p.hgss_land.as_ref()) {
         let mut pack = Pack::default();
+        if matches!(land.bank, 13 | 27) {
+            return Ok(nitro3d::bank(land.bank).ok_or("Missing Mt. Moon sheet")?.to_vec());
+        }
         if land.bank == kenon_core::station::BANK {
             return kenon_core::station::bank(nitro3d::bank(land.bank).ok_or("Missing station sheet")?,
                                             nitro3d::boarding_scene().ok_or("Missing train")?);

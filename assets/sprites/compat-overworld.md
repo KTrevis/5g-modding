@@ -65,8 +65,9 @@ Cameron (code 12567, `gsmiddleman1.1`, member 126) and the retired idol (code 12
 
 ## Snorlax on the pontoon
 
-- The [Route 12](../../maps/plans/route-12.json) uses the added code 12566. Texture 786 reproduces the six poses of Black Snorlax (4240, member 342) with the format of Wailord (4450). The two sprite sources remain intact.
-- The Route 16 still uses code 4240, centered between bushes.
+- [Route 12](../../maps/plans/route-12.json) uses the added code 12566. The [generator](../../updates/generators/snorlax.c) reads Snorlax (member 342) and the Wailord texture header (member 552) from Black's `a/0/4/9`. It writes member 786, beyond the 764 original textures.
+- Each of the six 32×32 poses scales to 48×48 at offset (16, 16) in a 64×64 frame to align with the pontoon.
+- Route 16 still uses the original Snorlax (code 4240), centered between bushes.
 
 ## What the importer accepts
 

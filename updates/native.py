@@ -162,8 +162,9 @@ def theme(home):
     builtin = Path(__file__).with_name("ui")
     private = home / "ui"
     for name in ("buttons.png", "setup.png", "home.png"):
-        folder = private if name != "buttons.png" and (private / name).is_file() else builtin
-        yield folder / name, "tools/ui/" + name
+        # Legacy private setup.png has only two columns and incompatible hit targets.
+        custom = private / ("setup-pairs.png" if name == "setup.png" else name)
+        yield (custom if name != "buttons.png" and custom.is_file() else builtin / name), "tools/ui/" + name
 
 
 def import_recipes(archive, tmp):

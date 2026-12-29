@@ -35,7 +35,7 @@ def extract(path, out, black, compiler):
     if isinstance(path, Library):
         rom = path
     else:
-        if not path.is_file() or path.stat().st_size != 134217728:
+        if not path.is_file():
             raise SystemExit(2)
         try:
             rom = source.load(path)

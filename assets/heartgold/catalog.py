@@ -56,6 +56,10 @@ def pictures(raw, hg, group):
         path = "a/0/5/8" if hg else "a/0/7/2"
         bank = members(raw, path)
         names = {int(r["source"]): r["name"] for r in rows("portraits.tsv") if r["kind"] == "battle"}
+        # Keep HGSS references searchable when Kanto uses their PWT counterparts.
+        names.update({430: "lance", 490: "brock", 515: "misty", 520: "lt-surge",
+                      525: "erika", 535: "sabrina", 540: "blaine", 545: "red",
+                      550: "blue", 620: "giovanni"})
         for i in range(0, len(bank), 5 if hg else 8):
             data = bank[i]
             if hg:

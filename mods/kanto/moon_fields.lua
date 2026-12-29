@@ -1,5 +1,6 @@
 -- IDs stay independent of trainer order on the map.
 local fields = {
+    squareMaxRevive = "boolean", squareMonday = "number", squareStone = "boolean", squareReflection = "boolean",
     taughtMegaPunch = "boolean", taughtMegaKick = "boolean",
     boughtMagikarp = "boolean", beatMoonScientist = "boolean", moonFossil = "string",
     moonRoute4 = "boolean", moonWhirlwind = "boolean", moonWaterGun = "boolean",

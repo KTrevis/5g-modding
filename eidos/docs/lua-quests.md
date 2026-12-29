@@ -647,7 +647,8 @@ python3 tests/lua_pokedex.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   ([look.md](look.md)).
 - `Mod.Game.ClockHour()` returns the hour (0..23) of the clock that lights the
   field. `Mod.Game.ClockWeekday()` returns its day of the week, from 0 (Sunday)
-  to 6 (Saturday). `EIDOS_RTC` fixes both for tests.
+  to 6 (Saturday). `Mod.Game.ClockDay()` returns the local Gregorian day number
+  (January 1, 1 CE is day 1). `EIDOS_RTC` fixes all three for tests.
 - `Mod.Game.RepelSteps()` returns the steps left on the current Repel, 0
   without one or `nil` before a save loads. `Mod.Game.UseRepel(item)` takes a
   Repel, Super Repel or Max Repel from the Bag and starts it. It returns

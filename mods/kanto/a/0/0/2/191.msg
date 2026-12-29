@@ -19,3 +19,4 @@
 123 = Team Rocket
 124 = Team Rocket
 125 = Team Rocket
+126 = Hoenn Champion

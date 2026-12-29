@@ -152,6 +152,7 @@ typedef struct BwArm7Time {
 void bw_arm7_rtc_fix_time(const BwArm7Time *t);
 /* The hour the game reads, 0..23. */
 int bw_arm7_rtc_hour(void);
+int bw_arm7_rtc_day(void);
 int bw_arm7_rtc_weekday(void);     /* 0 = Sunday */
 
 /*

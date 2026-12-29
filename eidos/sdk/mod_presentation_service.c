@@ -101,6 +101,12 @@ int bw_service_presentation(BwPresentationService *m, const char *ns, int id, Bw
         r->result = bw_arm7_rtc_weekday();
         return 1;
     }
+    case LUA_CLOCK_DAY: {
+        extern int bw_arm7_rtc_day(void) __attribute__((weak));
+        if (!bw_arm7_rtc_day) return 0;
+        r->result = bw_arm7_rtc_day();
+        return 1;
+    }
     case LUA_FIELD_TIMER: {
         extern void eidos_ui_field_timer(u32, int, int) __attribute__((weak));
         if (!eidos_ui_field_timer || (u64)r->args[0] > 0xffffffffu ||

@@ -53,11 +53,11 @@ def choose_rom():
     if os.environ.get("HEARTGOLD_JP"):
         return Path(os.environ["HEARTGOLD_JP"]).expanduser().resolve()
     if not os.environ.get("EIDOS_WINDOW_HIDDEN") and sys.platform == "darwin":
-        prompt = 'POSIX path of (choose file with prompt "Kanto — Sélectionnez votre ROM HeartGold japonaise (.nds, IPKJ)")'
+        prompt = 'POSIX path of (choose file with prompt "Kanto — Select Japanese HeartGold or SoulSilver (.nds)")'
         result = subprocess.run(["osascript", "-e", prompt], capture_output=True, text=True)
         if result.returncode == 0:
             return Path(result.stdout.strip())
-    raise ValueError("Kanto nécessite HeartGold japonais. Lancez ./game-assets prepare --rom /chemin/HeartGold.nds")
+    raise ValueError("Select Japanese HeartGold or SoulSilver with ./game-assets prepare --rom /path/to/game.nds")
 
 
 def manifest(folder):
@@ -110,17 +110,55 @@ def run_generator(name, dest, prefix, source):
         os.replace(tmp.name, dest)
 
 
-def prepare(rom):
-    raw = CACHE / "ipkj-v1"
-    def unpack(stage):
-        path = rom or choose_rom()
-        print("Extraction de HeartGold japonais…", file=sys.stderr)
-        subprocess.run([python(), HERE / "source.py", path, stage], check=True)
+def prepare(rom, black2_rom=None):
+    import black2
+    import source
+    key = hashlib.sha256(json.dumps(black2.JOBS, sort_keys=True).encode()).hexdigest()[:20]
+    portrait = CACHE / ("black2-" + black2.ROM["sha256"] + "-" + key)
 
-    if rom and (raw / "source.sha256").is_file() and (raw / ".complete.json").is_file():
-        # Never silently accept a different file just because the cache is warm.
-        if hashlib.sha256(rom.read_bytes()).hexdigest() != (raw / "source.sha256").read_text():
-            raise ValueError("La ROM fournie ne correspond pas à HeartGold japonais IPKJ.")
+    def valid(folder):
+        return all((folder / name).is_file() and hashlib.sha256((folder / name).read_bytes()).hexdigest() == expected
+                   for name, expected in black2.OUTPUTS.items())
+
+    sequel = CACHE / "black2-nitro-v1"
+    if not black2_rom and not (sequel / ".complete.json").is_file():
+        path = os.environ.get("KANTO_ROM_BLACK2")
+        if not path:
+            raise ValueError("Run ./game-assets prepare --black2 /path/to/Black2.nds to cache all NitroFS files")
+        black2_rom = Path(path).expanduser()
+    if black2_rom or not valid(portrait):
+        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+            stage = Path(tmp) / "portrait"
+            raw = Path(tmp) / "nitro" if black2_rom else sequel
+            if black2_rom:
+                black2.unpack(black2_rom, raw)
+            black2.extract(raw, stage)
+            if black2_rom:
+                (raw / ".complete.json").write_text(json.dumps(manifest(raw)))
+                if sequel.exists():
+                    sequel.rename(Path(tmp) / "previous")
+                raw.rename(sequel)
+            if not valid(portrait):
+                if portrait.exists():
+                    portrait.rename(Path(tmp) / "old")
+                stage.rename(portrait)
+    link(sequel, LOCAL / "black2/raw")
+    overrides = dict.fromkeys(black2.OUTPUTS, portrait)
+    raw = CACHE / "ipkj-v1"
+    active = LOCAL / "heartgold/raw"
+    if not rom and active.is_symlink() and active.resolve().parent == CACHE and active.resolve().is_dir():
+        raw = active.resolve()
+    if not rom and not (raw / ".complete.json").exists():
+        rom = choose_rom()
+    if rom:
+        digest_rom = hashlib.sha256(rom.read_bytes()).hexdigest()
+        # Local variants must never overwrite the publishing reference.
+        if digest_rom != source.IPKJ:
+            raw = CACHE / ("hgss-" + digest_rom)
+
+    def unpack(stage):
+        subprocess.run([python(), HERE / "source.py", rom or choose_rom(), stage], check=True)
+
     build(raw, unpack)
     link(raw, LOCAL / "heartgold/raw")
     run_generator("intro", ROOT / "mods/kanto/kanto.intro", "raw/", raw)
@@ -129,7 +167,8 @@ def prepare(rom):
         run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
         link(DATA, LOCAL / "black/raw")
     inputs = [HERE / name for name in ("source.py", "library.py", "rebuild.py", "portraits.py", "sprite_library.py", "walking.py", "streets.py", "packs.py")]
-    inputs += [*HERE.glob("*.tsv"), *HERE.glob("patches/*"), *HERE.glob("streets/*"),
+    table = ROOT / "mods/kanto/eidos/tables/overworld.txt"
+    inputs += [table, *HERE.glob("*.tsv"), *HERE.glob("patches/*"), *HERE.glob("streets/*"),
               ROOT / "maps/badges.py", HERE / "requirements.txt", HERE.parent / "casino/import_hg.py",
               HERE.parent / "music/import_hgss.py", *HERE.parent.glob("models/hgss/cycling/*.py"),
               ROOT / "kenon/core/src/bin/kenon-map/hgss/room/extract.py",
@@ -137,28 +176,32 @@ def prepare(rom):
     if DATA.exists():
         # Distinguish standalone HGSS extraction.
         inputs += [HERE / "packs.sha256", ROOT / "updates/generators/recipes.json"]
-    generated = CACHE / ("kanto-" + digest(inputs))
+        inputs += [ROOT / "updates/generators/snorlax.c", ROOT / "updates/generators/input.h", DATA / "a/0/4/9"]
+    generated = CACHE / ("kanto-" + digest(inputs + [raw / "source.sha256"]))
 
     def reconstruct(stage):
         exe = python()
         subprocess.run([exe, HERE / "rebuild.py", raw, "--output", stage], check=True)
         if DATA.exists():
             from packs import compile_maps, generated_outputs
+            run_generator("snorlax", stage / "generated" / black2.RECIPES["snorlax"]["output"], "black/data/", DATA)
             kenon = ROOT / "kenon"
             subprocess.run(["cargo", "build", "--quiet", "--locked", "--release", "--target-dir",
                             kenon / "target", "-p", "kenon-core", "--bin", "kenon-map"], cwd=kenon, check=True)
             compile_maps(stage, stage / "mods/kanto", kenon / "target/release/kenon-map", DATA,
                          generated=generated_outputs())
+        subprocess.run([exe, HERE / "sprite_library.py", raw, table,
+                        stage / "mods/kanto/hgss/overworld"], check=True)
         subprocess.run([exe, HERE / "library.py", raw,
                         stage / "assets/models/hgss/heartgold-jp.zip"], check=True)
 
     build(generated, reconstruct)
     link(generated, LOCAL / "heartgold/kanto")
-    install(generated)
+    install(generated, overrides)
     return raw
 
 
-def install(generated):
+def install(generated, overrides):
     # Copy only declared outputs. No hard links between editable worktrees.
     state = LOCAL / "installed.json"
     old = json.loads(state.read_text()) if state.is_file() else {}
@@ -171,14 +214,15 @@ def install(generated):
     names = json.loads((generated / ".complete.json").read_text())
     # Local play shows the generators' outputs over the imported packs.
     overlay = {"mods/kanto/" + n.removeprefix("generated/"): n for n in names if n.startswith("generated/")}
-    for name in sorted({n for n in names if not n.startswith("generated/")} | set(overlay)):
+    for name in sorted({n for n in names if not n.startswith("generated/")} | set(overlay) | set(overrides)):
         if name in {"mods/kanto/wb_sound_data.sdat/sdat.txt", "assets/music/hgss.csv"}:
             continue
-        src, dest = generated / overlay.get(name, name), ROOT / name
+        source = overrides.get(name, generated)
+        src, dest = source / overlay.get(name, name), ROOT / name
         if not dest.resolve().is_relative_to(ROOT) or dest.is_symlink():
             raise ValueError(f"Chemin de sortie non valide : {dest}")
         previous = old.get(name)
-        if isinstance(previous, dict) and previous["version"] == generated.name and dest.is_file():
+        if isinstance(previous, dict) and previous["version"] == source.name and dest.is_file():
             if dest.stat().st_mtime_ns == previous["mtime"] and dest.stat().st_size == previous["size"]:
                 new[name] = previous
                 continue
@@ -194,7 +238,7 @@ def install(generated):
                 copy = Path(tmp) / "asset"
                 shutil.copyfile(src, copy)
                 copy.replace(dest)
-        new[name] = dict(version=generated.name, sha256=expected,
+        new[name] = dict(version=source.name, sha256=expected,
                          mtime=dest.stat().st_mtime_ns, size=dest.stat().st_size)
     # Earlier recipes replaced trainers of Black. These copies would stay active.
     for line in (HERE / "obsolete.sha256").read_text().splitlines():
@@ -248,6 +292,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["prepare", "catalog", "followers"])
     parser.add_argument("--rom", type=Path)
+    parser.add_argument("--black2", type=Path, help="import all NitroFS files from Black 2 or White 2 (.nds or .zip)")
     parser.add_argument("--find", help="search both catalogs, one JSON record per result")
     args = parser.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -256,7 +301,7 @@ def main():
         if args.command == "followers":
             run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
             return
-        raw = prepare(args.rom)
+        raw = prepare(args.rom, args.black2)
         if args.command == "catalog" or args.find:
             catalog(raw, args.find)
 

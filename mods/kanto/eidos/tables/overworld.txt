@@ -2,6 +2,7 @@
 0x3101 = sprites/rocket-ariana.png like 0x0D
 0x3102 = sprites/rocket-archer.png like 0x0D
 0x3103 = sprites/rocket-petrel.png like 0x0D
+0x3123 = hgss:59 like 0x0D
 0x3700 = sprites/flight-wings.png like 180
 0x3701 = sprites/burrow.png like 180
 0x3702 = sprites/pond-splash.png like 180

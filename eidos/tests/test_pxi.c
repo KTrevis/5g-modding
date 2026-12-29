@@ -315,6 +315,16 @@ static void test_rtc(void)
     g_nrec = 0;
     BW_CHECK_EQ("rtc: unknown command", RtcSendPxiCommand(0x7E), 1);
     BW_CHECK_EQ("rtc: refused", g_nrec == 1 ? g_rec[0].data : 0, 0x7E01);
+    /* Local civil days keep one weekly event across midnight, leap days
+     * and December 31, regardless of the host time zone. */
+    bw_arm7_rtc_fix_time(&(BwArm7Time){ 2024, 2, 28, 3, 23, 59, 59 });
+    int day = bw_arm7_rtc_day();
+    bw_arm7_rtc_fix_time(&(BwArm7Time){ 2024, 3, 1, 5, 0, 0, 0 });
+    BW_CHECK_EQ("rtc: leap day", bw_arm7_rtc_day(), day + 2);
+    bw_arm7_rtc_fix_time(&(BwArm7Time){ 2029, 12, 31, 1, 23, 59, 59 });
+    day = bw_arm7_rtc_day();
+    bw_arm7_rtc_fix_time(&(BwArm7Time){ 2030, 1, 1, 2, 0, 0, 0 });
+    BW_CHECK_EQ("rtc: January 1", bw_arm7_rtc_day(), day + 1);
     bw_arm7_rtc_fix_time(NULL);
 }
 

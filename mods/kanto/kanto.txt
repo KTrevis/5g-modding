@@ -10,6 +10,8 @@
 455 139 30 Mt. Moon - 1F
 456 139 30 Mt. Moon - B1F
 457 139 30 Mt. Moon - B2F
+983 139 30 Mt. Moon Square
+984 139 30 Mt. Moon Gift Shop
 458 191 41 Cerulean City
 468 194 28 Route 24
 469 218 15 Route 25

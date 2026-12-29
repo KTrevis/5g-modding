@@ -86,3 +86,4 @@ Island · zone 911 · land 1 · water 0 · (18,19) · 9a18ab34307d
 Island · zone 912 · land 1 · water 0 · (18,13) · acd8c64c783c
 Island · zone 914 · land 1 · water 0 · (12,19) · dfb93957c349
 Island · zone 914 · land 1 · water 0 · (18,19) · 9a18ab34307d
+Island · zone 984 · land 6 · water 0 · (4,4) · bbf664bac3c0

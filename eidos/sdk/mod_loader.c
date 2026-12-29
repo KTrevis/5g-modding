@@ -1210,6 +1210,7 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
     case LUA_FIELD_OVERLAY:
     case LUA_FIELD_PANEL:
     case LUA_CLOCK_HOUR:
+    case LUA_CLOCK_DAY:
     case LUA_CLOCK_WEEKDAY:
     case LUA_PIXEL_SCREEN:
     case LUA_PLAY_SE:
