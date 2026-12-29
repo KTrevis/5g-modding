@@ -365,6 +365,7 @@ Field line extract and object example placed using two different batches.
 | `stone_post` | Stone base | Blocked |
 | `water` | Water with automatic banks | Blocked by default. Active Surf with `surfable` or `surfable_water` According to the plan. Keep the same option on both sides of a connection. |
 | `fence` | Horizontal closure | Blocked |
+| `flower_hedge` | Flowered hedge of the original game | Blocked |
 | `cave` | Northwest corner of a cave of 8 × 6 tiles, south entrance | Whole block |
 | `forest_tree` | Upper left corner of a tree of 3 × 2 tiles | Whole block |
 | `tree` | Upper left corner of a tree of 2 × 2 tiles | Whole block |
