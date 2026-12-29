@@ -1,7 +1,10 @@
 # Pokémon Followers
 
-The default launcher loads this mod. The first party slot follows on foot after
-the first step on a map. An egg, an empty party or an unsupported species
+The default launcher loads this mod. The first party slot follows on foot, one
+cell behind and at the player's own pace, as in HeartGold. It appears after the first step
+when a door or a warp leads to the map. After a load it already stands behind the
+player, or beside if there is no room. When the player jumps a ledge it walks to the
+edge, then hops over during the next step. An egg, an empty party or an unsupported species
 shows no follower. Forms use the species' default appearance. The follower has no collision, dialogue or save state.
 
 ## Artwork
