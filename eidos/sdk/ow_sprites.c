@@ -37,7 +37,7 @@ typedef struct Line {
     ColourMap colours;
     u32 code, like;                 /* like 0: the code's own row */
     u32 mod;                        /* bw_mod_root_at index */
-    u32 line, species, shiny;
+    u32 line, species, shiny, hgss;
     char png[256];
 } Line;
 
@@ -595,6 +595,7 @@ static void read_lines(void)
                        code, png, word, like, &l.species, variant);
             if (k == 6 && l.species > 0 && l.species < 650 &&
                 (!strcmp(variant, "normal") || !strcmp(variant, "shiny"))) {
+                l.hgss = !strcmp(png, "kanto.followers");
                 l.shiny = !strcmp(variant, "shiny");
                 k = 4;
             }
@@ -679,14 +680,15 @@ static void sync_caches(const u8 *table, u32 rows)
 
 /* Read after all sprite declarations so a palette-only mod can load first.
  * Each line replaces the complete map for one code. */
-static void read_colours(void)
+static void read_colours(int slots)
 {
     for (u32 m = 0; m < bw_mod_count(); ++m) {
         const char *root = bw_mod_root_at(m);
         char path[1200], text[512];
         if (!root || strlen(root) + 48 >= sizeof path) continue;
         if (!bw_mod_menu_feature_enabled(root, "betterShinies")) continue;
-        snprintf(path, sizeof path, "%s/eidos/tables/overworld-colours.txt", root);
+        snprintf(path, sizeof path, "%s/eidos/tables/%s", root,
+                 slots ? "overworld-hgss-slots.txt" : "overworld-colours.txt");
         FILE *file = fopen(path, "r");
         if (!file) continue;
         while (fgets(text, sizeof text, file)) {
@@ -695,7 +697,7 @@ static void read_colours(void)
             int pos, len;
             if (sscanf(text, "%4x %n", &code, &pos) != 1) continue;
             while (map.count < 15 && sscanf(text + pos, "%4x=%4x %n", &from, &to, &len) == 2
-                   && from <= 0x7fff && to <= 0x7fff) {
+                   && (slots ? from > 0 && from < 16 : from <= 0x7fff) && to <= 0x7fff) {
                 map.from[map.count] = (u16)from;
                 map.to[map.count++] = (u16)to;
                 pos += len;
@@ -705,7 +707,7 @@ static void read_colours(void)
                 continue;
             }
             for (u32 i = 0; i < g_nlines; ++i) {
-                if (g_lines[i].code == code) {
+                if (g_lines[i].code == code && g_lines[i].hgss == (u32)slots) {
                     g_lines[i].colours = map;
                     break;
                 }
@@ -713,6 +715,50 @@ static void read_colours(void)
         }
         fclose(file);
     }
+}
+
+/* Each pack entry contains eight 4bpp poses followed by two 16-colour palettes.
+ * The index includes a final end offset. */
+static int hgss_follower(FILE *pack, const Line *line, BwPng *png)
+{
+    u8 offsets[8], data[8 * 64 * 64 / 2 + 64];
+    if (!pack || !line->species || line->species > 493 ||
+        fseek(pack, (line->species - 1) * 4, SEEK_SET) ||
+        fread(offsets, 1, 8, pack) != 8) return 0;
+    u32 start = rd32(offsets), end = rd32(offsets + 4);
+    if (start >= end || (end-start != 4160 && end-start != sizeof data) ||
+        fseek(pack, start, SEEK_SET) || fread(data, 1, end-start, pack) != end-start) return 0;
+
+    u32 side = end-start == 4160 ? 32 : 64;
+    const u8 *palette = data + 4*side*side + 32*line->shiny;
+    memset(png, 0, sizeof *png);
+    png->index = malloc(12*side*side);
+    if (!png->index) return 0;
+    png->width = 3*side;
+    png->height = 4*side;
+    png->indexed = 1;
+    png->colours = 16;
+    for (unsigned i = 0; i < 16; i++) {
+        u16 colour = rd16(palette + 2*i);
+        for (unsigned j = 0; j < line->colours.count; j++)
+            if (line->colours.from[j] == i) colour = line->colours.to[j];
+        for (unsigned j = 0; j < 3; j++)
+            png->palette[i][j] = ((colour >> (5*j)) & 31) << 3;
+        png->palette[i][3] = i ? 255 : 0;
+    }
+    /* HeartGold stores north, south, west, east. Black repeats idle between steps. */
+    static const u8 poses[] = {0,1,1, 2,3,3, 4,5,5, 6,7,7};
+    for (unsigned i = 0; i < 12; i++) {
+        const u8 *src = data + poses[i]*side*side/2;
+        for (unsigned y = 0; y < side; y++) {
+            u8 *dst = png->index + (i/3*side+y)*png->width + i%3*side;
+            for (unsigned x = 0; x < side; x+=2) {
+                dst[x] = *src & 15;
+                dst[x+1] = *src++ >> 4;
+            }
+        }
+    }
+    return 1;
 }
 
 void bw_ow_sprites_apply(void)
@@ -740,7 +786,8 @@ void bw_ow_sprites_apply(void)
     bw_vfs_flush_path("a/0/5/8");
     read_portraits();
     read_lines();
-    read_colours();
+    read_colours(0);
+    read_colours(1);
     table = read_member("a/0/4/8", 0, &tsize, NULL);
     if (table == NULL || tsize < 4 + ROW) {
         free(table);
@@ -752,6 +799,9 @@ void bw_ow_sprites_apply(void)
     if (grown != NULL) {
         memcpy(grown, table, tsize);
     }
+    char pack_path[1024];
+    FILE *pack = !g_nlines || bw_data_path(pack_path, sizeof pack_path, "kanto.followers")
+        ? NULL : fopen(pack_path, "rb");
     for (i = 0; grown != NULL && i < g_nlines; i++) {
         const Line *l = &g_lines[i];
         const char *root = bw_mod_root_at(l->mod);
@@ -787,7 +837,9 @@ void bw_ow_sprites_apply(void)
                     (unsigned)(ROW_LIMIT - AVATAR_ROWS));
             continue;
         }
-        if (!strncmp(l->png, "hgss:", 5)) {
+        if (l->hgss) {
+            if (!hgss_follower(pack, l, &png)) continue;
+        } else if (!strncmp(l->png, "hgss:", 5)) {
             unsigned source;
             char extra;
             if (l->code < BW_OW_MOD_CODE_FIRST || l->code > BW_OW_MOD_CODE_LAST ||
@@ -799,7 +851,7 @@ void bw_ow_sprites_apply(void)
         } else {
             snprintf(path, sizeof path, "%s/%s", root != NULL ? root : "", l->png);
         }
-        if (bw_png_load(path, &png, why, sizeof why) != 0) {
+        if (!l->hgss && bw_png_load(path, &png, why, sizeof why) != 0) {
             fprintf(stderr, "eidos: %s: %s: %s; left out\n", where, l->png, why);
             continue;
         }
@@ -820,7 +872,10 @@ void bw_ow_sprites_apply(void)
             wide[l->code - BW_OW_MOD_CODE_FIRST] = atlas;
         } else {
             tmpl = read_member("a/0/4/9", member, &size, NULL);
-            sprite = tmpl != NULL ? make_sprite(tmpl, size, &png, &l->colours, why, sizeof why) : NULL;
+            /* The pack reader already applied indexed colours. */
+            const ColourMap unchanged = {0};
+            const ColourMap *map = l->hgss ? &unchanged : &l->colours;
+            sprite = tmpl != NULL ? make_sprite(tmpl, size, &png, map, why, sizeof why) : NULL;
             bw_png_free(&png);
             if (sprite == NULL) {
                 fprintf(stderr, "eidos: %s: %s: %s; left out\n", where, l->png, tmpl != NULL ? why : "no template");
@@ -853,6 +908,7 @@ void bw_ow_sprites_apply(void)
             added++;
         }
     }
+    if (pack) fclose(pack);
     map_mod_rows(made > 0 ? grown : table, rows + added);
     sync_caches(made > 0 ? grown : table, rows + added);
     if (made > 0) {

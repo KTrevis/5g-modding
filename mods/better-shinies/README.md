@@ -10,26 +10,24 @@ save or the extracted game data.
 
 ## Shiny followers
 
-All 350 custom battle palettes also have a field colour map. Ship
-`eidos/tables/overworld-colours.txt` alongside the module. Eidos uses it
-when the Followers mod supplies the corresponding shiny sprites. Disabling
-Better Shinies restores the original SpriteCollab colours.
+All 350 battle overrides also apply to HeartGold followers. Quality of Life
+ships the generated `overworld-hgss-slots.txt` table. Disabling Better Shinies
+restores the original field and battle palettes. Restart after changing it.
 
-Each key in `follower-slots.json` is a species number. Inside each map,
-keys are the shiny follower's original BGR555 colours in hexadecimal.
-Values are battle palette slots 1–15. Unmapped colours keep their original
-value. A shared field colour affects every pixel using it across all poses.
+`hgss-slots.json` maps each species' decimal HeartGold palette indices to
+battle palette slots. The field table uses hexadecimal indices and BGR555
+values. Equal source colours can use different slots. Regenerate the table
+with Pillow, the Black archive and the local HeartGold pack available.
 
-After changing a battle palette or slot map, regenerate the table and review
-the offline page with Pillow and the local Black archive available.
-
+    ./game-assets prepare
     python3 mods/better-shinies/followers.py
     python3 mods/better-shinies/followers.py --check
 
-Open `build-atlas/shinies/followers/index.html` locally. Its preview zoom
-and transparent padding crop do not affect the game. Keep this page local
-because it embeds battle sprites. The review list stays in browser storage
-when available. Copy it or download the text file before moving the page.
+Open `build-atlas/shinies/followers/index.html` locally. Compare the normal,
+official shiny and customized HGSS poses against the battle reference.
+Scroll to load more species. Select a card to flag it and add a comment.
+The review list stays in browser storage when available. Copy it or download
+the text file before moving the page. Keep the embedded artwork local.
 
 ## Add a species
 

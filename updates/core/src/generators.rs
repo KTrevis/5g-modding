@@ -475,6 +475,10 @@ mod tests {
         }
         for (name, digest) in [
             (
+                "kanto.followers",
+                "6c1a4ad44c31f2a11227792405776571e49d39884f7ad0b2918b4c8aafeff586",
+            ),
+            (
                 "kanto.holes",
                 "cf8e4f0e237ea981599e9d33955d325d4ab133479abc5b2ca61d34168e911485",
             ),
