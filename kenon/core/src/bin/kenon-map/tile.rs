@@ -57,8 +57,6 @@ pub enum Terrain {
     ForestTree,
     Shrub,
     Hedge,
-    /// The flowered hedge of the original game.
-    FlowerHedge,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

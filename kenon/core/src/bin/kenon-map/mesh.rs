@@ -1381,50 +1381,6 @@ impl Mesh {
         }
     }
 
-    // The sheet holds the flowered top on its left and the side, lying down, on
-    // its right. Both repeat once per tile along the hedge.
-    fn flower_hedge(&mut self, rows: &[Row], x: usize, z: usize) {
-        const TOP: f32 = 0.75;
-        // The top overhangs the sides, so its scalloped rim never shows a gap.
-        const INSET: f32 = 0.125;
-        let joined = |dx: isize, dz: isize| {
-            rows.get(z.wrapping_add_signed(dz))
-                .and_then(|row| row.get(x.wrapping_add_signed(dx)))
-                .is_some_and(|t| t.terrain() == FlowerHedge)
-        };
-        let (l, t) = (x as f32, z as f32);
-        let (r, b) = (l + 1., t + 1.);
-        let crown = [[l, TOP, b], [r, TOP, b], [r, TOP, t], [l, TOP, t]];
-        let uv = if joined(-1, 0) || joined(1, 0) {
-            [[18., 0.], [18., 16.], [0., 16.], [0., 0.]]
-        } else {
-            [[0., 16.], [18., 16.], [18., 0.], [0., 0.]]
-        };
-        let sheet = self.0.entry("plant01".into()).or_default();
-        sheet.push((crown, uv));
-        for (dx, dz) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
-            if joined(dx, dz) {
-                continue;
-            }
-            let (nx, nz) = (dx as f32, dz as f32);
-            // Left and right ends of the side seen from outside, pulled in where
-            // the hedge stops so that two sides meet at the corner.
-            let end = |side: isize, y: f32| {
-                let (sx, sz) = (dz * side, -dx * side);
-                let along = if joined(sx, sz) { 0.5 } else { 0.5 - INSET };
-                [
-                    l + 0.5 + nx * (0.5 - INSET) + sx as f32 * along,
-                    y,
-                    t + 0.5 + nz * (0.5 - INSET) + sz as f32 * along,
-                ]
-            };
-            sheet.push((
-                [end(-1, 0.), end(1, 0.), end(1, TOP), end(-1, TOP)],
-                [[31., 0.], [31., 16.], [20., 16.], [20., 0.]],
-            ));
-        }
-    }
-
     // Continue the forest beyond the playable block, including the corners
     // visible when looking north. The northern approach owns its full width.
     fn forest_edges(&mut self) {
@@ -2830,7 +2786,7 @@ fn turf(rows: &[Row], x: i32, z: i32, open: bool) -> bool {
         Some(id) => id == "michi03b",
         None => matches!(
             cell.terrain(),
-            Grass | TallGrass | Flowers | Tree | ForestTree | Shrub | Hedge | FlowerHedge | Fence | Blocked
+            Grass | TallGrass | Flowers | Tree | ForestTree | Shrub | Hedge | Fence | Blocked
                 | Ledge | WestLedge | EastLedge | StonePost
         ) || (open && cell.terrain() == CaveRock), // The meadow runs under a rock.
     }
@@ -3159,11 +3115,6 @@ fn outdoor_geometry(
                 Hedge => {
                     for col in x..end {
                         m.hedge(rows, col, z);
-                    }
-                }
-                FlowerHedge => {
-                    for col in x..end {
-                        m.flower_hedge(rows, col, z);
                     }
                 }
                 Shrub => {
@@ -5545,23 +5496,6 @@ fn hedge_turns_across_the_route_boundary_without_a_gap() {
     assert_eq!(roofs[1].0[0], roofs[2].0[3]);
     assert_eq!(roofs[1].0[1], roofs[2].0[2]);
     assert_eq!(m.0["mori01a"].len(), 8 * 2);
-}
-
-#[test]
-fn flower_hedge_runs_on_and_closes_its_ends() {
-    let mut rows = vec![vec![Cell::Auto(Grass); 64]; 32];
-    rows[12][31] = Cell::Auto(FlowerHedge);
-    rows[12][32] = Cell::Auto(FlowerHedge);
-    let mut m = Mesh::default();
-    m.flower_hedge(&rows, 31, 12);
-    m.flower_hedge(&rows, 32, 12);
-    let faces = &m.0["plant01"];
-    // Two tops, two sides each and one end each.
-    assert_eq!(faces.len(), 2 * 4);
-    assert_eq!(faces[0].0[1], faces[4].0[0]);
-    // The front sides meet at the block boundary.
-    assert_eq!(faces[1].0[1], faces[5].0[0]);
-    assert_eq!(faces[1].0[1][0], 32.);
 }
 
 #[test]

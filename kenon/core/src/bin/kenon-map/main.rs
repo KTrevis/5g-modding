@@ -48,7 +48,7 @@ use tile::{
     Terrain::{
         Blocked, BowNorth, BowSouth, Bridge as BridgeTile, BridgeEw, Cave, CaveFloor,
         CaveLadderDown, CaveLadderUp, CavePit, CavePlateau, CaveRim, CaveRock, CaveSwitch,
-        CaveWall, Cliff, CliffEntrance, Climb, Deckhouse, EastLedge, Fence, FlowerHedge, Flowers, ForestTree, Grass,
+        CaveWall, Cliff, CliffEntrance, Climb, Deckhouse, EastLedge, Fence, Flowers, ForestTree, Grass,
         Hedge, LadderDown, LadderUp, LeagueArch, LeagueWall, Ledge, Path as PathTile, PathLedge,
         Plateau, PlateauEdge, SeaRock, Shrub, Snow, Stairs, StairsNorth, StonePost, TallGrass, Terrace, Tree, UpperCliff,
         Water, Waterfall, WestLedge,
@@ -1662,7 +1662,7 @@ impl Plan {
                     | Climb => {}
                     Water if self.surfable => {}
                     LeagueWall | LeagueArch | StonePost | SeaRock | BowNorth | BowSouth
-                    | Deckhouse | Water | Waterfall | Fence | Hedge | FlowerHedge | Shrub | WestLedge | EastLedge | Cliff
+                    | Deckhouse | Water | Waterfall | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff
                     | UpperCliff | Terrace | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
                     | LadderDown | CaveLadderDown | CaveLadderUp | Blocked | PlateauEdge
                     | Ledge | PathLedge => mark(x, z)?,
