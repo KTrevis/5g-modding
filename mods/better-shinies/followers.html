@@ -2,11 +2,11 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Better Shinies · Comparaison des 350 espèces</title>
+<title>Better Shinies · Suiveurs HGSS</title>
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:light dark;--ink:var(--foreground,light-dark(#192136,#f2f4ff));--edge:var(--border,light-dark(#dce0ea,#43495a));--hint:light-dark(#58647c,#b3bdd3);--brand:light-dark(#5140b8,#c0afff)}
-body{margin:0 auto;max-width:1390px;color:var(--ink);font:15px/1.45 var(--font-sans,system-ui,sans-serif)}
+body{margin:0 auto;max-width:1480px;color:var(--ink);font:15px/1.45 var(--font-sans,system-ui,sans-serif)}
 button,input,select,textarea{font:inherit;color:inherit;background:transparent;border:1px solid var(--edge);border-radius:9px;padding:8px 11px;min-width:0}
 button,select{cursor:pointer}button:disabled{opacity:.42;cursor:default}
 button:hover:enabled,select:hover{border-color:var(--brand)}
@@ -19,36 +19,36 @@ small,.hint,#status{font-size:13px;color:var(--hint)}
 #tools{position:sticky;top:0;z-index:2;background:var(--background,Canvas);padding:8px 0 12px;border-bottom:1px solid var(--edge);margin-bottom:12px}
 #tools header{margin:0 0 8px}#cards{align-items:start}
 
-#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,344px),1fr));gap:12px}
 article{border:1px solid var(--edge);border-radius:14px;overflow:hidden}
 article.marked{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
 .pick{border:none;display:block;width:100%;text-align:left;padding:11px}
 .pick .row{flex-wrap:nowrap}.pick b{font-size:16px}.flag{margin-left:auto;color:var(--brand);font-weight:600;font-size:13px}
-.pair{margin-top:9px;background:#dfe6f0;color:#465571;display:grid;grid-template-columns:1fr 1fr;border-radius:9px;overflow:hidden}
-figure{margin:0;text-align:center;padding:6px 0 0;min-width:0}figure+figure{border-left:1px solid #c5cede}
-figcaption{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;font-weight:650}
-.stage{display:grid;place-items:center;height:156px}
-img,canvas{image-rendering:pixelated;max-width:100%;max-height:154px;object-fit:contain}
+.pair{margin-top:9px;background:#dfe6f0;color:#465571;display:grid;grid-template-columns:1fr 1fr 1fr 1.15fr;border-radius:9px;overflow:hidden}
+figure{margin:0;text-align:center;padding:6px 0 0;min-width:0}figure+figure{border-left:1px solid #c5cede}figure:nth-child(3){background:#c9f0e2;color:#125541}figure:nth-child(4){background:#d6dfee}
+figcaption{font-size:11px;text-transform:uppercase;letter-spacing:.5px;font-weight:650}
+.stage{display:grid;place-items:center;height:114px}
+img,canvas{image-rendering:pixelated;max-width:100%;max-height:110px;object-fit:contain}
 label:not([hidden]){display:block;margin:0 11px 11px;color:var(--brand);font-weight:600;font-size:13px}
 .note{display:block;margin-top:5px;height:auto;resize:vertical;color:var(--ink);font-weight:400;font-size:15px}
 .note:focus{outline:2px solid var(--brand);outline-offset:1px}
 footer{padding:16px 0 24px}textarea{width:100%;height:130px}
 @media(max-width:500px){#copy{margin-left:0}header{gap:6px}button,select,input{font-size:14px;padding:8px}}
 </style>
-<div id="tools"><header><strong>Better Shinies</strong><small id="count"></small><button id="copy">Copier la liste</button><button id="save">Exporter .txt</button></header>
-<div class="hint">Clique sur une fiche pour la marquer. Ajoute un commentaire si besoin, puis envoie la liste copiée dans le chat.</div>
+<div id="tools"><header><strong>Better Shinies · HGSS</strong><small id="count"></small><button id="copy">Copier la liste</button><button id="save">Exporter .txt</button></header>
+<div class="hint">Compare les suiveurs au modèle de combat. Clique sur « À retoucher » pour laisser un commentaire.</div>
 <p id="status" role="status"></p><textarea id="fallback" hidden readonly aria-label="Liste à copier"></textarea>
 <div class="row">
 <input type="search" id="search" placeholder="Nom ou numéro" aria-label="Nom ou numéro">
 <select id="region" aria-label="Région"><option value="">Toutes les régions</option><option>Kanto</option><option>Johto</option><option>Hoenn</option></select>
-<button id="only" aria-pressed="false">À revoir</button>
+<button id="only" aria-pressed="false">Signalés</button>
 <select id="view" aria-label="Orientation"><option value="1">Face</option><option value="0">Dos</option><option value="2">Gauche</option><option value="3">Droite</option></select>
 <button id="play" aria-pressed="false">Marche</button>
 </div>
 </div><div id="results"><main id="cards"></main><footer><small id="progress"></small></footer></div>
 <script>
 const data=/*DATA*/;
-const $=id=>document.getElementById(id), key='better-shinies.review.v1', size=16;
+const $=id=>document.getElementById(id), key='better-shinies.hgss.review.v1', size=16;
 let marked={},rows=[],loaded=0,frame=0,timer,stored=true;
 // Keep the list scrollable inside an auto-sized embedded preview.
 if(window.self!==window.top){
@@ -71,10 +71,10 @@ const has=id=>Object.hasOwn(marked,id);
 const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const num=i=>'#'+String(i).padStart(3,'0');
 const selected=()=>data.filter(([i])=>has(i));
-const list=()=>['Better Shinies — overworld à revoir',...selected().map(([i,n])=>num(i)+' '+n+(marked[i]?' — '+marked[i]:''))].join('\n');
+const list=()=>['Better Shinies — suiveurs HGSS à retoucher',...selected().map(([i,n])=>num(i)+' '+n+(marked[i]?' — '+marked[i]:''))].join('\n');
 function update(){
  const n=selected().length;
- $('count').textContent=n+' / '+data.length+' à revoir';
+ $('count').textContent=n+' / '+data.length+' signalés';
  $('copy').disabled=$('save').disabled=!n;
  $('fallback').hidden=true;
  $('status').textContent=stored?'Sélection et commentaires enregistrés dans ce navigateur.':'Stockage local indisponible. Exporte ta liste avant de fermer.';
@@ -96,32 +96,41 @@ function render(limit=size){
 function appendBatch(limit=size){
  more?.disconnect();
  const end=more?Math.min(rows.length,loaded+limit):rows.length;
- for(const [i,n,front,back,sheet,w,h] of rows.slice(loaded,end)){
+ for(const [i,n,front,back,w,h,...sheets] of rows.slice(loaded,end)){
   const card=document.createElement('article');
-  card.innerHTML='<button class="pick"><span class="row"><small></small><b></b><span class="flag"></span></span><span class="pair"><figure><figcaption>Combat</figcaption><span class="stage"><img alt=""></span></figure><figure><figcaption>Overworld</figcaption><span class="stage"><canvas></canvas></span></figure></span></button><label hidden>Commentaire<textarea class="note" rows="2" placeholder="Ex. Les ailes devraient être plus claires"></textarea></label>';
-  const pick=card.firstChild,note=card.querySelector(".note"),pic=card.querySelector('img'),canvas=card.querySelector('canvas'),img=new Image();
+  card.innerHTML=`<button class="pick"><span class="row"><small></small><b></b><span class="flag"></span></span>
+   <span class="pair">
+    <figure><figcaption>Normal</figcaption><span class="stage"><canvas></canvas></span></figure>
+    <figure><figcaption>Officiel</figcaption><span class="stage"><canvas></canvas></span></figure>
+    <figure><figcaption>Modifié</figcaption><span class="stage"><canvas></canvas></span></figure>
+    <figure><figcaption>Combat</figcaption><span class="stage"><img alt=""></span></figure>
+   </span></button><label hidden>Commentaire<textarea class="note" rows="2" placeholder="Ex. Les ailes devraient être plus claires"></textarea></label>`;
+  const pick=card.firstChild,note=card.querySelector('.note'),pic=card.querySelector('img');
   card.querySelector('small').textContent=num(i);card.querySelector('b').textContent=n;
   pic.onload=()=>pic.width=pic.naturalWidth*(Math.max(pic.naturalWidth,pic.naturalHeight)<=76?2:1);
   pic.src='data:image/png;base64,'+($('view').value==='0'?back:front);
-  canvas.width=w;canvas.height=h;canvas.style.width=w*Math.min(5,Math.floor(142/Math.max(w,h)))+'px';
-  canvas.paint=()=>{
-   if(!img.naturalWidth)return;
-   const ctx=canvas.getContext('2d');
-   ctx.clearRect(0,0,w,h);
-   ctx.drawImage(img,[0,1,0,2][frame]*w,Number($('view').value)*h,w,h,0,0,w,h);
-  };
-  if(visibility)visibility.observe(canvas);else animated.set(canvas,canvas.paint);
-  img.onload=canvas.paint;img.src='data:image/png;base64,'+sheet;
+  card.querySelectorAll('canvas').forEach((canvas,index)=>{
+   const img=new Image();
+   canvas.width=w;canvas.height=h;canvas.style.width=w*Math.min(4,Math.max(1,Math.floor(108/Math.max(w,h))))+'px';
+   canvas.paint=()=>{
+    if(!img.naturalWidth)return;
+    const ctx=canvas.getContext('2d');
+    ctx.clearRect(0,0,w,h);
+    ctx.drawImage(img,frame*w,Number($('view').value)*h,w,h,0,0,w,h);
+   };
+   if(visibility)visibility.observe(canvas);else animated.set(canvas,canvas.paint);
+   img.onload=canvas.paint;img.src='data:image/png;base64,'+sheets[index];
+  });
   function refresh(){
    card.classList.toggle('marked',has(i));pick.setAttribute('aria-pressed',String(has(i)));
-   card.querySelector('.flag').textContent=has(i)?'✓ À revoir':'+ Marquer';
+   card.querySelector('.flag').textContent=has(i)?'✓ Signalé':'+ À retoucher';
    note.parentElement.hidden=!has(i);
   }
   note.value=marked[i]||'';note.setAttribute('aria-label','Commentaire pour '+n);
   note.oninput=()=>{marked[i]=note.value;persist()};
   pick.onclick=()=>{
    if(has(i))delete marked[i];else marked[i]=note.value;
-   persist();refresh();if($('only').ariaPressed==='true')render(loaded);
+   persist();refresh();if(has(i))note.focus({preventScroll:true});if($('only').ariaPressed==='true')render(loaded);
   };
   refresh();$('cards').append(card);
  }
@@ -139,7 +148,7 @@ $('view').onchange=()=>render(loaded);
 $('only').onclick=()=>{$('only').ariaPressed=String($('only').ariaPressed!=='true');filter()};
 $('play').onclick=()=>{
  if(timer){clearInterval(timer);timer=null;frame=0;draw()}
- else timer=setInterval(()=>{frame=(frame+1)%4;draw()},180);
+ else timer=setInterval(()=>{frame=1-frame;draw()},180);
  $('play').ariaPressed=String(!!timer);$('play').textContent=timer?'Pause':'Marche';
 };
 $('copy').onclick=async()=>{
@@ -148,7 +157,7 @@ $('copy').onclick=async()=>{
 };
 $('save').onclick=()=>{
  const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([list()],{type:'text/plain;charset=utf-8'}));
- link.download='better-shinies-a-revoir.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+ link.download='better-shinies-hgss.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 };
 update();render();
 </script>

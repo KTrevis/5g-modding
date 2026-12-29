@@ -106,6 +106,13 @@ Eidos reads these maps after all sprite declarations. The last line for
 a code wins. Colours match the original palette in one pass. Transparent
 index 0 and unmatched colours stay unchanged. Absent codes are ignored.
 
+## overworld-hgss-slots.txt
+
+Use the syntax of `overworld-colours.txt` for followers from `kanto.followers`.
+The left side is a hexadecimal palette index (01–0F). The right side is a
+BGR555 colour. Equal source colours can map to different shades. Both field
+tables respect the Better Shinies option.
+
 ## overworld.txt
 
 Gives a field object code (a person or Pokémon in the overworld) a sprite
@@ -157,7 +164,11 @@ In Lua-enabled builds, append `follower <species> normal` or
 the first party slot (species 1–649). A missing shiny uses the normal sprite.
 The last successfully loaded mapping for each variant wins.
 
-    0x3819 = sprites/0025-normal.png like 180 follower 25 normal
+    0x3819 = kanto.followers like 180 follower 25 normal
+    0x39EE = sprites/0494-normal.png like 180 follower 494 normal
+
+The reserved filename `kanto.followers` selects the generated HeartGold
+pack by species (1–493) and variant. Missing pack entries are skipped.
 
 For new follower codes using template 180, the importer also accepts
 192 × 256 and 288 × 320 PNGs. Both hold three poses per direction in

@@ -78,6 +78,8 @@ def follower_assets(folder, table):
         line = line.partition("#")[0].strip()
         if not line:
             continue
+        if re.fullmatch(r"0x[0-9A-Fa-f]+ = kanto\.followers like 180 follower [0-9]+ (normal|shiny)", line):
+            continue  # Generated on the player's device from HeartGold.
         match = re.fullmatch(r"0x[0-9A-Fa-f]+\s*=\s*(sprites/[0-9]{4}-(?:normal|shiny)\.png)\s+like\s+.*", line)
         if not match:
             raise ValueError(f"Invalid follower sprite declaration - {line}")

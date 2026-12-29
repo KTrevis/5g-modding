@@ -2,7 +2,7 @@
   "$schema": "../../eidos/docs/eidos_mod.schema.json",
   "id": "quality-of-life",
   "name": "Quality of Life",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "code": "mod.wasm",
   "state": "quality-of-life",
   "settings": "settings.txt",

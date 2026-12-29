@@ -515,12 +515,13 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(installed["revision"], signed["revision"])
         folder = self.root / ".mods/followers"
         table = (folder / "eidos/tables/overworld.txt").read_text().splitlines()
-        expected = {line.split()[2] for line in table}
-        self.assertEqual(len(expected), 1271)
+        self.assertEqual(sum(row.split()[2] == "kanto.followers" for row in table), 2 * 493)
+        self.assertFalse((folder / "kanto.followers").exists())
+        expected = {f"sprites/{i:04}-{v}.png" for i in range(494, 650) for v in ("normal", "shiny")}
         self.assertEqual(expected, {p.relative_to(folder).as_posix() for p in (folder / "sprites").iterdir()})
         for name in expected | {"credits.tsv", "license_history/LICENSE.PMDCollab_1.md"}:
             self.assertEqual((folder / name).read_bytes(), (release.ROOT / "mods/followers" / name).read_bytes())
-        colours = self.root / ".mods/quality-of-life/eidos/tables/overworld-colours.txt"
+        colours = self.root / ".mods/quality-of-life/eidos/tables/overworld-hgss-slots.txt"
         self.assertEqual(len(colours.read_text().splitlines()), 350)
         self.assertFalse((folder / "import_sprites.py").exists())
         release.build(None, self.public, self.key, ["quality-of-life"])

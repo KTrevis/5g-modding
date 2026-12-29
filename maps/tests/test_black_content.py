@@ -117,7 +117,7 @@ class BlackContent(unittest.TestCase):
                     self.assertGreaterEqual(int(key.split("=")[0]), classes if path.stem == "trainer_classes" else items, where)
                 elif path.stem == "overworld":
                     self.assertIn(int(key.split("=")[0], 0), range(0x3000, 0x3f00), where)
-                elif path.stem == "overworld-colours":
+                elif path.stem in ("overworld-colours", "overworld-hgss-slots"):
                     self.assertIn(int(key, 16), codes, where)
                 else:
                     self.fail("Review new table: " + where)
