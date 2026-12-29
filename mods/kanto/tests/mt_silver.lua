@@ -20,7 +20,8 @@ local Q = {
     data = state, say = function(text) said[#said + 1] = text end, ask = function() asked = asked + 1 return answer end,
     player = {position = function() return pos end},
     map = function(zone)
-        return {onInteract = function(_, x, z, fn, when)
+        return {npc = function(_, id) assert(zone == 977 and id == 22) return id end,
+            onInteract = function(_, x, z, fn, when)
             local key = zone .. ":" .. x .. "," .. z
             assert(not tiles[key], key)
             tiles[key] = {fn = fn, when = when or function() return true end}
@@ -58,6 +59,32 @@ local items = {}
 package.loaded.pickup = function(zone, flag, x, z, item, label, opts)
     items[flag] = {zone = zone, x = x, z = z, item = item, label = label, hidden = opts.hidden}
 end
+local result, restored, blackout, removed
+local red = {
+    Inspect = function() return {object=22} end,
+    Face = function(_, dir) assert(dir == 0) end,
+    Despawn = function() assert(state.beatRedSummit) removed = true end,
+}
+package.loaded["mods.cutscene-kit.cutscene"] = {wait = function() end}
+package.loaded.rival_music = function(name)
+    assert(name == "red")
+    return function() assert(not restored) restored = true end
+end
+Mod.Game.Whiteout = function() assert(restored) blackout = true end
+local starters = {"9,86,67,56,58,396,430", "3,86,65,202,188,79,235", "6,86,66,53,403,411,337"}
+package.loaded.trainer = {fight = function(npc, name, class, party, options)
+    assert(npc == 22 and name == "Red" and class == require("classes").red and options.music == 2158)
+    assert(#party == 6 and #said == 1 and said[1] == "Red: ...")
+    for i, row in ipairs({
+        "25,88,9,344,85,231,98", "18,80,51,413,355,369,297",
+        "131,82,11,57,59,85,94", "143,82,47,34,242,89,156",
+        "196,84,28,94,247,347,234", starters[state.starterChoice1g],
+    }) do
+        assert(table.concat(party[i], ",") == row and party[i].item == ({[1]=236, [4]=135})[i])
+    end
+    if result == "loss" then options.onDefeat() end
+    return result == "win"
+end}
 require("mt_silver")
 
 local function arrive(zone, x, z)
@@ -136,7 +163,28 @@ for flag, item in pairs(items) do
     total = total + 1
 end
 assert(total == 25 and fields.silverTreeCut == "boolean")
-for _, spec in pairs(specs) do assert(spec.zone ~= 977) end
+local summit = specs["silver-red"]
+assert(fields.beatRedSummit == "boolean" and summit.zone == 977 and summit.dir == 0)
+assert(summit.x == 30 and summit.z == 11 and summit.sprite == require("rival_sprites").red.sprite)
+state.leagueChampion = false
+assert(not summit.when())
+state.leagueChampion = true
+for starter = 1, 3 do
+    state.starterChoice1g, state.beatRedSummit = starter, false
+    for _, outcome in ipairs({"cancel", "loss", "win"}) do
+        result, restored, blackout, removed, said = outcome, false, false, false, {}
+        assert(summit.when())
+        summit.talk(red)
+        assert(restored and blackout == (result == "loss"))
+        assert(removed == (result == "win") and summit.when() == not removed)
+    end
+end
+
+local save = require("save")
+local restoredState = save.decode(save.encode(state))
+assert(restoredState.leagueChampion and restoredState.beatRedSummit)
+local previous = save.decode(save.encode({leagueChampion=true}))
+assert(previous.leagueChampion and not previous.beatRedSummit)
 
 -- Cameron is only there on his day.
 local foot, cave = specs["silver-photographer-968"], specs["silver-photographer-970"]

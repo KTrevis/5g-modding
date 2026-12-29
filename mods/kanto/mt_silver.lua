@@ -182,5 +182,29 @@ item(975, 2, 19, 24, "a Max Potion", true)
 item(975, 38, 2, 47, "an Iron", true)
 item(976, 24, 2, 29, "a Max Revive", true)
 
--- The summit (977) stays empty: Red's tile is (30, 11), and the path below it
--- is three tiles wide down to the cave mouth at (30, 36).
+-- Red faces the mountain until the Champion speaks to him.
+local rivalMusic, duelRed = require("rival_music"), require("red_duel")
+local wait = require("mods.cutscene-kit.cutscene").wait
+local summit = Q.map(977)
+local function challenge(red)
+    local restore = rivalMusic("red")
+    local won = duelRed("summit", summit:npc(red:Inspect().object), nil, restore)
+    if won == false then return end -- The duel restored the music before whiteout.
+    if won then
+        wait(36)
+        red:Face(0)
+        wait(48)
+        -- Cover his departure with a gust of snow.
+        local function leave()
+            state.beatRedSummit = true
+            red:Despawn()
+        end
+        if not fx.run(84, function(t, rect)
+            rect(-256, 0, 896, 216, 0xf3faff, math.min(255, t*7, (85-t)*7))
+            if t == 42 then leave() end
+        end) then leave() end
+    end
+    restore()
+end
+actors.place {id="silver-red", zone=977, x=30, z=11, dir=0, sprite=require("rival_sprites").red.sprite,
+    when=function() return open() and not state.beatRedSummit end, talk=challenge}
