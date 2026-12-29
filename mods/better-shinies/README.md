@@ -10,21 +10,22 @@ save or the extracted game data.
 
 ## Shiny followers
 
-All 350 battle overrides also apply to HeartGold followers. Quality of Life
+All 350 battle overrides also apply to followers. Quality of Life
 ships the generated `overworld-hgss-slots.txt` table. Disabling Better Shinies
 restores the original field and battle palettes. Restart after changing it.
 
-`hgss-slots.json` maps each species' decimal HeartGold palette indices to
+`hgss-slots.json` maps each species' decimal field palette indices to
 battle palette slots. The field table uses hexadecimal indices and BGR555
 values. Equal source colours can use different slots. Regenerate the table
-with Pillow, the Black archive and the local HeartGold pack available.
+with Pillow and Black's extracted data. Both filenames retain the legacy
+HGSS slot names for compatibility.
 
-    ./game-assets prepare
+    ./game-assets followers
     python3 mods/better-shinies/followers.py
     python3 mods/better-shinies/followers.py --check
 
 Open `build-atlas/shinies/followers/index.html` locally. Compare the normal,
-official shiny and customized HGSS poses against the battle reference.
+official shiny and customized field poses against the battle reference.
 Scroll to load more species. Select a card to flag it and add a comment.
 The review list stays in browser storage when available. Copy it or download
 the text file before moving the page. Keep the embedded artwork local.

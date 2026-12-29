@@ -167,7 +167,7 @@ The last successfully loaded mapping for each variant wins.
     0x3819 = kanto.followers like 180 follower 25 normal
     0x39EE = sprites/0494-normal.png like 180 follower 494 normal
 
-The reserved filename `kanto.followers` selects the generated HeartGold
+The reserved filename `kanto.followers` selects the generated Pokémon Black
 pack by species (1–493) and variant. Missing pack entries are skipped.
 
 For new follower codes using template 180, the importer also accepts

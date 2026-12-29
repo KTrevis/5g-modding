@@ -82,8 +82,8 @@ def build(dest, generate):
         stage.rename(dest)
 
 
-def run_generator(raw, name, dest):
-    """Run a release generator with one HeartGold input locally, with the host compiler."""
+def run_generator(name, dest, prefix, source):
+    """Run a release generator locally with the host compiler. Its inputs are under `prefix`, found in `source`."""
     import ctypes
     import struct
 
@@ -94,13 +94,16 @@ def run_generator(raw, name, dest):
     with tempfile.TemporaryDirectory() as work:
         lib = Path(work) / f"{name}.so"
         subprocess.run(["cc", "-shared", "-fPIC", folder / f"{job['module']}.c", "-o", lib], check=True)
-        source, = job["inputs"]
-        data = (raw / source.removeprefix("raw/")).read_bytes()
-        src = struct.pack("<I", len(data)) + data
+        src = bytearray()
+        for path in job["inputs"]:
+            archive = (source / path.removeprefix(prefix)).read_bytes()
+            src.extend(struct.pack("<I", len(archive)))
+            src.extend(archive)
+            src.extend(bytes(-len(archive) % 4))
         out = ctypes.create_string_buffer(job["limit"])
-        size = ctypes.CDLL(str(lib)).generate(src, len(src), out, len(out))
+        size = ctypes.CDLL(str(lib)).generate(bytes(src), len(src), out, len(out))
         if not size or hashlib.sha256(out[:size]).hexdigest() != job["sha256"]:
-            raise ValueError(f"Unexpected HeartGold output for {name}")
+            raise ValueError(f"Unexpected generator output for {name}")
         with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
             tmp.write(out[:size])
         os.replace(tmp.name, dest)
@@ -119,9 +122,9 @@ def prepare(rom):
             raise ValueError("La ROM fournie ne correspond pas à HeartGold japonais IPKJ.")
     build(raw, unpack)
     link(raw, LOCAL / "heartgold/raw")
-    run_generator(raw, "followers", ROOT / "mods/followers/kanto.followers")
-    run_generator(raw, "intro", ROOT / "mods/kanto/kanto.intro")
+    run_generator("intro", ROOT / "mods/kanto/kanto.intro", "raw/", raw)
     if DATA.is_dir():
+        run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
         link(DATA, LOCAL / "black/raw")
     inputs = [HERE / name for name in ("source.py", "library.py", "rebuild.py", "portraits.py", "sprite_library.py", "walking.py", "streets.py", "packs.py")]
     inputs += [*HERE.glob("*.tsv"), *HERE.glob("patches/*"), *HERE.glob("streets/*"),
@@ -241,13 +244,16 @@ def catalog(raw, query):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "catalog"])
+    parser.add_argument("command", choices=["prepare", "catalog", "followers"])
     parser.add_argument("--rom", type=Path)
     parser.add_argument("--find", help="search both catalogs, one JSON record per result")
     args = parser.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (CACHE / "setup.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.command == "followers":
+            run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
+            return
         raw = prepare(args.rom)
         if args.command == "catalog" or args.find:
             catalog(raw, args.find)
