@@ -49,7 +49,7 @@ local six = island(815,function(x,z)
     if x<45 and z<135 then return "6W" end
     return z>=173 and "6R" or bank(z)
 end)
-local lass, boy, bird, hiker, swimmer, diver = {15,3},{11,2},{30,50},{64,74},{40,84},{41,85}
+local lass, boy, bird, hiker, swimmer, diver = {15,3},{11,2},{30,50},{64,74},{12577,84},{12578,85}
 local painter,lady,breeder,psychic = {28,33},{17,42},{35,18},{184,36}
 -- Swimmers come up to the player. Their line of sight stays over water.
 local function fight(group,n,name,x,z,kind,party,before,after,when,dir)
@@ -95,7 +95,7 @@ local function pair(group,n,x,z,name,kind,other,party)
     Trainer.watch(Q.map(815), "east"..group..(n+1),x+1,z,1,2,talk,function() return s[id] end,true,other)
 end
 pair("6C",5,95,111,"Miu & Mia",{9,16},9,{{25,50,9,85,97,87,113}, {25,50,9,85,97,87,113}})
-pair("6W",4,25,53,"Ava & Geb",{41,85},40,{{61,50,11,3,240,34,187}, {121,50,35,229,105,129,109}})
+pair("6W",4,25,53,"Ava & Geb",diver,12577,{{61,50,11,3,240,34,187}, {121,50,35,229,105,129,109}})
 Trainer.place {zone=906,id="eastLawson",name="Lawson",x=15,z=15,dir=1,sprite=64,class=74,sight=2,
     party={{95,47,69,225,201,21,231}, {75,48,69,120,205,350,89}, {105,49,69,155,99,206,37}},before="Did we pass each other before?",after="Count the rocks and think of a clock."}
 Trainer.place {zone=909,id="eastLaura",name="Laura",x=16,z=15,dir=1,sprite=184,class=36,sight=2,
@@ -170,7 +170,7 @@ end
 local function sign(zone,x,z,line) Q.map(zone):onInteract(x,z,text(line)) end
 local function sailor(island,register,group,n)
     local board,_,x,z = require("ferry_boarding")(island+1,2)
-    register(group,n,{sprite=75,x=x,z=z,dir=2,talk=function()
+    register(group,n,{sprite=12571,x=x,z=z,dir=2,talk=function()
         if (s.seviiNetwork or 0)<3 then return Q.say("Celio issues Rainbow Passes at the Net Center on One Island.") end
         if Q.ask("Ready to board? You can choose your destination on the ferry.")~=1 then return end
         if not board() then Q.say("The gangway is busy. Please try again.") end

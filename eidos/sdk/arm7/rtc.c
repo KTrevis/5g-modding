@@ -132,6 +132,14 @@ int bw_arm7_rtc_hour(void)
     return t.hour;
 }
 
+int bw_arm7_rtc_weekday(void)
+{
+    BwArm7Time t;
+
+    now(&t);
+    return t.week;
+}
+
 static void put32(u32 addr, u32 v)
 {
     *(volatile u32 *)bw_ds_ptr(addr) = v;

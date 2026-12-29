@@ -10,6 +10,11 @@ pub enum Kind {
     DoorWest,
     Exit,
     ExitWest,
+    // Open doorsteps left by walking on toward the wall behind them.
+    MatNorth,
+    MatSouth,
+    MatEast,
+    MatWest,
     Ladder,
     Fall,
     Landing,
@@ -29,17 +34,21 @@ fn one_tile() -> usize {
 }
 
 impl Kind {
+    pub(super) fn is_mat(self) -> bool {
+        matches!(self, Self::MatNorth | Self::MatSouth | Self::MatEast | Self::MatWest)
+    }
+
     pub(super) fn approach(self) -> (isize, isize) {
         use Kind::*;
         match self {
             Ladder | Fall | Landing => (0, 0),
-            Door | PadUp | StairsNorth => (0, 1),
+            Door | PadUp | StairsNorth | MatNorth => (0, 1),
             DoorNorth => (0, -1),
             DoorWest => (-1, 0),
             DoorEast => (1, 0),
-            Exit | PadDown | StairsSouth => (0, -1),
-            Up | DownEast | PadRight => (-1, 0),
-            Down | PadLeft | ExitWest => (1, 0),
+            Exit | PadDown | StairsSouth | MatSouth => (0, -1),
+            Up | DownEast | PadRight | MatEast => (-1, 0),
+            Down | PadLeft | ExitWest | MatWest => (1, 0),
         }
     }
 
@@ -53,15 +62,21 @@ impl Kind {
             Self::PadUp | Self::StairsNorth => [2, 2],
             Self::DoorWest => [3, 2],
             Self::DoorEast => [4, 2],
-            Self::Exit => [1, 1],
+            Self::Exit | Self::MatSouth => [1, 1],
+            Self::MatNorth => [2, 1],
+            Self::MatEast => [3, 1],
+            Self::MatWest => [4, 1],
             Self::Up | Self::DownEast | Self::PadRight => [3, 2],
             Self::Down | Self::PadLeft | Self::ExitWest => [4, 2],
         }
     }
     fn reverse(self) -> Self {
         match self {
-            Self::Door | Self::DoorNorth | Self::DoorEast | Self::DoorWest => Self::Exit,
+            Self::Door | Self::DoorNorth | Self::DoorEast | Self::DoorWest | Self::MatNorth => Self::Exit,
             Self::Exit | Self::ExitWest => Self::Door,
+            Self::MatSouth => Self::MatNorth,
+            Self::MatEast => Self::MatWest,
+            Self::MatWest => Self::MatEast,
             Self::Ladder => Self::Ladder,
             Self::Fall => Self::Landing,
             Self::Landing => Self::Fall,
@@ -176,6 +191,15 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                     | (Kind::DoorWest, Kind::DoorEast))
                 {
                     return true;
+                }
+                if matches!((w.kind, back.kind), (Kind::MatNorth, Kind::MatSouth)) {
+                    return true;
+                }
+                // A gatehouse door can open onto an outdoor doorstep.
+                if matches!((w.kind, back.kind), (Kind::MatEast, Kind::PadLeft)
+                    | (Kind::PadLeft, Kind::MatEast))
+                {
+                    return p.room.is_some() != dest.room.is_some();
                 }
                 match (terrain(p, w), terrain(dest, back)) {
                     (Some(CaveFloor), _) if w.kind == Kind::Landing => cave_source(dest, back),
@@ -531,6 +555,11 @@ fn a_cave_exit_shows_daylight() {
                     assert_eq!(plan.tile_height(6, 3), 2);
                     assert!(plan.room.as_ref().unwrap().invisible_walls.contains(&door.at));
                     assert!(!plan.validate().unwrap()[4 * plan.width() + 6]);
+                    continue;
+                }
+                // Imported lands keep HeartGold's facades and door tiles.
+                if plan.hgss_land.is_some() {
+                    assert!(!plan.validate().unwrap()[(z + 1) * plan.width() + x]);
                     continue;
                 }
                 // The tomb mesh centres its skull directly on the door warp.
@@ -1320,6 +1349,37 @@ fn a_cave_exit_shows_daylight() {
         assert_connected(&plans, 763..=765, [763, 0], &[]);
     }
 
+    #[test]
+    fn mt_silver_warps_lead_back() {
+        let plans = pallet_plans();
+        let zones: Vec<_> = std::iter::once(749).chain(968..=980).collect();
+        let mut seen = std::collections::BTreeSet::from([749]);
+        let mut todo = vec![749];
+        while let Some(zone) = todo.pop() {
+            let plan = &plans[&zone];
+            for (i, w) in plan.warps.iter().enumerate() {
+                let [dest, back] = w.to;
+                if !zones.contains(&dest) {
+                    continue;
+                }
+                assert_eq!(plans[&dest].warps[back].to, [zone, i], "{zone}:{i}");
+                if w.kind.is_mat() {
+                    let blocked = plan.validate().unwrap();
+                    assert!(!blocked[w.at[1] * plan.width() + w.at[0]], "{zone}:{i}");
+                }
+                if seen.insert(dest) {
+                    todo.push(dest);
+                }
+            }
+            for next in [plan.west, plan.north].into_iter().flatten() {
+                if zones.contains(&next) && seen.insert(next) {
+                    todo.push(next);
+                }
+            }
+        }
+        assert_eq!(seen.into_iter().collect::<Vec<_>>(), zones);
+    }
+
     fn assert_connected(
         plans: &BTreeMap<usize, Plan>,
         zones: impl Iterator<Item = usize>,
@@ -1342,6 +1402,7 @@ fn a_cave_exit_shows_daylight() {
                 Kind::DoorNorth => (zone, x, z - 1),
                 Kind::DoorEast => (zone, x + 1, z),
                 Kind::DoorWest => (zone, x - 1, z),
+                Kind::MatNorth | Kind::MatSouth | Kind::MatEast | Kind::MatWest => (zone, x, z),
             }
         };
         for &zone in &zones {

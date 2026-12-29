@@ -27,7 +27,7 @@ local function checkTicket()
     end
 end
 
-actors.place {id = "boarding-officer", zone = DOCK, x = 137, z = 298, dir = 0, sprite = 75,
+actors.place {id = "boarding-officer", zone = DOCK, x = 137, z = 298, dir = 0, sprite = 12571,
     talk = checkTicket}
 -- Check southbound traffic only. Ferry passengers must be able to leave
 -- the port for the city even if they never obtained the S.S. Ticket.
@@ -51,7 +51,7 @@ local function atBow()
     return not state.shipLeft and not state.beatShipRival and not state.challengedShipBlue
         and not state.gotHM01 and not state.foughtShipRed
 end
-actors.place {id = "ship-sailor", zone = LOBBY, sprite = 67, x = 25, z = 10, dir = 2,
+actors.place {id = "ship-sailor", zone = LOBBY, sprite = 12571, x = 25, z = 10, dir = 2,
     talk = function()
         if atBow() then
             Q.say("Your friend in the red cap is out on the bow. The other one's upstairs by the captain's cabin.")

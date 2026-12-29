@@ -33,6 +33,10 @@ The two houses and the school use the facade lighting for the `mado` material (l
 
 The existing Black warps handle traversal. The Gym occupies seven by five tiles, with the door at (24, 8). The Pokémon Center and interiors keep their original definitions. The former gym remains in the shared pack to preserve slot numbers and palette ordering elsewhere. Only the HeartGold gym appears on the map.
 
+## Route 28 and Mt. Silver
+
+The `mt-silver` folder holds unmodified copies of 29 land models (123–125 and 568–593), texture banks 10, 80, 96 and 102 and two texture animations (84 and 85 of `a/1/0/6`). [models.tsv](../../heartgold/models.tsv) lists each source. The map plans refer to the land member numbers. The compiler draws Black's plants, water and snowy rocks in place of HeartGold's. See [the map notes](../../../maps/README.md#route-28-and-mt-silver).
+
 ## Kanto towns
 
 The following field members use original HeartGold placements from land members

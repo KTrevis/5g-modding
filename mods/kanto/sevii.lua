@@ -20,7 +20,7 @@ local function guidance()
 end
 
 local ferry = require("ferry")(require("sevii_network").access)
-person(828, "purser", 67, 12, 6, ferry)
+person(828, "purser", 12571, 12, 6, ferry)
 
 local function gift(id, name, key, value)
     if not Q.player:receiveItem(id) then return Q.say("Make room in your Bag. I'll hold on to your prize.") end

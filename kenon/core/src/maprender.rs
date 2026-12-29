@@ -558,7 +558,12 @@ fn load_buildings(bridge: &Bridge, area: u16, indoor: bool) -> Option<Buildings>
         (BUILDINGS_OUTDOOR, BUILDING_TEXTURES_OUTDOOR)
     };
     let count = bridge.base_archive(arc).ok()?.len();
-    let index = building_member(area, count);
+    // A project can append sectors after the game's own.
+    let own = building_member(area, usize::MAX);
+    let index = match bridge.member(Member { arc, index: own }) {
+        Ok(_) => own,
+        Err(_) => building_member(area, count),
+    };
     let m = bridge.member(Member { arc, index }).ok()?;
     let n = *m.get(2)? as usize / 2;
     let mut models = HashMap::new();

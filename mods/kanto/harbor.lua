@@ -73,7 +73,7 @@ local cycles = Q.map(465)
 actors.onTalk(cycles:npc(0), shop)
 cycles:onInteract(11, 5, shop)
 
-actors.place {id = "harbor-angler", zone = 546, x = 9, z = 6, sprite = 63, dir = 1,
+actors.place {id = "harbor-angler", zone = 546, x = 9, z = 6, sprite = 12574, dir = 1,
     talk = function()
         if state.gotOldRod then
             Q.say("The best part of fishing? Watching the sun come up over the harbor.")

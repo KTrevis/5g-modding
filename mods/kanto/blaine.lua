@@ -21,7 +21,7 @@ Q.map(726):onInteract(55, 394, function()
     Q.say("The Gym is locked. The keyhole bears the same crest as the old mansion.")
 end, gymLocked)
 
-actors.place {id = "cinnabarGuide", zone = 739, sprite = 12554, x = 18, z = 27, dir = 1,
+actors.place {id = "cinnabarGuide", zone = 739, sprite = 82, x = 18, z = 27, dir = 1,
     talk = function()
         if state.beatBlaine then return Q.say("I could hear Blaine laughing all the way down here!") end
         Q.say("Check the terminal beside each gate. Get the answer right and you can skip a battle.")

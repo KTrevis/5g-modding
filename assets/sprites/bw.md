@@ -10,7 +10,7 @@
 - The 799 records are divided into 759 2D sprite codes, 10 3D model codes and 30 codes without direct drawing. Several codes share a single file. The 764 members of the resource archive are referenced.
 - Codes 0 to 222 include humans, objects and certain Pokémon. Codes 4096 to 4661 cover the first 493 species and their variants. Codes 8192 to 8201 refer to six 3D models. The 16 codes 162 to 177 are event variables. Do not consider the 30 entries without a drawing as free.
 - Black's 428 event files report 2,257 locations. Kanto's 395 compiled zones contain 202 placements across 56 zones. These accounts include objects and conditional characters. They exclude Lua's dynamic creations.
-- [Kanto](kanto.csv) adds 23 field codes (12544–12566) and textures (764–786) after Black’s own entries.
+- [Kanto](kanto.csv) adds 35 field codes (12544–12578) and textures (764–798) after Black’s own entries.
 
 See [the field inventory](bw.csv) for placement counts per code and [the map inventory](maps-bw.csv) for placement order.
 

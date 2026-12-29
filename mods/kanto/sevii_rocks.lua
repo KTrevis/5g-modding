@@ -118,3 +118,5 @@ rock(816, 7136, 76, 137, false)
 rock(816, 7137, 79, 136, false)
 rock(816, 7138, 80, 137, false)
 rock(816, 7140, 75, 121, false)
+
+return rock

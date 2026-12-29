@@ -15,7 +15,7 @@ local function trainer(index, zone, kind, name, x, z, dir, range, party, before,
         before = before, after = after}
 end
 
-local biker, tough, keeper = {62,72}, {61,57}, {30,50}
+local biker, tough, keeper = {12573,72}, {61,57}, {30,50}
 trainer(1, north, biker, "Kip", 39,42, 2,3, {{88,29,1,103,107,124,50}, {109,29,26,108,124,123,33}},
     "Hold up! Can you tell which tire smells funny?", "Oh. Grimer got into my saddlebag again.")
 trainer(2, north, tough, "Finn", 36,44, 3,4, {{66,28,62,2,69,193,279}, {56,28,72,2,154,116,69}, {66,28,62,2,69,193,279}},

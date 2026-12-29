@@ -19,7 +19,7 @@ function bag:Add(id)
 end
 local function spawn(spec)
     assert(zone == spec.zone and not actors[spec.id])
-    assert(spec.sprite == ((spec.id:match("^beatChanneler") or spec.id == "towerHealer") and 184 or 110))
+    assert(spec.sprite == ((spec.id:match("^beatChanneler") or spec.id == "towerHealer") and 12570 or 110))
     local actor = {object = 0x8000, x = spec.x, z = spec.z}
     for _, current in pairs(actors) do
         assert(actor.x ~= current.x or actor.z ~= current.z)

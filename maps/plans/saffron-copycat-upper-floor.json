@@ -25,6 +25,6 @@
     {"model": 53460, "at": [10.0, 8.0], "bounds": [9, 7, 2, 2]}
   ],
   "npcs": [
-    {"at": [8, 7], "sprite": 14}
+    {"at": [8, 7], "sprite": 12568, "sheet": "retired-idol.png"}
   ]
 }

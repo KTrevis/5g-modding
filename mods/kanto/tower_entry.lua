@@ -37,9 +37,9 @@ actors.place {zone = LOBBY, id = "tower-girl", x = 10, z = 11, dir = 3, sprite =
             Q.say("I asked the boy in the red cap to take something upstairs for me. I couldn't go up there.")
         end
     end}
-visitor(LOBBY, "tower-channeler", 21, 10, 2, 184,
+visitor(LOBBY, "tower-channeler", 21, 10, 2, 12570,
     "I'm a Channeler. Some of the spirits upstairs are stirring up trouble.")
-visitor(UPPER, "tower-scope-hint", 7, 10, 3, 184,
+visitor(UPPER, "tower-scope-hint", 7, 10, 3, 12570,
     "Even we Channelers can't tell who's haunting this tower. A Silph Scope could reveal their true forms.")
 
 -- The girl downstairs entrusted Red with Growlithe's ball. It stays here

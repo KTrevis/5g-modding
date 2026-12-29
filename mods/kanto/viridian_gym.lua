@@ -24,7 +24,7 @@ gym:onStep(function(e)
     if stop then Q.run("viridianArrow", function() Q.player:spinTo(stop[1], stop[2]) end) end
 end)
 
-actors.place {id = "viridianGuide", zone = 438, x = 18, z = 19, sprite = 12554, dir = 1,
+actors.place {id = "viridianGuide", zone = 438, x = 18, z = 19, sprite = 82, dir = 1,
     talk = function()
         if state.beatGiovanniGym then return Q.say("Eight Badges! Take the road west to the League gates.") end
         Q.say("The arrows carry you to a gold tile. Try the lower left arrow to get behind the first wall.")

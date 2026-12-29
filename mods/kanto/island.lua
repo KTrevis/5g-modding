@@ -88,7 +88,7 @@ local function openTank(scientist, fossil)
     reset()
 end
 
-resident(732, "lab-restore", 73, 5, 6, function(scientist)
+resident(732, "lab-restore", 12576, 5, 6, function(scientist)
     if state.islandFossil then
         if not state.islandReady then return Q.say("Still growing! Take a walk outside the lab.") end
         local fossil = fossils[state.islandFossil]
@@ -119,7 +119,7 @@ resident(732, "lab-restore", 73, 5, 6, function(scientist)
     Q.say("The cells are dividing! Step outside the lab and come back in a bit.")
 end, 2)
 
-resident(731, "lab-metronome", 73, 6, 6, function()
+resident(731, "lab-metronome", 12576, 6, 6, function()
     if state.islandTM35 then return Q.say("One wag of a finger and even I can't predict the move!") end
     if not player:receiveItem(items.tm35) then return Q.say("Clear a space for my TM, then come back.") end
     state.islandTM35 = true
@@ -185,7 +185,7 @@ end, 3)
 resident(728, "island-supplies", 73, 11, 10, function()
     Q.say("Always pack a few extra supplies. It's a long swim back to shore.")
 end, 0)
-resident(730, "lab-collector", 73, 7, 9, function()
+resident(730, "lab-collector", 12576, 7, 9, function()
     Q.say("I found a strange fossil at Mt. Moon. Imagine holding a Pokémon that lived millions of years ago!")
 end, 0)
 resident(731, "lab-evolution", 74, 10, 7, function()

@@ -63,9 +63,9 @@ local function karate(index, x, z, dir, range, name, party, before, after)
             Q.say(name .. ": " .. after)
         end
     end
-    actors.place {zone = DOJO, id = flag, sprite = 46, x = x, z = z, dir = dir, talk = challenge}
+    actors.place {zone = DOJO, id = flag, sprite = 12575, x = x, z = z, dir = dir, talk = challenge}
     if index ~= 0 then
-        Trainer.watch(dojo, flag, x, z, dir, range, challenge, function() return state.beatKarateMaster end, false, 46)
+        Trainer.watch(dojo, flag, x, z, dir, range, challenge, function() return state.beatKarateMaster end, false, 12575)
         return
     end
     dojo:onStep(function(e)
@@ -74,7 +74,7 @@ local function karate(index, x, z, dir, range, name, party, before, after)
         local actor = Patrol.GetNPC(flag)
         if actor then Q.run(flag, function()
             local facing = e.x == x and dir or (e.x < x and 2 or 3)
-            local restore = encounterMusic(46)
+            local restore = encounterMusic(12575)
             if actor:ApproachPlayer(1, facing) then challenge(actor) end
             if restore then restore() end
             if actor:IsValid() then actor:Face(dir) end

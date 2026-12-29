@@ -27,8 +27,8 @@ class Atlas(unittest.TestCase):
         records = (MOD / "a/0/1/3").read_bytes()
         original = (ROOT / "extract/black/raw/a/0/1/3").read_bytes()
         self.assertEqual(records[:2820], original)
-        self.assertEqual(len(records), 2860)
-        for area in range(282, 286):
+        self.assertEqual(len(records), 2900)
+        for area in range(282, 290):
             self.assertEqual(struct.unpack_from("<H", records, area * 10 + 2)[0], area)
             self.assertTrue((MOD / f"a/0/1/4/{area}").is_file())
             for arc in ("1/7/6", "2/2/9"):

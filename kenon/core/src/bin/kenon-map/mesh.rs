@@ -957,6 +957,37 @@ impl Mesh {
         self.set_rock(rock, [x, z], heading);
     }
 
+    // Eight uneven sides of bare rock, and snow that overhangs them a little.
+    // Each tile turns and stretches its own.
+    fn snowy_rock(&mut self, [x, z]: [f32; 2], tile: [i32; 2]) {
+        let seed = (tile[0] * 7 + tile[1] * 13).rem_euclid(16);
+        let tall = 0.85 + (seed % 4) as f32 * 0.1;
+        let ring = |radius: f32, y: f32| -> [Point; 8] {
+            std::array::from_fn(|i| {
+                let angle = (i as f32 + seed as f32 / 16.) * std::f32::consts::FRAC_PI_4;
+                let radius = radius * (1. - ((i as i32 * 5 + seed) % 3) as f32 * 0.07);
+                [x + 0.5 - angle.cos() * radius, y * tall, z + 0.5 + angle.sin() * radius]
+            })
+        };
+        let (foot, shoulder) = (ring(0.49, 0.), ring(0.4, 0.52));
+        let (brim, crown) = (ring(0.43, 0.49), ring(0.22, 0.72));
+        let snow = |p: Point| [p[0] * 16., p[2] * 16.];
+        for i in 0..8 {
+            let j = (i + 1) % 8;
+            let u = (i % 4) as f32 * 8.;
+            self.0.entry(SEA_ROCK.into()).or_default().push((
+                [foot[i], foot[j], shoulder[j], shoulder[i]],
+                [[u, 14.], [u + 6., 14.], [u + 5., 5.], [u, 5.]],
+            ));
+            let cap = [brim[i], brim[j], crown[j], crown[i]];
+            self.0.entry("grass01ax".into()).or_default().push((cap, cap.map(snow)));
+        }
+        for i in [0, 2, 4] {
+            let top = [crown[0], crown[i + 1], crown[i + 2], crown[(i + 3) % 8]];
+            self.0.entry("grass01ax".into()).or_default().push((top, top.map(snow)));
+        }
+    }
+
     fn spiral(&mut self, landing: Option<&super::Building>) -> usize {
         use std::f32::consts::PI;
         // Match flight_at in patch_ov021_field_camera.c, in tile units.
@@ -1359,6 +1390,26 @@ impl Mesh {
                 let x = west - offset;
                 self.tree(x as f32, z as f32, 2.);
                 self.tree((30 - x) as f32, z as f32, 2.);
+            }
+        }
+    }
+
+    /// A run of one row, drawn from `corner`.
+    fn tall_grass(&mut self, x: usize, end: usize, z: usize, [left, top]: [f32; 2]) {
+        // Route 1 layers leaf textures at three different heights.
+        for (texture, y) in [("kusa_ec3", 0.125), ("kusa_ec2", 0.375), ("kusa_ec1", 0.5)] {
+            if !wind::sways(texture) {
+                self.floor(texture, left, top, y, (end - x) as f32, 1.);
+                continue;
+            }
+            // Whole repeats of the picture tell the wind when each
+            // patch moves. They do not show when it is still.
+            for (from, to, repeats) in wind::runs(x, end, z) {
+                self.floor(texture, left + (from - x) as f32, top, y, (to - from) as f32, 1.);
+                for uv in &mut self.0.get_mut(texture).unwrap().last_mut().unwrap().1 {
+                    uv[0] += repeats[0] as f32 * 16.;
+                    uv[1] += repeats[1] as f32 * 16.;
+                }
             }
         }
     }
@@ -2880,24 +2931,7 @@ fn outdoor_geometry(
                     }
                 }
                 TallGrass => {
-                    // Route 1 layers leaf textures at three different heights.
-                    for (texture, y) in
-                        [("kusa_ec3", 0.125), ("kusa_ec2", 0.375), ("kusa_ec1", 0.5)]
-                    {
-                        if !wind::sways(texture) {
-                            m.floor(texture, left, top, y, w, 1.);
-                            continue;
-                        }
-                        // Whole repeats of the picture tell the wind when each
-                        // patch moves. They do not show when it is still.
-                        for (from, to, repeats) in wind::runs(x, end, z) {
-                            m.floor(texture, from as f32, top, y, (to - from) as f32, 1.);
-                            for uv in &mut m.0.get_mut(texture).unwrap().last_mut().unwrap().1 {
-                                uv[0] += repeats[0] as f32 * 16.;
-                                uv[1] += repeats[1] as f32 * 16.;
-                            }
-                        }
-                    }
+                    m.tall_grass(x, end, z, [left, top]);
                 }
                 EastLedge | WestLedge => {
                     for col in x..end {
@@ -3127,6 +3161,110 @@ pub fn pokedex_list() -> Vec<u8> {
 // scale is 64 world units, so one tile is 1024 in VTX_16 fixed point.
 fn display_list(faces: &[Face]) -> Vec<u8> {
     encode_faces(faces, false, "")
+}
+
+/// Flat ground around a block, in the material it is appended to.
+pub fn plates(parts: &[([f32; 4], f32)]) -> Vec<u8> {
+    let mut mesh = Mesh::default();
+    for &([x, z, w, d], y) in parts {
+        mesh.floor("", x, z, y, w, d);
+    }
+    encode_faces(&mesh.0[""], false, "")
+}
+
+/// Black quad for an opaque material under a whole block, reaching `margin` tiles past its sides.
+/// Black walls on the chosen [west, north, east] sides hide the sky from ledges.
+pub fn black_floor(y: f32, margin: f32, sides: [bool; 3]) -> Vec<u8> {
+    let mut mesh = Mesh::default();
+    let (near, far) = (-margin, 32. + margin);
+    mesh.floor(BACKDROP, near, near, y, far - near, far - near);
+    // The highest a vertex can reach. The north wall stands close to cover the top of the screen.
+    let (top, north) = (31., -1.);
+    let corners = [[near, far], [near, north], [far, north], [far, far]];
+    for (_, side) in sides.iter().zip(corners.windows(2)).filter(|(&on, _)| on) {
+        let [[x, z], [u, v]] = [side[0], side[1]];
+        mesh.quad(BACKDROP, [[x, y, z], [u, y, v], [u, top, v], [x, top, z]], 16., 16.);
+    }
+    let mut commands = encode_faces(&mesh.0[BACKDROP], false, BACKDROP);
+    commands[1] = 0x20; // GX COLOR instead of NORMAL
+    commands[8..12].copy_from_slice(&0u32.to_le_bytes());
+    commands
+}
+
+/// Black's plants, water and rocks for a ground imported from HeartGold, in
+/// tiles.
+#[derive(Default)]
+pub struct Plants {
+    /// North-west corner of each tree and the height of its ground.
+    pub trees: Vec<[f32; 3]>,
+    /// Tall grass by row and height: first tile, end.
+    pub grass: Vec<(i32, i32, i32, f32)>,
+    pub flowers: Vec<[f32; 3]>,
+    pub water: Vec<[f32; 3]>,
+    /// Rocks under a cap of snow.
+    pub rocks: Vec<[f32; 3]>,
+    pub fences: Vec<([f32; 2], [f32; 2], f32)>,
+}
+
+impl Plants {
+    /// One display list per material. `corner` is the block's first tile, so
+    /// that the wind runs on from one block to the next. `scale` is the
+    /// position scale of the ground model.
+    pub fn lists(&self, corner: [usize; 2], snowy: bool, scale: f32) -> BTreeMap<String, Vec<u8>> {
+        let mut all = Mesh::default();
+        let mut raised = |y: f32, draw: &dyn Fn(&mut Mesh)| {
+            let mut one = Mesh::default();
+            draw(&mut one);
+            for (name, mut faces) in one.0 {
+                faces.iter_mut().flat_map(|f| &mut f.0).for_each(|p| p[1] += y);
+                all.0.entry(name).or_default().extend(faces);
+            }
+        };
+        // HeartGold leaves out the ground under its plants. Just below the
+        // rest, so that the two never fight where it is there, and a little
+        // wider, so that the sky never shows through the step.
+        let ground = |raised: &mut dyn FnMut(f32, &dyn Fn(&mut Mesh)), [x, z, w, h]: [f32; 4], y: f32| {
+            let lap = 1. / 8.;
+            let [x, z, w, h] = [x - lap, z - lap, w + 2. * lap, h + 2. * lap];
+            raised(y - 1. / 64., &|m| {
+                m.floor_patch("grass01ax", [x, z, w, h], 0., [x * 16., z * 16., w * 16., h * 16.]);
+            });
+        };
+        for &[x, y, z] in &self.trees {
+            ground(&mut raised, [x, z, 2., 2.], y);
+            raised(y, &|m| m.tree(x, z, 2.));
+        }
+        for &(x, end, z, y) in &self.grass {
+            // Blocks draw a little past their own sides.
+            let away = |v: i32, first: usize| (v + first as i32 + 32) as usize;
+            let row = [away(x, corner[0]), away(end, corner[0]), away(z, corner[1])];
+            ground(&mut raised, [x as f32, z as f32, (end - x) as f32, 1.], y);
+            raised(y, &|m| m.tall_grass(row[0], row[1], row[2], [x as f32, z as f32]));
+        }
+        for &[x, y, z] in &self.flowers {
+            raised(y, &|m| m.floor("hana01.1", x, z, 0.125, 1., 1.));
+        }
+        for &[x, y, z] in &self.water {
+            raised(y, &|m| m.ground_strip("sea_mizu1", x, x + 1., z, 0., 0.));
+        }
+        for &[x, y, z] in &self.rocks {
+            let tile = [corner[0] as i32 + x as i32, corner[1] as i32 + z as i32];
+            raised(y, &|m| m.snowy_rock([x, z], tile));
+        }
+        for &(from, to, y) in &self.fences {
+            raised(y, &|m| m.fence(from, to));
+        }
+        let ratio = 64. / scale;
+        all.0.into_iter().map(|(name, mut faces)| {
+            for p in faces.iter_mut().flat_map(|f| &mut f.0) {
+                *p = [16. + (p[0] - 16.) * ratio, p[1] * ratio, 16. + (p[2] - 16.) * ratio];
+            }
+            // The round trees carry the snow. Both kinds share their shadow.
+            let name = if snowy && name != "ki02c" { name.replacen("ki02", "ki03", 1) } else { name };
+            let list = encode_faces(&faces, false, &name);
+            (name, list)
+        }).collect()
+    }
 }
 
 fn encode_faces(faces: &[Face], compact: bool, material: &str) -> Vec<u8> {
@@ -3394,6 +3532,9 @@ fn block_with(
     details: usize,
     template: usize,
 ) -> Result<Vec<u8>> {
+    if let Some(land) = &plan.hgss_land {
+        return wrap_block(&land::block(b, land, index, plan.width() / 32)?, plan, rows, blocked, [first, start], index);
+    }
     if plan.hgss_interior() {
         // HGSS clears to black. Black's wider camera exposes the sky outside
         // the shell, so extend the opaque path with a black quad underneath.
@@ -4451,6 +4592,8 @@ fn wrap_block(
             WestLedge => 0x73,
             EastLedge => 0x72,
             Water => 0x3d,
+            Waterfall => 0x40,
+            Snow => 0xe,
             PathTile => 3,
             _ => 0,
         };
@@ -4493,8 +4636,12 @@ fn wrap_block(
         out.extend(
             if terrain == Water && plan.can_surf(base_x + i % 32, base_z + i / 32) {
                 SURF_FLAGS.to_le_bytes()
+            } else if terrain == Waterfall {
+                [0x13, 0]
             } else if solid {
                 [1, 0]
+            } else if terrain == Snow {
+                [8, 0]
             } else if kind == 4 {
                 [36, 0]
             } else if encounter_floor {

@@ -17,6 +17,7 @@ mod assets;
 mod btx;
 mod details;
 mod events;
+mod land;
 mod mesh;
 mod nitro3d;
 mod packs;
@@ -47,10 +48,10 @@ use tile::{
     Terrain::{
         Blocked, BowNorth, BowSouth, Bridge as BridgeTile, BridgeEw, Cave, CaveFloor,
         CaveLadderDown, CaveLadderUp, CavePit, CavePlateau, CaveRim, CaveRock, CaveSwitch,
-        CaveWall, Cliff, CliffEntrance, Deckhouse, EastLedge, Fence, Flowers, ForestTree, Grass,
+        CaveWall, Cliff, CliffEntrance, Climb, Deckhouse, EastLedge, Fence, Flowers, ForestTree, Grass,
         Hedge, LadderDown, LadderUp, LeagueArch, LeagueWall, Ledge, Path as PathTile, PathLedge,
-        Plateau, PlateauEdge, SeaRock, Shrub, Stairs, StairsNorth, StonePost, TallGrass, Terrace, Tree, UpperCliff,
-        Water, WestLedge,
+        Plateau, PlateauEdge, SeaRock, Shrub, Snow, Stairs, StairsNorth, StonePost, TallGrass, Terrace, Tree, UpperCliff,
+        Water, Waterfall, WestLedge,
     },
 };
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -417,6 +418,9 @@ struct Plan {
     // Overrides for the levels solved from `stairs` cells.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     relief: Option<relief::Spec>,
+    // Ground models taken from HeartGold instead of generated terrain.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    hgss_land: Option<land::Land>,
     #[serde(skip)]
     ground: Option<relief::Relief>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1011,6 +1015,8 @@ impl Plan {
                             .flat_map(|p| [p.side.as_str(), p.trim.as_str(), p.cap.as_str()]),
                     )
             }))
+            // An HGSS ground brings its whole texture set along.
+            .filter(|_| self.hgss_land.is_none())
     }
 
     fn expand_room(&mut self) -> Result<()> {
@@ -1374,6 +1380,7 @@ impl Plan {
             double_gate: None,
             north_flights: vec![],
             relief: None,
+            hgss_land: None,
             ground: None,
             zone: ZONE,
             chunks: vec![CHUNK],
@@ -1524,6 +1531,7 @@ impl Plan {
             return Err("North stairs conflict with height maps".into());
         }
         scenery::validate(self)?;
+        land::validate(self)?;
         if self.cycling_road && (self.zone != 539 || self.width() != 64 || self.rows.len() != 128) {
             return Err("Cycling Road needs the four paired HeartGold blocks".into());
         }
@@ -1648,10 +1656,11 @@ impl Plan {
                 }
                 match tile.terrain() {
                     BridgeEw | Grass | BridgeTile | PathTile | Flowers | TallGrass | CaveFloor
-                    | Plateau | Stairs | StairsNorth | CavePlateau | CaveSwitch | CavePit => {}
+                    | Plateau | Stairs | StairsNorth | CavePlateau | CaveSwitch | CavePit | Snow
+                    | Climb => {}
                     Water if self.surfable => {}
                     LeagueWall | LeagueArch | StonePost | SeaRock | BowNorth | BowSouth
-                    | Deckhouse | Water | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff
+                    | Deckhouse | Water | Waterfall | Fence | Hedge | Shrub | WestLedge | EastLedge | Cliff
                     | UpperCliff | Terrace | CliffEntrance | CaveWall | CaveRim | CaveRock | LadderUp
                     | LadderDown | CaveLadderDown | CaveLadderUp | Blocked | PlateauEdge
                     | Ledge | PathLedge => mark(x, z)?,
@@ -1739,6 +1748,10 @@ impl Plan {
             } else {
                 z as f32
             };
+            // A distant view belongs to the nearest block of its map.
+            if p.passable && self.hgss_land.is_some() && x < stride && z < height {
+                continue;
+            }
             if w == 0
                 || d == 0
                 || w > stride
@@ -1815,7 +1828,7 @@ impl Plan {
                 || (n.elevation > 0. && !on_furniture)
                 || (n.elevation == 0.
                     && blocked[z * stride + x]
-                    && !(matches!(n.sprite, 40 | 41) && self.rows[z][x].terrain() == Water))
+                    && !(matches!(n.sprite, 40 | 41 | 12577 | 12578) && self.rows[z][x].terrain() == Water))
                 || n.at == self.spawn
                 || !occupied.insert(n.at)
             {
@@ -1844,6 +1857,10 @@ impl Plan {
         // A southern connection can lead into a separate section of a route.
         if self.south.is_some() {
             stack.extend((0..stride).map(|x| (x, height - 1)));
+        }
+        // Route 28 holds a sector that only Mt. Silver opens onto.
+        if self.hgss_land.is_some() && self.west.is_some() {
+            stack.extend((0..height).map(|z| (0, z)));
         }
         // Separate wings and enclosed gardens can have independent entrances.
         for w in self.warps.iter().filter(|w| w.kind == events::Kind::Exit) {
@@ -1926,6 +1943,12 @@ impl Plan {
                 }
             }
         }
+        for w in &self.warps {
+            let [x, z] = w.at;
+            if w.kind.is_mat() && x < stride && z < height {
+                stack.push((x, z));
+            }
+        }
         // A pad uses a directional field transition without a stairwell in the floor.
         let landing = |w: &events::Warp| {
             let [x, z] = w.at;
@@ -1994,7 +2017,8 @@ impl Plan {
                 return Err("Invalid warp width".into());
             }
             for x in left..left + w.width {
-                let (dx, dz) = w.kind.approach();
+                // A doorstep stays open and can also be entered from its sides.
+                let (dx, dz) = if w.kind.is_mat() { (0, 0) } else { w.kind.approach() };
                 let (a, b) = (
                     x.checked_add_signed(dx).unwrap_or(stride),
                     z.checked_add_signed(dz).unwrap_or(height),
@@ -2003,7 +2027,8 @@ impl Plan {
                     || z >= height
                     || a >= stride
                     || b >= height
-                    || blocked[z * stride + x] == matches!(w.kind, Exit | Ladder | Fall | Landing)
+                    || blocked[z * stride + x]
+                        == matches!(w.kind, Exit | Ladder | Fall | Landing | MatNorth | MatSouth | MatEast | MatWest)
                     || blocked[b * stride + a]
                     || !visited[b * stride + a]
                     || occupied.contains(&[a, b])
@@ -2155,6 +2180,9 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
             }
         }
         plan.expand_room()?;
+        if let Some(land) = &plan.hgss_land {
+            plan.ground = Some(relief::Relief::imported(&plan.rows, &land.planes));
+        }
         let zone = plan.zone;
         if zone < ZONE || zone - ZONE >= 1024 {
             return Err(format!("Invalid zone: {zone}").into());
@@ -3724,7 +3752,8 @@ mod tests {
         };
         let approach = |id, w: &events::Warp| {
             let (m, x, z) = point(id, w.at);
-            let (dx, dz) = w.kind.approach();
+            // A mat is entered from any open side, then left on its own tile.
+            let (dx, dz) = if w.kind.is_mat() { (0, 0) } else { w.kind.approach() };
             (m, x + dx as i32, z + dz as i32)
         };
         let mut tiles = HashMap::new();
@@ -3737,7 +3766,9 @@ mod tests {
                     tiles.insert(point(id, [i % width, i / width]), id);
                 }
                 let (m, x, z) = point(id, [i % width, i / width]);
-                if p.surfable_water && p.rows[i / width][i % width].terrain() == Water {
+                if p.surfable_water
+                    && matches!(p.rows[i / width][i % width].terrain(), Water | Waterfall)
+                {
                     sea.insert((m, x, z), id);
                 }
                 let (dx, dz) = match p.rows[i / width][i % width].terrain() {
@@ -3771,7 +3802,7 @@ mod tests {
         // Restrict each search to one itinerary so a detour cannot hide a broken crossing.
         let islands: Vec<_> = [650, 828]
             .into_iter()
-            .chain(plans.keys().copied().filter(|z| *z >= 810 && !(819..=828).contains(z)))
+            .chain(plans.keys().copied().filter(|z| (810..968).contains(z) && !(819..=828).contains(z)))
             .collect();
         let mut errors = vec![];
         for path in [
@@ -3796,6 +3827,9 @@ mod tests {
             &[428, 725, 726, 747, 742, 743, 744, 745, 746, 741, 740, 620],
             &[458, 468, 763, 764, 765],
             &[509, 511],
+            &[
+                748, 749, 969, 980, 968, 970, 971, 972, 973, 974, 975, 976, 977,
+            ],
             islands.as_slice(),
         ] {
             let surf = path.iter().any(|id| plans[id].surfable_water);

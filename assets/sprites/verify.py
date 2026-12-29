@@ -62,7 +62,7 @@ def check_zones():
     assert len(sprites) == len({r["code_bw"] for r in sprites}) == 799
     assert {int(r["index_table"]) for r in sprites} == set(range(799))
     extras = rows("kanto.csv")
-    assert [int(r["code_kanto"]) for r in extras] == list(range(0x3100, 0x3117))
+    assert [int(r["code_kanto"]) for r in extras] == list(range(0x3100, 0x3123))
     expected = Counter({r["code_bw"]: int(r["objects_kanto"]) for r in sprites})
     table = (ROOT / "mods/kanto/a/0/4/8/0").read_bytes()
     for i, row in enumerate(extras, 799):
