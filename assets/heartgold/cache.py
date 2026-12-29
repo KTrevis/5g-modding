@@ -82,27 +82,29 @@ def build(dest, generate):
         stage.rename(dest)
 
 
-def prepare_sprite(raw, name, mod):
-    """Run the release generator locally with the host compiler."""
+def run_generator(name, dest, prefix, source):
+    """Run a release generator locally with the host compiler. Its inputs are under `prefix`, found in `source`."""
     import ctypes
     import struct
 
     folder = ROOT / "updates/generators"
     job = json.loads((folder / "recipes.json").read_text())[name]
-    dest = ROOT / "mods" / mod / job["output"]
-    dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == job["sha256"]:
         return
     with tempfile.TemporaryDirectory() as work:
-        lib = Path(work) / (name + ".so")
-        subprocess.run(["cc", "-shared", "-fPIC", folder / (job["module"] + ".c"), "-o", lib], check=True)
-        source, = job["inputs"]
-        data = (raw / source.removeprefix("raw/")).read_bytes()
-        src = struct.pack("<I", len(data)) + data
+        lib = Path(work) / f"{name}.so"
+        subprocess.run(["cc", "-shared", "-fPIC", folder / f"{job['module']}.c", "-o", lib], check=True)
+        src = bytearray()
+        for path in job["inputs"]:
+            archive = (source / path.removeprefix(prefix)).read_bytes()
+            src.extend(struct.pack("<I", len(archive)))
+            src.extend(archive)
+            src.extend(bytes(-len(archive) % 4))
         out = ctypes.create_string_buffer(job["limit"])
-        size = ctypes.CDLL(str(lib)).generate(src, len(src), out, len(out))
+        size = ctypes.CDLL(str(lib)).generate(bytes(src), len(src), out, len(out))
         if not size or hashlib.sha256(out[:size]).hexdigest() != job["sha256"]:
-            raise ValueError(f"Unexpected HeartGold sprite output: {name}")
+            raise ValueError(f"Unexpected generator output for {name}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=dest.parent, delete=False) as tmp:
             tmp.write(out[:size])
         os.replace(tmp.name, dest)
@@ -121,9 +123,10 @@ def prepare(rom):
             raise ValueError("La ROM fournie ne correspond pas à HeartGold japonais IPKJ.")
     build(raw, unpack)
     link(raw, LOCAL / "heartgold/raw")
-    prepare_sprite(raw, "followers", "followers")
-    prepare_sprite(raw, "alert", "kanto")
+    run_generator("intro", ROOT / "mods/kanto/kanto.intro", "raw/", raw)
+    run_generator("alert", ROOT / "mods/kanto/hgss/overworld/65534.png", "raw/", raw)
     if DATA.is_dir():
+        run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
         link(DATA, LOCAL / "black/raw")
     inputs = [HERE / name for name in ("source.py", "library.py", "rebuild.py", "portraits.py", "sprite_library.py", "walking.py", "streets.py", "packs.py")]
     inputs += [*HERE.glob("*.tsv"), *HERE.glob("patches/*"), *HERE.glob("streets/*"),
@@ -243,13 +246,16 @@ def catalog(raw, query):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["prepare", "catalog"])
+    parser.add_argument("command", choices=["prepare", "catalog", "followers"])
     parser.add_argument("--rom", type=Path)
     parser.add_argument("--find", help="search both catalogs, one JSON record per result")
     args = parser.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (CACHE / "setup.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        if args.command == "followers":
+            run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
+            return
         raw = prepare(args.rom)
         if args.command == "catalog" or args.find:
             catalog(raw, args.find)

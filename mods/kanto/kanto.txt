@@ -123,3 +123,5 @@
 978 58 56 Mt. Silver Pokémon Center
 979 58 56 Link Room
 980 43 82 Route 28 House
+981 191 70 Saffron Station
+982 191 70 Saffron Station - Platform

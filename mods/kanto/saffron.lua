@@ -126,6 +126,22 @@ local function resident(zone, id, x, z, sprite, text, dir)
     actors.place {zone = zone, id = id, x = x, z = z, sprite = sprite, dir = dir or 1,
         talk = function() Q.say(text) end}
 end
+-- The line is under construction. Visitors can already see the train.
+resident(981, "station-attendant", 15, 10, 75,
+    "The Magnet Train will take you straight to Goldenrod City in Johto! We're still building the line. You can visit the platform, though. Just turn left past the gates.")
+resident(981, "station-worker", 9, 15, 67,
+    "I set this clock by the one in Goldenrod. Now all we need is a departure time!", 2)
+resident(981, "station-passenger", 18, 5, 24,
+    "My daughter's in Johto. When the line opens, I'll be able to visit her and still get home for dinner.", 3)
+resident(982, "platform-worker", 12, 15, 67,
+    "Mind the barrier! We're checking the track before the first test run.", 0)
+Q.map(981):onInteract(15, 8, function()
+    Q.say("Saffron City to Goldenrod City — Under construction. Platform open to visitors.")
+end)
+Q.map(982):onInteract(17, 11, function()
+    Q.say("The doors are closed. There are no scheduled departures.")
+end)
+
 actors.onTalk(Q.map(474):npc(0), function()
     Q.say("My daughter is upstairs. She's so good at copying voices that her father keeps answering himself.")
 end)

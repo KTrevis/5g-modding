@@ -4,6 +4,8 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
+from maps.hgss_land import narc
+
 ROOT = Path(__file__).resolve().parents[2]
 MODELS = ROOT / "assets/models/hgss"
 
@@ -14,6 +16,7 @@ class InteriorCatalog(unittest.TestCase):
         cls.plans = {p.stem: json.loads(p.read_text()) for p in (ROOT / "maps/plans").glob("*.json")}
 
     def test_room_models_match_archived_members(self):
+        props = narc("a/1/4/8")
         members = {o["model"] - 0xD000 for a in self.plans.values()
                    for o in a.get("props", []) if 0xD000 <= o["model"] < 0xE000}
         with ZipFile(MODELS / "heartgold-jp.zip") as archive:
@@ -21,7 +24,11 @@ class InteriorCatalog(unittest.TestCase):
                      if p.startswith("room/") and p.endswith(".nsbmd")}
             for member in members:
                 with self.subTest(member=member):
-                    model = (MODELS / "room" / f"{member}.nsbmd").read_bytes()
+                    # Kenon can read props directly from the HGSS archive.
+                    model = props[member]
+                    extracted = MODELS / "room" / f"{member}.nsbmd"
+                    if extracted.exists():
+                        self.assertEqual(extracted.read_bytes(), model)
                     self.assertEqual(model, archive.read(names[member]))
 
     def test_interior_assets_match_archived_members(self):

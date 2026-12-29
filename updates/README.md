@@ -186,6 +186,11 @@ restent utilisables avec le lanceur local.
   a change, run `./kenon-map sync`, then copy the hashes from `kenon-map.json`
   to `recipes.json`. The tests reject any difference between Kenon, the plan
   and the program.
+- The [station generator](generators/station/) builds the hall, platform,
+  shared texture bank and two furniture files. The collision masks come
+  from the two Saffron plans at build time. The [shared model code](../kenon/core/src/station.rs)
+  combines the closed train of field block 264 with the glass roof of
+  boarding scene 0. Both Rust generators use [the same ABI](generators/wasm.rs).
 - Le cache se trouve dans `tools/generated` et son index dans
   `tools/generation.json`. Le jeu charge les correctifs explicites de modèles
   en dernier. Les sources ROM et les sauvegardes ne sont jamais des destinations.

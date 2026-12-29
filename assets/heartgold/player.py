@@ -53,7 +53,17 @@ def extract(path, out, black, compiler):
         work = Path(tmp)
         rebuild.models(files, work)
         rebuild.sprites(files, work)
-        packs.compile_maps(work, out, compiler, black, rom.path if isinstance(rom, Library) else None)
+        if isinstance(rom, Library):
+            raw = rom.path
+        else:
+            # Kenon reads uncurated furniture, land and boarding models directly
+            # from the intake ROM, even outside a development checkout.
+            raw = work / "raw"
+            for name in ("a/0/4/0", "a/0/4/4", "a/0/6/5", "a/1/0/6", "a/1/4/8", "a/2/3/3"):
+                dest = raw / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(rom.getFileByName(name))
+        packs.compile_maps(work, out, compiler, black, raw)
 
     for filename, data in portraits.generate(files):
         target = out / filename.relative_to("mods/kanto")

@@ -407,3 +407,5 @@
 667 = Mt. Silver Pokémon Center
 668 = Link Room
 669 = Route 28 House
+670 = Saffron Station
+671 = Saffron Station - Platform

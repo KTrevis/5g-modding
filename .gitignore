@@ -404,6 +404,7 @@ __pycache__/
 /assets/sprites/Ultimate Gen 4 Overworlds Pack.zip
 /assets/sprites/vermilion/Spr_HGSS_Lt_Surge.png
 /mods/kanto/kanto.leaders
+/mods/kanto/kanto.intro
 
 /mods/kanto/a/0/7/2/896
 /mods/kanto/a/0/7/2/897
@@ -447,3 +448,10 @@ __pycache__/
 /scenario/sprites/vermilion/Spr_HGSS_Lt_Surge.png
 /mods/followers/kanto.followers
 /mods/kanto/hgss/overworld/65534.png
+
+# Magnet Train station. Generated locally and by the player-side WebAssembly module.
+/mods/kanto/a/0/0/8/2289
+/mods/kanto/a/0/0/8/2290
+/mods/kanto/a/0/1/4/290
+/mods/kanto/a/1/7/6/80
+/mods/kanto/a/2/2/9/80

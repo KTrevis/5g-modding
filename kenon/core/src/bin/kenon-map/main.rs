@@ -81,6 +81,7 @@ DATA = An .nds ROM or extracted Eidos data. See maps/README.md.";
 #[serde(rename_all = "snake_case")]
 enum FieldCamera {
     Orbit([usize; 2]),
+    Platform([usize; 2]),
     Tilt([usize; 4]),
 }
 
@@ -95,6 +96,7 @@ impl FieldCamera {
                 .ok_or("Camera target out of bounds")?)
         };
         let (tag, cx, cz, right, bottom) = match *self {
+            Self::Platform([cx, cz]) => (*b"PLAT", cx, cz, 0, 0),
             Self::Orbit([cx, cz]) => (*b"ORBT", cx, cz, 0, 0),
             Self::Tilt([left, top, right, bottom]) => {
                 if left >= right || top >= bottom {
@@ -1589,14 +1591,14 @@ impl Plan {
         if let Some(camera) = &self.camera {
             camera.area(0, 0)?;
             let [x, z] = match *camera {
-                FieldCamera::Orbit(center) => center,
+                FieldCamera::Orbit(center) | FieldCamera::Platform(center) => center,
                 FieldCamera::Tilt([_, _, right, bottom]) => [right - 1, bottom - 1],
             };
             if z >= self.rows.len() || x >= self.width() {
                 return Err("Camera target outside the map".into());
             }
-            if self.room.is_some() || self.pokemon_center {
-                return Err("Custom cameras require outdoor maps".into());
+            if self.pokemon_center || (self.room.is_some() && !matches!(camera, FieldCamera::Platform(_))) {
+                return Err("Unsupported camera for this interior".into());
             }
         }
         if self.name.is_empty()
@@ -2592,6 +2594,11 @@ fn compile(
             header[28..30].copy_from_slice(&(flags | (bow_setting.unwrap() << 9)).to_le_bytes());
         }
         if let Some(camera) = &plan.camera {
+            if matches!(camera, FieldCamera::Platform(_)) {
+                // Use the perspective field preset even when the platform is an interior.
+                let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
+                header[28..30].copy_from_slice(&flags.to_le_bytes());
+            }
             if matches!(camera, FieldCamera::Orbit(_)) {
                 let flags = u16::from_le_bytes([header[28], header[29]]) & 0x1ff;
                 header[28..30].copy_from_slice(&(flags | (orbit_setting << 9)).to_le_bytes());
@@ -4036,6 +4043,14 @@ mod tests {
         assert!(FieldCamera::Tilt([1, 2, 1, 3]).area(0, 0).is_err());
         assert!(FieldCamera::Tilt([1, 2, 3, 0]).area(0, 0).is_err());
         assert!(camera.area(0, usize::MAX - 4).is_err());
+    }
+
+    #[test]
+    fn platform_focus_moves_with_the_matrix() {
+        let camera = FieldCamera::Platform([14, 12]);
+        let expected = [1i32, 0, 0x54414c50, 46 << 16, 76 << 16, 0, 0];
+        assert_eq!(camera.area(32, 64).unwrap(), expected.map(i32::to_le_bytes).concat());
+        assert!(camera.area(usize::MAX, 0).is_err());
     }
 
     #[test]

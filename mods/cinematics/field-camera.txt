@@ -4,3 +4,10 @@
 2 = 64
 # TILT maximum pitch in turns / 65536 (1..16384)
 3 = 15656
+# PLAT at the boarding gate. Yaw and pitch in turns / 65536.
+4 = 12800
+5 = 2600
+# Distance, northward offset and lift in sixteenths of a tile.
+6 = 187
+7 = 47
+8 = 30

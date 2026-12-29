@@ -338,6 +338,30 @@ static int camera_profile(void)
     trace[0] = 8 * 4096;
     trace[2] = 0;
     camera.areaCount = camera.areasEnabled = 1;
+    camera.areas[0].kind = 0x54414c50; /* PLAT */
+    camera.areas[0].x = 17 * TILE;
+    camera.areas[0].z = 12 * TILE;
+    trace[2] = 12 * TILE + TILE / 2;
+    camera.distance = 237 * 4096;
+    camera.pitch = 9688;
+    for (int step = -6; step <= 6; step++) {
+        trace[0] = (17 + step) * TILE + TILE / 2;
+        FIELD_CAMERA_UpdateTargetMode(c, 0);
+        CHECK(camera.pitch == 9688 && !camera.yaw && camera.distance == 237 * 4096);
+        CHECK(eidos_orbit_keys(&camera, 0x10) == 0x10);
+        if (!step) {
+            CHECK(applied_pitch == 2950 && applied_yaw == 65536 - 12500);
+            CHECK(applied_distance == 155 * 4096);
+            CHECK(camera.target[2] == trace[2] - 37 * 4096);
+        } else if (step == -6 || step == 6) {
+            CHECK(applied_pitch == 9688 && !applied_yaw && camera.target[2] == trace[2]);
+        } else {
+            CHECK(applied_pitch > 2950 && applied_pitch < 9688);
+        }
+    }
+    memset(camera.areas, 0, sizeof camera.areas);
+    trace[0] = 8 * 4096;
+    trace[2] = 0;
     camera.areas[0].kind = 0x544c4954;
     camera.pitch = 8000;
     settings[2] = 16;
