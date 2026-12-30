@@ -35,6 +35,7 @@
 
 extern int eidos_ui_enabled(void) WEAK;
 extern unsigned short ov021_FIELDMAP_GetZoneId(void *fieldMap) WEAK;
+extern int ov021_FIELDMAP_GetDrawMode(void *fieldMap) WEAK;
 
 /* FieldMap.g3dCamera (src/game/ov021/fieldmap_types.h), and the G3dCamera it points to (as
  * sdk/battle_view.c reads the battle's) */
@@ -277,6 +278,9 @@ void eidos_field_clouds_frame(const G3dSnapshot *s)
     g_steps = steps;
     if (g_fm == NULL || eidos_ui_enabled == NULL || !eidos_ui_enabled() || ov021_FIELDMAP_GetZoneId == NULL) {
         return;
+    }
+    if (ov021_FIELDMAP_GetDrawMode != NULL && ov021_FIELDMAP_GetDrawMode(g_fm) != 0) {
+        return;                         /* (an encounter effect or a cut-in shows a picture of the map, not the map) */
     }
     zone = ov021_FIELDMAP_GetZoneId(g_fm);
     int kind = margin_kind(zone);
