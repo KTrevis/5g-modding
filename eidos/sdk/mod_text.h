@@ -257,6 +257,9 @@ u32 bw_mod_text_waiting(void);
  */
 void bw_mod_text_frame(void);
 
+/* Whether a mod's scene is running: its next text takes the same window. */
+int bw_mod_text_in_scene(void);
+
 /*
  * A number that stays the same through one battle and moves on outside
  * battles: the battle's hook keeps it with a message it holds back, and a

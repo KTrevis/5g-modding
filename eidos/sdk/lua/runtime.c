@@ -157,6 +157,8 @@ static void release_scene(Instance *i)
     if (scene_owner == i) scene_owner = NULL;
 }
 
+int bw_lua_scene_active(void) { return scene_owner != NULL; }
+
 static int scene_lock(lua_State *L)
 {
     Instance *i = lua_touserdata(L, lua_upvalueindex(1));

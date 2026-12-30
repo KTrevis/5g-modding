@@ -10,6 +10,7 @@ BW_WASM_IMPORT(lua_mod) void host_lua_mod(u32 slot, u64 generation, const char *
                                          const char *json, const char *preferences);
 BW_WASM_IMPORT(lua_sync) void host_lua_sync(u32 frame);
 BW_WASM_IMPORT(lua_stop) void host_lua_stop(u32 slot);
+BW_WASM_IMPORT(lua_scene) int host_lua_scene(void);
 BW_WASM_IMPORT(lua_draw) void host_lua_draw(int w, int h, int l, int t, int r, int b);
 
 static LuaPaint cmd;
@@ -28,6 +29,7 @@ void bw_lua_sync(u32 frame)
 }
 
 void bw_lua_stop(u32 slot) { host_lua_stop(slot); }
+int bw_lua_scene_active(void) { return host_lua_scene(); }
 
 void lua_ui_draw_mods(EidosUiCtx *ctx)
 {

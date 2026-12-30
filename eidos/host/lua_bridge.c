@@ -78,6 +78,7 @@ void w2c_eidos_lua_stop(struct w2c_eidos *e, u32 slot)
 }
 
 void w2c_eidos_lua_sync(struct w2c_eidos *e, u32 frame) { (void)e; bw_lua_sync(frame); }
+u32 w2c_eidos_lua_scene(struct w2c_eidos *e) { (void)e; return (u32)bw_lua_scene_active(); }
 void w2c_env_bw_lua_tick(struct w2c_env *e) {
     (void)e;
 #ifdef KANTO_REPORTS
