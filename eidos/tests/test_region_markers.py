@@ -51,6 +51,7 @@ void ui_line(EidosUiCtx *c,int x,int y,int x1,int y1,u32 rgb,int a)
 }
 static u32 generation = 1;
 static int index_reads;
+static const char *dex;
 int bw_data_path(char *path, size_t n, const char *file)
 {
     if (!strcmp(file, "isles.txt")) ++index_reads;
@@ -60,6 +61,8 @@ u32 bw_data_generation(void) { return generation; }
 /* These archive paths are independent of the standalone map assets. */
 const char *bw_region_badge_key(void) { abort(); }
 u8 *bw_badge_cutin_archive(const char *rel, u32 *size) { (void)rel; (void)size; return NULL; }
+u8 *bw_logo_cutin_archive(const char *rel, u32 *size) { (void)rel; (void)size; return NULL; }
+const char *bw_dex_region_key(void) { return dex; }
 int eidos_ui_active(void) { abort(); }
 u8 *bw_vfs_archive_copy(const char *rel, u32 *size)
 {
@@ -124,6 +127,14 @@ int main(void)
     assert(ui_region_rows(101, NULL) == 1 && index_reads == 2);
     ++generation;
     assert(ui_region_rows(101, NULL) == 1 && index_reads == 3);
+    /* The Pokedex: its catalog's region, else the player's, else Unova's page. */
+    assert(!ui_region_dex(100));
+    dex = "isles";
+    assert(ui_region_dex(100) == &region && ui_region_dex(999) == &region);
+    dex = "other";
+    assert(ui_region_dex(100) == &region && !ui_region_dex(999));
+    dex = "unova";
+    assert(!ui_region_dex(100));
     region.points[3].zone = 199;
     assert(!ui_region_rows(100, NULL));
 }

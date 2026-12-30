@@ -352,6 +352,8 @@ const char *bw_dex_region_title(void)
     return bw_dex_region_text(key, r->title);
 }
 
+const char *bw_dex_region_key(void) { return unlocked ? available[current].key : NULL; }
+
 int bw_dex_can_cycle(void) { return unlocked > 1; }
 void bw_dex_cycle(void) { if (unlocked) current = (current + 1) % unlocked; }
 const char *bw_dex_region_name(void)
