@@ -1,0 +1,58 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02014488",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "FIELD_STATUS_FieldCloseEvent",
+   "address": "0x02014488",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02014488.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_STATUS_CreateFieldCloseEvent",
+   "address": "0x020144DC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020144DC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_STATUS_CreateFieldCloseNoSoundWaitEvent",
+   "address": "0x02014554",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02014554.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_STATUS_CreateFieldOpenNoNotifyEvent",
+   "address": "0x020145FC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020145FC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

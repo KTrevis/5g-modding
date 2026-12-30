@@ -1,0 +1,221 @@
+func_02051414 @ 0x02051414, pkt_02051414 - DIFF residue plus two
+permanent MATCH sites.
+=====================================================================
+
+Not reachable as EXACT whatever the C: two relocation sites have no witness
+outside the compared range.
+
+    +0098 PC24 func_020526A8  -> no witness outside 02051414..020514F0
+                                 (its only branch in the image is this call)
+    +00CC ABS32 g_020A159C    -> same, and it is plain data, so `literal` is
+                                 the only class that could ever apply
+
+Everything else resolves: twelve `label` calls plus `literal x35/x115/x67` for
+0x02148C08 / 0x02148B4C / 0x02148B98.
+
+On top of that the body is 130 concrete bytes out: the compiler keeps the
+model vector's address in r6 and recomputes the zero vector's from sp, where
+the original holds BOTH (r6 = &z, r7 = &v) and spills h->a0 -> r4.  The frame
+is 0x80 in both and the statement order (`v = 0x020A159C` copy, three zero
+stores, MTX_Identity33_(&m), func_0206A9DC(&z), MI_Copy36B(&m, 0x02148C08),
+the `bic 0xa4` on word 63 of 0x02148B4C, func_0206AA0C(&v), then the tail) is
+the one the original emits: moving the zero stores after the MTX_Identity33_
+call costs the r7 save and four bytes of frame, so they must come first.
+
+Closest C (moved out of src/matched/, which takes EXACT only):
+
+/*
+ * function: func_02051414
+ * address:  0x02051414
+ * packet:   pkt_02051414
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * symbols:
+ *   g_020A159C      0x020A159C  data
+ *   g_02148B4C      0x02148B4C  data
+ *   g_02148B98      0x02148B98  data
+ *   g_02148C08      0x02148C08  data
+ *   func_020467EC   0x020467EC  arm
+ *   func_02046858   0x02046858  arm
+ *   func_02046AFC   0x02046AFC  arm
+ *   func_02046B40   0x02046B40  arm
+ *   func_020479D8   0x020479D8  arm
+ *   func_02048AD0   0x02048AD0  arm
+ *   func_020526A8   0x020526A8  arm
+ *   func_0206A9DC   0x0206A9DC  arm
+ *   func_0206AA0C   0x0206AA0C  arm
+ *   func_0206DB80   0x0206DB80  arm
+ *   MI_Copy36B      0x02082B60  arm
+ *   MTX_Identity33_ 0x0207ADC4  arm
+ *
+ * The 3D setup half of a two-phase object: the private block at +0x20 is
+ * brought up (two 0x24/0x20 sub-objects on the frame, the model vector at
+ * 0x020A159C copied in, the 3x3 built by MTX_Identity33_, a zero vector
+ * cleared into a local, func_0206A9DC, the 3x3 copied to the 0x02148C08
+ * scratch by MI_Copy36B, the low bits of word 63 of 0x02148B4C cleared,
+ * then the tail calls) and then the shared path func_020526A8 gets the
+ * object's first word and 0x02148B98.  The teardown runs only when the
+ * block at +0x20 was there on entry.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02051414.c \
+ *       --func func_02051414 --addr 0x02051414 --cc 1.1p1 --arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+typedef struct {
+    u32 x, y, z;
+} VecFx32;
+
+typedef struct {
+    u32 m[9];
+} MtxFx33;
+
+typedef struct {
+    u32 w[8];
+} Blk32;
+
+typedef struct {
+    u32 w[9];
+} Blk36;
+
+extern VecFx32  g_020A159C;
+extern u32      g_02148B4C[];
+extern u32      g_02148B98[];
+extern u32      g_02148C08[];
+
+extern void func_020467EC(Blk32 *p);
+extern void func_02046858(Blk32 *p);
+extern void func_02046AFC(Blk36 *p);
+extern void func_02046B40(Blk36 *p);
+extern void func_020479D8(void);
+extern void func_02048AD0(u32 a);
+extern void func_020526A8(u32 a, void *b);
+extern void func_0206A9DC(void *p);
+extern void func_0206AA0C(VecFx32 *p);
+extern void func_0206DB80(void);
+extern void MI_Copy36B(const void *src, void *dst);
+extern void MTX_Identity33_(MtxFx33 *p);
+
+void func_02051414(u8 *a0)
+{
+    Blk32    b;
+    Blk36    g;
+    VecFx32  v;
+    MtxFx33  m;
+    u32      z[3];
+
+    if (*(u32 *)(a0 + 0x20) != 0) {
+        func_020467EC(&b);
+        func_02046AFC(&g);
+        v = g_020A159C;
+        z[0] = 0;
+        z[1] = 0;
+        z[2] = 0;
+        MTX_Identity33_(&m);
+        func_0206A9DC(z);
+        MI_Copy36B(&m, g_02148C08);
+        g_02148B4C[63] = g_02148B4C[63] & ~0xa4u;
+        func_0206AA0C(&v);
+        func_02048AD0(*(u32 *)(a0 + 0x20));
+        func_020479D8();
+        func_0206DB80();
+    }
+    func_020526A8(*(u32 *)a0, g_02148B98);
+    if (*(u32 *)(a0 + 0x20) == 0)
+        return;
+    func_02046858(&b);
+    func_02046B40(&g);
+    func_020479D8();
+    func_0206DB80();
+}
+
+
+======================================================================
+WAVE r7 pair 12, 2026-09-19: re-measured, still a wall
+======================================================================
+
+The C at the bottom of this file (the closest spelling) recompiles as: 220
+bytes compiled against 224 in the image, 149 concrete bytes differing, and
+the same two sites unresolved that this note names:
+
+    +0098 PC24 func_020526A8 -> unresolved: 020526A8 (arm, from header) has
+                                no witness outside 02051414..020514F0
+    +00CC ABS32 g_020A159C  -> unresolved: 020A159C (data, from header) has
+                                no witness outside 02051414..020514F0
+
+Both are confirmed still true this wave: func_020526A8 is in no shard and has
+no branch outside this range, and the pool word for 0x020A159C still has
+exactly one occurrence image-wide, inside the compared range.  The pair is
+therefore a wall twice over - the body is 149 bytes out AND the blocker could
+not be EXACT even if the body were closed.  The park src/pending/
+func_02051534.c stays parked (MATCH, single unresolved site 02051414,
+unchanged), and no source was filed for the blocker.
+re-verified 2026-09-21 by tools/match.py: DIFF, 220 bytes against 224, 152 concrete bytes out, 1.1p1
+
+
+==============================================================================
+FAMILY WAVE 4, particle.c lane, 2026-09-21: ONE of the two permanent MATCH
+sites is gone; the other is still permanent, and the body residue is unmoved.
+==============================================================================
+
+Re-run of the C at the bottom of this file, unchanged, under today's
+tools/match.py:
+
+  DIFF, compiled 220 bytes against 224, 152 concrete bytes out,
+  17 of 18 relocation sites resolved.
+
+  +0098 PC24 func_020526A8 -> 020526A8  [sole-ref x1, e.g. 020526A8]  RESOLVED
+  +00CC ABS32 g_020A159C   -> unresolved: 020A159C (data, from header) has no
+                              witness outside 02051414..020514F0
+
+func_020526A8 is no longer a blocker.  It carries a traced `func_` label and
+the sole-ref/code sub-kind added 2026-09-21 accepts a code-kind site that is
+exactly a label start with no outside branch required, which is precisely the
+single-caller-callee shape this site has.  Nothing was filed to achieve this
+and no source for 0x020526A8 exists; the class simply reaches it now.  The
+note's header line "Not reachable as EXACT whatever the C: TWO relocation
+sites" should be read as ONE from here on.
+
+g_020A159C is still permanent and the reason is now exactly visible in
+layout/data_objects.txt line 524:
+
+  arm9  0x020A159C  pool  pool word at 0x020514E4 in arm9:019_0204CAAC,
+                          pool word at 0x020514E4 in arm9:019_0204D3A0,
+                          pool word at 0x020514E4 in arm9:019_0204D3C4,
+                          pool word at 0x020514E4 in arm9:019_0204D42C
+
+All four referrers are the SAME pool word, 0x020514E4, at four different
+listing spellings of one unit -- and 0x020514E4 is inside 02051414..020514F0,
+the compared range.  The datamap's "a lone reference never contributes its own
+start" rule therefore refuses it, correctly.  sole-ref/self cannot help either
+because that sub-kind is tried only after the others and needs the ROM word at
+the site to equal the word written there, which a 152-bytes-out compile does
+not give.  The three immediate neighbours 0x020A1578 / 0x020A1584 / 0x020A1590
+each have TWO distinct referrers (0x02050DA8-B0 and 0x02051748-50) and resolve
+by `literal x5` without trouble; 0x020A159C is the one vector in the group
+that only this function uses.
+
+The wall is therefore now single, not double, but it is still a wall: even a
+byte-perfect body caps at MATCH, and the body is 152 bytes out with the
+register-allocation diagnosis in the section above unchanged.  No permuter run
+was spent on it: the function cannot reach EXACT this wave whatever the AST
+does, and the lane's budget went to the four residues that could.
+
+What would unblock it, in order of cost: an EXACT entry anywhere in the image
+that declares 0x020A159C in its `symbols:` block as kind `data` (that makes it
+a `data-decl` start in the datamap, which is an out-of-range witness), or a
+second pool word naming it from an overlay.  Neither exists today.
+
+
+==============================================================================
+WAVE 13, 2026-09-23: CLOSED.  func_02051414 is EXACT in src/matched/func_02051414.c.
+==============================================================================
+The lever: the setup-only locals in a nested block with initialisers, `VecFx32 z = {0, 0, 0};` keeping &z in r6; g_020A159C resolves by sole-ref/self once the body is byte-exact.  The file's header carries the full account.

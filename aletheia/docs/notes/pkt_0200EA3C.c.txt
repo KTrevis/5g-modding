@@ -1,0 +1,369 @@
+Near misses in pkt_0200EA3C (0x0200EA3C..0x0200ECF0), wave5-4
+============================================================
+
+Three functions in this packet reproduce clean code shapes but stop short of
+EXACT.  All three were verified with
+
+  python tools/match.py one --src src/pending/<file>.c \
+      --func <name> --addr 0x<ADDR> --cc 1.1p1 --thumb --diff
+
+Nothing here is an attestation problem: every relocation that matters
+resolves.  These are codegen residues, and each is recorded with the exact
+spelling that got closest so the next pass does not re-derive it.
+
+1. 0x0200EBD0, 58 bytes, DIFF: 6 concrete bytes, one register choice
+--------------------------------------------------------------------
+src/pending/func_0200EBD0.c.  The best spelling is the struct-member form:
+
+    struct S { u8 pad[0x1554]; u32 idx; u32 cnt; };
+    void func_0200EBD0(struct S *o) {
+        u32 i;
+        if (o->cnt >= 9999) return;
+        i = o->idx;
+        func_0200EA3C((char *)o + i * 0x16c);
+        if (++o->idx >= 0xf) o->idx = 0;
+        o->cnt++;
+    }
+
+68 bytes compiled against the original's 58, and the only differences are
+the register the two loaded values land in and the push set:
+
+    original  push {r4, r5, r6, lr}   ldr r6, [r5, r4]   ... ldr r6, [r5, r0]
+    compiled  push {r3, r4, r5, lr}   ldr r1, [r5, r4]   ... ldr r1, [r5, r0]
+
+The original reuses r6 for both temporaries (the count and then the index)
+and keeps 0x1558 in r4; the compiler here picks the scratch r1 for both and
+leaves r3 as the alignment push.  Eleven spellings were tried: pointer
+arithmetic on `obj + 0x1558` (the compiler folds it into r4+base), the
+`p[-1]` form, `(u8)`/`u32`/`char` temporaries, a single reused local for both
+loads, an assignment inside the guard, and volatile-qualified loads; each
+either keeps the r1 choice or makes the frame worse.  If both loads share a
+register, the source probably reused one variable for both -- but no
+spelling of that reaches r6 either.  Four of the six differing bytes are the
+push/pop pair, so the function is otherwise right.
+
+2. 0x0200EC2C, 108 bytes, DIFF: 76 bytes, scheduling and masks
+-------------------------------------------------------------
+src/pending/func_0200EC2C.c.  The C shape is not in doubt: a 0x3c-byte
+source record indexed by `idx` (the multiply by 0x3c is in the first four
+instructions) whose fields move into a destination object, two of them
+through memcpy (func_02045994, arm, attested label x2) and four halfwords
+at the end through a rotated loop.  What does not line up:
+
+  * the destination's byte at +0x13 is written twice, low six bits then bits
+    6-7, from the source byte at +3 -- a `u8 a:6; u8 b:2;` pair on both
+    sides is the natural reading, and every spelling tried (bitfield on both
+    sides, bitfield on the destination only, `& 0x3f` / `>> 6` with a u8
+    local, the two shifted forms with casts) differs in the *mask*
+    instruction: the original truncates to six bits with the shift pair
+    `lsls #26 / lsrs #26` and then masks the insert with a register holding
+    0x3f, where every attempt here emits a single `ands #0x3f`;
+  * the destination field load at +0x13 is scheduled early (offset +0x0c)
+    against the original's +0x1e, which shifts every following byte.
+
+Thumb has no immediate AND, so both spellings are two instructions and the
+choice is the front end's; this is the `a-materialised-shift-temporary-is-
+not-reachable-from-c-or-from-flags.md` class of residue rather than a source
+question.
+
+3. 0x0200EC98, 26 bytes, DIFF: 4 concrete bytes, load/store schedule
+-------------------------------------------------------------------
+The first of the four unlabelled accessors that follow func_0200EC2C (the
+other three are EXACT in src/matched/unit_0200ECB4.c, and the sixth is
+src/matched/func_0200EC14.c).  Closest spelling:
+
+    void sub_0200EC98(char *o, u32 *out) {
+        out[0] = *(u16 *)(o + 0x168);
+        out[1] = *(u8 *)(o + 0x16a);
+        out[2] = *(u8 *)(o + 0x16b);
+        out[3] = 0;
+    }
+
+The original reads both bytes before storing either:
+
+    orig  adds r3,r2,#2 / ldrb r3,[r0,r3] / adds r2,r2,#3 / ldrb r0,[r0,r2] /
+          str r3,[r1,#4] / str r0,[r1,#8]
+    mine  adds r3,r2,#2 / ldrb r3,[r0,r3] / str r3,[r1,#4] /
+          adds r2,r2,#3 / ldrb r0,[r0,r2] / str r0,[r1,#8]
+
+Both loads therefore have to be live across the first store, which no
+spelling of two separate stores produces here.  Locals for the two bytes
+(u8, u32, char), hoisting both reads above `out[0]`, reading through a u8*
+alias and a struct member all move *more* bytes (10, 11, 81, 24).  A
+`char *out` parameter -- which would make the store an alias barrier -- also
+gives the same four bytes.
+
+
+==============================================================================
+APPENDED, lane 1 (0-64 byte band): DIFF residue for 1 function(s)
+==============================================================================
+func_0200EBD0  0X0200EBD0  size 58  compiled 64  compared 92  verdict DIFF
+residue (24 site(s)):
+  * +0002    0e 4c                                  | 0d 4e
+  * +0006    2e 59                                  | a9 59
+  * +0008    0d 48                                  | 0c 48
+  * +000A    86 42                                  | 81 42
+  * +000C    14 d2                                  | 12 d2
+  * +000E    20 1f                                  | 30 1f
+  * +0010    2e 58                                  | 2c 58
+  * +0016    70 43                                  | 60 43
+  * +001E    20 1f                                  | 61 1c
+  * +0020    28 58                                  | 30 1f
+  * +0022    41 1c                                  | 29 50
+  * +0024    20 1f                                  | 0f 29
+  * +0026    29 50                                  | 01 d3
+  * +0028    0f 29                                  | 00 21
+  * +002A    01 d3                                  | 29 50
+  * +002C    00 21                                  | 02 48
+  * +002E    29 50                                  | 29 58
+  * +0030    02 48                                  | 49 1c
+  * +0032    29 58                                  | 29 50
+  * +0034    49 1c                                  | 70 bd
+
+C (src/pending/func_0200EBD0.c):
+typedef unsigned int u32;
+typedef unsigned char u8;
+
+extern void func_0200EA3C(void *p);
+
+struct S0200EBD0 {
+    u8  pad[0x1554];
+    u32 unk1554;
+    u32 unk1558;
+};
+
+void func_0200EBD0(struct S0200EBD0 *obj)
+{
+    u32 idx;
+
+    if (obj->unk1558 >= 9999)
+        return;
+
+    idx = obj->unk1554;
+    func_0200EA3C((char *)obj + idx * 0x16c);
+    obj->unk1554 = ++idx;
+    if (idx >= 0xf)
+        obj->unk1554 = 0;
+    obj->unk1558++;
+}
+
+==============================================================================
+func_0200EC2C.c DIFF (verified by the harness; moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_0200EC2C
+ * address:  0x0200EC2C
+ * packet:   pkt_0200EA3C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * blocker:  codegen, 76 concrete bytes: the 6/2-bit split of the byte at
+ *           +0x13 wants the shift pair `lsls #26 / lsrs #26` plus a
+ *           register-masked insert, which no bitfield or mask spelling
+ *           reaches (Thumb has no immediate AND), and the destination byte
+ *           load is scheduled twelve bytes earlier than the original's.
+ *           See docs/notes/pkt_0200EA3C.c.txt section 2.
+ *
+ * symbols:
+ *   func_02045994  0x02045994  arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+extern void *func_02045994(void *dst, const void *src, u32 n);
+
+struct Src0200EC2C {
+    u16 f0;             /* 0x00 */
+    u8  f2;             /* 0x02 */
+    u8  f3;             /* 0x03 */
+    u32 f4;             /* 0x04 */
+    u32 f8;             /* 0x08 */
+    u8  b0c[0xb];       /* 0x0c */
+    u8  pad17[0xb];     /* 0x17 */
+    u8  b22[8];         /* 0x22 */
+    u8  pad2a[8];       /* 0x2a */
+    u16 arr32[4];       /* 0x32 */
+    u8  pad3a[2];       /* 0x3a */
+};
+
+struct Bits0200EC2C {
+    u8 a : 6;
+    u8 b : 2;
+};
+
+struct Dst0200EC2C {
+    u32 f0;
+    u32 f4;
+    u32 f8;
+    u32 fc;
+    u16 f10;
+    u8  f12;
+    struct Bits0200EC2C b13;
+    u16 arr14[4];
+};
+
+void func_0200EC2C(struct Src0200EC2C *base, int idx, struct Dst0200EC2C *dst)
+{
+    struct Src0200EC2C *s = base + idx;
+    int i;
+
+    dst->f10 = s->f0;
+    dst->f12 = s->f2;
+    dst->f8 = s->f4;
+    dst->fc = s->f8;
+    dst->b13.a = s->f3;
+    dst->b13.b = s->f3 >> 6;
+
+    func_02045994((void *)dst->f0, s->b0c, 0xb);
+    func_02045994((void *)dst->f4, s->b22, 8);
+
+    for (i = 0; i < 4; i++)
+        dst->arr14[i] = s->arr32[i];
+}
+
+packet pkt_0200EA3C  function sub_0200EC2C (0x0200EC2C thumb)
+verdict DIFF: compiled 104 bytes, original extent 196, 75 concrete byte(s) differ.
+closest C below is verbatim from src/matched/sub_0200EC2C.c at the time of the note.
+unresolved relocation sites:
+  (none)
+
+---- closest C ----
+/*
+ * function: sub_0200EC2C
+ * address:  0x0200EC2C
+ * packet:   pkt_0200EA3C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_02045994  0x02045994  arm
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+struct Src0200EC2C {
+    u16 f00;
+    u8  f02;
+    u8  f03;
+    u32 f04;
+    u32 f08;
+    u8  f0C[0x16];
+    u8  f22[0x10];
+    u16 f32[4];
+};
+
+struct Dst0200EC2C {
+    void *p00;
+    void *p04;
+    u32   f08;
+    u32   f0C;
+    u16   f10;
+    u8    f12;
+    u8    f13_0 : 6;
+    u8    f13_6 : 2;
+    u16   f14[4];
+};
+
+extern void func_02045994(void *dest, const void *src, u32 size);
+
+void sub_0200EC2C(struct Src0200EC2C *base, int idx, struct Dst0200EC2C *out)
+{
+    struct Src0200EC2C *rec = base + idx;
+    u8 v = rec->f03;
+    int i;
+
+    out->f10 = rec->f00;
+    out->f12 = rec->f02;
+    out->f08 = rec->f04;
+    out->f0C = rec->f08;
+    out->f13_0 = v;
+    out->f13_6 = v >> 6;
+    func_02045994(out->p00, rec->f0C, 0xb);
+    func_02045994(out->p04, rec->f22, 8);
+    for (i = 0; i < 4; i++) {
+        out->f14[i] = rec->f32[i];
+    }
+}
+
+==============================================================================
+APPENDED 2026-09-21: section 2 is CLOSED. 0x0200EC2C is EXACT*.
+==============================================================================
+
+func_0200EC2C now reproduces all 108 bytes and both relocation sites; the
+file is src/matched/func_0200EC2C.c, verdict EXACT* (the trailing star is
+the unlabelled accessor at 0x0200EC98 running the inferred extent long, not
+a byte difference).
+
+The 76-byte residue of section 2 needed three spellings held at once, and
+each one alone still misses:
+
+  1. the SOURCE byte at +3 is a `u8 a:6; u8 b:2;` bitfield pair, not a plain
+     u8.  It is the source-side bitfield read that emits the
+     `lsls #26 / lsrs #26` truncation the note reported as unreachable.  A
+     plain u8 source with `& 0x3f` / `>> 6` compiles 104 bytes and loses the
+     shift pair entirely.
+  2. the DESTINATION byte at +0x13 is the same pair.  That is what makes the
+     insert `movs r1, #0x3f; ands r1, r3` instead of one immediate mask.
+     The note tried this one on its own; on its own it is not enough.
+  3. the source pointer must be `const`
+     (`const struct Src0200EC2C *base`, and the derived `s` const too).
+     Without it the store to dst->f13a may alias s->f03a, so mwcc reloads
+     `ldrb r1, [r4, #3]` for the `:2` field and the function comes out
+     110 bytes.  With it, the byte is loaded once into r2 and stays live
+     across the first insert, which is the original's shape exactly.
+     docs/idioms/const-pointer-lets-a-field-load-survive-a-store.md.
+
+So the "Thumb has no immediate AND, this is a front-end choice" reading in
+section 2 was not right: the mask instruction was a consequence of the
+source-side type, and the early schedule of the destination load was the
+aliasing reload.  Sections 1 (0x0200EBD0) and 3 (0x0200EC98) are untouched
+by this and still stand.
+re-verified 2026-09-21 by tools/match.py: DIFF, 104 bytes against 108, 75 concrete bytes out, 1.1p1
+
+Wave 4 addendum (family symbol_save.c): 0x0200EA3C ITSELF IS UNTOUCHED
+=======================================================================
+
+A clarification of scope, because the "re-verified" line above is easy to
+misread.  That line (DIFF, 104 bytes against 108, 75 concrete bytes out)
+belongs to the "---- closest C ----" block, which is the section-2 source
+for 0x0200EC2C -- and section 2 is CLOSED, filed as src/matched/func_0200EC2C.c,
+EXACT*.  The line is stale prose, not a verdict on the packet's lead function.
+
+The packet's lead function 0x0200EA3C has no source anywhere in this note,
+in src/pending or in src/matched.  It was examined this wave and deliberately
+left: `match.py show --addr 0x0200EA3C --thumb` gives
+
+    arm9 0200EA3C..0200EBD0 (404 bytes, Thumb)
+    push {r3,r4,r5,r6,r7,lr} / sub sp, #0x28   -- a 0x28-byte frame,
+    179 lines of disassembly, calls out to func_0201AA18, func_020457B0
+    (arm), func_02082BCC (arm, the 0x168-byte MI_CpuFill8 of the record)
+    and onward
+
+That is a from-scratch derivation of a 404-byte function with a ten-slot
+spill frame, which is exactly the "skip oversized functions after a quick
+look" case of docs/AGENT-BRIEF.md section 7.  It is the largest single open
+function in the symbol_save.c family and the right shape for a wave of its
+own rather than a slot in a residue sweep.  Recorded so the next lane knows
+the look was taken and what it costs, not that it was overlooked.
+
+Section 1 (0x0200EBD0) of this note was worked this wave; its findings,
+including the disproof of the `register` lever, are appended to the end of
+docs/notes/func_0200EBD0.c.txt rather than here, next to that function's own
+fuller write-up.
+
+CLOSED 2026-09-23 (wave 12): 0x0200EA3C is EXACT*, src/matched/func_0200EA3C.c, written from
+scratch (party snapshot into six 0x3c-byte entries plus the date).  Only lever needed beyond a
+plain reading: i = 0 written after the memset and before n = 0 (stack slots sp+0x14 / sp+0x10).
+0x0200EBD0 is closed too (see its own note).

@@ -1,0 +1,88 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02014444",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02014444",
+   "address": "0x02014444",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02014444.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_STATUS_Delete",
+    "FIELD_STATUS_GetMapMode",
+    "FIELD_STATUS_SetMapMode",
+    "FIELD_STATUS_SetFieldInitFlag",
+    "FIELD_STATUS_GetFieldInitFlag",
+    "FIELD_STATUS_SetContinueFlag",
+    "FIELD_STATUS_GetContinueFlag",
+    "FIELD_STATUS_SetFlashActive",
+    "FIELD_STATUS_IsFlashActive",
+    "FIELD_STATUS_SetMapEffectMask",
+    "FIELD_STATUS_GetMapEffectMask",
+    "FIELD_STATUS_SetPendingScript",
+    "FIELD_STATUS_GetPendingScript",
+    "FIELD_STATUS_SwapSeasonDispFlag",
+    "FIELD_STATUS_GetSeasonDispFlag"
+   ],
+   "addresses": [
+    "0x02014444",
+    "0x0201444C",
+    "0x02014450",
+    "0x02014454",
+    "0x02014458",
+    "0x0201445C",
+    "0x02014460",
+    "0x02014464",
+    "0x02014468",
+    "0x0201446C",
+    "0x02014470",
+    "0x02014474",
+    "0x02014478",
+    "0x0201447C",
+    "0x02014484"
+   ]
+  },
+  {
+   "name": "unit_02014CB8",
+   "address": "0x02014CB8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02014CB8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MCSS_OpenHandle",
+    "MCSS_CloseHandle"
+   ],
+   "addresses": [
+    "0x02014CB8",
+    "0x02014CD4"
+   ]
+  },
+  {
+   "name": "MCSS_ReloadResource",
+   "address": "0x02014CF8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02014CF8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02034714",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GF_PANIC_Fail",
+   "address": "0x02034714",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02034714.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GF_PANIC_RegisterDefaultHandlers",
+   "address": "0x02034978",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02034978.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GF_OVERLAY_ReleaseSlot",
+   "address": "0x02034A3C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02034A3C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x020792B8"
+    ]
+   }
+  },
+  {
+   "name": "UI_Update",
+   "address": "0x02034F5C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02034F5C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

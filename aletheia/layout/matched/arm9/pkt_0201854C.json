@@ -1,0 +1,144 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201854C",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0201854C",
+   "address": "0x0201854C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201854C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_TOOL_GetBoxLevelMinExp",
+    "POKE_TOOL_GetExpForLevel"
+   ],
+   "addresses": [
+    "0x0201854C",
+    "0x02018584"
+   ]
+  },
+  {
+   "name": "unit_02018598",
+   "address": "0x02018598",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02018598.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_TOOL_GetNature",
+    "POKE_TOOL_GetBoxNature",
+    "POKE_TOOL_SetNature"
+   ],
+   "addresses": [
+    "0x02018598",
+    "0x020185A0",
+    "0x020185B0"
+   ]
+  },
+  {
+   "name": "unit_020185F0",
+   "address": "0x020185F0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020185F0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_TOOL_CastToBoxParam",
+    "POKE_TOOL_GetBoxParam",
+    "POKE_TOOL_GetGenderPersonalityByte"
+   ],
+   "addresses": [
+    "0x020185F0",
+    "0x020185F4",
+    "0x020185F8"
+   ]
+  },
+  {
+   "name": "unit_020188B4",
+   "address": "0x020188B4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020188B4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_TOOL_CheckBoxTmCompat",
+    "POKE_TOOL_CheckSpeciesTmCompat",
+    "POKE_TOOL_CheckTutorCompat",
+    "POKE_TOOL_CheckSpeciesTutorCompat",
+    "POKE_TOOL_HasRibbonData"
+   ],
+   "addresses": [
+    "0x020188B4",
+    "0x020188E0",
+    "0x0201891C",
+    "0x02018948",
+    "0x0201897C"
+   ]
+  },
+  {
+   "name": "unit_02018A00",
+   "address": "0x02018A00",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02018A00.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_TOOL_SetAbility",
+    "POKE_TOOL_SetBoxAbility"
+   ],
+   "addresses": [
+    "0x02018A00",
+    "0x02018A08"
+   ]
+  },
+  {
+   "name": "unit_02018D10",
+   "address": "0x02018D10",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02018D10.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_TOOL_DecodeCalcBlock",
+    "POKE_TOOL_DecodeBoxBlock",
+    "POKE_TOOL_EncodeCalcBlock",
+    "POKE_TOOL_EncodeBoxBlock"
+   ],
+   "addresses": [
+    "0x02018D10",
+    "0x02018D34",
+    "0x02018D6C",
+    "0x02018D8C"
+   ]
+  }
+ ]
+}

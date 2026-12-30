@@ -1,0 +1,54 @@
+{
+  "actor_sheets": {"12550": "rocket-male.png", "12561": "casino-regular.png"},
+  "zone": 584,
+  "music": 2102,
+  "chunks": [980],
+  "name": "Celadon Game Corner",
+  "warps": [
+    {"at": [11, 13], "kind": "exit", "to": [575, 3]},
+    {"at": [18, 5], "kind": "pad_right", "to": [586, 0]}
+  ],
+  "props": [
+    {"model": 32769, "at": [11.5, 13.5], "bounds": [10, 13, 3, 1], "passable": true},
+    {"model": 32782, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
+    {"model": 32782, "at": [12.5, 4.5], "bounds": [12, 4, 1, 1]},
+    {"model": 33575, "at": [4.5, 8.5], "bounds": [4, 8, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [4.5, 9.5], "bounds": [4, 9, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [4.5, 10.5], "bounds": [4, 10, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [4.5, 11.5], "bounds": [4, 11, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [7.5, 8.5], "bounds": [7, 8, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [7.5, 9.5], "bounds": [7, 9, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [7.5, 10.5], "bounds": [7, 10, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [7.5, 11.5], "bounds": [7, 11, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [9.5, 8.5], "bounds": [9, 8, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [9.5, 9.5], "bounds": [9, 9, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [9.5, 10.5], "bounds": [9, 10, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [9.5, 11.5], "bounds": [9, 11, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [12.5, 8.5], "bounds": [12, 8, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [12.5, 10.5], "bounds": [12, 10, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [12.5, 11.5], "bounds": [12, 11, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [14.5, 8.5], "bounds": [14, 8, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [14.5, 9.5], "bounds": [14, 9, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [14.5, 10.5], "bounds": [14, 10, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [14.5, 11.5], "bounds": [14, 11, 1, 1], "rotation": 90, "passable": true},
+    {"model": 33575, "at": [17.5, 8.5], "bounds": [17, 8, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [17.5, 9.5], "bounds": [17, 9, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [17.5, 10.5], "bounds": [17, 10, 1, 1], "rotation": 270, "passable": true},
+    {"model": 33575, "at": [17.5, 11.5], "bounds": [17, 11, 1, 1], "rotation": 270, "passable": true},
+    {"model": 53377, "at": [11, 10], "bounds": [5, 8, 12, 4], "passable": true},
+    {"model": 53378, "at": [6.5, 3.58], "bounds": [6, 4, 1, 1], "passable": true, "elevation": 2.5},
+    {"model": 53378, "at": [14.5, 3.58], "bounds": [14, 4, 1, 1], "passable": true, "elevation": 2.5},
+    {"model": 32771, "at": [19.0, 5.5], "bounds": [18, 5, 2, 1], "rotation": 180}
+  ],
+  "room": {
+    "bounds": [2, 4, 18, 10],
+    "floor": "hg_i_games",
+    "wall": "hg_i_gamew",
+    "arcade": [
+      {"cashier": [3, 5]}, {"poster": [9, 3]}, {"counter": [16, 6]},
+      {"slots": [5, 8]}, {"slots": [10, 8]}, {"slots": [15, 8]}
+    ]
+  },
+  "spawn": [11, 12]
+}

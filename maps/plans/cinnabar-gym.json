@@ -1,0 +1,36 @@
+{
+  "zone": 739,
+  "music": 2137,
+  "chunks": [1440],
+  "name": "Cinnabar Island Gym",
+  "spawn": [15, 28],
+  "actor_sheets": {"12557": "blaine.png"},
+  "room": {
+    "bounds": [10, 1, 11, 29],
+    "floor": "km217_034",
+    "wall": "km242_043",
+    "rug": [14, 2, 3, 3],
+    "carpet": "km239_026",
+    "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[10, 5, 5, 1], [16, 5, 5, 1], [10, 9, 5, 1], [16, 9, 5, 1], [10, 13, 5, 1], [16, 13, 5, 1], [10, 17, 5, 1], [16, 17, 5, 1], [10, 21, 5, 1], [16, 21, 5, 1], [10, 25, 5, 1], [16, 25, 5, 1]]},
+    "full_carpet": true,
+    "floor_regions": [{"bounds": [14, 6, 3, 3], "texture": "km214_037"}, {"bounds": [14, 10, 3, 3], "texture": "km214_037"}, {"bounds": [14, 14, 3, 3], "texture": "km214_037"}, {"bounds": [14, 18, 3, 3], "texture": "km214_037"}, {"bounds": [14, 22, 3, 3], "texture": "km214_037"}, {"bounds": [14, 26, 3, 3], "texture": "km214_037"}]
+  },
+  "warps": [{"at": [14, 29], "kind": "exit", "width": 3, "to": [726, 4]}],
+  "props": [
+    {"model": 53357, "at": [15.5, 5.625], "bounds": [15, 5, 1, 1], "passable": true},
+    {"model": 53384, "at": [16.5, 5.8125], "bounds": [16, 5, 1, 1], "passable": true},
+    {"model": 53357, "at": [15.5, 9.625], "bounds": [15, 9, 1, 1], "passable": true},
+    {"model": 53384, "at": [16.5, 9.8125], "bounds": [16, 9, 1, 1], "passable": true},
+    {"model": 53357, "at": [15.5, 13.625], "bounds": [15, 13, 1, 1], "passable": true},
+    {"model": 53384, "at": [16.5, 13.8125], "bounds": [16, 13, 1, 1], "passable": true},
+    {"model": 53357, "at": [15.5, 17.625], "bounds": [15, 17, 1, 1], "passable": true},
+    {"model": 53384, "at": [16.5, 17.8125], "bounds": [16, 17, 1, 1], "passable": true},
+    {"model": 53357, "at": [15.5, 21.625], "bounds": [15, 21, 1, 1], "passable": true},
+    {"model": 53384, "at": [16.5, 21.8125], "bounds": [16, 21, 1, 1], "passable": true},
+    {"model": 53357, "at": [15.5, 25.625], "bounds": [15, 25, 1, 1], "passable": true},
+    {"model": 53384, "at": [16.5, 25.8125], "bounds": [16, 25, 1, 1], "passable": true},
+    {"model": 32769, "at": [15.5, 29.5], "bounds": [14, 29, 3, 1], "passable": true},
+    {"model": 53327, "at": [12.5, 28.5], "bounds": [12, 28, 1, 1]},
+    {"model": 53327, "at": [18.5, 28.5], "bounds": [18, 28, 1, 1]}
+  ]
+}

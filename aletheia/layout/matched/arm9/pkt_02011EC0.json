@@ -1,0 +1,118 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02011EC0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GAMESYSTEM_ProcEnd",
+   "address": "0x02011EC0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02011EC0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GAMESYSTEM_SetupInitWork",
+   "address": "0x02011EEC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02011EEC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02011F24",
+   "address": "0x02011F24",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02011F24.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAMESYSTEM_GetWorkSize"
+   ],
+   "addresses": [
+    "0x02011F24"
+   ]
+  },
+  {
+   "name": "unit_020120F0",
+   "address": "0x020120F0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020120F0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAMESYSTEM_GetProcStatus",
+    "GAMESYSTEM_GetGameData",
+    "GAMESYSTEM_GetMyPlayerWork",
+    "GAMESYSTEM_GetEvent",
+    "GAMESYSTEM_SetEvent",
+    "GAMESYSTEM_GetFieldMap",
+    "GAMESYSTEM_SetFieldMap",
+    "GAMESYSTEM_IsFieldMapActive",
+    "GAMESYSTEM_SetFieldMapState",
+    "GAMESYSTEM_GetFieldMapState",
+    "GAMESYSTEM_GetIssSystem",
+    "GAMESYSTEM_GetGameComm",
+    "GAMESYSTEM_SetCommBlocked",
+    "GAMESYSTEM_IsCommBlocked",
+    "GAMESYSTEM_IsAlwaysNetFlagSet"
+   ],
+   "addresses": [
+    "0x020120F0",
+    "0x020120F4",
+    "0x020120F8",
+    "0x02012104",
+    "0x02012108",
+    "0x0201210C",
+    "0x02012110",
+    "0x02012114",
+    "0x02012124",
+    "0x0201212C",
+    "0x02012134",
+    "0x02012138",
+    "0x0201213C",
+    "0x02012144",
+    "0x0201214C"
+   ]
+  },
+  {
+   "name": "unit_02012204",
+   "address": "0x02012204",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02012204.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAMESYSTEM_IsNetOffBySleep",
+    "GAMESYSTEM_ClearNetOffBySleep"
+   ],
+   "addresses": [
+    "0x02012204",
+    "0x02012210"
+   ]
+  }
+ ]
+}

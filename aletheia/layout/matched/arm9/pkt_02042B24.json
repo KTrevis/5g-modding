@@ -1,0 +1,164 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02042B24",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "BG_SYS_BlitTilesEx",
+   "address": "0x02042B24",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02042B24.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_BlitTileMap",
+   "address": "0x02042D2C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02042D2C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_BlitPixelsEx",
+   "address": "0x02042E34",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02042E34.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_BlitTileMapEx",
+   "address": "0x02042ED8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02042ED8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_SetupTileScreen",
+   "address": "0x02042FB0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02042FB0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_SetupLayer",
+   "address": "0x02042FF8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02042FF8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_DeleteBlock",
+   "address": "0x02043094",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02043094.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_SetAffineField",
+   "address": "0x02043228",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02043228.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_Apply",
+   "address": "0x02043264",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02043264.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_ApplyCenterOp",
+   "address": "0x020432E4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020432E4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BG_SYS_ClearGraphicsMemory",
+   "address": "0x0204335C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204335C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0204349C",
+   "address": "0x0204349C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0204349C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BG_SYS_ClearMainBgPlanes",
+    "BG_SYS_ClearMainObjPlane",
+    "BG_SYS_ClearMainPlanes"
+   ],
+   "addresses": [
+    "0x0204349C",
+    "0x020434B4",
+    "0x020434CC"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02014628",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "FIELD_STATUS_SubProcEvent",
+   "address": "0x02014628",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02014628.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_STATUS_CreateSubProcEvent",
+   "address": "0x020146F8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020146F8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_STATUS_CreateSubProcNoFadeEvent",
+   "address": "0x02014728",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02014728.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_STATUS_SubProcCallbackEvent",
+   "address": "0x02014758",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02014758.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_STATUS_SubProcNoFadeCallbackEvent",
+   "address": "0x020147B0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020147B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_STATUS_CreateSubProcCallbackEvent",
+   "address": "0x02014808",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02014808.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_STATUS_CreateSubProcNoFadeCallbackEvent",
+   "address": "0x02014840",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02014840.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_STATUS_CreateSubProcListEvent",
+   "address": "0x02014910",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02014910.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ZONEDATA_GetLightTableMember",
+   "address": "0x02014A10",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02014A10.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0209E054"
+    ]
+   }
+  }
+ ]
+}

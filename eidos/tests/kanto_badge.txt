@@ -1,0 +1,7 @@
+mash name_entry A 18
+wait ready_name_length_0 1
+type Red
+wait name_length_3 1
+pckey Return
+mash field A 20
+play

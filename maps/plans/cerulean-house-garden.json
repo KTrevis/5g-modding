@@ -1,0 +1,74 @@
+{
+  "zone": 459,
+  "music": 2114,
+  "chunks": [
+    701
+  ],
+  "name": "Cerulean Garden House",
+  "spawn": [
+    7,
+    9
+  ],
+  "room": {"bounds": [2, 3, 11, 8], "floor": "km212_038", "wall": "km213_046", "rug": [2, 4, 7, 5], "carpet": "km212_047", "tiled_carpet": true},
+  "warps": [
+    {
+      "at": [
+        6,
+        10
+      ],
+      "width": 3,
+      "kind": "exit",
+      "to": [
+        458,
+        0
+      ]
+    },
+    {
+      "at": [
+        7,
+        3
+      ],
+      "kind": "door",
+      "to": [
+        458,
+        1
+      ]
+    }
+  ],
+  "npcs": [
+    {
+      "sprite": 44,
+      "at": [
+        9,
+        6
+      ]
+    },
+    {
+      "sprite": 21,
+      "at": [
+        4,
+        8
+      ]
+    }
+  ],
+  "props": [
+    {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
+    {"model": 32769, "at": [7.5, 4.5], "bounds": [6, 4, 3, 1], "passable": true, "rotation": 180},
+    {"model": 40985, "at": [7.5, 2.7], "bounds": [7, 3, 1, 1], "static_pose": true},
+    {"model": 32781, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32780, "at": [4.0, 3.32], "bounds": [3, 3, 2, 1]},
+    {"model": 32788, "at": [5.5, 3.5], "bounds": [5, 3, 1, 1]},
+    {"model": 32788, "at": [9.5, 3.5], "bounds": [9, 3, 1, 1]},
+    {"model": 32775, "at": [11.0, 3.5], "bounds": [10, 3, 2, 1]},
+    {"model": 32782, "at": [12.5, 3.5], "bounds": [12, 3, 1, 1]},
+    {"model": 32773, "at": [5.5, 6.5], "bounds": [4, 5, 3, 3]},
+    {"model": 32774, "at": [3.5, 6.5], "bounds": [3, 6, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [3.5, 7.5], "bounds": [3, 7, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [7.5, 6.5], "bounds": [7, 6, 1, 1], "rotation": 270},
+    {"model": 32774, "at": [7.5, 7.5], "bounds": [7, 7, 1, 1], "rotation": 270},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32782, "at": [12.5, 6.5], "bounds": [12, 6, 1, 1]},
+    {"model": 32788, "at": [11.5, 7.5], "bounds": [11, 7, 1, 1]},
+    {"model": 32782, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1]}
+  ]
+}

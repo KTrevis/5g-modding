@@ -1,0 +1,138 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0206AA78",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNS_G3dGlbMaterialColorDiffAmb",
+   "address": "0x0206AA8C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206AA8C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G3dGlbMaterialColorSpecEmi",
+   "address": "0x0206AAB0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206AAB0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G3dGlbGetInvCameraMtx",
+   "address": "0x0206AAD4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206AAD4.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02148C4C"
+    ]
+   }
+  },
+  {
+   "name": "NNS_G3dGlbGetInvProjectionMtx",
+   "address": "0x0206AD20",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206AD20.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02148D0C"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_G3dGlbUpdateWV",
+   "address": "0x0206AD64",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206AD64.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x0207B60C"
+    ]
+   }
+  },
+  {
+   "name": "NNS_G3dGlbGetWVMtx",
+   "address": "0x0206ADBC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206ADBC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G3dGlbGetInvWVMtx",
+   "address": "0x0206ADF4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206ADF4.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G3dGlbGetInvVPMtx",
+   "address": "0x0206AE2C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206AE2C.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02148D4C"
+    ]
+   }
+  },
+  {
+   "name": "NNS_G3dGlbGetViewPort",
+   "address": "0x0206AE94",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206AE94.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

@@ -1,0 +1,49 @@
+/*
+ * file:     spl_random.c
+ * unit:     yes
+ * function: SPLRandom_VecFx32_XY, SPLRandom_VecFx32
+ * address:  0x0205841C
+ * packet:   pkt_020583CC
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p -proc arm7tdmi
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * Own object: EXACT only with -proc arm7tdmi (with 1.1p1, dsi/1.2 or
+ * ../2.0/sp2); DIFF without it under each of those builds and ../1.2/sp2, and the neighbours
+ * (button_man.c, spl_emitter.c) are DIFF with it.
+ *
+ * symbols:
+ *   g_02146A8C     0x02146A8C  data
+ *   VEC_Normalize  0x0207CCA4  arm
+ */
+
+#include "../types.h"
+
+#include "../sdk_fx.h"
+
+extern int g_02146A8C;
+#include "fx_vec.h"
+
+void SPLRandom_VecFx32_XY(volatile VecFx32 *v)
+{
+    g_02146A8C = g_02146A8C * 0x5EEDF715 + 0x1B0CB173;
+    v->x = g_02146A8C >> 8;
+    g_02146A8C = g_02146A8C * 0x5EEDF715 + 0x1B0CB173;
+    v->y = g_02146A8C >> 8;
+    v->z = 0;
+    VEC_Normalize((const VecFx32 *)v, (VecFx32 *)v);
+}
+
+void SPLRandom_VecFx32(volatile VecFx32 *v)
+{
+    g_02146A8C = g_02146A8C * 0x5EEDF715 + 0x1B0CB173;
+    v->x = g_02146A8C >> 8;
+    g_02146A8C = g_02146A8C * 0x5EEDF715 + 0x1B0CB173;
+    v->y = g_02146A8C >> 8;
+    g_02146A8C = g_02146A8C * 0x5EEDF715 + 0x1B0CB173;
+    v->z = g_02146A8C >> 8;
+    VEC_Normalize((const VecFx32 *)v, (VecFx32 *)v);
+}

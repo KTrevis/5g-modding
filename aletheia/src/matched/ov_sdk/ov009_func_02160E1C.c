@@ -1,0 +1,72 @@
+/*
+ * function: client_hello_v2
+ * address:  0x02160E1C
+ * packet:   pkt_ov009_02160E1C
+ * region:   ov009
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * sdk:      client_hello_v2 (libssl.TWL.HYB.a(ssl.o))
+ *
+ * symbols:
+ *   version_ok  0x02160E0C  arm  ov009
+ *   select_method  0x02160DB4  arm  ov009
+ *   MI_CpuFill8  0x02082BCC  arm
+ *   MI_CpuCopy8  0x02082D44  arm
+ *
+ * The offset `pairlist_len + 8 + sessionID_len` needs a local of its own
+ * (`offset`); accumulating it back into pairlist_len colours r4/r5/r6/r7 as
+ * pairlist_len/s/con/random_len where the vendor has pairlist_len/random_len/
+ * s/con, which also pushes the s[4] temp out of r5 and into ip.  With the
+ * separate name the coalescer merges pairlist_len and offset back into one
+ * register and all four land as the vendor has them.
+ *
+ * Declaration order is inert here: all 24 permutations of the four locals
+ * compile to the same 26-byte DIFF.
+ */
+
+typedef struct CPSSslConnection {
+    unsigned char pad0[0x30];
+    unsigned char cache;                /* +0x30 */
+    unsigned char pad31;
+    unsigned short method;              /* +0x32 */
+    unsigned char random[0x20];         /* +0x34 */
+    unsigned char pad54[0x455 - 0x54];
+    unsigned char state;                /* +0x455 */
+} CPSSslConnection;
+
+extern int version_ok(unsigned char major, unsigned char minor);
+extern int select_method(int a0, int a1, int a2);
+extern void MI_CpuFill8(void *dstp, unsigned char data, unsigned long size);
+extern void MI_CpuCopy8(const void *srcp, void *dstp, unsigned long size);
+
+static void client_hello_v2(CPSSslConnection *con, unsigned char *s)
+{
+    int pairlist_len;
+    int offset;
+    int sessionID_len;
+    int random_len;
+    unsigned short method;
+
+    if (!version_ok(s[0], s[1]))
+        return;
+    pairlist_len = (s[2] << 8) + s[3];
+    method = select_method((int)(s + 8), pairlist_len / 3, 3);
+    if (method == 0)
+        return;
+    con->method = method;
+    sessionID_len = (s[4] << 8) + s[5];
+    random_len = (s[6] << 8) + s[7];
+    con->cache = 0;
+    offset = pairlist_len + 8 + sessionID_len;
+    if (random_len >= 0x20) {
+        MI_CpuCopy8(s + offset, con->random, 0x20);
+    } else {
+        MI_CpuFill8(con->random, 0, 0x20 - random_len);
+        MI_CpuCopy8(s + offset, con->random + 0x20 - random_len, random_len);
+    }
+    con->state = 1;
+}

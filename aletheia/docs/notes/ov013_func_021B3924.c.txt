@@ -1,0 +1,129 @@
+func_021B3924 (0x021B3924, ov013, ARM, 220 bytes incl. pool) -- DIFF near miss
+================================================================================
+
+Update (lane B5): now 6 bytes out, down from 31.  The handed extent (860 B)
+runs on into rodata at 0x021B3A00; the function itself is 0x021B3924-0x021B39FF.
+
+
+Update (lane R1): still 6 bytes out, unchanged.  Three more directions, all
+byte-identical to the best source below: control structure (else-if chain,
+which reallocates everything; `switch (h->type) { case 0: case 0xff: }`;
+`if (f()) return 1; return 0;`; `+= 1`), an explicit `type = h->type` local
+of type u8/u32/int declared before or after `t`, and static inline helpers
+for either test (the u8 parameter changes nothing).  `const Hdr *` changes
+nothing either.  Untried: `*(u64 *)a3 = 0` for the two zero stores (the
+zero register r4 is also the returned 0).  In lane R1 the same r0/r1 or
+r1/r2 swap on four other functions was an argument the caller keeps live
+(docs/idioms/the-register-a-temporary-lands-in-counts-a-forwarding-calls-arguments.md);
+no callee here has a spare argument register to explain it.
+
+The fix for the old nine-instruction block below: func_021B0F38 takes the
+timestamp as ONE u64 fourth parameter, not as (u32 lo, u32 hi).  MWCC splits
+a u64 that starts at r3 between r3 and the first stack slot, which is exactly
+the original's `mov r3, r0` / `str r1, [sp]`, and the lo word is no longer
+pre-coloured into r3 at the call to func_020870D0.
+
+    extern void func_021B0F38(int a0, Hdr *h, int a2, u64 t);
+    ...
+    func_021B0F38(a0, h, a2, t);
+
+What remains is two registers exchanged for the header's type byte and its
+masked nibble (five instructions, one byte each):
+
+    original: ldrb r2, [r7, #4]; and r3, r2, #0xf0; cmp r3, #0x40 ...
+              cmp r2, #0 / cmp r2, #0xff
+    compiled: ldrb r3, [r7, #4]; and r2, r3, #0xf0; cmp r2, #0x40 ...
+              cmp r3, #0 / cmp r3, #0xff
+
+Tried, all byte-identical to the above: a `u8 type` local; a `u32 kind =
+type & 0xf0` local declared before or after `type`; `(0xf0 & type)`;
+`switch (type & 0xf0) { case 0x40: }`; `switch (type) { case 0: case 0xff: }`;
+`((u8 *)h)[4]` for both reads.  `(type >> 4) == 4` gives asr/cmp #4.  A
+union with a `u8 hi : 4` bitfield DOES put the byte in r2, but compiles the
+test as lsl/lsr/cmp #4, twelve bytes wrong.  permuter.py 300 compiles, no
+improvement.  All four relocations resolve (func_020870D0 label, the two
+ov013 callees and d_021B60CC sole-ref/matched).
+
+Best source (6 bytes out of 220):
+
+    typedef unsigned int       u32;
+    typedef unsigned char      u8;
+    typedef unsigned long long u64;
+
+    typedef struct {
+        u32 magic;
+        u8  type;
+    } Hdr;
+
+    extern int  d_021B60CC[];
+    extern u64  func_020870D0(void);
+    extern void func_021B0F38(int a0, Hdr *h, int a2, u64 t);
+    extern int  func_021B2488(int a0, Hdr *h, int a2, int *a3);
+
+    int func_021B3924(int a0, Hdr *h, int a2, int *a3)
+    {
+        u64 t;
+
+        if (h == 0)
+            return 0;
+        if (h->magic != 0x5F564354)
+            return 2;
+        if (d_021B60CC[7] == 0 || d_021B60CC[2] == 0)
+            return 0;
+        a3[0] = 0;
+        a3[1] = 0;
+        t = func_020870D0();
+        if ((h->type & 0xf0) == 0x40) {
+            d_021B60CC[1]++;
+            func_021B0F38(a0, h, a2, t);
+            return 0;
+        }
+        if (h->type == 0 || h->type == 0xff)
+            return func_021B2488(a0, h, a2, a3) != 0;
+        return 0;
+    }
+
+Earlier record (superseded above, kept for the history)
+-------------------------------------------------------
+
+Every instruction reproduces except one nine-instruction scheduling block.
+The image keeps the low word of the func_020870D0 timestamp in r0 through the
+type test, then moves it to the r3 argument slot inside the taken branch:
+
+    ldrb r2, [r7, #4]
+    and  r3, r2, #0xf0          ; type nibble in r3
+    cmp  r3, #0x40
+    bne  0x021b39bc
+    ldr  r2, [sb, #4]
+    mov  r3, r0                 ; lo -> 4th arg, only here
+    add  r0, r2, #1
+    str  r0, [sb, #4]
+    str  r1, [sp]               ; hi -> 5th arg
+    mov  r0, r8
+
+Every build instead pre-colours the low word into r3 at definition (right
+after the bl) and does the AND in r0:
+
+    ldrb r2, [r7, #4]
+    mov  r3, r0                 ; hoisted
+    and  r0, r2, #0xf0
+    cmp  r0, #0x40
+    bne  0x021b39bc
+    ldr  r2, [sb, #4]
+    mov  r0, r8
+    add  r2, r2, #1
+    str  r2, [sb, #4]
+    str  r1, [sp]
+
+Semantics settled: reject a null header (the compiler folds this into
+`movs r7, r1`, whose flags drive the `popeq`), reject magic != 'TCV_'
+(0x5F564354) with 2, reject when the ov013 global 0x021B60CC has +0x1c == 0
+or +0x08 == 0; clear a3[0]/a3[1]; take a 64-bit timestamp; when the header's
+type nibble (f4 & 0xf0) is 0x40 bump 0x021B60CC+4 and call
+func_021B0F38(a0, h, a2, lo, hi); when f4 is 0 or 0xff return
+func_021B2488(a0, h, a2, a3) != 0; otherwise return 0.
+
+Variants tried then, all 31 bytes out with the same pre-colouring: passing
+`(u32)t, (u32)(t >> 32)` inline; binding `lo`/`hi` locals inside the branch;
+declaring an explicit `typ = h->f4 & 0xf0` local; passing the raw `t`,
+`t >> 32` to a `u32` parameter.

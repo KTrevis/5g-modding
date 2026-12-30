@@ -1,0 +1,165 @@
+packet pkt_0200A358  function sub_0200A358 (0x0200A358 thumb)
+verdict DIFF: compiled 112 bytes, original extent 120, 91 concrete byte(s) differ.
+closest C below is verbatim from src/matched/sub_0200A358.c at the time of the note.
+unresolved relocation sites:
+  +0042 THM_CALL func_021DFEAC       -> unresolved: 021DFEAC (thumb, from header) has no witness outside 0200A358..0200A3C8; 7 overlays overlap this address (ov093, ov119, ov137, ov170, ov175, ov183, ov228), none resolvable without a region hint on the symbols: line
+  +004E THM_CALL func_021DFE90       -> unresolved: 021DFE90 (thumb, from header) has no witness outside 0200A358..0200A3C8; 7 overlays overlap this address (ov093, ov119, ov137, ov170, ov175, ov183, ov228), none resolvable without a region hint on the symbols: line
+
+---- closest C ----
+/*
+ * function: sub_0200A358
+ * address:  0x0200A358
+ * packet:   pkt_0200A358
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   sub_020071CC   0x020071CC  thumb
+ *   sub_020071EC   0x020071EC  thumb
+ *   sub_0200A480   0x0200A480  thumb
+ *   func_02034AC4  0x02034AC4  arm
+ *   func_02082BCC  0x02082BCC  arm
+ *   func_021DFC20  0x021DFC20  thumb
+ *   func_021DFE90  0x021DFE90  thumb
+ *   func_021DFEAC  0x021DFEAC  thumb
+ *   ov_id_E4       0x000000E4  data
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+extern void *sub_020071CC(int a, int b);
+extern int   sub_020071EC(int a);
+extern void  sub_0200A480(u8 *p);
+extern void  func_02034AC4(void *id);
+extern void  func_02082BCC(void *dst, int val, unsigned n);
+extern void *func_021DFC20(int a);
+extern int   func_021DFE90(void *p);
+extern void *func_021DFEAC(void);
+extern u8    ov_id_E4[];
+
+void sub_0200A358(u8 *p, int a1, int a2, int a3)
+{
+    int t = 1;
+
+    func_02082BCC(p, 0, 0xc);
+    if (a2 == 1) {
+        t = sub_020071EC(a1);
+    }
+    if (t != 0) {
+        *(u32 *)p = (u32)sub_020071CC(a1, 0x22);
+        *(u32 *)(p + 4) = 1;
+        return;
+    }
+    func_02034AC4(ov_id_E4);
+    *(u32 *)(p + 8) = (u32)func_021DFC20(a3);
+    *(u32 *)p = (u32)func_021DFEAC();
+    *(u32 *)(p + 4) = 0;
+    if (func_021DFE90((void *)*(u32 *)(p + 8)) == 0) {
+        func_02082BCC((void *)*(u32 *)p, 0, 0x368);
+        sub_0200A480(p);
+    }
+}
+
+================================================================================
+wave r7 lane promo-3: the row is a permanent wall, and here is the class
+================================================================================
+
+Row re-measured this pass as the BLOCKER of src/pending/func_0200A300.c (whose
+MATCH verdict names exactly this address and nothing else), with the pinned
+dsi/1.1p1, -O4,p -proc arm946e, --thumb.  Relocation-set probe of the row's own
+call targets (every target is the address the listing's own decode gives the
+`bl` at that site):
+
+    DIFF       func_0200A358 @ 0200A358 (arm9, Thumb)
+      compiled 64 bytes, 8 relocation site(s)
+      relocations: 6 of 8 resolved
+        +000E THM_CALL func_02082BCC  -> 02082BCC  [label x570, e.g. 02006CD8]
+        +0018 THM_CALL func_020071EC  -> 020071EC  [label x1,  e.g. 020071FE]
+        +001E THM_CALL func_02034AC4  -> 02034AC4  [label x12, e.g. 02005240]
+        +0024 THM_CALL func_021DFC20  -> 021DFC20  [label x3,  e.g. 02006F2C]
+        +0028 THM_CALL func_021DFEAC  -> unresolved (7 overlays overlap, no
+              func_ label at the address in any of them)
+        +002C THM_CALL func_021DFE90  -> unresolved (same seven overlays, same
+              absence of a label)
+        +0034 THM_CALL func_020071CC  -> 020071CC  [label x25, e.g. 02008734]
+        +003A THM_CALL func_0200A480  -> 0200A480  [label x13, e.g. 02009F00]
+
+The two unresolved lines are otherwise identical to the pair quoted at the top
+of this file, which the earlier pass got from the full near-miss C: the same
+two sites, the same seven overlays, the same refusal.  So the row's wall is not
+a property of any spelling: 0x021DFE90 and 0x021DFEAC are overlay-window
+addresses with no `func_` label in ov093, ov119, ov137, ov170, ov175, ov183 or
+ov228 (`grep` over asm/overlays/ finds `func_021DFC20` in ov228 and
+`func_021DFE98` in ov183 and neither of these two), the `veneer` class admits
+ARM shapes only while ov228's eight-byte Thumb thunk at 0x021DFE90 is exactly
+the shape mwccarm emits for a Thumb tail call, and a raw little-endian word
+scan over all 242 regions finds neither address as a pool word anywhere in the
+image, so `literal` has no outside witness either.  A destination can also not
+be cut free: both calls are inside the single 114-byte leaf that is the only
+caller of anything, and the range cannot be smaller than the function.
+
+0x021DFC20, by contrast, resolves through the `label` class with the ov228
+region hint, so the wall is those two addresses and not the row.  The pair
+(park src/pending/func_0200A300.c) therefore does not convert and no source of
+this row is filed: no C spelling converts an unattestable site.
+re-verified 2026-09-21 by tools/match.py: DIFF, 112 bytes against 120, 91 concrete bytes out, 1.1p1
+
+================================================================================
+UPDATED 2026-09-21 (family wave 5, mystery_data.c).  BYTE-CORRECT, still MATCH.
+================================================================================
+Parked as src/pending/func_0200A358.c, status MATCH: 120 bytes, ALL OF THEM
+RIGHT, 8 of 10 relocation sites resolved.  The note above was correct that the
+WALL is permanent and correct about which two addresses it is, but its "closest
+C" was at DIFF, 112 bytes against 120, 91 concrete bytes out -- i.e. the body
+was also wrong, and that part was fixable.
+
+The note's C spelled the dispatch on a2 as an `if`:
+
+    int t = 1;
+    ...
+    if (a2 == 1) { t = sub_020071EC(a1); }
+
+The original is a SWITCH whose case 0 and default arm are written out
+SEPARATELY even though they do the same thing:
+
+    0200A36A  cmp r4, #0 / beq  ->  0200A374: b 0200A37E   (t = 1)
+    0200A36E  cmp r4, #1 / beq  ->  0200A376: bl 0x20071EC
+    0200A372  b            ->      0200A37E: movs r0, #1   (default, t = 1)
+
+Two distinct branch targets that both land on the same `movs r0, #1` is the
+tell: an `if` collapses them into one.  Writing
+
+    switch (a2) {
+    case 0:  t = 1;                    break;
+    case 1:  t = sub_020071EC(a1);     break;
+    default: t = 1;                    break;
+    }
+
+recovers the missing 8 bytes AND the register allocation in one edit -- the
+`if` form spilled a3 to `[sp]` where the original keeps it in r7 -- taking the
+row from 91 concrete bytes out to zero.  This is
+docs/idioms/empty-switch-arms-are-what-make-the-table.md read the other way
+round: an arm that is redundant in C is not redundant in the bytes.
+
+The wall itself is unchanged and re-confirmed this wave.  0x021DFEAC (+0x4A)
+and 0x021DFE90 (+0x56) are held by seven overlays (ov093, ov119, ov137, ov170,
+ov175, ov183, ov228) and labelled by none of them, so attest_overlay_label
+refuses at part 1 and no region hint helps; `veneer` admits ARM shapes only;
+no pool word anywhere in the image holds either address, so `literal` has no
+witness; and the two calls are inside the one 120-byte leaf, so no cut makes
+the compared range smaller than the function.  0x021DFC20 does resolve, with
+the ov228 region hint on its symbols: line.  It closes the day disasm.py
+labels either address, and not before.
+
+Consequence for the neighbour: src/matched/func_0200A300.c names 0x0200A358 as
+its blocker and asks for it to become `matched`.  A MATCH entry is never a
+witness, so that conversion still does not happen -- but func_0200A300 is
+already EXACT on its own, so nothing is lost.
+
+/* best source, 120 bytes against 120, 0 concrete bytes out, 1.1p1 */
+(the full source is src/pending/func_0200A358.c)

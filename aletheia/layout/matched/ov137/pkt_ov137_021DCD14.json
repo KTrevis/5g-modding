@@ -1,0 +1,38 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov137",
+ "shard": "pkt_ov137_021DCD14",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ov137_func_021DCD14",
+   "address": "0x021DCD14",
+   "kind": "game_unit",
+   "region": "ov137",
+   "source": "src/matched/ov/ov137_func_021DCD14.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GURU2_COMM_RecvMemberCount",
+    "GURU2_COMM_RecvStatusFlags",
+    "GURU2_COMM_RecvPlayerReady",
+    "GURU2_COMM_RecvSlotAssignment",
+    "GURU2_COMM_RecvPlayerCount",
+    "GURU2_COMM_RecvPlayerInput"
+   ],
+   "addresses": [
+    "0x021DCD14",
+    "0x021DCD34",
+    "0x021DCD44",
+    "0x021DCD5C",
+    "0x021DCD6C",
+    "0x021DCD7C"
+   ]
+  }
+ ]
+}

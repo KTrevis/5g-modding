@@ -1,0 +1,147 @@
+========================================================================
+pkt_0201C7A4 -- lane 2 of the 0-64 byte band: DIFF residues
+========================================================================
+
+------------------------------------------------------------------------
+func_0201C7A4  0x0201C7A4  (verdict DIFF       func_0201C7A4 @ 0201C7A4 (arm9, Thumb))
+------------------------------------------------------------------------
+
+harness output:
+
+    DIFF       func_0201C7A4 @ 0201C7A4 (arm9, Thumb)
+      compiler dsi/1.1p1  flags: -proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb
+      compiled 48 bytes, 4 relocation site(s)
+      relocations: 4 of 4 resolved
+        +000C THM_CALL func_02045A90       -> 02045A90  [label x37, e.g. 0201C7DC]
+        +001C THM_CALL sub_0201C808        -> 0201C808  [label x8, e.g. 0201C710]
+        +0024 THM_CALL sub_0201C8BC        -> 0201C8BC  [label x4, e.g. 0201C77E]
+        +002C ABS32 g_0214655C             -> 0214655C  [literal x6, e.g. 0201C720]
+      listing extent for the original: 44 bytes
+      note: listing says the original is 44 bytes, compiled 48
+      32 concrete byte(s) differ
+      offset     ORIGINAL @ 0201C7A4                    | COMPILED                              
+      ------------------------------------------------------------------------------------------
+        +0000    push {r3, r4, r5, r6, r7, lr}          | push {r3, r4, r5, r6, r7, lr}          
+        +0002    adds r7, r3, #0                        | adds r7, r3, #0                        
+        +0004    adds r5, r0, #0                        | adds r5, r0, #0                        
+      * +0006    adds r0, r7, #0                        | adds r4, r2, #0                        
+      * +0008    adds r6, r1, #0                        | adds r0, r7, #0                        
+      * +000A    adds r4, r2, #0                        | adds r6, r1, #0                        
+        +000C    blx #0x2045a90                         | blx #0x2045a90                         <- THM_CALL func_02045A90 [resolved: label]
+      * +0010    ldr r0, [pc, #0x14]                    | str r4, [sp]                           
+      * +0012    ldr r1, [sp, #0x18]                    | ldr r4, [pc, #0x18]                    
+      * +0014    adds r2, r5, #0                        | ldr r1, [sp, #0x18]                    
+      * +0016    adds r3, r6, #0                        | adds r0, r4, #0                        
+      * +0018    str r4, [sp]                           | adds r2, r5, #0                        
+      * +001A    bl #0x201c808                          | adds r3, r6, #0                        
+      * +001C    23 f8 02 48                            | bl #0x201c808                          <- THM_CALL sub_0201C808 [resolved: label]
+      * +001E    ldr r0, [pc, #8]                       | 22 f8                                  
+      * +0020    adds r1, r7, #0                        | adds r0, r4, #0                        
+      * +0022    bl #0x201c8bc                          | adds r1, r7, #0                        
+      * +0024    79 f8 f8 bd                            | bl #0x201c8bc                          <- THM_CALL sub_0201C8BC [resolved: label]
+      * +0026    pop {r3, r4, r5, r6, r7, pc}           | 78 f8                                  
+      * +0028    str r4, [r3, #0x54]                    | pop {r3, r4, r5, r6, r7, pc}           
+      * +002A    lsls r4, r2, #8                        | mov r8, r8                             
+      * +002C    push {r3, r4, r5, r6, r7, lr}          | str r4, [r3, #0x54]                    <- ABS32 g_0214655C [resolved: literal]
+      * +002E    adds r7, r3, #0                        | lsls r4, r2, #8                        
+      legend: '*' concrete mismatch, '~' relocation field (wildcarded)
+
+C currently tried (scratch/scratch/w_0201C7A4.c):
+
+    /*
+     * function: func_0201C7A4
+     * address:  0x0201C7A4
+     * packet:   pkt_0201C7A4
+     * region:   arm9
+     * compiler: 1.1p1
+     * flags:    -O4,p
+     * lang:     c99
+     * isa:      thumb
+     * status:   EXACT
+     * symbols:
+     *   g_0214655C  0x0214655C  data
+     */
+    
+    typedef unsigned char u8;
+    typedef unsigned short u16;
+    typedef unsigned int u32;
+    typedef signed short s16;
+    typedef signed char s8;
+    
+    extern void func_02045A90(u32 a);
+    extern void sub_0201C808(void *c, u32 a, u32 b, u32 d, u32 e);
+    extern void sub_0201C8BC(void *c, u32 a);
+    extern u8   g_0214655C[];
+    
+    void func_0201C7A4(u32 a0, u32 a1, u32 a2, u32 a3, u32 a5)
+    {
+        func_02045A90(a3);
+        sub_0201C808(g_0214655C, a5, a0, a1, a2);
+        sub_0201C8BC(g_0214655C, a3);
+    }
+
+re-verified 2026-09-21 by tools/match.py: DIFF, 48 bytes against 44, 32 concrete bytes out, 1.1p1
+
+==============================================================================
+2026-09-21, wave 3 printsys family lane: 32 bytes -> 12, but STILL FOUR LONG
+==============================================================================
+
+/* best source, 48 bytes against 44, 12 concrete bytes out, 1.1p1 */
+
+This is the sibling of func_0201C7D0 without the halfword stamp, and the two
+levers that worked there work here too.  Read docs/notes/pkt_0201C7D0.c.txt
+first; this note records only what is different, which is the size.
+
+Both levers applied:
+  1. the scratch declared `extern struct Scratch g_0214655C;` and passed as
+     `&g_0214655C`, not `extern u8 g_0214655C[]` (see the sibling note and
+     docs/families/printsys.h)
+  2. `return c;` -- the permuter's `type:ret-var(c)`, 32 out -> 12 out
+
+THE SIZE IS THE WALL, AND IT IS NOT THE SAME WALL AS THE SIBLING.
+
+func_0201C7D0 is size-exact at 56.  This one compiles 48 against the image's
+44, under EVERY spelling tried, and the four bytes are always the same shape:
+
+    ORIGINAL (44)                        COMPILED (48)
+    ldr r0, [pc, #0x14]   \              ldr r4, [pc, #0x18]   \
+    ...                    > 2 loads     adds r0, r4, #0        > 1 load +
+    ldr r0, [pc, #8]      /              adds r0, r4, #0       /   2 copies
+                                         mov r8, r8              (+ alignment)
+
+Both `ldr [pc]` in the original resolve to the SAME pool word at 0x0201C7CC
+(computed: (0x0201C7B4+4 & ~3) + 0x14 = 0x201C7CC, and (0x0201C7C2+4 & ~3) + 8
+= 0x201C7CC), so this is one symbol rematerialised twice, not two objects.
+
+WHY THE SIBLING ESCAPES AND THIS ONE DOES NOT: the sibling uses the scratch
+THREE times, this one twice.  At three uses mwccarm prefers to rematerialise
+the pool load at each site; at two it caches the address in a callee-saved
+register and spends two `adds r0, r4, #0`.  That is a cost-model threshold in
+the allocator, not something the C selects, which is why lever 1 -- which is
+exactly the "make the address expression fresh per site" change -- moves the
+sibling's byte count and not this one's size.
+
+Tried this pass, all 48 bytes:
+  - the struct spelling, with and without `return c`
+  - `extern struct Scratch g_0214655C[1];` with the array passed bare
+  - `#define SCR (&g_0214655C)` so the address is textually fresh per site
+  - the scratch declared as a 0x54-byte struct (large enough that the address
+    is the only thing that could be held)
+  - both callee prototypes taking `void *` instead of `struct Scratch *`
+  - a sixth (unused) parameter, to change the stacked-argument layout
+  - permuter --mode hill --budget 800 --jobs 8 --types: best 12 out, size
+    unchanged at 48
+  - permuter --mode anneal --budget 3000 --jobs 8 --types: 3000 compiles,
+    219s, best still 12 out at 48; mutation chain
+    block(do0,1) ; type:ret-var(c) ; block(do0,1)
+Strictly worse:
+  - a sixth argument passed to sub_0201C808 (52 bytes, 46 out)
+
+So there are two independent open questions here, and the second one is the
+real wall: (a) what holds `c` live without returning it, the same question the
+sibling asks, and (b) what makes the compiler rematerialise a pool address at
+only two use sites.  Not filed; still DIFF.
+
+re-verified 2026-09-21 by tools/match.py: DIFF, 48 bytes against 44, 12 concrete bytes out, 1.1p1
+
+closed 2026-09-23 (wave 11): EXACT as src/matched/func_0201C7A4.c under ../2.0/sp2 (compiler pin).  1.1p1 caches the twice-used scratch address in a callee-saved register; sp2 rematerialises it like the image.

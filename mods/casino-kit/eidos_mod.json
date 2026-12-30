@@ -1,0 +1,11 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "casino-kit",
+  "name": "Casino Kit",
+  "version": "1.0.0",
+  "api": 7,
+  "order": -90,
+  "dependencies": ["shop-kit"],
+  "luaImports": {"shop-kit": "1.0.0"},
+  "library": "lua"
+}

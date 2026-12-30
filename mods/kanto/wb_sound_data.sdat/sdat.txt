@@ -1,0 +1,162 @@
+# Keep the casino and field sequence IDs stable. Reserve 2076–2092 with HGSS field silence.
+wavarc OAKS_LAB_WAV = oaks-lab.swar
+bank OAKS_LAB_BANK = oaks-lab.sbnk wavarc=OAKS_LAB_WAV
+wavarc HG_W702 = hgss/702.swar
+bank HG_B702 = hgss/702.sbnk wavarc=OAKS_LAB_WAV,HG_W702
+seq RESERVED_2076 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2077 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2078 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2079 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2080 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2081 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2082 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2083 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2084 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2085 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2086 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2087 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2088 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2089 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2090 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2091 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+seq RESERVED_2092 = hgss/1001.sseq bank=HG_B702 volume=0 player=0
+
+# 2093 - Professor Oak on Route 1
+seq HG_1067 = hgss/1067.sseq bank=OAKS_LAB_BANK volume=100 cpr=30 ppr=64 player=0
+
+# Game Corner (assets/casino/import_hg.py)
+wavarc JOHTO_SLOTS_WAV = johto-slots.swar
+bank JOHTO_SLOTS_BANK = johto-slots.sbnk wavarc=JOHTO_SLOTS_WAV
+wavarc JOHTO_GAME_WAV = johto-game.swar
+bank JOHTO_GAME_BANK = johto-game.sbnk wavarc=JOHTO_GAME_WAV
+wavarc JOHTO_REELS_WAV = johto-reels.swar
+bank JOHTO_REELS_BANK = johto-reels.sbnk wavarc=JOHTO_REELS_WAV
+seq GS_SELECT = johto-select.sseq bank=JOHTO_SLOTS_BANK volume=48 player=4
+seq GS_CASH = johto-cash.sseq bank=JOHTO_SLOTS_BANK volume=79 player=2
+seq GS_START = johto-start.sseq bank=JOHTO_SLOTS_BANK volume=88 player=3
+seq GS_BRAKE = johto-brake.sseq bank=JOHTO_REELS_BANK volume=106 player=1
+seq GS_SLIDE = johto-slide.sseq bank=JOHTO_REELS_BANK volume=106 player=3
+seq GS_OPEN = johto-open.sseq bank=JOHTO_SLOTS_BANK volume=97 player=3
+seq GS_COIN = johto-coin.sseq bank=JOHTO_SLOTS_BANK volume=101 player=2
+seq GS_PAY = johto-pay.sseq bank=JOHTO_SLOTS_BANK volume=106 player=2
+seq GS_GAME = johto-game.sseq bank=JOHTO_GAME_BANK volume=83 player=0
+seq GS_BONUS = johto-bonus.sseq bank=JOHTO_SLOTS_BANK volume=70 player=0
+
+# 2104 - HeartGold radio Poké Flute, shared bank 700
+seq HG_1102 = hgss/1102.sseq bank=OAKS_LAB_BANK volume=89 cpr=30 ppr=64 player=0
+
+# 2105..2109
+seq GS_SLOT1 = johto-slot1.sseq bank=JOHTO_SLOTS_BANK volume=44 player=4
+seq GS_SLOT2 = johto-slot2.sseq bank=JOHTO_SLOTS_BANK volume=44 player=4
+seq GS_SLOT3 = johto-slot3.sseq bank=JOHTO_SLOTS_BANK volume=44 player=4
+seq GS_SLOT4 = johto-slot4.sseq bank=JOHTO_SLOTS_BANK volume=47 player=4
+seq GS_SLOT5 = johto-slot5.sseq bank=JOHTO_SLOTS_BANK volume=79 player=3
+# End HeartGold slots
+
+# 2110 - Party healing outside Pokémon Centers
+wavarc PARTY_RESTORED_WAV = party-restored.swar
+bank PARTY_RESTORED_BANK = party-restored.sbnk wavarc=PARTY_RESTORED_WAV
+seq PARTY_RESTORED = party-restored.sseq bank=PARTY_RESTORED_BANK volume=110 player=4
+
+# 2111 - HeartGold SEQ_GS_OHKIDO_RABO (1103), bank and wave archive 700
+seq GS_OHKIDO_RABO = oaks-lab.sseq bank=OAKS_LAB_BANK volume=89 player=0
+
+# HeartGold field music (assets/music/hgss.csv), starting at 2112
+wavarc HG_W711 = hgss/711.swar
+bank HG_B711 = hgss/711.sbnk wavarc=OAKS_LAB_WAV,HG_W711
+seq HG_1038 = hgss/1038.sseq bank=HG_B711 volume=62 cpr=30 ppr=64 player=0
+wavarc HG_W712 = hgss/712.swar
+bank HG_B712 = hgss/712.sbnk wavarc=OAKS_LAB_WAV,HG_W712
+seq HG_1039 = hgss/1039.sseq bank=HG_B712 volume=58 cpr=30 ppr=64 player=0
+wavarc HG_W713 = hgss/713.swar
+bank HG_B713 = hgss/713.sbnk wavarc=OAKS_LAB_WAV,HG_W713
+seq HG_1040 = hgss/1040.sseq bank=HG_B713 volume=73 cpr=30 ppr=64 player=0
+wavarc HG_W714 = hgss/714.swar
+bank HG_B714 = hgss/714.sbnk wavarc=OAKS_LAB_WAV,HG_W714
+seq HG_1041 = hgss/1041.sseq bank=HG_B714 volume=73 cpr=30 ppr=64 player=0
+wavarc HG_W715 = hgss/715.swar
+bank HG_B715 = hgss/715.sbnk wavarc=OAKS_LAB_WAV,HG_W715
+seq HG_1042 = hgss/1042.sseq bank=HG_B715 volume=63 cpr=30 ppr=64 player=0
+wavarc HG_W716 = hgss/716.swar
+bank HG_B716 = hgss/716.sbnk wavarc=OAKS_LAB_WAV,HG_W716
+seq HG_1043 = hgss/1043.sseq bank=HG_B716 volume=73 cpr=30 ppr=64 player=0
+wavarc HG_W717 = hgss/717.swar
+bank HG_B717 = hgss/717.sbnk wavarc=OAKS_LAB_WAV,HG_W717
+seq HG_1044 = hgss/1044.sseq bank=HG_B717 volume=59 cpr=30 ppr=64 player=0
+wavarc HG_W710 = hgss/710.swar
+bank HG_B710 = hgss/710.sbnk wavarc=OAKS_LAB_WAV,HG_W710
+seq HG_1045 = hgss/1045.sseq bank=HG_B710 volume=59 cpr=30 ppr=64 player=0
+wavarc HG_W718 = hgss/718.swar
+bank HG_B718 = hgss/718.sbnk wavarc=OAKS_LAB_WAV,HG_W718
+seq HG_1046 = hgss/1046.sseq bank=HG_B718 volume=80 cpr=30 ppr=64 player=0
+seq HG_1047 = hgss/1047.sseq bank=HG_B718 volume=75 cpr=30 ppr=64 player=0
+seq HG_1050 = hgss/1050.sseq bank=HG_B718 volume=85 cpr=30 ppr=64 player=0
+seq HG_1051 = hgss/1051.sseq bank=HG_B710 volume=87 cpr=30 ppr=64 player=0
+seq HG_1052 = hgss/1052.sseq bank=HG_B711 volume=87 cpr=30 ppr=64 player=0
+seq HG_1053 = hgss/1053.sseq bank=HG_B713 volume=87 cpr=30 ppr=64 player=0
+seq HG_1054 = hgss/1054.sseq bank=HG_B714 volume=87 cpr=30 ppr=64 player=0
+seq HG_1055 = hgss/1055.sseq bank=HG_B715 volume=87 cpr=30 ppr=64 player=0
+seq HG_1056 = hgss/1056.sseq bank=HG_B716 volume=87 cpr=30 ppr=64 player=0
+seq HG_1057 = hgss/1057.sseq bank=HG_B717 volume=87 cpr=30 ppr=64 player=0
+seq HG_1058 = hgss/1058.sseq bank=HG_B718 volume=87 cpr=30 ppr=64 player=0
+seq HG_1059 = hgss/1059.sseq bank=HG_B711 volume=77 cpr=30 ppr=64 player=0
+seq HG_1060 = hgss/1060.sseq bank=HG_B714 volume=77 cpr=30 ppr=64 player=0
+seq HG_1061 = hgss/1061.sseq bank=HG_B713 volume=80 cpr=30 ppr=64 player=0
+seq HG_1062 = hgss/1062.sseq bank=HG_B702 volume=78 cpr=30 ppr=64 player=0
+seq HG_1063 = hgss/1063.sseq bank=HG_B702 volume=75 cpr=30 ppr=64 player=0
+seq HG_1064 = hgss/1064.sseq bank=HG_B702 volume=78 cpr=30 ppr=64 player=0
+wavarc HG_W709 = hgss/709.swar
+bank HG_B709 = hgss/709.sbnk wavarc=OAKS_LAB_WAV,HG_W709
+seq HG_1065 = hgss/1065.sseq bank=HG_B709 volume=80 cpr=30 ppr=64 player=0
+wavarc HG_W728 = hgss/728.swar
+bank HG_B728 = hgss/728.sbnk wavarc=OAKS_LAB_WAV,HG_W728
+seq HG_1073 = hgss/1073.sseq bank=HG_B728 volume=80 cpr=30 ppr=64 player=0
+wavarc HG_W730 = hgss/730.swar
+bank HG_B730 = hgss/730.sbnk wavarc=OAKS_LAB_WAV,HG_W730
+seq HG_1076 = hgss/1076.sseq bank=HG_B730 volume=70 cpr=30 ppr=64 player=0
+wavarc HG_W736 = hgss/736.swar
+bank HG_B736 = hgss/736.sbnk wavarc=OAKS_LAB_WAV,HG_W736
+seq HG_1079 = hgss/1079.sseq bank=HG_B736 volume=81 cpr=30 ppr=64 player=0
+seq HG_1080 = hgss/1080.sseq bank=HG_B728 volume=72 cpr=30 ppr=64 player=0
+wavarc HG_W733 = hgss/733.swar
+bank HG_B733 = hgss/733.sbnk wavarc=OAKS_LAB_WAV,HG_W733
+seq HG_1082 = hgss/1082.sseq bank=HG_B733 volume=79 cpr=30 ppr=64 player=0
+seq HG_1083 = hgss/1083.sseq bank=HG_B728 volume=87 cpr=30 ppr=64 player=0
+seq HG_1084 = hgss/1084.sseq bank=HG_B733 volume=87 cpr=30 ppr=64 player=0
+seq HG_1085 = hgss/1085.sseq bank=HG_B710 volume=82 cpr=30 ppr=64 player=0
+wavarc HG_W735 = hgss/735.swar
+bank HG_B735 = hgss/735.sbnk wavarc=OAKS_LAB_WAV,HG_W735
+seq HG_1096 = hgss/1096.sseq bank=HG_B735 volume=77 cpr=30 ppr=64 player=0
+wavarc HG_W719 = hgss/719.swar
+bank HG_B719 = hgss/719.sbnk wavarc=OAKS_LAB_WAV,HG_W719
+seq HG_1158 = hgss/1158.sseq bank=HG_B719 volume=79 cpr=30 ppr=64 player=0
+seq HG_1159 = hgss/1159.sseq bank=HG_B719 volume=87 cpr=30 ppr=64 player=0
+seq HG_1216 = hgss/1216.sseq bank=HG_B716 volume=85 cpr=30 ppr=64 player=0
+wavarc HG_W705 = hgss/705.swar
+bank HG_B705 = hgss/705.sbnk wavarc=OAKS_LAB_WAV,HG_W705
+seq HG_1032 = hgss/1032.sseq bank=HG_B705 volume=92 cpr=30 ppr=64 player=0
+seq HG_1071 = hgss/1071.sseq bank=HG_B702 volume=70 cpr=30 ppr=64 player=0
+wavarc HG_W734 = hgss/734.swar
+bank HG_B734 = hgss/734.sbnk wavarc=OAKS_LAB_WAV,HG_W734
+seq HG_1074 = hgss/1074.sseq bank=HG_B734 volume=93 cpr=30 ppr=64 player=0
+
+# 2153–2156. HeartGold Kanto encounters and the shared Team Rocket theme.
+seq HG_1113 = hgss/1113.sseq bank=OAKS_LAB_BANK volume=97 cpr=30 ppr=64 player=0
+seq HG_1114 = hgss/1114.sseq bank=OAKS_LAB_BANK volume=89 cpr=30 ppr=64 player=0
+seq HG_1115 = hgss/1115.sseq bank=OAKS_LAB_BANK volume=86 cpr=30 ppr=64 player=0
+seq HG_1112 = hgss/1112.sseq bank=OAKS_LAB_BANK volume=71 cpr=30 ppr=64 player=0
+
+# Red: GB Sounds on the field (2157), HeartGold during the duel (2158).
+wavarc HG_W701 = hgss/701.swar
+bank HG_B701 = hgss/701.sbnk wavarc=HG_W701
+seq HG_1336 = hgss/1336.sseq bank=HG_B701 volume=73 cpr=30 ppr=64 player=0
+wavarc HG_W722 = hgss/722.swar
+bank HG_B722 = hgss/722.sbnk wavarc=OAKS_LAB_WAV,HG_W722
+seq HG_1124 = hgss/1124.sseq bank=HG_B722 volume=113 cpr=30 ppr=64 player=0
+
+# Mt. Silver: the cave (2159) and the silent summit (2160).
+seq HG_1078 = hgss/1078.sseq bank=HG_B733 volume=50 cpr=30 ppr=64 player=0
+seq HG_1001 = hgss/1001.sseq bank=HG_B702 volume=70 cpr=30 ppr=64 player=0
+
+# 2161 - Professor Oak's opening speech (new-game-professor.txt)
+seq HG_1010 = hgss/1010.sseq bank=HG_B702 volume=92 cpr=30 ppr=64 player=0

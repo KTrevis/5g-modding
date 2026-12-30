@@ -1,0 +1,82 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02030608",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GFL_HEAP_Init",
+   "address": "0x02030608",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030608.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_HEAP_CreateChildHeap",
+   "address": "0x0203064C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0203064C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_HEAP_RegisterBlockHeap",
+   "address": "0x02030678",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030678.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_HEAP_DeleteChecked",
+   "address": "0x020306F0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020306F0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_HEAP_Alloc",
+   "address": "0x02030734",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030734.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_HEAP_Free",
+   "address": "0x020307B0",
+   "kind": "sdk",
+   "region": "arm9",
+   "source": "src/matched/arm9_sdk/sub_020307B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

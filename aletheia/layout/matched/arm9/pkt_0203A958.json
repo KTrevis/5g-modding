@@ -1,0 +1,44 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0203A958",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GFL_NET_COMMAND_RecvHugeBuffer",
+   "address": "0x0203A958",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0203A958.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0203AA94",
+   "address": "0x0203AA94",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0203AA94.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_NET_COMMAND_SetSendSlot",
+    "GFL_NET_COMMAND_SendNextSlot",
+    "GFL_NET_COMMAND_Main"
+   ],
+   "addresses": [
+    "0x0203AA94",
+    "0x0203ABC0",
+    "0x0203ACAC"
+   ]
+  }
+ ]
+}

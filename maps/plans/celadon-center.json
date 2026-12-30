@@ -1,0 +1,13 @@
+{
+  "zone": 596,
+  "music": 2135,
+  "chunks": [489],
+  "name": "Celadon Pokémon Center",
+  "spawn": [7, 18],
+  "pokemon_center": true,
+  "props": [],
+  "warps": [
+    {"at": [6, 19], "kind": "exit", "to": [575, 7], "width": 3},
+    {"at": [3, 8], "kind": "up", "to": [723, 0]}
+  ]
+}

@@ -1,0 +1,340 @@
+lane r2b-1 (65-128 byte band), packet pkt_02018240: residues
+================================================================
+
+Two rows of this packet reached a verdict this pass.  Neither is in the
+manifest; both are byte-level residues with the source kept where the next
+pass can pick it up.  Every verdict below is a printed `tools/match.py`
+verdict (`--cc 1.1p1`, `-O4,p`, `--thumb`).
+
+## 0x02018240 (86-byte row, 96-byte extent) -- PARKED, MATCH*
+
+Source: src/pending/func_02018240.c.  `match.py one` prints
+
+    MATCH*     func_02018240 @ 02018240 (arm9, Thumb)
+      compiled 96 bytes, 4 relocation site(s)
+      relocations: 3 of 4 resolved
+        +0030 THM_CALL func_020182A8 -> unresolved: 020182A8 (thumb, from
+              header) has no witness outside 02018240..020182A0
+
+Blocking class: `label`, no outside witness.  The function's only branch to
+0x020182A8 is its own call at +0x30; the second reference in the image is the
+pool word of the eight-byte Thumb thunk at 0x020182A0, and a pool word is not
+a branch.  The thunk's word is also not in the harness's pool index, so
+`literal` cannot carry the site either -- probed directly:
+`match.evidence().pool_words[0x020182A9]` is empty and `pool_words[0x020182A8]`
+is empty.  The C is byte-correct as it stands; it converts with no edit the
+moment 0x020182A8 has a manifest entry of its own.
+
+## 0x020182A8 (128-byte row) -- DIFF residue, 128 bytes, ten prologue bytes
+
+Right size, right instruction sequence from +0x10 down, and the whole of the
+gap is the first five halfwords.  Best source found (kept in full below, and
+byte-identical to the shape docs/idioms/ records for this function):
+
+    DIFF       func_020182A8 @ 020182A8 (arm9, Thumb)
+      compiled 128 bytes, 6 relocation site(s)
+      relocations: 6 of 6 resolved
+
+    offset     ORIGINAL @ 020182A8                 | COMPILED
+    +0000    push {r3, r4, r5, r6, r7, lr}         | push {r3, r4, r5, r6, r7, lr}
+    +0002    sub sp, #0x10                         | sub sp, #0x10
+    * +0004  str r2, [sp]                          | adds r7, r1, #0
+    * +0006  adds r7, r1, #0                       | adds r1, r2, #0
+    * +0008  ldr r1, [sp]                          | str r2, [sp]
+    * +000A  movs r2, #0                           | str r1, [sp, #0xc]
+    * +000C  str r1, [sp, #0xc]                    | adds r1, #0x36
+    * +000E  adds r1, #0x36                        | movs r2, #0
+    +0010    adds r6, r0, #0                       | adds r6, r0, #0
+    +0012    movs r4, #0                           | movs r4, #0
+    +0014    str r1, [sp, #0xc]                    | str r1, [sp, #0xc]
+    (from +0x16 to the end: byte for byte identical, both 128 bytes)
+
+What the original does and this pass could not reach: the third parameter is
+spilled to its home by the PROLOGUE (`str r2, [sp]` is the first body
+instruction, before `a1` is even saved) and every read of it is a reload from
+that home (`ldr r1, [sp]`), where every spelling tried here copies the
+incoming `r2` (`adds r1, r2, #0`) and only stores at the first statement that
+writes the variable.
+
+Levers tried this pass, each compiled rather than reasoned about, each giving
+128 bytes and the same five halfwords wrong:
+
+  * the shape the idiom file records, `d = slot; d = slot + 0x36;` (this is
+    the `src/pending/unit_02018238.c` source, re-run as a standalone
+    single-function file -- the unit's own range is 0x02018238..0x020182A0);
+  * an explicit `slot = slot;` statement placed before the first id, which
+    does produce the prologue store, but in statement position and still with
+    the copy rather than the reload;
+  * `slot` as a local initialised from a fourth spelling of the parameter
+    (`u32 slot = arg;`), which folds the same way.
+
+Not attempted here, and the reason this file exists: a parameter that is
+merely ASSIGNED (`slot = slot + 0x3E;`, which the third id already is, and
+which the pending unit records as byte-identical to the inline spelling) does
+not make this front end pre-spill at entry the way the original's does; the
+`push {r0, r1, r2, r3}` shape is what an address-taken parameter gives and the
+original does not have it.
+
+C, exactly as compiled for the residue above:
+
+    typedef unsigned char  u8;
+    typedef unsigned short u16;
+    typedef unsigned int   u32;
+
+    extern u32  func_02017E88(void *p, u32 id, u32 v);
+    extern void func_02017E64(void *p, u32 id, u32 v);
+    extern u32  func_0201C158(u16 move, u8 ppUp);
+
+    void func_020182A8(void *p, u16 move, u32 slot)
+    {
+        u32 b;
+        u32 d;
+        u32 c;
+        u32 v = 0;
+        u32 pp;
+
+        d = slot;
+        d = slot + 0x36;
+        if (func_02017E88(p, d, 0) != 0) {
+            b = 1;
+        } else {
+            b = 0;
+        }
+        c = slot;
+        c = slot + 0x3A;
+        pp = (u8)func_02017E88(p, c, 0);
+        func_02017E64(p, d, move);
+        slot = slot + 0x3E;
+        func_02017E64(p, slot, 0);
+        if (move != 0) {
+            v = func_0201C158(move, 0);
+            if (b != 0) {
+                if (v <= pp) {
+                    pp = v;
+                }
+                v = (u8)pp;
+            }
+        }
+        func_02017E64(p, c, v);
+    }
+
+Declaration order is load bearing twice over: `b, d, c` puts the flag at
+sp+4, the 0x36 id at sp+0xC and the 0x3A id at sp+8, and `v` before `pp` puts
+the running `pp` in r5 and the new one in r4.
+
+========================================================================
+wave r7 lane promo-3: 0x020182A8 re-measured (blocker of src/pending/func_02018240.c)
+========================================================================
+
+The row is the only blocker on the parked MATCH file above, so it was re-run
+this pass with the pinned dsi/1.1p1, -O4,p -proc arm946e, --thumb.  Verdict and
+residue are the same as this file records:
+
+    DIFF       func_020182A8 @ 020182A8 (arm9, Thumb)
+      compiled 128 bytes, 6 relocation site(s)
+      relocations: 6 of 6 resolved
+      listing extent for the original: 128 bytes
+      10 concrete byte(s) differ  (five halfwords, all in the prologue)
+
+      * +0004  str r2, [sp]                 | adds r7, r1, #0
+      * +0006  adds r7, r1, #0              | adds r1, r2, #0
+      * +0008  ldr r1, [sp]                 | str r2, [sp]
+      * +000A  movs r2, #0                  | str r1, [sp, #0xc]
+      * +000C  str r1, [sp, #0xc]           | adds r1, #0x36
+      * +000E  adds r1, #0x36               | movs r2, #0
+
+Everything from +0x10 to the epilogue is byte for byte identical, and the pair
+does not convert: all six relocation sites resolve, so this row is blocked by
+codegen alone.
+
+The single cause is confirmed as a forward-versus-reload decision, not a layout
+one: this front end keeps the incoming third argument live in r2 and copies it
+(`adds r1, r2, #0`) where the original spills it to its homed slot in the
+prologue (`str r2, [sp]`) and reloads it (`ldr r1, [sp]`), and it schedules the
+home store after the copy instead of before it.  Both spellings of the *use*
+side that this file records (`d = slot; d = slot + 0x36;` and
+`d = slot; d = d + 0x36;`) were re-run and reproduce the same five halfwords.
+
+Additional spellings measured this pass, each compiled, each 128 bytes and the
+same five halfwords wrong unless noted:
+
+  * `u32 slot = arg;` as a first-declared local, and again as the last-declared
+    local (declaration position does not move the slot from sp+0);
+  * `u32 slot;` declared first with `slot = arg;` as the first statement;
+  * `slot = slot;` as an explicit statement before the first id (it does force
+    an early store, but the store is still scheduled after the copy);
+  * the slot read through a `u32 *s = &slot;` local, `d = *s; d = *s + 0x36;`
+    (130 bytes: the pointer costs a register and the frame is repacked);
+  * `u32 slot[1]` with `slot[0] = arg;` (folds exactly like the scalar);
+  * `volatile u32 slot` as the third parameter (140 bytes: a reload before
+    every one of the five source reads, so the CSE that holds the two
+    adjacent reads of one id together is lost).
+
+Not attempted: an address-taken *parameter*.  That is the `push {r0, r1, r2,
+r3}` home-area shape, which the original's `push {r3, r4, r5, r6, r7, lr}` does
+not have, so it cannot be the spelling.
+
+No C of this row is left in src/matched; this note is its home.
+
+========================================================================
+wave r11 lane C: 0x02018328 (246 bytes, Thumb) -- NOT TRANSCRIBED (budget)
+========================================================================
+
+First attempt on this row; the body was decompiled to a structural map but
+the lane budget ran out before a C was written, so there is no compiled
+comparison and no invented one.  MAP from `match.py show --addr 0x02018328`
+(extent 0x02018328..0x02018430, 264 bytes, Thumb; 246 code bytes):
+
+  * `push {r3, r4, r5, r6, r7, lr}` + `sub sp, #0x28`; a0 is homed to
+    sp+4 by the prologue and every later use is a reload (`ldr r0, [sp, #4]`).
+  * 5-argument heap alloc at 0x0201834A: `blx #0x2030734` with the line word
+    pooled (`str r0, [sp]` at +0x0A), size 0x68, and a file word in r3 --
+    the same AllocFromHeap shape as 0x02047400, and `blx` (not `bl`) because
+    that callee is ARM while this row is Thumb.
+  * three field reads `func_02017E1C(a0, 5 / 0x6f / 0x9e, 0)` at
+    +0x02E, +0x03C, +0x048, narrowed to u16, u16 and u8.
+  * `func_0201ADD0` at +0x05A over those fields and the allocated block.
+  * a PRE-TESTED `do { } while` loop entered through `b #0x20183e4`: the
+    back edge is the `beq #0x2018390` at +0x0E8, and the loop's continuation
+    is a boolean accumulator built exactly as the idiom
+    `int f = 0; ... if (bit) f = 1;` -- `movs r1, #0` at +0x0F4, two
+    `ldrh`/`cmp`/`bne` guards at +0x0FA..+0x10A, `movs r1, #1` at +0x10C,
+    then `cmp r1, #0` / `beq` back.
+  * epilogue `blx #0x20307b0` (ARM callee) then `adds r0, r6, #0` -- the
+    accumulator is the return value.
+
+The next attempt should start from the loop's boolean accumulator (that
+`movs r1,#0` ... `movs r1,#1` ... `cmp r1,#0` triple is the strongest anchor
+in the row) and from the `blx`/Thumb-ARM interworking pair, since the pin's
+`-proc arm946e` is what makes `blx` legal here.
+
+========================================================================
+wave r12 lane C: 0x02018328 (246 code bytes, Thumb) -- TRANSCRIBED, DIFF
+========================================================================
+
+Whole body written, one compile per spelling.  Pin dsi/1.1p1, `-O4,p`
+(the packet hint is arm946e), verbatim:
+
+  python tools/match.py one --src <f> --func func_02018328 --addr 0x02018328 \
+      --thumb --cc 1.1p1
+
+Verdict: DIFF, 264 compiled against 264 (the listing extent is the row plus
+its pool), 162 concrete bytes differ.  All EIGHT relocation sites resolve,
+so this row is codegen-blocked and nothing else.  In particular the
+own-pool question was CHECKED AND CLEARED, not assumed: the third pooled
+word of the call's argument setup is `0x020A72E4` = "poke_tool.c", and a
+raw little-endian scan of the whole arm9 region finds it at three pool
+sites - 0x0201742C, 0x02017478 (both OUTSIDE 0x02018328..0x02018430) and
+0x02018428 (inside) - so the `literal` class attests it fourfold and the
+`string` class carries it as a NUL-terminated run as well.  (`match.py one`
+reports `+0100 ABS32 g_020A72E4 -> literal x4, e.g. 0201742C`.)  A first
+draft that declared that word as a `data` extern at a misread address is
+what produced an "own-pool" scare; the bytes are `e4 72 0a 02`, not the word
+the misread produced.
+
+The structure the compile confirms, and the frame:
+
+    push {r3,r4,r5,r6,r7,lr}; sub sp,#0x28        (sp+0x14..sp+0x28 = `v`)
+    blk  = func_02030734(heap, 0x68, 0, "poke_tool.c", 0x644)
+    f1   = (u16)func_02017E1C(a0, 5,    0)
+    f2   = (u16)func_02017E1C(a0, 0x6f, 0)
+    f3   = (u8) func_02017E1C(a0, 0x9e, 0)
+    func_0201ADD0(f1, f2, blk)
+    ...loop...
+    func_020307B0(blk)
+    return res
+
+  * the heap word is `(u16)((arg2 & 0x7fff) | 0x8000)`: the image builds it
+    as `ands r1,r0 / adds r0,r0,#1 / orrs r0,r1 / lsls #0x10 / lsrs #0x10`
+    with 0x7fff pooled, and that whole prologue (0x00..0x22) reproduces byte
+    for byte, including the pooled `0x644` line word stored to `[sp]`.
+  * `v` is a five-pair stack object (`u16` pairs at +00, +04, +08, +0c,
+    +10), and the loop's head block is the one at +0xBC: it copies
+    `((Slot *)blk)[*p]` into `v.cur`, copies `v.cur` into `v.pre`, then
+    `stop = 0; if (v.pre.x == 0xFFFF && v.pre.y == 0xFFFF) stop = 1;` - the
+    `movs r1,#0` / `movs r1,#1` / `cmp r1,#0` / `beq` accumulator called out
+    in the map, reached from the entry's `b #0x20183e4`.
+  * the success path returns `(u16)(0x8000 | v.out.x)` and bumps `*p`; the
+    two `0xFFFF` / `0xFFFE` sentinels are the same pair 0x02018240 uses
+    (0xFFFF = empty, 0xFFFE = already known), so `func_0201808C` is the
+    "is this move known" reader.
+
+RESIDUE: first divergence at +0x34, one instruction, pure register choice:
+
+  +0034  lsrs r4, r0, #0x10   |  lsrs r7, r0, #0x10
+
+The three `func_02017E1C` results land the other way round: the image keeps
+`f1 = (u16)...(a0,5,...)` in r4 and `f2` in r7, this front end swaps them
+(f1 -> r7, f2 -> r4).  Everything before +0x34 reproduces exactly.  Because
+the swap is in the FIRST difference it propagates through the whole loop
+(the two values are the arguments to func_0201ADD0 and one of them is the
+loop's sentinel compare), which is most of the 162 bytes.  The declaration
+order of `f1`/`f2`/`f3` and the place where `f3` is stored (`[sp,#8]`) are
+the levers to try next; `f3`'s home is already right.
+
+Next attempt on this row should swap the declaration order of the two
+`(u16)func_02017E1C(...)` results (declare the 0x6f one first) and re-check
++0x34, then re-read the loop's two `ldrh`/`strh` pairs; do not touch the
+prologue or the alloc call, both of which already match.
+re-verified 2026-09-21: no recoverable source in this note
+
+
+================================================================================
+2026-09-22 -- 0x020182A8 IS CLOSED.  Appended; nothing above edited.
+================================================================================
+
+BOTH rows of this packet are now EXACT and both are in
+layout/matched/arm9/pkt_02018240.json:
+
+    0x02018240  func_02018240   EXACT*   src/matched/func_02018240.c
+    0x020182A8  func_020182A8   EXACT    src/matched/func_020182A8.c
+
+The whole sections above -- the ten prologue bytes, every statement shape,
+every declaration order, the `d = slot; d = slot + 0x36;` dead-store spelling,
+the `slot = slot;` statement, the local-initialised-from-the-parameter form --
+were all chasing the wrong kind of lever.  tools/permuter.py agrees with them:
+197 single mutations with --types, none improves the 10-byte residue at all.
+
+THE LEVER WAS THE PARAMETER'S WIDTH:
+
+    void func_020182A8(void *p, u16 move, u8 slot)      <- u8, not u32
+
+That is the family's own first-pass rule (a truncation emitted at the CALL
+constrains the CALLEE's parameter width), and the evidence was sitting in this
+packet's other function the whole time.  func_02018240 at 0x02018268 does
+
+    02018268  lsls r2, r4, #0x18
+    0201826E  lsrs r2, r2, #0x18        <- (u8)i at the call site
+
+before `bl 0x20182a8`, and src/pending/func_02018240.c already spelled that
+call `func_020182A8(p, move, (u8)i)`.  The truncation is at the call, so it is
+the callee's parameter that is u8.
+
+WHY IT MOVES THE PROLOGUE.  With `u8 slot` the front end gives the parameter a
+memory home and reloads it -- `str r2, [sp]` as the first body instruction,
+then `ldr r1, [sp]` at the first use -- which is exactly what the original
+does.  With `u32 slot` it keeps the incoming r2 in a register (`adds r1, r2,
+#0`) and the five entry halfwords permute.  Nothing else in the body changes:
+the same declaration order (`b, d, c`, then `v` before `pp`) that the section
+above established is still load bearing and is kept verbatim.
+
+Filing 0x020182A8 also converted src/pending/func_02018240.c with no edit to
+its C: its only blocker was the missing witness for the call at +0x30 (the
+sole branch to 0x020182A8 in the image is that call, so `label` had nothing
+outside the range), and the site now resolves through `matched`.  The file has
+been moved to src/matched/ and its header's `blocker:` paragraph rewritten as
+a resolved-history note.  It verifies EXACT*, the star being the unlabelled
+8-byte thunk at 0x020182A0 that follows it -- never a byte difference, and a
+candidate for layout/function_starts.txt (the integrator's file, not edited
+here).
+
+GENERAL LESSON, worth carrying to the rest of the family.  A residue that the
+permuter cannot move AT ALL, in a function whose instruction multiset is
+already right, is a DECLARATION problem, and in this family the first
+declaration to suspect is a parameter's width -- read off the truncation the
+CALLER emits, not guessed.  Two other functions in the family were re-swept
+with the same lever this pass and it does NOT generalise blindly: see the
+2026-09-22 sections of docs/notes/pkt_020173F0.c.txt and
+docs/notes/pkt_0201756C.c.txt, where narrowing a parameter buys size but in
+the wrong place.  The lever is only right when the caller actually emits the
+truncation.

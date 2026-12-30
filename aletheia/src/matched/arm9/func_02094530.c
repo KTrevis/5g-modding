@@ -1,0 +1,38 @@
+/*
+ * function: sprintf
+ * address:  0x02094530
+ * packet:   pkt_02094488
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * note:     this is the REAL start of the function the worklist and the
+ *           listing label at 0x02094534: the first instruction is the
+ *           argument home area `push {r0,r1,r2,r3}`, which saves no lr, so
+ *           disasm.py put its label four bytes late.  Wants a seed at
+ *           0x02094530 in layout/function_starts.txt and the label at
+ *           0x02094534 removed.
+ *
+ * blocker:  callee vsnprintf has no shard entry of its own (it is parked
+ *           in this packet because its own `bl 0x02093BDC` site cannot be
+ *           attested), so the single call site here stays wildcarded.  The C
+ *           itself is byte-correct: 36 bytes, home push included.
+ *
+ * symbols:
+ *   vsnprintf  0x020944CC  arm
+ */
+
+typedef unsigned int u32;
+
+typedef unsigned char  u8;
+extern u32 vsnprintf(u8 *dst, u32 n, const u8 *format, u8 *ap);
+
+u32 sprintf(char *dst, u32 n, ...)
+{
+    u32 *p = (u32 *)((u32)&n & ~3u);
+
+    return vsnprintf((u8 *)dst, 0xFFFFFFFFu, (const u8 *)n, (u8 *)(p + 1));
+}

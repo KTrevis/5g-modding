@@ -1,0 +1,82 @@
+/*
+ * function: BOX2_SEQ_StateMoveMenu
+ * address: 0x021E85F0
+ * packet: pkt_ov170_021E85F0
+ * region: ov170
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: EXACT
+ * symbols:
+ *   BOX2_SEQ_SetCursorDraw 0x021ED55C thumb ov170
+ *   BOX2_SEQ_ShowWindowObject 0x021EBA5C thumb ov170
+ *   BOX2_MAIN_RefreshCursorBox 0x021DD14C thumb ov170
+ *   BOX2_UI_DeleteSlotObjects 0x021EE038 thumb ov170
+ *   BOX2_UI_OpenListPack 0x021EF57C thumb ov170
+ *   BOX2_SEQ_SetSeqThird 0x021E8FC0 thumb ov170
+ *   BOX2_MAIN_IsWindowMoving 0x021E0190 thumb ov170
+ *   BOX2_UI_ToggleSlotPair 0x021ED888 thumb ov170
+ *   BOX2_SEQ_SetWindow9 0x021ED508 thumb ov170
+ *   BOX2_SEQ_SetSlotActors 0x021ECB20 thumb ov170
+ *   BOX2_UI_ShowWindowA 0x021EF670 thumb ov170
+ *   BOX2_UI_MoveCursor 0x021EE364 thumb ov170
+ */
+#include "../include/Obj00000.h"
+#include "../include/Obj23931.h"
+#include "../include/Obj23932.h"
+#include "../include/Obj23933.h"
+#include "../include/Obj23934.h"
+struct WinMgr;
+extern void BOX2_SEQ_SetCursorDraw(char **p, int flag);
+extern void BOX2_SEQ_ShowWindowObject(char *, int);
+extern void BOX2_MAIN_RefreshCursorBox(char *);
+extern void BOX2_UI_DeleteSlotObjects(char *, int, int, int);
+extern void BOX2_UI_OpenListPack(struct WinMgr *mgr);
+extern int BOX2_SEQ_SetSeqThird(char *, int, int);
+extern int BOX2_MAIN_IsWindowMoving(char *);
+extern void BOX2_UI_ToggleSlotPair(char *, int);
+extern void BOX2_SEQ_SetWindow9(unsigned char *p, int a, int b);
+extern void BOX2_SEQ_SetSlotActors(char *, int, int);
+extern void BOX2_UI_ShowWindowA(char *);
+extern void BOX2_UI_MoveCursor(char **p, int idx, int v);
+#define W (*(char **)(p + 0x2c))
+#define S (*(int *)(W + 0xA194))
+int BOX2_SEQ_StateMoveMenu(char *p)
+{
+    switch (S) {
+    case 0:
+        BOX2_SEQ_SetCursorDraw((char **)p, 0);
+        BOX2_SEQ_ShowWindowObject(W, 24);
+        BOX2_MAIN_RefreshCursorBox(p);
+        BOX2_UI_DeleteSlotObjects(p, 0, 0, 1);
+        BOX2_UI_OpenListPack(*(struct WinMgr **)(W + 0x74));
+        S++;
+        return BOX2_SEQ_SetSeqThird(p, (int)BOX2_MAIN_IsWindowMoving, 0x5f);
+    case 1:
+        S = 0;
+        BOX2_UI_ToggleSlotPair(W, 1);
+        BOX2_SEQ_SetWindow9((unsigned char *)p, 14, 1);
+        if (((struct Obj23931 *)(*(char * *)&((struct Obj00000 *)p)->f0))->f24 == 2) {
+            BOX2_SEQ_SetSlotActors(p, 1, 0);
+            BOX2_UI_ShowWindowA(W);
+            BOX2_UI_MoveCursor((char **)p, 3, 30);
+            return 17;
+        } else if (((struct Obj23932 *)(*(char * *)&((struct Obj00000 *)p)->f0))->f24 == 1) {
+            BOX2_SEQ_SetSlotActors(p, 1, 0);
+            BOX2_UI_MoveCursor((char **)p, 2, 30);
+            return 44;
+        } else if (((struct Obj23933 *)(*(char * *)&((struct Obj00000 *)p)->f0))->f24 == 3) {
+            BOX2_SEQ_SetSlotActors(p, 0x81, 1);
+            BOX2_UI_ShowWindowA(W);
+            BOX2_UI_MoveCursor((char **)p, 7, 30);
+            return 57;
+        } else if (((struct Obj23934 *)(*(char * *)&((struct Obj00000 *)p)->f0))->f24 == 4) {
+            BOX2_SEQ_SetSlotActors(p, 1, 0);
+            BOX2_UI_ShowWindowA(W);
+            BOX2_UI_MoveCursor((char **)p, 13, 30);
+            return 35;
+        }
+    }
+    return 0x5f;
+}

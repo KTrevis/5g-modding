@@ -1,0 +1,52 @@
+{
+  "zone": 462,
+  "music": 2114,
+  "chunks": [
+    704
+  ],
+  "name": "Cerulean West House",
+  "spawn": [
+    7,
+    9
+  ],
+  "room": {"bounds": [2, 3, 11, 8], "floor": "km212_038", "wall": "km217_043", "rug": [3, 5, 4, 4], "carpet": "km213_051", "tiled_carpet": true},
+  "warps": [
+    {
+      "at": [
+        6,
+        10
+      ],
+      "width": 3,
+      "kind": "exit",
+      "to": [
+        458,
+        5
+      ]
+    }
+  ],
+  "npcs": [
+    {
+      "sprite": 18,
+      "at": [
+        10,
+        7
+      ]
+    }
+  ],
+  "props": [
+    {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
+    {"model": 32781, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32780, "at": [4.0, 3.32], "bounds": [3, 3, 2, 1]},
+    {"model": 32785, "at": [5.5, 2.58], "bounds": [5, 3, 1, 1], "passable": true, "elevation": 0.7},
+    {"model": 53263, "at": [8.0, 2.58], "bounds": [7, 3, 2, 1], "passable": true, "elevation": 0.54},
+    {"model": 32775, "at": [11.0, 3.5], "bounds": [10, 3, 2, 1]},
+    {"model": 32777, "at": [12.5, 3.5], "bounds": [12, 3, 1, 1]},
+    {"model": 53265, "at": [12.0, 6.0], "bounds": [11, 5, 2, 2]},
+    {"model": 53349, "at": [5.0, 5.5], "bounds": [4, 5, 2, 1]},
+    {"model": 32792, "at": [4.5, 7.5], "bounds": [4, 7, 1, 1]},
+    {"model": 32774, "at": [3.5, 7.5], "bounds": [3, 7, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [6.5, 7.5], "bounds": [6, 7, 1, 1], "rotation": 270},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32792, "at": [5.5, 7.5], "bounds": [5, 7, 1, 1]}
+  ]
+}

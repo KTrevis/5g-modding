@@ -1,0 +1,53 @@
+---@class ScenarioEntries
+---@field encode fun(list: EidosJournalEntry[]): string Encode a public QJ1 snapshot.
+---@field decode fun(bytes: string?): EidosJournalEntry[] Return an empty list for missing or invalid data.
+
+---@alias ScenarioQuest EidosQuest
+
+---@class ScenarioSpace
+---@field fields table<string, 'boolean'|'number'|'string'>
+---@field flat? boolean Keep unprefixed session keys for existing campaigns.
+---@field defaults? table<string, boolean|number|string>
+---@field version? integer
+---@field migrate? fun(values:table<string,any>, previous:integer) Update local fields in place.
+
+---@alias ScenarioStorage fun(spaces:table<string,ScenarioSpace>, legacy?:fun(bytes:string):table<string,any>):EidosQuestState
+
+---@class ScenarioScene
+---@field run fun(name:string, script:fun(), source?:string):boolean
+---@field active fun():string?
+---@field exploring? boolean Development only. True while eidosctl explore refuses battles.
+---@field skipWild? boolean Suppress random encounters only in a development session.
+---@field explore? ExploreCommand
+---@field cancel fun()
+---@field onEnd fun(callback:fun()) Register non-yielding cleanup for the running scene.
+---@field onReady fun(callback:fun())
+---@field onDisplay fun(callback:fun(zone:integer)) Renew field UI, even during dialogue. Must not yield.
+---@field pause fun(label:string, direction?:integer, interactive?:boolean, spin?:boolean)
+---@field ready fun(label:string, interactive?:boolean, keepControl?:boolean)
+
+---@class ScenarioDialogue
+---@field say fun(text:string)
+---@field ask fun(text:string):integer
+---@field choose fun(prompt:string, options:string[], cursor?:integer):integer?
+---@field textInput fun(title:string, limit?:integer, kind?:0|1|2):string?
+---@field dexPage fun(species:integer)
+---@field choosePokemon fun(prompt:string, label:fun(mon:EidosPokemon, slot:integer):string?, box?:integer):EidosPokemon?, integer|'empty'|'unavailable'|'cancelled'|'stale'
+---@field catalog? fun(rows:string):boolean Native catalog adapter used by Shop Kit.
+---@field shop? fun(prompt:string, offers:{item:integer, label:string, price:integer, count?:integer}[]):integer?, string?
+---@field openShop fun(mode?:'buy'|'sell'):boolean
+---@field openPC fun():boolean
+---@field starter fun():integer
+---@field reward fun(sprite:integer|'pokedex'|{species:integer}|EidosRewardPixels, title:string, caption?:string, jingle?:integer)
+
+---@class ScenarioInteractions
+---@field player EidosQuestPlayer
+---@field map fun(zone:integer):EidosQuestMap
+---@field walk fun(actor:ScenarioActor, steps:table[], timeout?:integer):boolean, string?, table?
+---@field waitForWalk fun(actor:ScenarioActor, timeout?:integer):boolean, string?, table?
+
+---@alias ScenarioCombat BattleOrchestration
+---@alias ScenarioPersistence fun(manager:table, scheduler:ScenarioScene):fun():table<string,string>
+---@class ScenarioCodec
+---@field encode fun(fields:table<string,string>, data:table<string,any>):string
+---@field decode fun(fields:table<string,string>, bytes:string):table<string,any>, string?

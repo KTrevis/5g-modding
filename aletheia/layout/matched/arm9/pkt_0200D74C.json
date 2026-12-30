@@ -1,0 +1,38 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200D74C",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0200D74C",
+   "address": "0x0200D74C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200D74C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GDS_PROFILE_GetValidatedCountry",
+    "GDS_PROFILE_GetValidatedRegion",
+    "GDS_PROFILE_ExportRecord",
+    "GDS_PROFILE_GetBirthMonth",
+    "GDS_PROFILE_GetTrainerSprite",
+    "GDS_PROFILE_GetLanguage"
+   ],
+   "addresses": [
+    "0x0200D74C",
+    "0x0200D760",
+    "0x0200D774",
+    "0x0200D810",
+    "0x0200D820",
+    "0x0200D82C"
+   ]
+  }
+ ]
+}

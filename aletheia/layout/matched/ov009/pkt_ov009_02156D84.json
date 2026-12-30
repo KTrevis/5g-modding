@@ -1,0 +1,35 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov009",
+ "shard": "pkt_ov009_02156D84",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ov009_func_02156D84",
+   "address": "0x02156D84",
+   "kind": "game_unit",
+   "region": "ov009",
+   "source": "src/matched/ov/ov009_func_02156D84.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "DWC_RAP_IsDisconnected",
+    "DWC_RAP_StoreErrorOnDisconnect"
+   ],
+   "addresses": [
+    "0x02156D84",
+    "0x02156DB0"
+   ],
+   "evidence": {
+    "sole-ref": [
+     "data:0x021A8264"
+    ]
+   }
+  }
+ ]
+}

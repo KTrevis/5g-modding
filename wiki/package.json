@@ -1,0 +1,22 @@
+{
+  "name": "kanto-wiki",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "generate": "node scripts/encounters.mjs && node scripts/modding.mjs",
+    "predev": "npm run generate",
+    "prebuild": "npm run generate"
+  },
+  "dependencies": {
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/starlight": "^0.43.4",
+    "astro": "^7.5.3"
+  },
+  "devDependencies": {
+    "github-slugger": "^2.0.0",
+    "wasmoon": "^1.16.0"
+  }
+}

@@ -1,0 +1,215 @@
+func_02042D2C @ 0x02042D2C, fan_in 1 (the call in src/pending/func_02041300.c),
+packet pkt_02042B24.
+DIFF at 11 concrete bytes out of 264.  Right size, right control flow, right
+register allocation everywhere.  The whole residue is three adjacent
+prologue instructions issued in a different order.
+
+WHAT IT IS
+----------
+The third of the three blitters func_02041300 dispatches to on the bit-depth
+byte at +0x1c of the 0x2c-byte slot.  The other two are now EXACT:
+
+    src/matched/func_02042E34.c   8bpp pixel fill, tiled addressing, u8 buffer
+    src/matched/func_02042ED8.c   text fill, linear addressing, u16 buffer
+
+This one is the combination: func_02042ED8's three write modes over
+func_02042E34's tiled addressing, into a u16 buffer.  Like both of those it
+takes the slot's sub-object (slot + 8), so the buffer pointer is at +0x00 and
+the screen-size code at +0x15, which are slot +0x08 and +0x1d.
+
+The three write modes, on the seventh argument:
+
+    0x11     entry  = value
+    0x10     entry  = value + (entry & 0xf000)      keep the palette nibble
+    other    entry  = (u16)(value + (mode << 12))   fold the mode in
+
+The third form is loop-invariant and is materialised once in the preheader.
+func_02040EE0 is called once per cell, before the dispatch, so its result has
+to be bound to a local; writing the call out in each arm emits it three times.
+
+All seven parameter types are pinned by the diff: `s` pointer, `u16 value`,
+`u8 x0`, `u8 y0`, `u8 w`, `u8 h`, `u32 mode` (the seventh arrives as a full
+word, `ldr`, not `ldrb`).  Every other choice was tried and each blows the
+function up: value as u32 costs 157 bytes, x0 as u32 170, y0 as u32 190, the
+helper result as u16 107.
+
+WHAT THE C IS
+-------------
+    typedef unsigned char  u8;
+    typedef unsigned short u16;
+    typedef unsigned int   u32;
+
+    struct Screen {
+        u16 *entries;
+        u8   pad_04[0x11];
+        u8   size_code;
+    };
+
+    extern void func_020422D4(u8 size_code, u8 *width, u8 *height);
+    extern u32  func_02040EE0(u8 x, u8 y, u8 size_code);
+
+    void func_02042D2C(struct Screen *s, u16 value, u8 x0, u8 y0, u8 w, u8 h,
+                       u32 mode)
+    {
+        u8   width;
+        u8   height;
+        u16 *entries;
+        u8   x;
+        u8   y;
+
+        entries = s->entries;
+        if (entries == 0) {
+            return;
+        }
+
+        func_020422D4(s->size_code, &width, &height);
+
+        for (y = y0; y < y0 + h; y++) {
+            if (y >= height) {
+                return;
+            }
+
+            for (x = x0; x < x0 + w; x++) {
+                u32 i;
+
+                if (x >= width) {
+                    break;
+                }
+
+                i = func_02040EE0(x, y, s->size_code);
+
+                if (mode == 0x11) {
+                    entries[i] = value;
+                } else if (mode == 0x10) {
+                    entries[i] = value + (entries[i] & 0xf000);
+                } else {
+                    entries[i] = (u16)(value + (mode << 12));
+                }
+            }
+        }
+    }
+
+WHAT IS LEFT
+------------
+    offset   original                  compiled
+    +0010    mov sb, r1                ldr r7, [sp, #0x38]
+    +0014    str r2, [sp]              mov sb, r1
+    +0018    ldr r7, [sp, #0x38]       str r2, [sp]
+
+Three mutually independent instructions: the home move of `value`, the spill
+of `x0` and the load of the `mode` stack argument.  Same three instructions,
+same three registers, same frame; every compile issues the load first, the
+original issues it last.  By
+docs/idioms/a-materialised-shift-temporary-is-not-reachable-from-c-or-from-flags.md
+"same instructions, same registers, different slot" is the scheduler, which
+this front end exposes only through -proc, and -proc arm946e is the hardware.
+
+LEVERS TRIED, ALL 11 BYTES
+--------------------------
+    all 120 orderings of the five local declarations
+    the helper result at function scope instead of block scope
+    mode declared int instead of u32
+    (mode << 12) + value instead of value + (mode << 12)
+    a u32 copy of mode taken as the first statement
+    a u16 local holding the folded value, hoisted before the nest (51, worse)
+    the null test written on s->entries instead of on the local (27, worse)
+    the y bound as a local `yEnd` with y0 as the loop variable, the shape
+      src/matched/func_020413B0.c uses (11, same)
+
+The two siblings reached EXACT with exactly the source shape this file has,
+which is the reason to believe the shape rather than the residue.
+
+WHAT IT COSTS
+-------------
+src/pending/func_02041300.c (fan-in 224) needs all three blitters as
+`matched` witnesses.  Two of the three are now EXACT; this one is the last,
+so that file stays at MATCH.
+
+----- PERMUTER PASS, 2026-09-21 -----
+The 11-byte plateau above REPRODUCES exactly (264/264, 11 out) with the
+source recorded in this note, so the note is accurate and current.
+
+tools/permute.py (hill, budget 45, seed 3) was run as new ground -- the
+note's lever list predates the permuter.  44 further compiles, and the
+best is still 11.  Every rewrite the tool has (decl-swap, decl-join,
+init-split, swap'&', swap'==', volatile-add, const-param) is exactly
+neutral here: all of them score 11, none scores 10.
+
+That is now strong evidence for the note's own conclusion.  The three
+instructions at +0x10..+0x18 are mutually independent and the front end
+schedules them one way from every source spelling reachable by hand or
+by the permuter.  Treat 0x02042D2C as scheduler-capped, not as an
+unfinished function, and do not spend another lane re-deriving the body:
+the body is right.
+
+Consequence for src/pending/func_02041300.c is unchanged: it still needs
+this address as a 'matched' witness, so it stays at MATCH.
+re-verified 2026-09-21: no recoverable source in this note
+
+========================================================================
+APPENDED 2026-09-22: CLOSED.  THE VERDICT ABOVE IS WRONG.
+
+NOTE ON PROVENANCE: func_02042D2C was already closed and committed as
+src/matched/func_02042D2C.c in df76914 (wave 7, pseudo-families, final
+set).  The analysis below was re-derived independently on 2026-09-22
+without knowledge of that commit, and arrived at a file byte-identical to
+the committed one.  It is kept because the note above -- which is still
+what a reader of this file sees first -- states the wrong verdict and the
+wrong premise, and neither was corrected here when the function was
+filed.  Treat the section below as the explanation of the committed
+result, not as a separate closure.
+
+func_02042D2C is EXACT as src/matched/func_02042D2C.c.
+Everything this note says about the BODY was right; the conclusion that
+the last 11 bytes were the instruction scheduler was not, and neither was
+the premise it rested on.
+
+THE FIX IS ONE TOKEN:
+
+    void func_02042D2C(struct Screen *s, u16 value, u8 x0, u8 y0, u8 w,
+                       u8 h, u8 mode)      /* was u32 mode */
+
+and it closes all 11 bytes at once.  Nothing else in the body changed.
+
+WHY THE NOTE ARGUED FOR u32, AND WHY THAT WAS WRONG.  The note says the
+seventh parameter must be u32 because "the seventh arrives as a full word,
+`ldr`, not `ldrb`".  That inference does not hold: a u8 stack argument also
+occupies a full word of the argument area and is also loaded with `ldr`.
+The load width of a STACK argument says nothing about its declared type --
+only a load from a struct or an array carries that information.  (A
+register argument is different again.)  The sibling func_020428E8 makes
+the contrast concrete: there the same last parameter IS read with `ldrb`,
+and there the load does settle it.
+
+WHY IT MOVES THE INSTRUCTIONS.  The residue was the ORDER of three
+independent prologue instructions -- the home move of `value`, the spill of
+`x0`, and the load of the `mode` stack argument.  Narrowing `mode` changes
+that value's spill cost (mwccarm scores a value at flow_weight * (2 * uses
++ definitions), and the narrower type changes both the copy the front end
+inserts and where the value wants to live), which is enough to reorder the
+three.  It is an allocation effect, not a scheduling one, which is exactly
+why a source-level change reaches it.
+
+HOW IT WAS FOUND.  tools/permuter.py, the AST engine, with --types:
+
+    python3 tools/permuter.py --src F --func func_02042D2C --addr 0x02042D2C \
+        --arm --mode anneal --budget 2000 --jobs 8 --types --out best.c
+    best      EXACT  asm=0     bytes-out=0    size=264/264
+    mutations type:p(mode:u32->u8)
+
+The earlier permute.py pass recorded above had NO type mutation in its
+rewrite set, which is precisely why it could not reach this and why its
+flat result across 44 compiles read as confirmation of the wrong verdict.
+
+THE LESSON WORTH CARRYING.  "Same instructions, same registers, different
+slot" was read here as the scheduler, and the scheduler is not reachable
+from C.  But an allocation change can reorder independent instructions too,
+and a parameter's declared width is one of the few levers that reaches the
+allocator without changing the value.  Before concluding scheduler on a
+small residue of independent instructions, run the permuter WITH --types.
+
+CONSEQUENCE.  src/pending/func_02041300.c (fan-in 224) needed all three
+blitters as `matched` witnesses; func_02042E34 and func_02042ED8 were
+already EXACT and this was the last one, so that blocker is now cleared.
+
+re-verified 2026-09-22 by tools/match.py: EXACT, 264 bytes against 264, 0 concrete bytes out, 1.1p1

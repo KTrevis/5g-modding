@@ -1,0 +1,26 @@
+---@class EidosPauseBlock
+---@field text? string Text wraps to the detail pane width.
+---@field style? 'title'|'muted'|'heading'|'accent'|'body' Defaults to body.
+---@field icon? integer|'pokedex' Item ID or Pokédex icon, in place of text.
+
+---@class EidosPauseRow
+---@field title string
+---@field subtitle? string
+---@field color? string Subtitle color in RRGGBB hex.
+---@field detail? EidosPauseBlock[]
+
+---@class EidosPauseTab
+---@field label string
+---@field rows EidosPauseRow[]
+---@field empty? string Message when the tab has no rows.
+
+---@class EidosPauseEntry
+---@field label string Menu label, 1..39 bytes.
+---@field title? string Page title. Defaults to the label.
+---@field icon? string 22×24 pixels in row order, using .sblpw#.
+---@field palette? table<string, string> Pixel character to RRGGBB. Dots stay transparent.
+---@field shortcut? 'Y'
+---@field build fun(): EidosPauseTab[]? Return one or two tabs, or nil to hide the entry.
+
+---@class PausePages
+---@field register fun(spec: EidosPauseEntry) Register a page during initialization. One per mod.

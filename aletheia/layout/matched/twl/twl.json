@@ -1,0 +1,916 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "twl",
+ "shard": "twl",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "CAMERA_GetBytesAtOnceCore",
+   "address": "0x0270234C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_0270234C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CAMERA_SizeToWidthCore",
+   "address": "0x02702364",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702364.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CAMERA_SizeToHeightCore",
+   "address": "0x027023CC",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027023CC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWMi_InitCore",
+   "address": "0x02702468",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702468.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x027341A0",
+     "self:0x027341A4"
+    ],
+    "sdk": [
+     "0x02702740"
+    ]
+   }
+  },
+  {
+   "name": "NWMi_ReceiveFifo9",
+   "address": "0x02702740",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702740.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x027341A4",
+     "self:0x027341A8"
+    ]
+   }
+  },
+  {
+   "name": "NWM_GetDispersionScanPeriod",
+   "address": "0x02702998",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702998.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_End",
+   "address": "0x02702A98",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702A98.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x027341A0",
+     "self:0x027341A4"
+    ]
+   }
+  },
+  {
+   "name": "NWM_LoadDevice",
+   "address": "0x02702B08",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702B08.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x027341A8"
+    ],
+    "sdk": [
+     "0x02702D7C"
+    ]
+   }
+  },
+  {
+   "name": "NWM_UnloadDevice",
+   "address": "0x02702BFC",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702BFC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWMi_ForceUnloadDevice",
+   "address": "0x02702CA0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702CA0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWMi_ForceExit",
+   "address": "0x02702D7C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702D7C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x027341C8"
+    ],
+    "sdk": [
+     "0x02702D68"
+    ]
+   }
+  },
+  {
+   "name": "NWM_Open",
+   "address": "0x02702F38",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702F38.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_Close",
+   "address": "0x02702FE8",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02702FE8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_StartScanEx",
+   "address": "0x02703088",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703088.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_GetVenderInfoElements",
+   "address": "0x02703250",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703250.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_Connect",
+   "address": "0x027032E0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027032E0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x027341CC"
+    ]
+   }
+  },
+  {
+   "name": "NWM_Disconnect",
+   "address": "0x02703424",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703424.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_SetWEPKey",
+   "address": "0x027034C0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027034C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_SetPowerSaveMode",
+   "address": "0x027035F4",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027035F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_SendFrame",
+   "address": "0x027036A0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027036A0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_SetReceivingFrameBuffer",
+   "address": "0x0270379C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_0270379C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x027038BC"
+    ]
+   }
+  },
+  {
+   "name": "NWMi_ReceivingFrameCallback",
+   "address": "0x027038BC",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027038BC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWM_SetWPAPSK",
+   "address": "0x02703960",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703960.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWMi_SendCommand",
+   "address": "0x02703A74",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703A74.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NWMi_SendCommandDirect",
+   "address": "0x02703B24",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703B24.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "NwmGetCommandBuffer4Arm7",
+   "address": "0x02703B98",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703B98.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "MICEXi_StartLimitedSampling",
+   "address": "0x02703C60",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703C60.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x02703F60"
+    ]
+   }
+  },
+  {
+   "name": "MICEXi_StartLimitedSamplingAsync",
+   "address": "0x02703CDC",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703CDC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "MICEXi_StopLimitedSampling",
+   "address": "0x02703E90",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703E90.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x02703F60"
+    ]
+   }
+  },
+  {
+   "name": "MICEXi_StopLimitedSamplingAsync",
+   "address": "0x02703F04",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703F04.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "MicexSyncCallback",
+   "address": "0x02703F60",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703F60.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MicexStartLimitedSampling",
+   "address": "0x02703F7C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02703F7C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "FATFSi_AllocateEmergencyCommandBuffer",
+   "address": "0x027041E8",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027041E8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x027343E0"
+    ]
+   }
+  },
+  {
+   "name": "FATFSi_FreeCommandBuffer",
+   "address": "0x02704230",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704230.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x027343E0",
+     "self:0x0273442C"
+    ]
+   }
+  },
+  {
+   "name": "FATFSi_WaitForRequest",
+   "address": "0x02704264",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704264.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734420",
+     "self:0x02734428"
+    ]
+   }
+  },
+  {
+   "name": "FATFS_UnmountAll",
+   "address": "0x02704328",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704328.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "SNDEXi_Init",
+   "address": "0x02704364",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704364.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450",
+     "self:0x0273446C",
+     "self:0x0273448C"
+    ],
+    "sdk": [
+     "0x0208C848",
+     "0x027049B0",
+     "0x02704D64"
+    ]
+   }
+  },
+  {
+   "name": "SNDEXi_SetVolumeAsync",
+   "address": "0x02704448",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704448.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "SNDEXi_SetVolumeExAsync",
+   "address": "0x027044C0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027044C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "SNDEXi_SetIirFilterAsync",
+   "address": "0x027044F8",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027044F8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "SNDEXi_SetIirFilter",
+   "address": "0x027047C0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027047C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x02704B58"
+    ]
+   }
+  },
+  {
+   "name": "SNDEXi_PreProcessForShutterSound",
+   "address": "0x02704858",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704858.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ],
+    "sdk": [
+     "0x02704B58"
+    ]
+   }
+  },
+  {
+   "name": "SNDEXi_PostProcessForShutterSound",
+   "address": "0x02704940",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704940.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "CommonCallback",
+   "address": "0x027049B0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_027049B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "SyncCallback",
+   "address": "0x02704B58",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_02704B58.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "SendCommand",
+   "address": "0x02704B74",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704B74.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "SendCommandEx",
+   "address": "0x02704BE0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704BE0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "CheckState",
+   "address": "0x02704C5C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704C5C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "ReplyCallback",
+   "address": "0x02704CC4",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704CC4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "SetSndexWork",
+   "address": "0x02704D48",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704D48.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "SndexSleepAndExitCallback",
+   "address": "0x02704D64",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_02704D64.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "WaitIirFilterSetting",
+   "address": "0x02704D74",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704D74.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "WaitResetSoundCallback",
+   "address": "0x02704DB0",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704DB0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ]
+   }
+  },
+  {
+   "name": "ResetTempVolume",
+   "address": "0x02704E04",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704E04.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02734450"
+    ],
+    "sdk": [
+     "0x02704DB0"
+    ]
+   }
+  },
+  {
+   "name": "DSP_PowerOnCore",
+   "address": "0x02704E90",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704E90.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "DSP_PowerOffCore",
+   "address": "0x02704EE8",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704EE8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "DSP_ResetOnCore",
+   "address": "0x02704F1C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704F1C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "DSP_ResetOffExCore",
+   "address": "0x02704F4C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704F4C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "DSP_ResetInterfaceCore",
+   "address": "0x02704F9C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704F9C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "DSP_SendDataIsEmptyCore",
+   "address": "0x02704FE4",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02704FE4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "DSP_RecvDataIsReadyCore",
+   "address": "0x02705008",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_02705008.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  },
+  {
+   "name": "DSP_SendDataCore",
+   "address": "0x0270502C",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_0270502C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c",
+   "status": "EXACT"
+  }
+ ]
+}

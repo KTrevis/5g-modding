@@ -1,0 +1,154 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201D6D8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "PRINTSYS_EnqueuePrint",
+   "address": "0x0201D6D8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0201D6D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PRINTSYS_Copy",
+   "address": "0x0201D768",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0201D768.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0201D7C4",
+   "address": "0x0201D7C4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201D7C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_GetNextRecord"
+   ],
+   "addresses": [
+    "0x0201D7C4"
+   ]
+  },
+  {
+   "name": "unit_0201D9C8",
+   "address": "0x0201D9C8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201D9C8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GF_FONT_FreeBuffers"
+   ],
+   "addresses": [
+    "0x0201D9C8"
+   ]
+  },
+  {
+   "name": "unit_0201DAF0",
+   "address": "0x0201DAF0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201DAF0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GF_FONT_FreeGlyphData",
+    "GF_FONT_ExitStreamedGlyphs",
+    "GF_FONT_ReadGlyph"
+   ],
+   "addresses": [
+    "0x0201DAF0",
+    "0x0201DB00",
+    "0x0201DB04"
+   ]
+  },
+  {
+   "name": "unit_0201DC6C",
+   "address": "0x0201DC6C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201DC6C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GF_FONT_GetCharWidth",
+    "GF_FONT_GetLineHeight"
+   ],
+   "addresses": [
+    "0x0201DC6C",
+    "0x0201DC80"
+   ]
+  },
+  {
+   "name": "unit_0201DD58",
+   "address": "0x0201DD58",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201DD58.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GF_FONT_GetFixedWidth",
+    "GF_FONT_InitTextColor",
+    "GF_FONT_SetDefaultTextColor"
+   ],
+   "addresses": [
+    "0x0201DD58",
+    "0x0201DD60",
+    "0x0201DD68"
+   ]
+  },
+  {
+   "name": "unit_0201DE00",
+   "address": "0x0201DE00",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201DE00.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GF_FONT_GetTextColor",
+    "GF_FONT_IsTextColorDifferent"
+   ],
+   "addresses": [
+    "0x0201DE00",
+    "0x0201DE18"
+   ]
+  }
+ ]
+}

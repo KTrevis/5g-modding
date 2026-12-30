@@ -1,0 +1,142 @@
+/*
+ * file:     dwc_init.c
+ * unit:     yes
+ * function: DWC_InitForProduction, DWCi_Init, DWCi_GetGamecode, DWCi_Np_SetInitFlag
+ * address:  0x02059F6C
+ * region:   arm9
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * Merged by tools/restructure.py from the src/matched files of these functions.
+ *
+ * symbols:
+ *   OSi_ReferSymbol        0x02004EB0 arm
+ *   DWCi_Init            0x02059FA8 arm
+ *   id_string_production 0x02005050 data
+ *   DWCi_SetMemFunc                0x0205A158 arm
+ *   OS_InitTick                    0x02086FE8 arm
+ *   OS_InitAlarm                   0x02087208 arm
+ *   RTC_Init                       0x02088788 arm
+ *   DWC_Alloc                      0x0205A16C arm
+ *   DWC_BM_Init                    0x020589D0 arm
+ *   DWC_Auth_CheckWiFiIDNeedCreate 0x02059008 arm
+ *   DWCi_AUTH_MakeWiFiID           0x02058D88 arm
+ *   DWC_Free                       0x0205A1B0 arm
+ *   DWCi_Auth_InitInterface        0x02178C88 arm ov009
+ *   gsiMemoryCallbacksSet          0x0217EA9C arm ov009
+ *   strcpy                         0x02094798 arm
+ *   dwci_gamecode                  0x02146AAC data a4
+ *   DWCi_GsMalloc                  0x0205A26C arm
+ *   DWCi_GsFree                    0x0205A29C arm
+ *   DWCi_GsRealloc                 0x0205A280 arm
+ *   DWCi_GsMemalign                0x0205A2B4 arm
+ *   gcd_gamename                   0x021AE01C data a1
+ *   StatsServerHostname            0x021A5850 data a1
+ *   @16103                         0x020A8070 data a1
+ *   @16104                         0x020A8084 data a1
+ *   s_data_02146AAC  0x02146AAC  data
+ *   dwc_init_state  0x02146AAC  data  a4
+ */
+#include "../libc/string.h"
+
+#define DWC_AUTHSERVER_PRODUCTION 1
+#define DWC_ALLOCTYPE_BASE 2
+#define DWC_INIT_WORK_SIZE 0x1000
+#include "../types.h"
+
+#include "dwc_memfunc.h"
+#include "dwc_init.h"
+
+typedef struct {
+    u32 gameCode;   /* aliases dwci_gamecode */
+    int initFlag;
+} DWCInitState;
+
+#include "crt0.h"
+extern int  DWCi_Init(int authserver, const char *gameName, u32 gameCode, DWCiMemAlloc alloc, DWCiMemFree free);
+#include "os_tick.h"
+#include "os_alarm.h"
+#include "external.h"
+#include "dwc_bm_init.h"
+#include "util_wifiidtool.h"
+#include "../ov009/dwc_auth_interface.h"
+#include "../ov009/gsmemory.h"
+extern char id_string_production[68];
+extern u32  dwci_gamecode;
+extern char gcd_gamename[];
+extern char StatsServerHostname[];
+extern u32 s_data_02146AAC;
+
+/*
+ * sdk:      DWC_InitForProduction (libdwccommon.TWL.HYB.a dwc_init.o)
+ */
+int DWC_InitForProduction(const char *gameName, u32 gameCode, DWCiMemAlloc alloc, DWCiMemFree free)
+{
+    OSi_ReferSymbol(id_string_production);
+    return DWCi_Init(DWC_AUTHSERVER_PRODUCTION, gameName, gameCode, alloc, free);
+}
+
+/* @16103 "sdkdev.gamespy.com", @16104 "gamestats.gs.nintendowifi.net":
+ * both strcpy calls below are expanded inline (see libc/string.h) */
+/*
+ * sdk:      DWCi_Init (dwc_init.o)
+ */
+int DWCi_Init(int authserver, const char *gameName, u32 gameCode, DWCiMemAlloc alloc, DWCiMemFree free)
+{
+    int ret;
+    int result;
+    int created = 0;
+    void *work;
+
+    DWCi_SetMemFunc(alloc, free);
+    OS_InitTick();
+    OS_InitAlarm();
+    RTC_Init();
+    work = DWC_Alloc(DWC_ALLOCTYPE_BASE, DWC_INIT_WORK_SIZE);
+    if (work == 0)
+        return 4;
+    ret = DWC_BM_Init(work);
+    if (DWC_Auth_CheckWiFiIDNeedCreate()) {
+        DWCi_AUTH_MakeWiFiID(work);
+        created = 1;
+    }
+    DWC_Free(DWC_ALLOCTYPE_BASE, work, 0);
+    if (ret < 0) {
+        if (created)
+            result = 2;
+        else
+            result = 3;
+    } else {
+        if (created)
+            result = 1;
+        else
+            result = 0;
+    }
+
+    DWCi_Auth_InitInterface(authserver);
+    dwci_gamecode = gameCode;
+    gsiMemoryCallbacksSet(DWCi_GsMalloc, DWCi_GsFree, DWCi_GsRealloc, DWCi_GsMemalign);
+    if (gameName != 0)
+        strcpy(gcd_gamename, gameName);
+    if (authserver == 0)
+        strcpy(StatsServerHostname, "sdkdev.gamespy.com");
+    else
+        strcpy(StatsServerHostname, "gamestats.gs.nintendowifi.net");
+    DWCi_Np_SetInitFlag(1);
+    return result;
+}
+
+u32 DWCi_GetGamecode(void)
+{
+    return s_data_02146AAC;
+}
+
+static DWCInitState dwc_init_state;
+
+void DWCi_Np_SetInitFlag(int initialized)
+{
+    dwc_init_state.initFlag = initialized;
+}

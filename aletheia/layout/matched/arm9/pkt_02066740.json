@@ -1,0 +1,76 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02066740",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNS_G2dUpdateCellTransferStateManager",
+   "address": "0x02066998",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02066998.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x020A1808"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_G2dCalcSpriteParams",
+   "address": "0x02066B84",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02066B84.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x020A181C",
+     "self:0x020A1824",
+     "self:0x020A1844",
+     "self:0x020A1874"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_G2dDrawCellToSurface2D",
+   "address": "0x02067340",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02067340.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x020A18AC"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_G2dDrawOam3D",
+   "address": "0x0206775C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206775C.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

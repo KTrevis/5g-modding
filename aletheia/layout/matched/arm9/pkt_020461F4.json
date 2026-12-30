@@ -1,0 +1,87 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020461F4",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "SYSTEMFONT_Load",
+   "address": "0x020461F4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020461F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x020A08D0"
+    ]
+   }
+  },
+  {
+   "name": "SYSTEMFONT_GetGlyph",
+   "address": "0x02046300",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02046300.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "SYSTEMFONT_ExpandRowBits",
+   "address": "0x0204638C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0204638C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "SYSTEMFONT_GetGlyphHeight",
+   "address": "0x020463C0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020463C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "SYSTEMFONT_GetGlyphWidth",
+   "address": "0x020463D8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020463D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_GetResourceSize",
+   "address": "0x02046C94",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02046C94.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

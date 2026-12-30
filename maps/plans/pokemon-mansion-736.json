@@ -1,0 +1,119 @@
+{
+  "grass_encounters": {"rate": 6, "slots": [[109, 28, 28], [20, 32, 32], [109, 30, 30], [20, 36, 36], [58, 30, 30], [19, 28, 28], [88, 28, 28], [110, 32, 32], [58, 32, 32], [19, 26, 26], [89, 37, 37], [19, 26, 26]]},
+  "floor_encounters": true,
+  "zone": 736,
+  "music": 2139,
+  "chunks": [
+    1411
+  ],
+  "name": "Pokémon Mansion – 2F",
+  "spawn": [
+    9,
+    9
+  ],
+  "room": {
+    "bounds": [
+      5,
+      8,
+      21,
+      21
+    ],
+    "floor": "km214_035",
+    "wall": "km214_065",
+    "partitions": {
+      "side": "km229_045",
+      "trim": "km229_053",
+      "cap": "km231_047",
+      "bounds": [
+        [
+          15,
+          8,
+          1,
+          6
+        ],
+        [
+          15,
+          15,
+          1,
+          8
+        ],
+        [
+          15,
+          24,
+          1,
+          5
+        ],
+        [
+          5,
+          18,
+          5,
+          1
+        ],
+        [
+          12,
+          18,
+          3,
+          1
+        ],
+        [
+          19,
+          18,
+          7,
+          1
+        ],
+        [
+          19,
+          19,
+          1,
+          4
+        ]
+      ]
+    }
+  },
+  "warps": [
+    {
+      "kind": "down",
+      "at": [
+        8,
+        8
+      ],
+      "to": [
+        735,
+        1
+      ]
+    },
+    {
+      "kind": "up",
+      "at": [
+        23,
+        8
+      ],
+      "to": [
+        737,
+        0
+      ]
+    }
+  ],
+  "props": [
+    {"model": 32772, "at": [8.0, 8.5], "bounds": [7, 8, 2, 1], "rotation": 180},
+    {"model": 32771, "at": [24.0, 8.5], "bounds": [23, 8, 2, 1], "rotation": 180},
+    {"model": 53327, "at": [12.5, 12.5], "bounds": [12, 12, 1, 1]},
+    {"model": 53328, "at": [18.5, 12.5], "bounds": [18, 12, 1, 1]},
+    {"model": 32787, "rotation": 90, "at": [12.5, 9.5], "bounds": [11, 9, 3, 1]},
+    {"model": 53336, "at": [12.5, 9.65], "bounds": [12, 9, 1, 1], "passable": true, "elevation": 0.6125},
+    {"model": 32787, "rotation": 90, "at": [8.5, 23.5], "bounds": [7, 23, 3, 1]},
+    {"model": 53336, "at": [8.5, 23.65], "bounds": [8, 23, 1, 1], "passable": true, "elevation": 0.6125},
+    {"model": 32805, "at": [6.0, 13.5], "bounds": [5, 13, 2, 1]},
+    {"model": 32775, "at": [17.0, 8.5], "bounds": [16, 8, 2, 1]},
+    {"model": 32775, "at": [23.0, 21.5], "bounds": [22, 21, 2, 1]},
+    {"model": 32782, "at": [6.5, 27.5], "bounds": [6, 27, 1, 1]},
+    {"model": 32788, "at": [24.5, 27.5], "bounds": [24, 27, 1, 1]},
+    {"model": 32782, "at": [21.5, 12.5], "bounds": [21, 12, 1, 1]},
+    {"model": 40985, "at": [15.5, 15.0625], "bounds": [15, 14, 1, 2], "rotation": 270, "elevation": -1.0, "passable": true, "static_pose": true},
+    {"model": 40985, "at": [15.625, 13.9375], "bounds": [15, 13, 1, 2], "rotation": 90, "elevation": -1.0, "passable": true, "static_pose": true},
+    {"model": 40985, "at": [16.0625, 14.5], "bounds": [15, 14, 2, 1], "elevation": -1.0, "passable": true, "static_pose": true},
+    {"model": 40985, "at": [15.5, 24.0625], "bounds": [15, 23, 1, 2], "rotation": 270, "elevation": -1.0, "passable": true, "static_pose": true},
+    {"model": 40985, "at": [15.625, 22.9375], "bounds": [15, 22, 1, 2], "rotation": 90, "elevation": -1.0, "passable": true, "static_pose": true},
+    {"model": 40985, "at": [16.0625, 23.5], "bounds": [15, 23, 2, 1], "elevation": -1.0, "passable": true, "static_pose": true}
+  ]
+}

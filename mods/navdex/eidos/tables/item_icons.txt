@@ -1,0 +1,2 @@
+# NavDex, mod artwork (tools/item.py).
+676 = 1011 1012

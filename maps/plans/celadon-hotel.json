@@ -1,0 +1,35 @@
+{
+  "zone": 599,
+  "music": 2116,
+  "chunks": [997],
+  "name": "Celadon Hotel",
+  "spawn": [7, 8],
+  "room": {
+    "decor": [{"kind": "books", "at": [8, 5]}], "bounds": [2, 3, 12, 7],
+    "floor": "km214_034",
+    "wall": "km214_065",
+    "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[10, 3, 1, 2]]},
+    "rug": [5, 7, 6, 3],
+    "carpet": "km239_026",
+    "full_carpet": true
+  },
+  "props": [
+    {"model": 32769, "at": [7.5, 9.5], "bounds": [6, 9, 3, 1], "passable": true},
+    {"model": 32782, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32775, "at": [4.0, 3.5], "bounds": [3, 3, 2, 1]},
+    {"model": 32777, "at": [9.5, 3.5], "bounds": [9, 3, 1, 1]},
+    {"model": 32775, "at": [12.0, 3.5], "bounds": [11, 3, 2, 1]},
+    {"model": 32788, "at": [13.5, 3.5], "bounds": [13, 3, 1, 1]},
+    {"model": 53340, "at": [7.0, 5.5], "bounds": [5, 5, 4, 1]},
+    {"model": 53336, "at": [6.5, 5.5], "bounds": [6, 5, 1, 1], "passable": true, "elevation": 0.6125},
+    {"model": 53351, "at": [2.5, 6.0], "bounds": [2, 5, 1, 2]},
+    {"model": 53350, "at": [13.5, 6.0], "bounds": [13, 5, 1, 2]},
+    {"model": 32792, "at": [4.5, 6.5], "bounds": [4, 6, 1, 1]},
+    {"model": 32792, "at": [11.5, 6.5], "bounds": [11, 6, 1, 1]},
+    {"model": 32782, "at": [2.5, 8.5], "bounds": [2, 8, 1, 1]},
+    {"model": 32782, "at": [13.5, 8.5], "bounds": [13, 8, 1, 1]}
+  ],
+  "warps": [
+    {"at": [7, 9], "kind": "exit", "to": [575, 10]}
+  ]
+}

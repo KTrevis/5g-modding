@@ -1,0 +1,1373 @@
+pkt_02068808 - DIFF residue (lane 5, 0-64 byte band)
+====================================================
+
+func_02068E78 @ 0x02068E78 (40 bytes, arm9, ARM) - DIFF, 23 concrete bytes
+------------------------------------------------------------------------
+
+The original is a frameless leaf whose nine stores are written straight out:
+
+  02068E78  str   r2, [r0, #4]      <- argument 3
+  02068E7C  ldr   r2, [sp]          <- argument 4, from the stack
+  02068E80  str   r3, [r0, #8]      <- argument 4 (register)
+  02068E84  strb  r2, [r0, #0xc]    <- the stack word, narrowed to a byte
+  02068E88  ldr   r2, [sp, #4]
+  02068E8C  str   r1, [r0]
+  02068E90  ldr   r1, [sp, #8]
+  02068E94  str   r2, [r0, #0x14]   <- stack argument 6 lands at +20
+  02068E98  str   r1, [r0, #0x10]   <- stack argument 7 lands at +16
+  02068E9C  bx    lr
+
+mwccarm 1.1p1 instead saves `{r4, lr}` (the three stack words need a register
+each before the stores can be merged) and merges the two adjacent word stores
+into one `stm`.  Four statement orders were tried in the previous wave; lane 5
+added the `volatile` spellings (both the blanket `volatile u32 *q` form and a
+per-store `*(volatile u32 *)` form), which are strictly worse: 44 compiled
+bytes against the original 40, with the extra `push {r4, lr}`.
+
+The parameters are positional, not named field by field: r0 = p, r1..r3 the
+first three register arguments and the three words at [sp], [sp+4], [sp+8]
+arguments 5, 6 and 7.  Argument 6 lands at +20 and argument 7 at +16, so the
+declaration order in the C below is spelled to match the stores.
+
+Not filed anywhere: DIFF.  See also docs/notes/pkt_0204F684.c.txt for the same
+hoist-the-address/defer-the-load class in this region.
+
+Removed from src/pending/ by lane 5 (rule 2).  The source as it stood follows.
+
+/*
+ * function: func_02068E78
+ * address:  0x02068E78
+ * packet:   pkt_02068808
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ * blocker:  DIFF, 40 bytes compiled against 40: mwccarm pushes {r4,lr} and merges two adjacent stores into an stm; the original is a frameless leaf with nine separate stores. Four statement orders tried, all merge
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02068E78.c \
+ *       --func func_02068E78 --addr 0x02068E78 --cc 1.1p1 --arm
+ */
+
+typedef unsigned int u32;
+
+/* r0=p, then four register args; the three stack words at [sp+0], [sp+4],
+ * [sp+8] are arguments 5, 6 and 7.  Argument 6 lands at +20 and argument 7 at
+ * +16, so the parameter order below is spelled to match the stores. */
+void func_02068E78(char *p, u32 a1, u32 a2, u32 a3, unsigned char a5, u32 a6, u32 a7)
+{
+    *(u32 *)(p + 4) = a2;
+    *(u32 *)(p + 8) = a3;
+    *(unsigned char *)(p + 12) = a5;
+    *(u32 *)p = a1;
+    *(u32 *)(p + 20) = a6;
+    *(u32 *)(p + 16) = a7;
+}
+
+==============================================================================
+func_02068A18.c DIFF (verified by the harness; moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_02068A18
+ * address:  0x02068A18
+ * packet:   pkt_02068808
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ * blocker:  DIFF, 68 compiled against 80: mwccarm factors the two arms' shared `| (x << 8)` step into one unpredicated `orr lr` fed by an `orreq`-computed base, where the original keeps both arms predicated into the same register (`orreq r0,r0,r0,lsl #8` plus `orrne r0,r1,r1,lsl #8`).  Nested temporary, single-expression arms, else-first order and writing through the parameter all produce the factored form; source shape that prevents the merge not found
+ *
+ * symbols:
+ *   func_02082AC0    0x02082AC0  arm
+ *
+ * Expands one pixel value to the surface's bit depth and fills the surface
+ * through func_02082AC0: 8bpp replicates the byte, 4bpp first duplicates the
+ * nibble then the byte.  The byte count is the surface's two dimensions times
+ * the expanded bit depth over eight.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/pending/func_02068A18.c \
+ *       --func func_02068A18 --addr 0x02068A18 --cc 1.1p1 --arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+extern void func_02082AC0(u32 px, void *dst, int n);
+
+void func_02068A18(char *p, u32 arg)
+{
+    int bpp = *(u8 *)(p + 0xC);
+    u32 px;
+    int n;
+
+    if (bpp == 4) {
+        u32 t = arg | (arg << 4);
+        px = t | (t << 8);
+    } else {
+        px = arg | (arg << 8);
+    }
+    px = px | (px << 16);
+    n = (*(int *)(p + 4) * *(int *)(p + 8)) * ((bpp << 6) / 8);
+    func_02082AC0(px, *(void **)p, n);
+}
+
+==============================================================================
+func_02068A68.c DIFF (verified by the harness; moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_02068A68
+ * address:  0x02068A68
+ * packet:   pkt_02068808
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ * blocker:  DIFF, 116 compiled against 128: the rotated row loop, the
+ *           per-row fill and the stride advance are recognisable, but the shared
+ *           `| (x << 8)` step is factored out of the two bit-depth arms exactly as in
+ *           func_02068A18 (see
+ *           docs/idioms/both-arms-of-an-if-else-sharing-a-step-are-factored-into-one-unpredicated-instruction.md),
+ *           and the cursor, both byte counts and the destination advance come out in
+ *           different registers on top of that.  All relocations resolve; the residue
+ *           is codegen only.
+ *
+ * symbols:
+ *   func_02082AC0    0x02082AC0  arm
+ *
+ * Row loop around func_02068A18's fill: same pixel expansion (4bpp doubles
+ * twice, 8bpp once, then once more for the word), then one fill call per row
+ * over the row's byte count, advancing the destination by the row stride.
+ * The row count is re-read from the surface word at +8 on every iteration,
+ * and the loop is the rotated `while` (guard before, test at the bottom).
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02068A68.c \
+ *       --func func_02068A68 --addr 0x02068A68 --cc 1.1p1 --arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+extern void func_02082AC0(u32 px, void *dst, int n);
+
+void func_02068A68(char *p, u32 arg)
+{
+    int bpp = *(u8 *)(p + 0xC);
+    u32 px;
+    int n;
+    char *dst = *(char **)p;
+    u32 i = 0;
+
+    if (bpp == 4) {
+        px = arg | (arg << 4);
+        px = px | (px << 8);
+    } else {
+        px = arg | (arg << 8);
+    }
+    px = px | (px << 16);
+    n = (bpp << 6) / 8;
+    if (*(u32 *)(p + 8) == 0)
+        return;
+    do {
+        func_02082AC0(px, dst, *(int *)(p + 4) * n);
+        dst += *(int *)(p + 0x10) * n;
+        i++;
+    } while (i < *(u32 *)(p + 8));
+}
+
+==============================================================================
+2026-09-21 - second pass (ARM lane). No new EXACT; three residues refined.
+==============================================================================
+
+func_02068E78 @ 0x02068E78 (40 bytes) - DIFF under 1.1p1, EXACT under ../2.0/sp2
+-------------------------------------------------------------------------------
+The previous section's four statement orders plus the volatile spellings are
+confirmed: under dsi/1.1p1 EVERY source shape tried emits `push {r4, lr}` and
+merges two adjacent word stores into an `stm`, because 1.1p1 hoists all three
+incoming stack words live at once and so needs a callee-saved register. The
+image is frameless and re-reads each stack word into r2 late.
+
+NEW measurement: under `../2.0/sp2 -O4,p -proc arm946e` the same function is
+EXACT, 40 bytes, 0 mismatches, with this source:
+
+    typedef unsigned char u8;
+    struct Blit { int f0; int f4; int f8; u8 fc; int f10; int f14; };
+    void func_02068E78(struct Blit *p, int a1, int a2, int a3, int a4,
+                       int a5, int a6)
+    {
+        p->f4 = a2;
+        a2 = a4;          /* reuse a2's register for the stack word */
+        p->f8 = a3;
+        p->fc = (u8)a2;
+        p->f0 = a1;
+        p->f14 = a5;
+        p->f10 = a6;
+    }
+
+NOT FILED and NOT PINNED. The pin was deliberately withheld: the difference is
+register pressure / scheduling (1.1p1 spills to r4, the image needs no frame),
+which is NEITHER of the two tells docs/FRONTEND-PINS.md authorises ("kept
+branches" over a <=5-instruction predicated guard, "kept constants" where
+1.1p1 forwards a live register). Taking it would have widened the pin policy
+by a new tell on one lane's say-so. If the owner accepts a third tell, call it
+"kept frame" (the image keeps a frameless leaf where 1.1p1 spills a stack
+argument to a callee-saved register) and this function is the measurement.
+
+func_02068A18 @ 0x02068A18 (80 bytes) - DIFF, 72 compiled (was 68)
+-------------------------------------------------------------------
+Improvement on the previous section: the "factored `| (x << 8)`" blocker is
+NOT unspellable. Writing the 8bpp value as the DEFAULT and the 4bpp case as an
+override, rather than as two arms of an if/else, keeps both steps predicated
+exactly as the image does (`orreq`/`orreq`/`orrne` all into one register):
+
+    u32 t = arg | (arg << 8);
+    if (bpp == 4) { u32 u = arg | (arg << 4); t = u | (u << 8); }
+    px = t | (t << 16);
+
+with `int w = *(int *)(p + 4);` hoisted before it so the `ldr ip,[r0,#4]` lands
+third. That takes the body from 68 to 72 bytes and makes offsets +0000..+0010
+byte-identical. The residual 8 bytes are the image's `mov r3, r0` (it copies
+the surface pointer up front and reads every field through r3) plus the
+`mov r0, r1` before the call. Holding the pointer in a named local, reordering
+the `n` product both ways, and binding `dst`/`px`/`n` to locals in all three
+orders do not produce either move. ../2.0/sp2 is NOT the answer here: it
+factors the arms exactly as 1.1p1 does, also 68 bytes, so this is a source
+shape still to be found, not a front end.
+
+func_02068A68 @ 0x02068A68 (128 bytes) - DIFF, 116 compiled
+------------------------------------------------------------
+The A18 default-then-override fix above was applied here too and does NOT move
+this one: still 116 against 128, same as the previous section recorded. The
+row loop shape is right; the residue is the same class plus register choice.
+
+func_02068EA0 @ 0x02068EA0 (180 code bytes, listing extent 292) - DIFF, 284
+----------------------------------------------------------------------------
+New work; no previous section. Structure is essentially solved - 284 bytes
+against the listing's 292, with +0000..+005C byte-identical including both
+`bl` sites landing at the image's own offsets. Shape:
+
+  - Six parameters: (ctx, font, x, y, code, a6); the two stack words the image
+    reads at [sp,#0x28]/[sp,#0x2c] are arguments 5 and 6.
+  - `idx = func_02067F9C(font, code); if (idx == 0xffff) idx = (*font)->dflt;`
+    The 0xffff sentinel is the pool word at 0x02068FC0 and is exactly
+    func_02067F9C's documented "not found" return (src/matched/func_02067F9C.c).
+  - A TWO-element local array `out[2]` passed as the callee's sixth argument:
+    out[0] is func_02067FE4's return (stored [sp,#8]), out[1] is the glyph
+    pointer computed independently as
+    `(char *)hdr + 8 + idx * hdr->stride`, the image's `mla r1,r4,r1,r2`
+    stored to [sp,#0xc]. Getting out[1] into the source is what took the body
+    from 256 to 284.
+  - An EIGHT-case dense switch on `hdr[7]` (`cmp r1,#7`), arms pairing as
+    0 / 1,2 / 3,4 / 5,6 / 7-empty, dispatched by `addls pc, pc, r1, lsl #2`.
+  - Returns `out[0][2]` as a signed byte (`ldrsb r0,[r0,#2]` after the call).
+
+The whole remaining 8 bytes is ONE tell at +0x60: the image RE-READS the
+pointer chain, `ldr r1,[r7]` then `ldr r3,[r1,#8]`, to get the header a second
+time before the switch, where 1.1p1 reuses the register it already loaded at
++0x48 for the stride computation. Tried and all identical at 284/149: a
+`volatile` qualifier on the outer load, struct-typed field chains, binding the
+header to a local after out[1] instead of before, and spelling each arm's
+header access as a fresh `(*font)->hdr` chain. The load is CSE'd through every
+one. This is the highest-value residue in the packet: eight bytes on an
+otherwise solved 180-byte function.
+
+Nothing from this pass was filed to src/matched or src/pending; all four are
+DIFF and belong here by rule 6.
+
+------------------------------------------------------------------------------
+CORRECTION to the func_02068EA0 entry above, same pass: RESOLVED, now EXACT.
+------------------------------------------------------------------------------
+The eight-byte re-read residue described above is NOT an unfound source shape.
+It is the re-read/forward front-end tell already documented in
+docs/FRONTEND-PINS.md (the func_02070BD8 row): 1.1p1 forwards a live register
+where the image re-loads. Under `../2.0/sp2 -O4,p -proc arm946e` the same C is
+292 bytes, 0 mismatches. Two further corrections to the shape described above
+were needed to get there, both visible only once the size was right:
+
+  - The last two parameters are (int a6, u16 code), not (u32 code, int a6):
+    the image reads the halfword at [sp,#0x2c] and the word at [sp,#0x28], so
+    the u16 character code is the LAST argument, not the fifth.
+  - The switch has eight arms and case 7 is NOT empty: its table slot at
+    0x02068F34 branches to 0x02068F38, which is case 0's body, so 7 shares
+    case 0's `x += g[0]`. Spelling 7 as an empty arm costs exactly the one
+    mismatching table word.
+
+FILED: src/matched/func_02068EA0.c, status EXACT, compiler ../2.0/sp2, with
+the evidence row appended to docs/FRONTEND-PINS.md as the rule requires.
+The func_02068E78 paragraph above stands as written: that one is a spill/frame
+difference, not a re-read, so it remains unpinned and unfiled.
+
+==============================================================================
+2026-09-21 - third pass (ARM lane, large-function slot). 0x02068AE8 only.
+==============================================================================
+
+func_02068AE8 @ 0x02068AE8 (412 bytes) - DIFF, 412 compiled, 263 concrete out
+-----------------------------------------------------------------------------
+NEW row; the two earlier passes never reached it. The structure is SOLVED: the
+compiled body is the original's exact 412 bytes, the sole PC24 site resolves
+`label` to func_020682F8, the prologue/epilogue, the four stack-slot spills,
+both loop shapes and the `stm sp, {th, px, bpp}` argument build are all in the
+right place. The residue is register allocation only.
+
+What the function is: a rectangle fill on a TILED 8x8 surface.
+
+  s->f00  char *base      the tile buffer
+  s->f04  int   w         unused here
+  s->f08  int   h         unused here
+  s->f0c  u8    bpp       4 or 8, and `(bpp << 6) / 8` is the tile stride
+  s->f10  int   stride    tiles per row
+
+  func_02068AE8(s, px_arg, x, y, w, h)
+
+expands `px_arg` to a full word exactly as func_02068A18 does (4bpp doubles
+the nibble then the byte, 8bpp doubles the byte, then once more for the word),
+rounds x and y DOWN to a multiple of 8 and x+w / y+h UP, and walks the covered
+tiles. Per tile it computes the sub-rectangle inside that tile and calls
+
+  func_020682F8(tile, xoff, yoff, tw, th, px, bpp)
+
+which is the seven-argument single-tile filler at 0x020682F8 (r0..r3 plus
+[sp+0x10]/[sp+0x14]/[sp+0x18]); the fast path there is `d == 8 && e == 8`,
+i.e. a whole tile, which confirms arguments 4 and 5 are the sub-rectangle's
+width and height and 2/3 its offsets.
+
+THREE LEVERS that each moved the size, in the order they were found:
+
+ 1. The pixel expansion must be written DEFAULT-THEN-OVERRIDE, exactly the fix
+    this file's second pass found for func_02068A18:
+        px = arg | (arg << 8);
+        if (bpp == 4) { u32 t = arg | (arg << 4); px = t | (t << 8); }
+        px = px | (px << 16);
+    An if/else with two arms factors the shared `| (x << 8)` step and loses 4
+    bytes (404 instead of 408).
+ 2. `rowadv = s->f10 * tilesz` must be a HOISTED LOCAL. Recomputing the row
+    advance as `row += s->f10 * tilesz` inside the loop makes 1.1p1 emit an
+    `mla` per iteration (416 bytes).
+ 3. `bpp` must be declared `u8`, not `int`. This is the one that closes the
+    size: with `int bpp = s->bpp;` the body is 408 bytes and 330 out; with
+    `u8 bpp = s->bpp;` it is the original's 412 and 276 out, because the u8
+    keeps the `ldrb` value narrow enough that the allocator stops trying to
+    share the `bpp << 6` temporary with the tile stride.
+    Writing the `px` initialiser as a separate statement after the
+    declarations rather than in the declaration takes 276 to 263.
+
+TWO SITES IN THE RESIDUE ARE THE DOCUMENTED PIN TELLS, and the pin is NOT the
+answer here -- this was measured, do not re-probe:
+
+  a) "kept branches", at +0x00E8. The image emits
+         cmp r1, r0 / movge r8, #0 / bge 0x2068be4 / mov r1, r0 /
+         ldr r0, [sp, #0x2c] / sub r8, r1, r0
+     i.e. a real branch over a THREE-instruction else body, where 1.1p1 -O4,p
+     predicates the whole thing to `movlt r1,r0 / ldrlt r0,[sp,#0x2c] /
+     movge r5,#0 / sublt r5,r1,r0`. Spelling the y-offset as an if/else, as an
+     else-first if/else and as a ternary all predicate.
+  b) re-read/forward, at +0x0158. The image RE-READS the tile stride from its
+     own spill slot, `ldr r0, [sp, #0x14]` then `add r7, r7, r0`, although the
+     value is live; 1.1p1 forwards the register and emits `add r7, r7, fp`.
+
+Under `../2.0/sp2 -O4,p -proc arm946e` the SAME source is 412 bytes and 276
+concrete out -- byte for byte the same count as 1.1p1 on the u8 version. The
+pin does NOT close either site here, so 0x02068AE8 is NOT a 2.0 row and the
+remaining 263 bytes are a source/allocation problem, not a front end. The
+specific allocation to chase: the image keeps `px` in sl and `bpp` in fp
+across the whole body and spills `cy` to [sp,#0x2c]; every spelling measured
+spills `px` to [sp,#0x2c] instead and keeps `cy` in [sp,#0x18].
+
+Not filed anywhere: DIFF. The source as it stood follows.
+
+    /*
+     * function: func_02068AE8
+     * address:  0x02068AE8
+     * packet:   pkt_02068808
+     * region:   arm9
+     * compiler: 1.1p1
+     * flags:    -O4,p
+     * lang:     c99
+     * isa:      arm
+     * status:   DIFF
+     *
+     * Fill an axis-aligned rectangle on a tiled 8x8 surface. The rectangle is
+     * clipped to whole tiles (both coordinates rounded down to a multiple of 8,
+     * both extents rounded up), and each tile in the covered range is handed to
+     * func_020682F8 with the sub-rectangle offsets and extents inside that tile.
+     *
+     * symbols:
+     *   func_020682F8    0x020682F8  arm
+     *
+     * Verified with:
+     *   python tools/match.py one --src src/matched/func_02068AE8.c \
+     *       --func func_02068AE8 --addr 0x02068AE8 --cc 1.1p1 --arm
+     */
+
+    typedef unsigned char u8;
+    typedef unsigned int  u32;
+
+    struct Surface {
+        char *base;   /* +0x00 */
+        int   w;      /* +0x04 */
+        int   h;      /* +0x08 */
+        u8    bpp;    /* +0x0C */
+        int   f10;    /* +0x10 stride in tiles */
+    };
+
+    extern void func_020682F8(char *tile, int xo, int yo, int tw, int th,
+                              u32 px, int bpp);
+
+    void func_02068AE8(struct Surface *s, u32 arg, int x, int y, int w, int h)
+    {
+        u8 bpp = s->bpp;
+        u32 px;
+        int x1 = x + w;
+        int y1 = y + h;
+        int tilesz;
+        int rowadv;
+        int x0, xe, ye, cy;
+        char *row;
+
+        px = arg | (arg << 8);
+        if (bpp == 4) {
+            u32 t = arg | (arg << 4);
+            px = t | (t << 8);
+        }
+        px = px | (px << 16);
+
+        cy = y & ~7;
+        tilesz = (bpp << 6) / 8;
+        x0 = x & ~7;
+        row = s->base + tilesz * ((cy / 8) * s->f10 + (x0 / 8));
+        ye = (y1 + 7) & ~7;
+        rowadv = s->f10 * tilesz;
+        xe = (x1 + 7) & ~7;
+
+        if (cy >= ye)
+            return;
+        do {
+            int yo;
+            int cx;
+            char *p = row;
+            int th;
+            if (cy >= y) {
+                yo = 0;
+            } else {
+                yo = y - cy;
+            }
+            th = y1 - cy;
+            if (th > 8)
+                th = 8;
+            th -= yo;
+            for (cx = x0; cx < xe; cx += 8) {
+                int xo = (cx < x) ? x - cx : 0;
+                int tw = x1 - cx;
+                if (tw > 8)
+                    tw = 8;
+                tw -= xo;
+                func_020682F8(p, xo, yo, tw, th, px, bpp);
+                p = p + tilesz;
+            }
+            row = row + rowadv;
+            cy = cy + 8;
+        } while (cy < ye);
+    }
+
+==============================================================================
+2026-09-21 - fourth pass (ARM lane). 0x02068C84 only.
+==============================================================================
+
+func_02068C84 @ 0x02068C84 (500 bytes) - DIFF, 484 compiled, 390 concrete out
+------------------------------------------------------------------------------
+NEW row; no previous pass reached it.  It is the SWIZZLED twin of
+func_02068AE8 in the section above: same surface, same pixel expansion, same
+whole-tile clipping, the same seven-argument per-tile filler func_020682F8,
+but the tile's byte offset is NOT a linear row advance.  It comes from a call
+to func_020681E4 once per tile, and the two extra arguments that call takes
+are the LOW TWO BYTES of the surface's +0x10 word:
+
+    func_020681E4(tx, ty, s->w, s->h, (u8)s->f10, (u8)(s->f10 >> 8))
+
+The image proves the two-bytes-of-one-word reading: `ldr r1, [r0, #0x10]` at
+0x02068D34 loads the whole word and 0x02068D74..0x02068D88 extract byte 0 and
+byte 1 out of it with two shift pairs (`lsl #0x18 / lsr #0x18` and
+`lsl #0x10 / lsr #0x18`), spilling both to [sp,#0x20] and [sp,#0x24].
+Declaring them as two `u8` struct fields gives two `ldrb`s and is 8 bytes
+short.
+
+Shape (the whole loop nest reproduces instruction for instruction):
+
+  void func_02068C84(struct Surface *s, u32 arg, int x, int y, int w, int h)
+  {
+      u32 px;  int bpp = s->bpp;
+      int x1 = x + w, y1 = y + h;
+      if (bpp == 4) { px = arg | (arg << 4); px = px | (px << 8); }
+      else          { px = arg | (arg << 8); }
+      px = px | (px << 16);
+      x0 = x & ~7;  cy = y & ~7;  tilesz = (bpp << 6) / 8;
+      xe = (x1 + 7) & ~7;  ye = (y1 + 7) & ~7;  ty = cy / 8;
+      sw = s->w; sh = s->h; base = s->base;
+      f10 = s->f10; sx = (u8)f10; sy = (u8)(f10 >> 8);
+      if (cy >= ye) return;
+      do {
+          int tx = x0 / 8;
+          yo = (cy >= y) ? 0 : y - cy;
+          th = y1 - cy;  if (th > 8) th = 8;  th -= yo;
+          for (cx = x0; cx < xe; cx += 8) {
+              int off = func_020681E4(tx, ty, sw, sh, sx, sy);
+              int xo = (cx < x) ? x - cx : 0;
+              int tw = x1 - cx;  if (tw > 8) tw = 8;  tw -= xo;
+              func_020682F8(base + tilesz * off, xo, yo, tw, th, px, bpp);
+              tx = tx + 1;
+          }
+          ty = ty + 1;  cy = cy + 8;
+      } while (cy < ye);
+  }
+
+ONE LEVER that this row needs and func_02068AE8 did not: the pixel expansion
+must be a TWO-ARMED if/else here, NOT the default-then-override form the
+second pass found for func_02068A18 / func_02068AE8.  The image predicates
+BOTH arms into the same register -- `orreq r1, fp, fp, lsl #4` at 0x02068CD0,
+`orreq r1, r1, r1, lsl #8` at 0x02068CE0, `orrne r1, fp, fp, lsl #8` at
+0x02068D04, `orr fp, r1, r1, lsl #16` at 0x02068D20 -- which is exactly what
+the if/else gives.  Default-then-override here emits an unpredicated
+`orr r2, r1, r1, lsl #8` plus a `streq`/`strne` pair to a spill slot and is
+4 bytes worse.  So the two spellings are NOT interchangeable across the
+family: A18/AE8 want default-then-override, C84 wants the if/else.
+
+The whole back half is right.  From +0x0124 to the end every instruction
+matches one-for-one in kind and order -- the `sublt r1, sl, r4` / `movge r1,
+#0` clamp, the `stm sp, {th, px}` argument build, the `mla r0, tilesz, off,
+base`, both `bl` sites and both loop tails.  The residue is SPILL-SLOT and
+REGISTER assignment only:
+
+  * the image spills `bpp` to [sp,#0x10] and RE-READS it as a word at every
+    use -- `str r4, [sp, #0x10]` at 0x02068C98 immediately followed by
+    `ldr r1, [sp, #0x10]` at 0x02068C9C, then again at 0x02068CDC for the
+    `lsl r5, r2, #6` and at 0x02068DA4... -- while 1.1p1 -O4,p keeps it in a
+    register.  `int bpp` and `u8 bpp` are byte-for-byte identical here (484
+    both ways), so the u8 lever that closed AE8's size does nothing on C84.
+  * because bpp is in a register, 1.1p1 MERGES the third stacked argument
+    into the argument build, emitting `stmib sp, {r2, fp}` where the image
+    writes `stm sp, {r5, fp}` at 0x02068D20 and a separate
+    `str r2, [sp, #8]` at 0x02068E30.  That merge is the whole 4-byte
+    difference at the call, and the remaining 12 are the corresponding slot
+    shuffle (the image needs one more spill word: `sub sp, sp, #0x48` and a
+    ten-register `push {r3, ...}` against 1.1p1's `#0x44` and nine).
+
+THE PIN WAS PROBED AND REFUSED.  `--cc ../2.0/sp2 -O4,p -proc arm946e` on the
+same source is 488 bytes and 409 concrete out, against 1.1p1's 484/390: it
+narrows the size gap by 4 and makes the byte count WORSE, and does not
+reproduce the bpp spill either.  So despite the `stm` merge reading like the
+"kept constants" tell, 0x02068C84 is NOT a 2.0 row -- the same conclusion the
+third pass reached for its sibling 0x02068AE8, measured independently.  Do
+not spend the probe again.
+
+The thing to chase is the spill decision, not the front end: find the source
+shape that makes 1.1p1 keep `bpp` in memory across the two calls (the image's
+`ldrb` / `str` / immediate `ldr` triple at 0x02068C8C..0x02068C9C is a local
+the allocator refused a register).  Taking its address is the obvious next
+try and was not measured here.
+
+Not filed anywhere: DIFF, by rule 6.
+
+==============================================================================
+2026-09-21 - fifth pass (ARM lane). 0x02068C84 spill lever probed and refused.
+==============================================================================
+
+The fourth pass above ended by naming the next try: "find the source shape
+that makes 1.1p1 keep `bpp` in memory across the two calls ... Taking its
+address is the obvious next try and was not measured here."
+
+MEASURED NOW, and it does not work. Baseline re-derivation of the fourth
+pass's source under dsi/1.1p1 -O4,p gives 476 bytes / 382 concrete out (the
+fourth pass recorded 484/390; the four-byte discrepancy is a transcription
+difference in the notes, not a behaviour change -- the shape is the same).
+Three levers measured against that baseline:
+
+  1. `int *bp = &bpp;` with every use spelled `*bp`  ->  476 bytes, 380 out.
+     Two bytes better and the size gap is UNCHANGED. Taking the address does
+     not make the allocator spill it: 1.1p1 proves the pointer never escapes
+     and keeps the value in a register anyway.
+  2. `volatile int bpp_v = s->bpp; int bpp = bpp_v;`  ->  480 bytes, 388 out.
+     STRICTLY WORSE than baseline on both counts.
+  3. `volatile` on the five coordinate locals (x0, xe, ye, cy, ty), the
+     obvious way to chase the image's near-total stack traffic  ->  460 bytes,
+     378 out. The byte count improves slightly but the size gap WIDENS from
+     24 to 40. Wrong direction.
+
+So the "chase the spill decision" avenue the fourth pass proposed is closed
+for the two spellings that exist to force a spill. The image's `sub sp, #0x48`
+against 1.1p1's `#0x44` -- one extra stack word -- and its `str`/`ldr`
+immediately-adjacent pairs (0x02068C98/0x02068C9C, and again at 0x02068CCC,
+0x02068CDC, 0x02068D1C ...) remain unexplained by any source-level lever.
+0x02068C84 stays DIFF. The pin remains refused on the fourth pass's own
+measurement; do not re-probe it.
+
+0x02068AE8 was NOT re-probed this pass: the third pass's row above is explicit
+that both of its residual sites were measured against the pin and that the
+remaining work is allocation, so the same three levers would apply to it and
+two of the three are already known-worse on its sibling.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_02068808.c:85: declaration syntax error
+
+==============================================================================
+2026-09-22 - wave 8 (pseudo-family cluster_020682DC).  A18 and A68 CLOSED.
+==============================================================================
+
+func_02068A18 and func_02068A68 are now EXACT under dsi/1.1p1 and filed in
+src/matched/.  THE LEVER, which every earlier pass on this file missed: the
+final `| (t << 16)` step of the pixel expansion is written INSIDE BOTH ARMS,
+
+    if (bpp == 4) { t = arg | (arg << 4); t = t | (t << 8); arg = t | (t << 16); }
+    else          { t = arg | (arg << 8); arg = t | (t << 16); }
+
+The compiler tail-merges exactly that one shared step back out of the arms,
+so the arms stay predicated into a temporary (orreq/orreq/orrne r0) and the
+merged `orr r1, r0, r0, lsl #16` lands in the parameter's own register, which
+is the image.  Written once after the join, the shared `| (x << 8)` step is
+tail-merged instead (68 bytes), and writing the arms through the parameter in
+place sinks the orrne past the multiply (76 bytes).  Default-then-override
+(the second pass's 72-byte form) is not needed.  A18 also needs `n = w * h`
+as its own statement; A68 needs `dst = s->base` assigned AFTER the two
+products (in the declaration it is the same bytes with dst in r5, 24 out).
+
+func_02068AE8 -- still DIFF.  The both-arms expansion plus `int bpp` makes
+the first 0x4C bytes (prologue, both argument spills, the whole expansion)
+byte-identical under both front ends; the residue is allocation: the image
+keeps bpp in fp and SPILLS the tile size to [sp,#0x14] (re-read inside the
+inner loop), every spelling here keeps the tile size in a register and
+spills bpp or px instead; and the y-offset `movge r8,#0 / bge` branch over a
+three-instruction else stays predicated under both front ends (if/else,
+else-first, ternary all measured).  Declaring the locals in the image's
+stack-slot order (cy, x1, y1, ye, row, x0, tilesz, rowadv) does not move it.
+permuter from the 1.1p1 source: hill best 164 out, but only through
+`volatile tilesz` plus a temp that reads x0 before it is assigned (a data-flow
+bug, rejected); anneal 2000 best 183 via an 18-mutation chain.
+
+/* best source, 412 bytes against 412, 245 concrete bytes out, ../2.0/sp2 (also 412/245 under 1.1p1) */
+/*
+ * function: func_02068AE8
+ * address:  0x02068AE8
+ * packet:   pkt_02068808
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * Fill an axis-aligned rectangle on a tiled 8x8 surface. The rectangle is
+ * clipped to whole tiles (both coordinates rounded down to a multiple of 8,
+ * both extents rounded up), and each tile in the covered range is handed to
+ * func_020682F8 with the sub-rectangle offsets and extents inside that tile.
+ *
+ * symbols:
+ *   func_020682F8    0x020682F8  arm
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02068AE8.c \
+ *       --func func_02068AE8 --addr 0x02068AE8 --cc 1.1p1 --arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+struct Surface {
+    char *base;   /* +0x00 */
+    int   w;      /* +0x04 */
+    int   h;      /* +0x08 */
+    u8    bpp;    /* +0x0C */
+    int   f10;    /* +0x10 stride in tiles */
+};
+
+extern void func_020682F8(char *tile, int xo, int yo, int tw, int th,
+                          u32 px, int bpp);
+
+void func_02068AE8(struct Surface *s, u32 arg, int x, int y, int w, int h)
+{
+    int cy;
+    int x1;
+    int y1;
+    int ye;
+    char *row;
+    int x0;
+    int tilesz;
+    int rowadv;
+    int bpp;
+    int xe;
+
+    bpp = s->bpp;
+    x1 = x + w;
+    y1 = y + h;
+    if (bpp == 4) { u32 t = arg | (arg << 4); t = t | (t << 8); arg = t | (t << 16); }
+    else { u32 t = arg | (arg << 8); arg = t | (t << 16); }
+    cy = y & ~7;
+    tilesz = (bpp << 6) / 8;
+    x0 = x & ~7;
+    row = s->base + tilesz * ((cy / 8) * s->f10 + (x0 / 8));
+    ye = (y1 + 7) & ~7;
+    rowadv = s->f10 * tilesz;
+    xe = (x1 + 7) & ~7;
+    if (cy >= ye)
+        return;
+    do {
+        int yo;
+        int cx;
+        char *p = row;
+        int th;
+        if (cy >= y) {
+            yo = 0;
+        } else {
+            yo = y - cy;
+        }
+        th = y1 - cy;
+        if (th > 8)
+            th = 8;
+        th -= yo;
+        for (cx = x0; cx < xe; cx += 8) {
+            int xo = (cx < x) ? x - cx : 0;
+            int tw = x1 - cx;
+            if (tw > 8)
+                tw = 8;
+            tw -= xo;
+            func_020682F8(p, xo, yo, tw, th, arg, bpp);
+            p = p + tilesz;
+        }
+        row = row + rowadv;
+        cy = cy + 8;
+    } while (cy < ye);
+}
+
+permuter best result line (hill 800, from the 1.1p1 412/252 variant):
+  best      DIFF   asm=3870  bytes-out=164  size=412/412
+  mutations volatile-add(tilesz) ; temp(tmp=((cy / 8) * s->f10) + (x) ; temp(tmp1=...)   [rejected: reads x0 uninitialised]
+
+func_02068C84 -- still DIFF, but 500 against 500 and 72 out under ../2.0/sp2
+(was 484/390).  Three new levers, all measured:
+  * The +0x10 word is a BITFIELD STRUCT copied whole into a local,
+    `struct Swz { u32 x:8; u32 y:8; u32 rest:16; } f10 = s->f10;`.  That is
+    what the image's otherwise-dead `str r1, [sp, #0x44]` is (the struct
+    local's home), and the two shift pairs are the field reads.  It is also
+    what gives the 0x48 frame and the bpp spill the fifth pass chased with
+    address-taking and volatile: both appear on their own once the struct
+    local exists.
+  * Declaring the locals in the image's stack-slot order (f10, cy, x1, y1,
+    ye, base, tx0, x0, sy, sx, sh, sw, tilesz, bpp -- later declaration at the
+    lower address) with `tx0 = x0 / 8` as its own hoisted local: 484 -> 496.
+  * `yo = (cy < y) ? y - cy : 0;` (cy on the left of the compare): 496 -> 500.
+The pin DOES help this row now: ../2.0/sp2 500/72 against 1.1p1 492/256 on the
+same source.  What is left: the image's yo `movge sb,#0 / bge` branch over a
+three-instruction else (both front ends predicate it here) and the loop
+registers (image cx r4, tx r6, xe r7, ty r8, th r5; compiled cx r6, tx r7,
+xe r4, ty r5, th r8).
+
+/* best source, 500 bytes against 500, 72 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_02068C84
+ * address:  0x02068C84
+ * packet:   pkt_02068808
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   func_020681E4    0x020681E4  arm
+ *   func_020682F8    0x020682F8  arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+struct Swz { u32 x : 8; u32 y : 8; u32 rest : 16; };
+
+struct Surface {
+    char *base;   /* +0x00 */
+    int   w;      /* +0x04 */
+    int   h;      /* +0x08 */
+    u8    bpp;    /* +0x0C */
+    struct Swz f10; /* +0x10 */
+};
+
+extern int func_020681E4(int tx, int ty, int w, int h, int sx, int sy);
+extern void func_020682F8(char *tile, int xo, int yo, int tw, int th,
+                          u32 px, int bpp);
+
+void func_02068C84(struct Surface *s, u32 arg, int x, int y, int w, int h)
+{
+    struct Swz f10;
+    int cy;
+    int x1;
+    int y1;
+    int ye;
+    char *base;
+    int tx0;
+    int x0;
+    int sy;
+    int sx;
+    int sh;
+    int sw;
+    int tilesz;
+    u8 bpp;
+    int xe, ty, cx;
+
+    bpp = s->bpp;
+    x1 = x + w;
+    y1 = y + h;
+    if (bpp == 4) { u32 t = arg | (arg << 4); t = t | (t << 8); arg = t | (t << 16); }
+    else { u32 t = arg | (arg << 8); arg = t | (t << 16); }
+    x0 = x & ~7;
+    cy = y & ~7;
+    ye = (y1 + 7) & ~7;
+    tilesz = (bpp << 6) / 8;
+    tx0 = x0 / 8;
+    f10 = s->f10;
+    ty = cy / 8;
+    xe = (x1 + 7) & ~7;
+    sw = s->w;
+    sh = s->h;
+    base = s->base;
+    sx = f10.x;
+    sy = f10.y;
+    if (cy >= ye)
+        return;
+    do {
+        int tx = tx0;
+        int yo, th;
+        yo = (cy < y) ? y - cy : 0;
+        th = y1 - cy;
+        if (th > 8)
+            th = 8;
+        th -= yo;
+        for (cx = x0; cx < xe; cx += 8) {
+            int off = func_020681E4(tx, ty, sw, sh, sx, sy);
+            int xo = (cx < x) ? x - cx : 0;
+            int tw = x1 - cx;
+            if (tw > 8)
+                tw = 8;
+            tw -= xo;
+            func_020682F8(base + tilesz * off, xo, yo, tw, th, arg, bpp);
+            tx = tx + 1;
+        }
+        ty = ty + 1;
+        cy = cy + 8;
+    } while (cy < ye);
+}
+
+permuter best result lines (../2.0/sp2):
+  hill 800 from the 82-byte variant:  best DIFF asm=1110 bytes-out=72 size=500/500 via reorder(+1) (applied above)
+  anneal 1500 from this source:       best DIFF asm=1095 bytes-out=69 size=500/500
+    mutations decl-order(th<->tx) ; block(if1,3) ; temp(tmp=~7) ; decl-order(cx<->sh) ; temp(tmp1=~7) ; split-assign(xe) ; decl-order(cx<->tilesz) ; copy(x0->x0_@40)
+
+==============================================================================
+2026-09-22, wave 9 (cluster_020682DC remainder).  0x02068C84 72 -> 8.
+==============================================================================
+
+func_02068C84 -- still DIFF, 500 against 500, 8 concrete bytes out, ../2.0/sp2
+(was 72).  Three new levers, all measured, on top of the wave-8 source above:
+  * th goes through a TEMPORARY: `t = y1 - cy; if (t > 8) t = 8; th = t - yo;`
+    The image computes the clamp in r0 and only then `sub r5, r0, sb`; with
+    `th -= yo` in place th is clamped in its own register.  72 -> 42.
+  * `tx = tx0` is assigned AFTER the yo ternary, not in the loop-block
+    declaration: the image's `ldr r6, [sp, #0x2c]` comes after the yo branch
+    joins.  42 -> 27 (together with the th temporary).
+  * The five loop registers are colored in DECLARATION ORDER: declare
+    `cx, th, tx, xe, ty` (all at function scope, in that order) and they land
+    in r4, r5, r6, r7, r8, exactly the image.  All 120 orders were compiled;
+    only this one reaches 8 (the next best is 13).  27 -> 8.
+The last 8 bytes are one scheduling pair at +0x019C/+0x01A0: the image emits
+`stm sp, {r5, fp}` (th, px as stack arguments 5 and 6) BEFORE
+`sub r3, r2, r1` (tw - xo), the compile after it.  Measured and flat: tw
+through a temporary (two spellings), `tw - xo` inline as the argument,
+`tw -= xo` inside the argument list, a ternary clamp, `u32 tw`, a named
+tile pointer, the call's first argument cast to u32 *, px as a separate
+local (187/208, far worse), xo after tw (26), and the same source under
+2.0 base/sp1/sp2p2/sp2p3/sp2p4 (all 8).  1.1p1 is 492 bytes.
+permuter from this source (../2.0/sp2):
+  hill 800:     no single mutation improves DIFF asm=200 bytes-out=8 size=500/500 (505 tried)
+  anneal 2000:  best DIFF asm=200 bytes-out=8 size=500/500 (nothing moved)
+
+/* best source, 500 bytes against 500, 8 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_02068C84
+ * address:  0x02068C84
+ * packet:   pkt_02068808
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   func_020681E4    0x020681E4  arm
+ *   func_020682F8    0x020682F8  arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+struct Swz { u32 x : 8; u32 y : 8; u32 rest : 16; };
+
+struct Surface {
+    char *base;   /* +0x00 */
+    int   w;      /* +0x04 */
+    int   h;      /* +0x08 */
+    u8    bpp;    /* +0x0C */
+    struct Swz f10; /* +0x10 */
+};
+
+extern int func_020681E4(int tx, int ty, int w, int h, int sx, int sy);
+extern void func_020682F8(char *tile, int xo, int yo, int tw, int th,
+                          u32 px, int bpp);
+
+void func_02068C84(struct Surface *s, u32 arg, int x, int y, int w, int h)
+{
+    struct Swz f10;
+    int cy;
+    int x1;
+    int y1;
+    int ye;
+    char *base;
+    int tx0;
+    int x0;
+    int sy;
+    int sx;
+    int sh;
+    int sw;
+    int tilesz;
+    u8 bpp;
+    int cx;
+    int th;
+    int tx;
+    int xe;
+    int ty;
+
+    bpp = s->bpp;
+    x1 = x + w;
+    y1 = y + h;
+    if (bpp == 4) { u32 t = arg | (arg << 4); t = t | (t << 8); arg = t | (t << 16); }
+    else { u32 t = arg | (arg << 8); arg = t | (t << 16); }
+    x0 = x & ~7;
+    cy = y & ~7;
+    ye = (y1 + 7) & ~7;
+    tilesz = (bpp << 6) / 8;
+    tx0 = x0 / 8;
+    f10 = s->f10;
+    ty = cy / 8;
+    xe = (x1 + 7) & ~7;
+    sw = s->w;
+    sh = s->h;
+    base = s->base;
+    sx = f10.x;
+    sy = f10.y;
+    if (cy >= ye)
+        return;
+    do {
+        int yo, t;
+        yo = (cy < y) ? y - cy : 0;
+        tx = tx0;
+        t = y1 - cy;
+        if (t > 8)
+            t = 8;
+        th = t - yo;
+        for (cx = x0; cx < xe; cx += 8) {
+            int off = func_020681E4(tx, ty, sw, sh, sx, sy);
+            int xo = (cx < x) ? x - cx : 0;
+            int tw = x1 - cx;
+            if (tw > 8)
+                tw = 8;
+            tw -= xo;
+            func_020682F8(base + tilesz * off, xo, yo, tw, th, arg, bpp);
+            tx = tx + 1;
+        }
+        ty = ty + 1;
+        cy = cy + 8;
+    } while (cy < ye);
+}
+
+func_02068AE8 -- still DIFF.  The C84 loop levers transfer: with the yo
+ternary `(cy < y) ? y - cy : 0`, th through a temporary, `p = row` after yo,
+and the loop registers declared `cx, th, xe, p, yo` (image r4..r8), the whole
+loop header +0x00DC..+0x0144 is byte-identical, including the kept `movge
+r8, #0 / bge` branch the earlier passes could not produce.  But that source
+is 416 bytes against 412: the compiler spills bpp (to [sp,#0x14]) and keeps
+the tile size in fp, where the image keeps bpp in fp and spills the tile
+size, so the call's third stack argument costs a reload plus a separate
+`str` instead of the image's `stm sp, {r5, sl, fp}`.  Measured and flat:
+bpp at every declaration position as int/u32/u8 (42 variants, best 416/227),
+all 120 orders of the five loop registers x int/u8 bpp (240, best 416/227),
+the tile size recomputed as `(bpp << 6) / 8` at one, two or three sites
+(CSE'd to the same code, or 420), bpp re-read as `s->bpp` at the call (420).
+The size-exact best is still the wave-8 412/245 source above.
+permuter from the 416/227 source: hill 800 best DIFF asm=4050 bytes-out=137
+size=412/412 via hoist-down(row,+4) ; type:l(x0:int->u8) -- REJECTED, the
+u8 x0 truncates a coordinate (data-flow change).
+
+==============================================================================
+2026-09-23, wave 10 (cluster_020682DC).  0x02068C84 and 0x02068AE8 CLOSED;
+0x02068808 first transcription.
+==============================================================================
+
+func_02068C84 -- EXACT under ../2.0/sp2, filed src/matched/func_02068C84.c
+(packet pkt_02068AE8).  The last 8 bytes (the `stm sp, {r5, fp}` /
+`sub r3, r2, r1` scheduling pair) close with ONE change to the wave-9 source
+above: the tile size reads the field again, `tilesz = (s->bpp << 6) / 8;`
+instead of `(bpp << 6) / 8`.  The two loads CSE into the one `ldrb`, but the
+tile size becomes a separate value in the IR and the scheduler then puts the
+stack-argument `stm` before the `sub`.  The permuter (hill 800, anneal 2000,
+--types) never moved the residue from the wave-9 source: it does not mutate a
+load into a re-read of a field.  Also measured: declaring func_020682F8's bpp
+parameter `u8` in this caller (with the old tile size) is EXACT too, but the
+callee's own definition is EXACT only with `int bpp`, so the re-read is the
+reading filed.  Refused: K&R declarations of either callee (8 out), `tw - xo`
+inline or as a ternary (8), a nested call for the tile index (552 / 504),
+every other dsi / 1.2 / 2.0 build (492, 536..544, or the same 8).
+
+func_02068AE8 -- EXACT under ../2.0/sp2, filed src/matched/func_02068AE8.c
+(packet pkt_02068AE8).  From the wave-9 416/227 loop shape (yo ternary, p =
+row after it, th through a temporary, `cx, th, xe, p, yo` declared at
+function scope), two changes:
+  * `tilesz = (s->bpp << 6) / 8;` -- the same lever as C84.  From the bpp
+    local, bpp is the spilled value and the tile size takes fp; reading the
+    field again gives the image's choice (bpp in fp, the tile size spilled to
+    [sp,#0x14]).  416 -> 408, the register map then right everywhere.
+  * the two rounded bounds before the row pointer: `xe, ye, row, rowadv`.
+    tools/permuter.py hill from the 408 source found reorder(+2) (412/72);
+    compiling all 24 orders of the four statements, only the two with
+    `xe, ye` first are exact (`xe, ye, row, rowadv` and `xe, ye, rowadv, row`).
+Both are 1.1p1-DIFF (408 bytes).  The int prototype of func_020682F8 is kept.
+
+func_02068808 @ 0x02068808 (528 bytes) - DIFF, first transcription.  The
+SWIZZLED sibling of func_02068670: the same glyph clip (gw = g[0][1], gh =
+hdr->ch, the two `x + gw < 0` / `y + gh < 0` returns, tx0/ty0 ternaries, the
+unsigned clamp of tx1/ty1 against the surface w/h, nx/ny with the `subs` /
+`cmp` pair of returns), the same Blit block on the stack at sp+0x24, and a
+walk that asks func_020681E4(tx, ty, w, h, swz.x, swz.y) for each tile's
+index and hands `base + off * tilesz` to func_02068430.  Size-exact only under
+../2.0/sp2 (528; 1.1p1 520), with the frame (0x4c) and push list right.
+What the image fixes about the source:
+  * the surface's w and h are read TWICE: once for the clamp (the early
+    `ldmib r0, {r3, r5}`, scheduled above the gw == 0 `popeq`) and again
+    after the Blit stores for the call arguments (spilled to [sp,#0x14] /
+    [sp,#0x18]).  Clamping with `s->w`/`s->h` inline and assigning
+    `sw = s->w; sh = s->h;` after the Blit stores keeps both loads (the
+    inline call-argument form keeps s live in sl and loads inside the loop,
+    508/516 bytes; clamping through early sw/sh locals CSEs the second read
+    away, 524);
+  * the +0x10 word is copied whole (the dead `str r3, [sp, #0x20]`) and the
+    swizzle bytes are its two low bytes, exactly as in func_02068C84;
+  * tx restarts from tx0 per row and increments while cx steps down by 8.
+Residue: allocation and the placement of the g[1] load (the image loads it
+late, at +0xF0, from g in r6; the compile early), x/y stored to their spill
+slots before the gw test in the image.
+permuter (../2.0/sp2, from the source below):
+  hill 800:  best DIFF asm=3630 bytes-out=283 size=528/528
+             via reorder(-2) ; temp(tmp=(u32) tx1)
+
+/* best source, 528 bytes against 528, 313 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_02068808
+ * address:  0x02068808
+ * packet:   pkt_02068430
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   func_020681E4    0x020681E4  arm
+ *   func_02068430    0x02068430  arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+struct Swz { u32 x : 8; u32 y : 8; u32 rest : 16; };
+
+struct Surface {
+    char *base;     /* +0x00 */
+    u32   w;        /* +0x04  in tiles */
+    u32   h;        /* +0x08  in tiles */
+    u8    bpp;      /* +0x0C */
+    struct Swz f10; /* +0x10 */
+};
+
+struct Hdr { u8 cw; u8 ch; u8 pad[4]; u8 bpp; };
+struct Fnt { u8 pad[8]; struct Hdr *hdr; };
+
+struct Blit {
+    char *dst;    /* +0x00 */
+    u8   *src;    /* +0x04 */
+    int   x;      /* +0x08 */
+    int   y;      /* +0x0C */
+    int   w;      /* +0x10 */
+    int   h;      /* +0x14 */
+    int   stride; /* +0x18 */
+    int   sbpp;   /* +0x1C */
+    int   bpp;    /* +0x20 */
+    int   base;   /* +0x24 */
+};
+
+extern int func_020681E4(int tx, int ty, int w, int h, int sx, int sy);
+extern void func_02068430(struct Blit *p);
+
+void func_02068808(struct Surface *s, struct Fnt **font, int x, int y, int color, u8 **g)
+{
+    struct Blit b;
+    int tilesz = (s->bpp << 6) / 8;
+    int gw = g[0][1];
+    struct Hdr *hdr = (*font)->hdr;
+    char *base;
+    int gh;
+    int tx0, ty0, tx1, ty1, nx, ny, xe, ye, cx, tx;
+    u32 sw, sh;
+    struct Swz f10;
+    int sx, sy;
+
+    if (gw == 0)
+        return;
+    gh = hdr->ch;
+    if (x + gw < 0)
+        return;
+    if (y + gh < 0)
+        return;
+    tx0 = (x > 0) ? (u32)x >> 3 : 0;
+    ty0 = (y > 0) ? (u32)y >> 3 : 0;
+    tx1 = (u32)(x + gw + 7) >> 3;
+    if (s->w <= (u32)tx1)
+        tx1 = s->w;
+    ty1 = (u32)(y + gh + 7) >> 3;
+    if (s->h <= (u32)ty1)
+        ty1 = s->h;
+    nx = tx1 - tx0;
+    ny = ty1 - ty0;
+    if (nx < 0)
+        return;
+    if (ny < 0)
+        return;
+    base = s->base;
+    if (x >= 0)
+        x &= 7;
+    if (y >= 0)
+        y &= 7;
+    b.src = g[1];
+    b.base = color - 1;
+    xe = x - (nx << 3);
+    ye = y - (ny << 3);
+    b.h = gh;
+    b.w = gw;
+    b.sbpp = (*font)->hdr->bpp;
+    b.bpp = s->bpp;
+    b.stride = (*font)->hdr->bpp * (*font)->hdr->cw;
+    f10 = s->f10;
+    sw = s->w;
+    sh = s->h;
+    sx = f10.x;
+    sy = f10.y;
+    for (; y > ye; y -= 8) {
+        b.y = y;
+        tx = tx0;
+        for (cx = x; cx > xe; cx -= 8) {
+            int off = func_020681E4(tx, ty0, sw, sh, sx, sy);
+            b.dst = base + off * tilesz;
+            b.x = cx;
+            func_02068430(&b);
+            tx++;
+        }
+        ty0++;
+    }
+}
+
+
+2026-09-23, wave 11 (cluster_020682DC remainder).  func_02068808 313 -> 168.
+==============================================================================
+
+func_02068808 -- still DIFF, 528 against 528, 168 concrete bytes out under
+../2.0/sp2 and ../2.0/sp2p2 (1.1p1 is now size-exact too, 528/196).  From
+the wave-10 transcription, each step measured:
+  * the clamp bounds are EARLY LOCALS in the declarations, `u32 w = s->w;
+    u32 h = s->h;` after hdr: this is the image's `ldmib r0, {r3, r5}` above
+    the gw == 0 `popeq`, and the late `sw = s->w; sh = s->h;` after the
+    Blit stores still loads again (+0x164/+0x168 byte-identical): 313 -> 256
+    (524 bytes until the next step);
+  * the tile ternaries else-first: `tx0 = (x <= 0) ? 0 : (u32)x >> 3;`
+    (image movle before lsrgt), same for ty0: 256 -> 246 (still 524);
+  * `int sy, sx;` declared in that order (sy lower): back to 528, 173;
+  * permuter hill reorders (base read before the x/y masks, g[1] after):
+    158; then the Blit stores in the image's order (the stores are never
+    reordered): `b.base, b.h, b.src, b.w` with `base = s->base;` first and
+    both masks before them: 168 as a readable source (the 158 order puts
+    the masks between the stores; 179 with the masks split around base).
+Refused: the late sw/sh read from the early locals (CSE, 524), swizzle
+args passed as `f10.x, f10.y` (199), sx/sy as u32 (173) or u8 (536),
+`sx, sy` assigned in the other order (524), all 24 orders of the four
+initialised declarations tilesz/gw/hdr/w-h (168 floor).
+What is left: tilesz in r5/sb against the compile's r4/fp, gw r4 against
+r6, and the image's split `str r8, [sp]` / `str r7, [sp, #4]` for the two
+stack arguments where the compile merges them into `stm sp, {r8, sb}`.
+permuter (../2.0/sp2):
+  hill 500 from the early-locals source: best DIFF asm=2140 bytes-out=173 via copy(sx->sx_@54)
+  hill 700 from the sy/sx order: best DIFF asm=1535 bytes-out=158 size=528/528 via reorder(-1) ; reorder(+1)
+  anneal 3000 from the source below: best DIFF asm=2585 bytes-out=120 size=528/528
+    via a 22-mutation chain (temporaries for *font, g[1], g[0][1], ty1, pads, a copy of g) -- not recoverable.
+
+/* best source, 528 bytes against 528, 168 concrete bytes out, ../2.0/sp2 */
+/*
+ * function: func_02068808
+ * address:  0x02068808
+ * packet:   pkt_020682DC
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p -proc arm946e
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   func_020681E4    0x020681E4  arm
+ *   func_02068430    0x02068430  arm
+ */
+typedef unsigned char u8;
+typedef unsigned int u32;
+struct Swz
+{
+  u32 x : 8;
+  u32 y : 8;
+  u32 rest : 16;
+};
+struct Surface
+{
+  char *base;
+  u32 w;
+  u32 h;
+  u8 bpp;
+  struct Swz f10;
+};
+struct Hdr
+{
+  u8 cw;
+  u8 ch;
+  u8 pad[4];
+  u8 bpp;
+};
+struct Fnt
+{
+  u8 pad[8];
+  struct Hdr *hdr;
+};
+struct Blit
+{
+  char *dst;
+  u8 *src;
+  int x;
+  int y;
+  int w;
+  int h;
+  int stride;
+  int sbpp;
+  int bpp;
+  int base;
+};
+extern int func_020681E4(int tx, int ty, int w, int h, int sx, int sy);
+extern void func_02068430(struct Blit *p);
+void func_02068808(struct Surface *s, struct Fnt **font, int x, int y, int color, u8 **g)
+{
+  struct Blit b;
+  int tilesz = (s->bpp << 6) / 8;
+  int gw = g[0][1];
+  struct Hdr *hdr = (*font)->hdr;
+  u32 w = s->w;
+  u32 h = s->h;
+  char *base;
+  int gh;
+  int tx0;
+  int ty0;
+  int tx1;
+  int ty1;
+  int nx;
+  int ny;
+  int xe;
+  int ye;
+  int cx;
+  int tx;
+  u32 sw;
+  u32 sh;
+  struct Swz f10;
+  int sy;
+  int sx;
+  if (gw == 0)
+    return;
+  gh = hdr->ch;
+  if ((x + gw) < 0)
+    return;
+  if ((y + gh) < 0)
+    return;
+  tx0 = (x <= 0) ? (0) : (((u32) x) >> 3);
+  ty0 = (y <= 0) ? (0) : (((u32) y) >> 3);
+  tx1 = ((u32) ((x + gw) + 7)) >> 3;
+  if (w <= ((u32) tx1))
+    tx1 = w;
+  ty1 = ((u32) ((y + gh) + 7)) >> 3;
+  if (h <= ((u32) ty1))
+    ty1 = h;
+  nx = tx1 - tx0;
+  ny = ty1 - ty0;
+  if (nx < 0)
+    return;
+  if (ny < 0)
+    return;
+  base = s->base;
+  if (x >= 0)
+    x &= 7;
+  if (y >= 0)
+    y &= 7;
+  b.base = color - 1;
+  xe = x - (nx << 3);
+  ye = y - (ny << 3);
+  b.h = gh;
+  b.src = g[1];
+  b.w = gw;
+  b.sbpp = (*font)->hdr->bpp;
+  b.bpp = s->bpp;
+  b.stride = (*font)->hdr->bpp * (*font)->hdr->cw;
+  f10 = s->f10;
+  sw = s->w;
+  sh = s->h;
+  sx = f10.x;
+  sy = f10.y;
+  for (; y > ye; y -= 8)
+  {
+    b.y = y;
+    tx = tx0;
+    for (cx = x; cx > xe; cx -= 8)
+    {
+      int off = func_020681E4(tx, ty0, sw, sh, sx, sy);
+      b.dst = base + (off * tilesz);
+      b.x = cx;
+      func_02068430(&b);
+      tx++;
+    }
+
+    ty0++;
+  }
+
+}
+re-verified 2026-09-23 by tools/match.py: DIFF, 528 bytes against 528, 168 concrete bytes out, ../2.0/sp2
+
+==============================================================================
+APPENDED 2026-09-23, wave 13 (NitroSystem residues lane): CLOSED
+==============================================================================
+func_02068808 (DrawGlyph1D) is EXACT (../2.0/sp2), filed in src/matched:
+NitroSystem g2d_CharCanvas.c, first compile of the library body.  Its
+callee func_020681E4 is GetCharIndex1D (still DIFF, see
+docs/notes/pkt_02067FE4.c.txt).

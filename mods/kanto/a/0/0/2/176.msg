@@ -1,0 +1,16 @@
+105 = Brock
+106 = Misty
+107 = Lt. Surge
+108 = Erika
+109 = Koga
+110 = Sabrina
+111 = Blaine
+112 = Giovanni
+113 = Lorelei
+114 = Bruno
+115 = Agatha
+116 = Lance
+117 = Blue
+118 = Oak
+122 = Red
+123 = Executives

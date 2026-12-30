@@ -1,0 +1,111 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov016",
+ "shard": "pkt_021C3280",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "DWCi_SceneOptMovComm_procScene",
+   "address": "0x021C3280",
+   "kind": "game",
+   "region": "ov016",
+   "source": "src/matched/ov/func_021C3280.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "DWCi_SceneOptMovComplete_procScene",
+   "address": "0x021C34E0",
+   "kind": "game",
+   "region": "ov016",
+   "source": "src/matched/ov/func_021C34E0.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021C34F4",
+     "0x021C3518"
+    ]
+   }
+  },
+  {
+   "name": "DWCi_SceneOptMovConfirm_procScene",
+   "address": "0x021C3714",
+   "kind": "game",
+   "region": "ov016",
+   "source": "src/matched/ov/func_021C3714.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021C3728",
+     "0x021C374C"
+    ]
+   }
+  },
+  {
+   "name": "DWCi_SceneOptMovConfirm1_procScene",
+   "address": "0x021C39A4",
+   "kind": "game",
+   "region": "ov016",
+   "source": "src/matched/ov/func_021C39A4.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021C39B8",
+     "0x021C39F8"
+    ]
+   }
+  },
+  {
+   "name": "DWCi_SceneOptMovDisconnect_procScene",
+   "address": "0x021C3C94",
+   "kind": "game",
+   "region": "ov016",
+   "source": "src/matched/ov/func_021C3C94.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021C3D58"
+    ]
+   }
+  },
+  {
+   "name": "DWCi_SceneOptMovFailure_procScene",
+   "address": "0x021C3F30",
+   "kind": "game",
+   "region": "ov016",
+   "source": "src/matched/ov/func_021C3F30.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021C3F44",
+     "0x021C3F84"
+    ]
+   }
+  }
+ ]
+}

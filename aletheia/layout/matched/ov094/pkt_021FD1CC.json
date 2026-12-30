@@ -1,0 +1,146 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov094",
+ "shard": "pkt_021FD1CC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "BTLV_EFFECT_IsPokeSpriteLoaded",
+   "address": "0x021F7F1C",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/ov094_func_021F7F1C.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "data:0x0220AF20"
+    ]
+   }
+  },
+  {
+   "name": "BTLV_EFFECT_GetMcss",
+   "address": "0x021F8694",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/func_021F8694.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "data:0x0220AF20"
+    ]
+   }
+  },
+  {
+   "name": "BTLV_EFFECT_GetMode",
+   "address": "0x021F8710",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/func_021F8710.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "data:0x0220AF20"
+    ]
+   }
+  },
+  {
+   "name": "BTLV_EFFVM_ResolveSlotKey",
+   "address": "0x021FCF2C",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/ov094_func_021FCF2C.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "BTLV_EFFVM_ResolveSide",
+   "address": "0x021FD04C",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/ov094_func_021FD04C.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BTLV_EFFVM_ResolveSideFromVm",
+   "address": "0x021FD070",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/func_021FD070.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BTLV_EFFVM_ResolveAnchorSlot",
+   "address": "0x021FD088",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/ov094_func_021FD088.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0220AD58"
+    ]
+   }
+  },
+  {
+   "name": "BTLV_MCSS_GetSlotPosition",
+   "address": "0x021FF3F4",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/ov094_func_021FF3F4.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BTLV_MCSS_GetSlotPositionForRule",
+   "address": "0x021FF3FC",
+   "kind": "game",
+   "region": "ov094",
+   "source": "src/matched/ov/ov094_func_021FF3FC.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "data:0x0220A050",
+     "data:0x0220A080",
+     "data:0x0220A158",
+     "data:0x0220A1A0"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,102 @@
+func_0202AF74 @ 0x0202AF74 (thumb, 52 compiled vs 56 original) - DIFF, one instruction.
+
+`(u8)((func_0202AFAC(a, b) * func_0202AFFC(a, b) * func_0202B04C(a, b)) / 0x3f01)`.
+The division is SIGNED: the original reaches 0x0209C0A4 (`_s32_div_f`, ARM) with a
+`blx`, so the operands must be `int`, not `u32` (a `u32`/`u32` spelling emits a
+`bl` to `_u32_div_f` and no `blx`). Closest shape (all but the last multiply's
+destination register):
+
+    u8 func_0202AF74(void *a, int b)
+    {
+        int v = func_0202AFAC(a, b);
+        int w = func_0202AFFC(a, b);
+        v = v * w;
+        v = v * func_0202B04C(a, b);
+        return (u8)(v / 0x3f01);
+    }
+
+Residue:
+
+    +001E  adds r1, r6, #0        | adds r1, r6, #0
+    +0020  muls r1, r7, r1        | muls r1, r7, r1
+    +0022  muls r1, r0, r1        | muls r0, r1, r0     <-- destination
+    +0024  adds r0, r1, #0        | (folded away)
+    +0026  ldr r1, [pc, #0xc]     | ldr r1, [pc, #8]
+    +0028  blx #0x209c0a4         | blx #0x209c0a4
+
+The original keeps the multiply's accumulator in r1 and pays an explicit
+`adds r0, r1, #0` to feed the division; this front end notices the result feeds
+r0 and folds the copy into the multiply's destination, which is why the function
+is 4 bytes short. Ruled out after compile: the single expression
+`f() * f() * f()` (front end reorders the calls to C, A, B), `v = v * f2;
+v = v * f3;` (same residue), `v = f2 * v; v = f3 * v;` (same residue),
+`int v = f1 * f2; v = f3 * v;` (28 bytes of diff, call order changes). The
+remaining choice is the allocator's destination register.
+
+Verified with:
+  python tools/match.py one --src <cand> --func func_0202AF74 \
+      --addr 0x0202AF74 --cc 1.1p1 --thumb
+  -> DIFF, compiled 52, original 56, 16 concrete bytes differ.
+
+Consequence: 0x0202AF34 (bare tail-call thunk to this address, one pool word in
+its own pool), 0x0202AE9C and 0x0202AE68 stay MATCH-capped on it.
+
+--- lane 3 (pkt_0202AF74), the three callees of the above ---
+
+func_0202AFAC 0x0202AFAC 80 bytes / func_0202AFFC 0x0202AFFC 80 bytes /
+func_0202B04C 0x0202B04C 88 bytes -- all three DIFF, 12 bytes wrong each:
+one three-instruction run in the tail-call argument setup. Everything else
+byte-identical, all relocations resolved (label).
+
+  +0034  ldrb r2, [r3, #0x16]  | str r0, [sp]        <- 5th arg stack store
+  +0036  adds r1, r6, r4       | ldrb r2, [r3, #0x16]
+  +0038  str r0, [sp]          | adds r1, r6, r4
+
+The original schedules the arg-3 load BEFORE the arg-5 stack store; the
+compiler puts the stack store first. Original argument-setup order is
+arg3, arg5, arg1, arg2, arg4 -- neither left-to-right nor right-to-left,
+so it is a scheduler artifact, not reachable by reordering the argument
+list. Closest C (func_0202AFAC; AFFC uses q+4 / +0x1c / func_0202B0D4 /
+func_0202B154, B04C uses q+8 / +0x22 / func_0202B104 / func_0202B174):
+
+    typedef unsigned char u8;
+    typedef unsigned int  u32;
+
+    extern u32 func_0202B0A4(u8 *p);
+    extern int func_0202B134(u8 *p);
+    extern u32 func_0202B194(u32 a, u32 b, u32 c, u32 d, u32 e);
+
+    u8 func_0202AFAC(u8 *p, int *q)
+    {
+        u32 n = func_0202B0A4(p);
+        u32 i;
+        int k;
+        int d;
+
+        if (n == 0) { i = 0; } else { i = (u8)(n - 1); }
+
+        if (n == i)
+            return *(u8 *)(p + n + 0x10);
+
+        k = *q >> 12;
+        d = k - func_0202B134(p);
+        if (d < 0) d = -d;
+
+        return (u8)func_0202B194(*(u8 *)(p + n + 0x16) << 4, *(u8 *)(p + n + 0x10),
+                                 *(u8 *)(p + i + 0x16) << 4, *(u8 *)(p + i + 0x10),
+                                 (u32)d);
+    }
+
+Two real levers on the way:
+  - `d = (*q >> 12) - func_0202B134(p);` makes the front end evaluate the
+    CALL first; binding the shifted load to a local k first (statement
+    order `k = *q >> 12; d = k - call(p);`) puts the load before the call
+    exactly as the original does.
+  - the callee must be `extern u32 func_0202B194(...)` with the result
+    cast `(u8)`, else the trailing `lsls r0,r0,#0x18; lsrs r0,r0,#0x18`
+    truncation is dropped and the function is 4 bytes short.
+
+Ruled out: inlining all five argument expressions (identical residue);
+binding arg1/arg2/arg3/arg4 to named locals (identical residue, the
+compiler re-schedules the loads back to the same place).
+re-verified 2026-09-21: no recoverable source in this note

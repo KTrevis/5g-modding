@@ -1,0 +1,172 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020328E0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "BACKUP_SYSTEM_WriteFooterBody",
+   "address": "0x020328E0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020328E0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_WriteFooterLastByte",
+   "address": "0x02032930",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02032930.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_InitSaveSeq",
+   "address": "0x02032970",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02032970.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_CalcDiffSize",
+   "address": "0x020329AC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020329AC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_CompareRecordStep",
+   "address": "0x02032A9C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02032A9C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_WriteRecord",
+   "address": "0x02032BF8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02032BF8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_WriteCrcTable",
+   "address": "0x02032C84",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02032C84.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_EndSave",
+   "address": "0x020331A4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020331A4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_CancelSaveSeq",
+   "address": "0x020331D0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020331D0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_EraseFooter",
+   "address": "0x02033200",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02033200.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_IncRecordCount",
+   "address": "0x02033264",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02033264.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BACKUP_SYSTEM_UpdateRecordCrc",
+   "address": "0x020332A4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020332A4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_020332FC",
+   "address": "0x020332FC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020332FC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BACKUP_SYSTEM_GetBlockArea"
+   ],
+   "addresses": [
+    "0x020332FC"
+   ]
+  }
+ ]
+}

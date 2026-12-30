@@ -1,0 +1,586 @@
+pkt_020924DC - func_02092F10 (0x02092F10, 1152 code bytes + 40 bytes of
+               literal pool, ARM, 288 instructions)
+
+STATUS: NOT CLOSED.  No body was written for this function.  The reason is
+size, not evidence: the packet's largest function is 1152 bytes of ARM, which
+is 2.9x the largest ARM *game* function this project has ever taken to an
+EXACT entry (0x02040C14, 404 bytes; then 0x02060888 384, 0x0202FC48 380), and
+the same run's full transcription of the packet next door (0x02054DB8, 1744
+bytes, docs/notes/pkt_0205429C.c.txt) landed at 24.5% byte identity with a
+60-byte size gap.  What follows is the triage and the structure map so the
+next agent does not have to re-read the bytes to find out whether it is worth
+starting.
+
+TRIAGE (everything the packet-claim protocol asks for, all of it clean)
+
+  * Call side, four direct targets, every one `label`-attested with a witness
+    OUTSIDE this function's range (the range used is the section: code plus
+    the ten pool words, 0x02092F10..0x020933B8):
+      0x020972F0  bl at 0x02092F78   x5 witnesses, e.g. 0x02093530
+      0x020929E8  bl at 0x0209323C   x5 witnesses, e.g. 0x02093F94
+      0x0209A504  bl at 0x02093310   x15 witnesses, e.g. 0x02095AFC
+      0x0209BAC8  bl at 0x02093324   x5 witnesses, e.g. 0x020957FC
+    All four are ARM (`isa_evidence` reads their func_ labels in asm/arm9), so
+    none of the four call relocations can cap the entry.
+  * Data side: the function's own pool (0x02093390..0x020933B8) holds ten
+    words -- 0x000001FD, eight data pointers 0x020A8A40, 0x020A8A48,
+    0x020A8A50, 0x020A8A54, 0x020A8A58, 0x020A8A60, 0x020A8A68, 0x020A8A6C
+    (five-byte records built by the byte-copy blocks), and 0x000007FF.  Every
+    one of the eight data pointers is `literal`-attested with 5 witnesses
+    outside the section, the first of them at 0x02093BB8 -- i.e. the pool of
+    a neighbouring function -- so the data side does not cap either.  0x1FD
+    and 0x7FF are plain pooled constants (both are past what a single ARM
+    `mov` immediate can encode), not relocations.
+  * No register BLX anywhere in the function and every return is
+    `pop {..., fp, lr}; add sp, sp, #0x10; bx lr`, so there is no
+    -proc conflict of the kind docs/idioms/
+    a-register-blx-with-a-pop-lr-return-is-a-toolchain-conflict-...md
+    describes.  Note that worklist.py prints NO proc hint for this packet,
+    while the epilogue is the pop-lr form that
+    docs/idioms/an-arm-epilogue-of-pop-lr-then-bx-names-a-proc-arm7tdmi-unit.md
+    reads as naming an arm7tdmi unit: the first thing to try here is
+    `--flags "-O4,p -proc arm7tdmi"`, exactly as pkt_0205429C needs, and the
+    rest of this packet (0x020924DC, 0x020929EC, 0x02092C3C) with it.
+
+WHAT THE FUNCTION IS
+
+It is a `printf`-family formatter: the caller passes the value(s) and a
+packed descriptor, and the function writes a formatted string into the buffer
+at r8.  Frames: push {r4-r8, sb, sl, fp, lr}, sub sp, #0x4c, so incoming
+stack arguments start at sp+0x70 and the descriptor fields the function reads
+are stack words: r6 = *(u32*)(sp+0x88) (a bound, compared against 0x1FD from
+the pool, `ble`-style early `return 0` at 0x02092F48), r5 = *(u8*)(sp+0x81),
+fp = *(u8*)(sp+0x7f), r4 = *(u8*)(sp+0x7d), and two more words moved to
+sp+8 and sp+0xc.
+
+  0x02092F5C-0x02092F98  build the descriptor at sp+0x10 (strb 0, strh 0x20)
+      and call func_020972F0(sp+0x10, word, word, sp+0x14); the conversion
+      character comes back in *(u8*)(sp+0x19) and is switched on three ways:
+      '0' (0x30) -> one branch, 'I' (0x49) -> 0x02092FA4, 'N' (0x4E) ->
+      0x020930A8, default 0x020931AC.
+  0x02092FA4-0x020930A4  the 'I' path: *(u8*)(sp+0x14) selects between
+      "value was parsed" and not; r5 == 0x41 ('A') selects upper case; each
+      leaf writes a five-byte record from a table (0x020A8A40/48/50/54) over
+      *(r8 - 5) or *(r8 - 4) and returns.  The five-byte copies are five
+      ldrb/strb pairs, not a memcpy, so the source indexed a `u8[5]` by hand.
+  0x020930A8-0x020931A8  the 'N' path: the same table-copy shape with
+      0x020A8A58/60/68/6C.
+  0x020931AC-0x0209338C  the general path: build a small record at
+      sp+0x3c (bytes 1,1,0,0,0, 0x64, words 0 and 1), reverse the four bytes
+      at sp+0x70, extract a 5-5-? field pair from sp+0x70/0x71
+      (`lsl r1, r1, #0x11 / orr r1, r1, r2, lsl #25 / ands r1, r0, r1, lsr #21`
+      against the constant 0x000007FF from the pool), copy the record to
+      sp-8 and call func_020929E8, then emit digits backwards through
+      `strb rX, [r7, #-1]!` with three `cmp`/`add` cases for 0-9, a-f and
+      A-F (the 0x57/0x37 pair), a ',' or '.' separator, the
+      func_0209A504/func_0209BAC8 pair for the exponent, then the 'x'/'X'
+      and '0' prefixes and a final sign character.
+  0x0209337C-0x0209338C  return the buffer pointer (r7) with the two-part
+      epilogue.
+
+WHERE THE DIFFICULTY IS.  Three quarters of the function is byte-level work
+on `b`-sized fields and five-byte records: dozens of `strb`/`ldrb` pairs with
+`sub`-based field widths (5 bytes vs 4 bytes chosen by the case), a reversed
+loop over a four-byte scratch buffer, and one 5-5-5 style bit extraction.
+None of that is impossible, but each field is a separate declaration choice
+(u8 vs s8 vs a bitfield), and the register allocation of a 288-instruction
+frame-using ARM function with eight callee-saved registers is decided
+globally, so a body has to be written whole before any of it can be judged.
+
+That is why this note stops at the map: the honest trade was to spend the run
+on the packet's 1744-byte function, where the same effort produced a
+measurable near miss.
+
+==========================================================================
+APPENDED, lane 3 of the 1025+ band (frontier probe): 0x020929EC
+==========================================================================
+
+The worklist row 0x020929EC (584 bytes) is NOT the function start.  Its real
+entry is 0x020929E8, whose single instruction is the argument home area
+`push {r0, r1, r2, r3}` that mwcc emits when a parameter's address is taken.
+Evidence, all inside the bytes:
+
+  * the prologue is push {r3-r8, sb, sl, fp, lr}; sub sp, sp, #0x10, so the
+    home area sits at sp+0x38..sp+0x47 (r0 at +0x38, r1 at +0x3c, r2 at
+    +0x40, r3 at +0x44) and the function reads its arguments out of memory:
+    ldrb [sp,#0x40] (a "type" field compared against 2), ldrb [sp,#0x41],
+    ldrb [sp,#0x43], ldrb [sp,#0x45], ldr [sp,#0x48], ldr [sp,#0x4c];
+  * every return unwinds in reverse prologue order -- `add sp, sp, #0x10;
+    pop {r3-r8, sb, sl, fp, lr}; add sp, sp, #0x10; bx lr` (0x02092A48,
+    0x02092BD4's predicated form) -- i.e. two stack adjustments for two
+    pushes.  With no home area the second `add sp, sp, #0x10` is a bug.
+  * the two stack words the code reads beyond the home area (sp+0x48,
+    sp+0x4c) are the 5th and 6th arguments, so the signature is
+    f(u32 value, char *buf, <8-byte value in r2:r3>, u32 w5, u32 w6) with the
+    8-byte value passed by value (bytes 0, 1, 3 and 5 of it are read as
+    separate fields).
+
+`match.py one --addr 0x020929EC` cannot see this: the listing has no label at
+0x020929E8 (disasm.py labels the second push), so target_extent() reports a
+4-byte function at 0x020929EC and the diff is meaningless.  Compiling with
+--addr 0x020929E8 is the correct comparison (match.py reads len(compiled)
+bytes from the address, so the extent note is cosmetic); 0x020929E8 does have
+a func_ label and 5 outside call sites, so it is attested as a real entry.
+Which address the manifest should carry is the integrator's call; the row as
+cut is one instruction mid-prologue.
+
+WHAT THE FUNCTION IS: the integer half of the unit's formatter -- MSL-style
+`num2dec`.  buf is filled BACKWARDS (`strb r0, [r5, #-1]!` writes the NUL
+first on top of the caller's buffer end), digits come from a do/while loop
+that calls the runtime divmod twice per iteration (0x0209C2B0, `_div_by_zero_
+check` in layout/runtime_arm9.txt, x178 witnesses; remainder in r1 from the
+first call, quotient in r0 from the second, i.e. `digit = value % base;`
+then `value = value / base;`), `conv` (spec byte 5) selects base 8/10/16 with
+'a'-'f' for 'x' and 'A'-'F' otherwise, base 8 emits a '0' prefix, base 16 with
+the negative flag emits "0x"/"0X", the width field zero-pads and a pooled
+0x1FD bounds the total, and the sign is '-' / '+' / ' ' from the negative
+flag and spec byte 1 (values 1 and 2).  The guard at 0x02092A2C is
+`if (value == 0 && w6 == 0)` with a predicated `cmpeq r7, #0`, i.e. the EQ
+comes from `movs sl, r0` at entry -- the same "flags left behind by the first
+movs" shape docs/notes/pkt_0205429C.c.txt reports at 0x02054DEC.
+
+MEASURED.  A whole-body transcription was written and compiled:
+
+  DIFF  572 bytes compiled (the true body is 592: 0x020929E8..0x02092C38
+        including the 0x1FD pool word at 0x02092C34), 141 hard-equal bytes
+        = 24.7 percent byte identity, 7 of 143 instruction slots identical.
+        Only two relocation sites, both the runtime divmod, both resolved.
+
+FIRST DIFFERING INSTRUCTIONS (offsets from 0x020929E8)
+
+  +0014  ORIG mov r5, r1                OURS mov sb, r1
+  +0018  ORIG str r0, [sp, #0xc]        OURS str sb, [sp, #4]
+  +001C  ORIG ldr r7, [sp, #0x4c]       OURS str r0, [sp, #0xc]
+  +0020  ORIG mov r6, r0                OURS ldr r8, [sp, #0x4c]
+  +0024  ORIG strb r0, [r5, #-1]!       OURS mov r7, r0
+  +0028  ORIG ldrb r0, [sp, #0x43]      OURS strb r0, [sb, #-1]!
+  +002C  ORIG str r1, [sp]              OURS ldrb r0, [sp, #0x43]
+  +0030  ORIG ldrb r8, [sp, #0x45]      OURS ldrb fp, [sp, #0x41]
+  +0044  ORIG cmpeq r7, #0              OURS cmpeq r8, #0
+
+Only the first 0x14 bytes match: the original keeps the buffer pointer in r5
+and the count in r6, ours spends sb on the buffer, r7 on the count and r8 on
+the width, and the stack slots land differently (ours puts the saved start at
+sp+4, the original at sp+0).  The control flow and the statement sequence are
+right; it is the allocator that differs, from the fifth instruction on.
+
+SPELLINGS RULED OUT on this body: parameter order (value first, buffer second
+is forced by `movs sl, r0` / `mov r5, r1`); spec as four separate u32
+parameters (then the byte reads would be shifts, and the original's are ldrb
+out of the home area); `w` as an expression instead of a named local (the
+width is re-read into r7 at 0x02092B6C, so it is one local); declaring the
+four slotted locals in the order neg, w8, negflag, start (reverse declaration
+order should give start sp+0, neg sp+0xc -- ours still lands start at sp+4).
+The single most useful next probe is not another spelling but the start
+address: fix the label to 0x020929E8 and re-run, then try moving `start`'s
+assignment after the first two statements so the allocator sees `buf` die
+into r5 early.
+
+/*
+DIFF note, lane r5b, row 0x020924DC (ARM, packet pkt_020924DC, unit 29).
+Verdict: DIFF.  Whole body transcribed and compiled: 1288 bytes against the
+row's 1292-byte listing extent (the 0x1FD pool word is the 4-byte tail), 85 of
+322 instruction slots identical by sequence alignment (26%), 1 of 1 relocation
+sites resolved (the 0x020A61DC character-class map, class `literal`).
+
+NOTE ON THIS FILE: the 177 lines above this section are the earlier probe
+lane's plain-text map, not C, so this .c.txt cannot be handed to mwcc whole.
+The body is the code below the header comment; it is kept compilable at
+scratch/r5b/w_020924DC.c (copy it to a .c to re-verify).
+
+WHAT THE FUNCTION IS: the printf/scanf SPEC SCANNER.  Signature derived from
+the bytes:  u32 f(u8 *fmt, u32 **argp, struct Spec *out); it starts at fmt[1]
+(so the caller points it at the '%') and walks  %[flags][width][.prec][length]
+<conv>, filling a 16-byte spec struct it copies out with one `ldm/stm` pair
+(hence the struct assignment in the body below), and returns the pointer one
+past the conversion character (ip+1).  `%%` is handled before the flag loop
+and returns immediately.  The conversion characters are dispatched through two
+in-function `addpl pc, pc, r0, lsl #2` jump tables of `b` instructions (one for
+'A'..'G', one for 'd'..'x' -- 21 entries), so no pool word is spent on a table.
+
+THE SPEC LAYOUT, CONFIRMED BY THIS ROW (it is the operand of the whole packet:
+0x020929EC, 0x02092C3C and 0x02092F10 all read it):
+  +0x00  f0      0 = '-', 1 = none, 2 = '0'
+  +0x01  sign    0 = none, 1 = '+', 2 = ' '
+  +0x02  prec_p  precision present
+  +0x03  hash    '#'
+  +0x04  len     0 none, 1 hh, 2 h, 3 l, 4 ll, 5 'c'->wint_t, 6 j, 7 z, 8 t, 9 L
+  +0x05  conv    conversion character, 0xFF = invalid (or '%' for "%%")
+  +0x06..7  pad
+  +0x08  width   (0x1FD cap -- over it the spec is returned with conv = 0xFF)
+  +0x0C  prec
+That is exactly the byte set 0x02092C3C reads (bytes 0, 1, 3 and 5) and the one
+docs/notes/pkt_020924DC.c.txt hypothesised for 0x020929EC (bytes 0, 1, 3, 5).
+
+FIRST DIFFERING INSTRUCTIONS (offsets from 0x020924DC)
+   +0000  ORIG push {r3, r4, r5, r6, r7, lr}
+          OURS push {r3, r4, r5, r6, r7, r8, sb, lr}
+   +0008  ORIG ldrb lr, [r0, #1]        OURS ldrb r3, [r0, #1]
+   +0010  ORIG mov r6, #1               OURS mov lr, #1
+   +0018  ORIG strb r6, [sp]            OURS strb lr, [sp]
+   +0034  ORIG cmp lr, #0x25            OURS cmp r3, #0x25
+   +003C  ORIG bne #0x2092538           OURS bne #0x209253c
+   +0040  ORIG add r0, sp, #0           OURS mov r1, #0x25
+   +0044  ORIG strb lr, [sp, #5]        OURS add r0, sp, #0
+  The whole body from +0x04 is one register-colouring class deeper: the
+  original keeps the current character in lr (the link register, used as a
+  general scratch), the spec pointer in ip, the constant 1 in r6 and the
+  constant 0 in r5, and needs only {r3, r4, r5, r6, r7, lr}; ours spills two
+  of the four scratch locals into r8/sb, which also costs 4 bytes in the
+  prologue and shifts every branch displacement after it.  Everything else
+  (the flag loop, the width/precision digit loops through the class map, the
+  length-modifier chain, the two jump tables, the spec copy) reproduces.
+
+SPELLINGS RULED OUT: a `switch` for the flag loop (tried first: the emitted
+flag-loop chain is a switch, so the body below keeps it); the class test
+without the `c < 0x80` guard (the original branches to a 0 digit class for
+c >= 0x80 -- `movhs r5, r0` -- so the guard is in the source); `spec.conv`
+written after the switch (the original stores lr into spec[5] before the
+conversion switch and then overwrites it inside); spelling the precision
+default as one `if` rather than an `if/else if` chain (the original exits the
+arm after the first store, which is an else-if).
+
+LEVER FOR THE NEXT ATTEMPT (one line): get the character into lr (declare the
+current-character local first and let the compiler colour it -- in the
+original lr, ip, r5 = 0 and r6 = 1 are the four scratch locals) so the
+prologue becomes push {r3, r4, r5, r6, r7, lr}; after that the offsets align
+and only the two jump-table handler orders are left to check.
+
+Verified with:
+  python tools/match.py one --src docs/notes/pkt_020924DC.c.txt       --func func_020924DC --addr 0x020924DC --cc 1.1p1 --arm --diff
+*/
+
+/*
+ * function: func_020924DC
+ * address:  0x020924DC
+ * packet:   pkt_020924DC
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   g_020A61DC          0x020A61DC  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+struct Spec {                  /* 16 bytes, copied out whole */
+    u8 f0;                     /* +0x00  0 = '-', 1 = none, 2 = '0'   */
+    u8 sign;                   /* +0x01  0, 1 = '+', 2 = ' '          */
+    u8 prec_p;                 /* +0x02  precision present            */
+    u8 hash;                   /* +0x03  '#'                          */
+    u8 len;                    /* +0x04  length-modifier code         */
+    u8 conv;                   /* +0x05  conversion character         */
+    u8 pad[2];                 /* +0x06                               */
+    u32 width;                 /* +0x08                               */
+    u32 prec;                  /* +0x0C                               */
+};
+
+extern u16 g_020A61DC[];       /* character-class map, bit 3 = digit */
+
+u32 func_020924DC(u8 *fmt, u32 **argp, struct Spec *out)
+{
+    struct Spec spec;
+    u8 c;
+    u8 *p;
+    u32 cont;
+    u32 v;
+
+    c = fmt[1];
+    spec.f0 = 1;
+    spec.sign = 0;
+    spec.prec_p = 0;
+    spec.hash = 0;
+    spec.len = 0;
+    spec.width = 0;
+    spec.prec = 0;
+    p = fmt + 1;
+
+    if (c == '%') {
+        spec.conv = '%';
+        *out = spec;
+        return (u32)(p + 1);
+    }
+
+    cont = 1;
+    while (cont != 0) {
+        switch (c) {
+        case '-': spec.f0 = 0; break;
+        case '+': spec.sign = 1; break;
+        case ' ': if (spec.sign != 1) spec.sign = 2; break;
+        case '#': spec.hash = 1; break;
+        case '0': if (spec.f0 != 0) spec.f0 = 2; break;
+        default: cont = 0; break;
+        }
+        if (cont != 0) {
+            c = *++p;
+        }
+    }
+
+    if (c == '*') {
+        v = *(*argp)++;
+        c = *++p;
+        spec.width = v;
+        if ((s32)v < 0) {
+            spec.f0 = 0;
+            spec.width = -v;
+        }
+    } else {
+        while (c < 0x80 && (g_020A61DC[c] & 8) != 0) {
+            spec.width = spec.width * 10 + (c - 0x30);
+            c = *++p;
+        }
+    }
+
+    if (spec.width > 0x1FD) {
+        spec.conv = 0xFF;
+        *out = spec;
+        return (u32)(p + 1);
+    }
+
+    if (c == '.') {
+        c = *++p;
+        spec.prec_p = 1;
+        if (c == '*') {
+            v = *(*argp)++;
+            c = *++p;
+            spec.prec = v;
+            if ((s32)v < 0) {
+                spec.prec_p = 0;
+            }
+        } else {
+            while (c < 0x80 && (g_020A61DC[c] & 8) != 0) {
+                spec.prec = spec.prec * 10 + (c - 0x30);
+                c = *++p;
+            }
+        }
+    }
+
+    if (c == 'h') {
+        spec.len = 2;
+        if (p[1] == 'h') {
+            spec.len = 1;
+            c = *++p;
+        }
+    } else if (c == 'l') {
+        spec.len = 3;
+        if (p[1] == 'l') {
+            spec.len = 4;
+            c = *++p;
+        }
+    } else if (c == 'j') {
+        spec.len = 6;
+    } else if (c == 'z') {
+        spec.len = 7;
+    } else if (c == 't') {
+        spec.len = 8;
+    } else if (c == 'L') {
+        spec.len = 9;
+    } else {
+        goto noconsume;
+    }
+    c = *++p;
+
+noconsume:
+    spec.conv = c;
+
+    switch (c) {
+    case 'd':
+    case 'i':
+    case 'o':
+    case 'u':
+    case 'x':
+    case 'X':
+        if (spec.len == 9) {
+            spec.conv = 0xFF;
+            break;
+        }
+        if (spec.prec_p == 0) {
+            spec.prec = 1;
+        } else if (spec.f0 == 2) {
+            spec.f0 = 1;
+        }
+        break;
+
+    case 'f':
+    case 'F':
+        if (spec.len == 2 || spec.len == 6 || spec.len == 7 || spec.len == 8 ||
+            spec.len == 4) {
+            spec.conv = 0xFF;
+            break;
+        }
+        if (spec.prec_p == 0) {
+            spec.prec = 6;
+        }
+        break;
+
+    case 'a':
+    case 'A':
+        if (spec.prec_p == 0) {
+            spec.prec = 0xD;
+        }
+        if (spec.len == 2 || spec.len == 6 || spec.len == 7 || spec.len == 8 ||
+            spec.len == 4) {
+            spec.conv = 0xFF;
+            break;
+        }
+        if (spec.len == 1) {
+            spec.conv = 0xFF;
+        }
+        break;
+
+    case 'E':
+    case 'G':
+        if (spec.prec == 0) {
+            spec.prec = 1;
+        }
+        if (spec.len == 2 || spec.len == 1 || spec.len == 6 || spec.len == 7 ||
+            spec.len == 8 || spec.len == 4) {
+            spec.conv = 0xFF;
+            break;
+        }
+        if (spec.prec_p == 0) {
+            spec.prec = 6;
+        }
+        break;
+
+    case 'e':
+        if (spec.len == 2 || spec.len == 1 || spec.len == 6 || spec.len == 7 ||
+            spec.len == 8 || spec.len == 4) {
+            spec.conv = 0xFF;
+            break;
+        }
+        if (spec.prec_p == 0) {
+            spec.prec = 6;
+        }
+        break;
+
+    case 'p':
+        spec.conv = 'x';
+        spec.hash = 1;
+        spec.len = 3;
+        spec.prec = 8;
+        break;
+
+    case 'c':
+        if (spec.len == 3) {
+            spec.len = 5;
+            break;
+        }
+        if (spec.prec_p != 0) {
+            spec.conv = 0xFF;
+            break;
+        }
+        if (spec.len != 0) {
+            spec.conv = 0xFF;
+        }
+        break;
+
+    case 's':
+        if (spec.len == 3) {
+            spec.len = 5;
+            break;
+        }
+        if (spec.len != 0) {
+            spec.conv = 0xFF;
+        }
+        break;
+
+    case 'n':
+        if (spec.len == 9) {
+            spec.conv = 0xFF;
+        }
+        break;
+
+    default:
+        spec.conv = 0xFF;
+        break;
+    }
+
+    *out = spec;
+    return (u32)(p + 1);
+}
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_020924DC.c:30: declaration syntax error
+
+========================================================================
+2026-09-22, wave 7 pseudo-family lane: source RECOVERED, permuter spent.
+Still DIFF, now SIZE-EXACT at 1292/1292 with 763 concrete out.
+========================================================================
+
+FIRST, A CORRECTION TO THIS FILE'S OWN RE-VERIFY LINE.  The line
+"re-verified 2026-09-21 by tools/match.py: CCERR ... declaration syntax
+error" is an artefact of how the file was fed to the compiler, not a
+property of the source.  THE SOURCE IN THIS NOTE IS INTACT AND COMPILES.
+It begins at the header comment on line 253 and runs to line 508; the 177
+lines above it are the first probe lane's plain-text map (not C) and the
+re-verify line itself is appended after the closing brace.  Extract with
+
+    sed -n '253,508p' docs/notes/pkt_020924DC.c.txt > /tmp/f.c
+
+and it compiles clean, reproducing the note's own 1288 bytes against the
+1292-byte extent with 941 concrete out and the single 0x020A61DC
+relocation resolving (class `literal`).  A future automated re-verify
+sweep over this file should use that line range.
+
+SECOND, THE PERMUTER WAS RUN, WHICH NO EARLIER LANE HAD DONE, AND IT
+BOUGHT THE FOUR MISSING BYTES PLUS 178 MISMATCHES.  All runs at
+`--arm --cc 1.1p1`:
+
+  --explain    baseline DIFF asm=9070 out=941 size=1288/1292
+               register substitutions, image -> compiled, by count:
+                 lr -> r3  x29     r0 -> r1  x12    r2 -> r5  x11
+                 r3 -> r2  x7      r5 -> r3  x6     r2 -> r0  x5
+                 r2 -> r7  x4      r0 -> lr  x3     r0 -> r6  x3
+               The `lr -> r3 x29` row CONFIRMS BY MEASUREMENT the lever
+               this note's earlier lane named from the bytes: the image
+               keeps the current character in lr and 1.1p1 puts it in r3.
+
+  --mode hill --budget 800 --jobs 8 --types
+               1288/941 -> 1292/775.  SIZE IS NOW EXACT.  Three mutations:
+                 temp(tmp = g_020A61DC[c] & 8)     -> 1292/795
+                 temp(tmp1 = *((*argp)++))         -> 1292/784
+                 decl-order(cont <-> c)            -> 1292/775
+               "no single mutation improves ... (4 tried)" at exit.
+
+  --mode anneal --budget 2000 --jobs 8 --types (from the hill best)
+               1292/775 -> 1292/763, then plateau.  2000 compiles in 127 s,
+               eleven mutations composed, "plateau, drifting" at 1726.
+
+THE FIRST OF THOSE THREE IS THE INTERESTING ONE and is worth writing into
+any rebuild by hand: lifting the character-class test `g_020A61DC[c] & 8`
+into a named temporary is what recovers the four bytes the body was short.
+`decl-order(cont <-> c)` is the earlier lane's "declare the current-
+character local first" lever, confirmed independently by the search.
+
+WHERE IT STOPS.  763 of 1292 is still a whole-function colouring class
+away.  This is a 322-instruction function with TWO in-function
+`addpl pc, pc, r0, lsl #2` jump tables and four scratch values the image
+holds in lr, ip, r5 and r6; 1.1p1 spills two of them and the displacement
+of every branch after the spill moves.  The permuter's mutation table
+reaches statement order, live-range splitting, temporaries, block shape
+and integer types, and none of those recolours a value into lr.  The
+gradient is real (941 -> 763 over 2800 compiles) but the remaining
+distance is not a handful of mutations.
+
+NOT FILED: DIFF, by rule 6.  The row was in this wave's bundle only "if
+straight-line", and it is not: the two jump tables and the flag/width/
+precision/length state machine make it the opposite.  A later lane wanting
+it should start from the anneal output rather than from this note's source,
+and should expect the pin NOT to help (docs/families/cluster_020929E8.h
+records that ../2.0/sp2 and ../1.2/sp2 are both measurably worse than
+1.1p1 throughout this cluster, measured on func_020933B8).
+
+========================================================================
+2026-09-23, wave 11: CLOSED.  EXACT in src/matched/func_020924DC.c
+(packet pkt_02092120, 1.1p1).  The row is MSL printf.c `parse_format`
+written in the Metrowerks shape (int c, int flag_found, the two switches);
+the two load-bearing details were an unsigned isdigit range test and the
+length cases ordered j, t, z.  No permuter run was needed.  The sources
+above in this note are superseded.
+========================================================================

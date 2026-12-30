@@ -1,0 +1,266 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "twl",
+ "shard": "twl_audio",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "CARDi_ReadCardWithHash",
+   "address": "0x0272E9E8",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272E9E8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CARD_CalcRomHashBufferLength",
+   "address": "0x0272EBDC",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272EBDC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MIi_GetControlData",
+   "address": "0x0272F804",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272F804.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MI_InitNDma",
+   "address": "0x0272FB10",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FB10.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MI_NDmaFill",
+   "address": "0x0272FB28",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FB28.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02732EFC"
+    ]
+   }
+  },
+  {
+   "name": "MI_NDmaCopy",
+   "address": "0x0272FB78",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FB78.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02732EFC"
+    ]
+   }
+  },
+  {
+   "name": "MI_NDmaFillAsync",
+   "address": "0x0272FBD0",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FBD0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02732EFC"
+    ]
+   }
+  },
+  {
+   "name": "MI_NDmaCopyAsync",
+   "address": "0x0272FC2C",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FC2C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02732EFC"
+    ]
+   }
+  },
+  {
+   "name": "MI_IsNDmaBusy",
+   "address": "0x0272FC90",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FC90.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MI_WaitNDma",
+   "address": "0x0272FCB0",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FCB0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MI_StopNDma",
+   "address": "0x0272FCE0",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FCE0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MI_StopAllNDma",
+   "address": "0x0272FD18",
+   "kind": "sdk",
+   "region": "twl",
+   "source": "src/matched/twl_sdk/func_0272FD18.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MIi_Wait",
+   "address": "0x0272FD40",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FD40.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MI_SetNDmaArbitrament",
+   "address": "0x0272FD5C",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FD5C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MI_InitNDmaConfig",
+   "address": "0x0272FD7C",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FD7C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02732EFC"
+    ]
+   }
+  },
+  {
+   "name": "MI_GetNDmaConfig",
+   "address": "0x0272FDC0",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FDC0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02732EFC"
+    ]
+   }
+  },
+  {
+   "name": "MIi_CardNDmaRecv32",
+   "address": "0x0272FDDC",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FDDC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x02732EFC"
+    ]
+   }
+  },
+  {
+   "name": "MI_Card_NDmaCopy",
+   "address": "0x0272FE48",
+   "kind": "game",
+   "region": "twl",
+   "source": "src/matched/twl/func_0272FE48.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x0272FDDC"
+    ]
+   }
+  }
+ ]
+}

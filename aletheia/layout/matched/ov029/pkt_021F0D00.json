@@ -1,0 +1,32 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov029",
+ "shard": "pkt_021F0D00",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ov029_func_021F0D00",
+   "address": "0x021F0D00",
+   "kind": "game_unit",
+   "region": "ov029",
+   "source": "src/matched/ov/ov029_func_021F0D00.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "C_GEAR_ClearTabTimerCount",
+    "C_GEAR_GetTabTimerCount",
+    "C_GEAR_SetTabTimerRunning"
+   ],
+   "addresses": [
+    "0x021F0D00",
+    "0x021F0D08",
+    "0x021F0D10"
+   ]
+  }
+ ]
+}

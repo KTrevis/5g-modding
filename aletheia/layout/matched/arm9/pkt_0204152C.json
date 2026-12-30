@@ -1,0 +1,60 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0204152C",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0204152C",
+   "address": "0x0204152C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0204152C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BG_SYS_ClearLayer",
+    "BG_SYS_ClearLayerEx",
+    "BG_SYS_GetGraphics"
+   ],
+   "addresses": [
+    "0x0204152C",
+    "0x02041570",
+    "0x020415B4"
+   ]
+  },
+  {
+   "name": "unit_0204162C",
+   "address": "0x0204162C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0204162C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BG_SYS_GetBuf",
+    "BG_SYS_GetChannelScrollX",
+    "BG_SYS_GetChannelScrollY",
+    "BG_SYS_GetType",
+    "BG_SYS_GetColorMode",
+    "BG_SYS_GetTileBytes"
+   ],
+   "addresses": [
+    "0x0204162C",
+    "0x02041648",
+    "0x02041664",
+    "0x02041680",
+    "0x0204169C",
+    "0x020416B8"
+   ]
+  }
+ ]
+}

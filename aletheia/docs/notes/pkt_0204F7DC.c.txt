@@ -1,0 +1,375 @@
+func_0204FFFC: the entry value's register is one below the image's
+===================================================================
+
+Closed near miss, 2 concrete bytes.  func_0204FFFC (128 bytes of code + its
+pool) is the destructor that walks the 0x28-byte entry table at +0x18 - the
+loop the pkt_0204F150 accessors and func_0204EA64's family work on - and every
+byte matches except the register the entry's first word is loaded into:
+
+  image:  ldr  r1, [r5, #0x18]   the table base
+          ldr  r1, [r1, r0]      the entry's first word into r1
+          cmp  r1, r7            r7 holds the pooled 0xFFFF sentinel
+          beq  <skip>
+
+  mwcc:   ldr  r1, [r5, #0x18]
+          ldr  r0, [r1, r0]      the same load into r0
+          cmp  r0, r7
+          beq  <skip>
+
+Everything else is byte-identical, including the whole loop rotation (the
+count halfword at +0x1c is re-loaded for the back-edge test, because the
+release call in the body could change it), the six teardown calls with their
+fresh field reads, the alternating allocator pairs, and the pool word holding
+0xffff.
+
+Tried, all landing on r0: the value as a `u32` local and as an `int` local; the
+value declared outside the loop and assigned inside; the test written `v !=
+0xffff`, `!= 0xffff` against a pointer local, and as `== 0xffff; continue;`;
+the loop as `for`, as `while` and as `do/while` with the increment last; the
+entry as `struct E { u32 f0; u8 pad_04[0x24]; }` array element `[i].f0`; the
+entry pointer bound to a `u32 *` inside the body.
+
+The register the load lands in is the only difference and it is not reachable
+from the source text - the same class the other four notes in this set record
+(the same instructions in a different slot).  Note that the C is otherwise
+complete and was verified against the 0xffff pool word and all six calls; a
+later wave with a better idea for the register only needs to re-read this note
+rather than re-derive the function.
+
+
+==============================================================================
+REMOVED FROM src/matched func_0204FFFC: src/matched/func_0204FFFC.c was filed as EXACT and never sharded, and
+recompiling it prints DIFF.  A DIFF has no home in src/matched, so the C is kept
+here.  Residue below is match.py one --addr 0x0204FFFC --cc 1.1p1 --arm.
+==============================================================================
+
+DIFF       func_0204FFFC @ 0204FFFC (arm9, ARM)
+  compiler dsi/1.1p1  flags: -proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p
+  compiled 132 bytes, 7 relocation site(s)
+  relocations: 7 of 7 resolved
+    +0038 PC24 func_0204F5A8           -> 0204F5A8  [label x5, e.g. 020504A4]
+    +0050 PC24 func_02033C9C           -> 02033C9C  [label x15, e.g. 020345E8]
+    +0058 PC24 func_020307B0           -> 020307B0  [label x1056, e.g. 0200670C]
+    +0060 PC24 func_02033C9C           -> 02033C9C  [label x15, e.g. 020345E8]
+    +0068 PC24 func_020307B0           -> 020307B0  [label x1056, e.g. 0200670C]
+    +0070 PC24 func_0204ED24           -> 0204ED24  [label x3, e.g. 021F3EE8]
+    +0078 PC24 func_020307B0           -> 020307B0  [label x1056, e.g. 0200670C]
+  listing extent for the original: 140 bytes
+  note: listing says the original is 140 bytes, compiled 132
+  2 concrete byte(s) differ
+  offset     ORIGINAL @ 0204FFFC                    | COMPILED                              
+  ------------------------------------------------------------------------------------------
+    +0000    push {r3, r4, r5, r6, r7, lr}          | push {r3, r4, r5, r6, r7, lr}          
+    +0004    mov r5, r0                             | mov r5, r0                             
+    +0008    ldrh r0, [r5, #0x1c]                   | ldrh r0, [r5, #0x1c]                   
+    +000C    mov r4, #0                             | mov r4, #0                             
+    +0010    cmp r0, #0                             | cmp r0, #0                             
+    +0014    ble #0x2050048                         | ble #0x2050048                         
+    +0018    ldr r7, [pc, #0x60]                    | ldr r7, [pc, #0x60]                    
+    +001C    mov r6, #0x28                          | mov r6, #0x28                          
+    +0020    mul r0, r4, r6                         | mul r0, r4, r6                         
+    +0024    ldr r1, [r5, #0x18]                    | ldr r1, [r5, #0x18]                    
+  * +0028    ldr r1, [r1, r0]                       | ldr r0, [r1, r0]                       
+  * +002C    cmp r1, r7                             | cmp r0, r7                             
+    +0030    beq #0x2050038                         | beq #0x2050038                         
+    +0034    ldr r0, [r5, #4]                       | ldr r0, [r5, #4]                       
+    +0038    bl #0x204f5a8                          | bl #0x204f5a8                          <- PC24 func_0204F5A8 [resolved: label]
+    +003C    ldrh r0, [r5, #0x1c]                   | ldrh r0, [r5, #0x1c]                   
+    +0040    add r4, r4, #1                         | add r4, r4, #1                         
+    +0044    cmp r4, r0                             | cmp r4, r0                             
+    +0048    blt #0x205001c                         | blt #0x205001c                         
+    +004C    ldr r0, [r5, #0x20]                    | ldr r0, [r5, #0x20]                    
+    +0050    bl #0x2033c9c                          | bl #0x2033c9c                          <- PC24 func_02033C9C [resolved: label]
+    +0054    ldr r0, [r5, #0x18]                    | ldr r0, [r5, #0x18]                    
+    +0058    bl #0x20307b0                          | bl #0x20307b0                          <- PC24 func_020307B0 [resolved: label]
+    +005C    ldr r0, [r5, #0x14]                    | ldr r0, [r5, #0x14]                    
+    +0060    bl #0x2033c9c                          | bl #0x2033c9c                          <- PC24 func_02033C9C [resolved: label]
+    +0064    ldr r0, [r5, #0xc]                     | ldr r0, [r5, #0xc]                     
+    +0068    bl #0x20307b0                          | bl #0x20307b0                          <- PC24 func_020307B0 [resolved: label]
+    +006C    ldr r0, [r5, #4]                       | ldr r0, [r5, #4]                       
+    +0070    bl #0x204ed24                          | bl #0x204ed24                          <- PC24 func_0204ED24 [resolved: label]
+    +0074    mov r0, r5                             | mov r0, r5                             
+    +0078    bl #0x20307b0                          | bl #0x20307b0                          <- PC24 func_020307B0 [resolved: label]
+    +007C    pop {r3, r4, r5, r6, r7, pc}           | pop {r3, r4, r5, r6, r7, pc}           
+    +0080    .byte ff ff 00 00                      | .byte ff ff 00 00                      
+  legend: '*' concrete mismatch, '~' relocation field (wildcarded)
+
+--- C as filed ---
+
+/*
+ * function: func_0204FFFC
+ * address:  0x0204FFFC
+ * packet:   pkt_0204F7DC
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_0204F5A8   0x0204F5A8  arm
+ *   func_0204ED24   0x0204ED24  arm
+ *   func_02033C9C   0x02033C9C  arm
+ *   func_020307B0   0x020307B0  arm
+ *
+ * The destructor of the object whose table the pkt_0204F150 accessors work
+ * on: walk the 0x28-byte entries at +0x18 (the count is the halfword at
+ * +0x1c) and release every one that is not the 0xffff sentinel, then free the
+ * six pointers at +0x4, +0xc, +0x14, +0x18, +0x20 and the object itself,
+ * alternating between the two allocators.
+ *
+ * The loop bound is the field, not a local: the halfword at +0x1c is
+ * re-loaded for the back-edge test (the release call in the body could change
+ * it), so the source spells the field in the condition.  0xffff cannot be an
+ * ARM immediate, hence the pool word it is compared against.
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+extern void func_0204F5A8(u32 v);
+extern void func_0204ED24(u32 v);
+extern void func_02033C9C(u32 v);
+extern void func_020307B0(u32 v);
+
+void func_0204FFFC(u8 *a0)
+{
+    int i;
+
+    for (i = 0; i < *(u16 *)(a0 + 0x1c); i++) {
+        u32 v = *(u32 *)(*(u32 *)(a0 + 0x18) + i * 0x28);
+
+        if (v != 0xffff) {
+            func_0204F5A8(*(u32 *)(a0 + 4));
+        }
+    }
+    func_02033C9C(*(u32 *)(a0 + 0x20));
+    func_020307B0(*(u32 *)(a0 + 0x18));
+    func_02033C9C(*(u32 *)(a0 + 0x14));
+    func_020307B0(*(u32 *)(a0 + 0xc));
+    func_0204ED24(*(u32 *)(a0 + 4));
+    func_020307B0((u32)a0);
+}
+
+==============================================================================
+Addendum (this wave): func_0204FFFC @ 0x0204FFFC, 128 code bytes + 4 pool.
+Closed to a TWO-BYTE residue under the pinned 1.1p1 and not filed: DIFF has no
+home in src/matched.  Recorded so the next lane starts from here, not zero.
+==============================================================================
+
+The function is the billboard-actor teardown.  Shape is settled and every
+other byte is identical:
+
+    for (i = 0; i < (int)p->f1c; i++)
+        if (p->f18[i].id != 0xFFFF)
+            func_0204F5A8(p->f04);          /* ONE argument, not two */
+    func_02033C9C(p->f20);
+    func_020307B0(p->f18);
+    func_02033C9C(p->f14);
+    func_020307B0(p->f0c);
+    func_0204ED24(p->f04);
+    func_020307B0(p);
+
+Two facts that cost time and should not be re-derived:
+
+ * the row stride is 0x28 and the image spells it as a live `mov r6, #0x28` +
+   `mul r0, r4, r6` per iteration, which is what a plain subscript on the
+   array re-read from p->f18 gives.  Do NOT strength-reduce to a cursor.
+ * `func_0204F5A8` takes ONE argument.  Passing the loop index as a second
+   argument adds `mov r1, r4` and shifts 85 bytes
+   (docs/idioms/a-forwarding-call-passes-one-argument-and-the-rest-are-leftovers.md).
+
+THE RESIDUE, unchanged across seven spellings:
+
+  offset     ORIGINAL @ 0204FFFC        | COMPILED
+  * +0028    ldr r1, [r1, r0]           | ldr r0, [r1, r0]
+  * +002C    cmp r1, r7                 | cmp r0, r7
+
+The image lands the loaded sentinel word BACK IN r1, clobbering the array
+pointer it was just loaded through, and leaves r0 free to be reloaded from
+p->f04 for the call.  1.1p1 -O4,p lands it in r0, clobbering the byte offset
+instead.  Purely a destination-register choice; the two encodings are the same
+length, so the function is 132/132 bytes with exactly these two bytes out.
+
+Spellings measured, all identical 2-byte residue:
+  1. `if (p->f18[i].id != 0xFFFF)` inline
+  2. `u32 id = p->f18[i].id; if (id != 0xFFFF)`
+  3. `struct Row *r = &p->f18[i]; if (r->id != 0xFFFF)`
+  4. reversed compare, `if (0xFFFF != id)`
+  5. sentinel bound to its own `u32 sentinel = 0xFFFF` local
+  6. explicit `int off = i * 0x28;` + `u32 *row = (u32*)((char*)p->f18 + off)`
+  7. call argument hoisted to `void *h = p->f04;` inside the taken arm
+
+Compiler probe (one, per the pin policy, on the register-forwarding tell):
+`--cc ../2.0/sp2` is WORSE, 21 concrete bytes out at the same 132.  So this is
+not a pin; 1.1p1 stays and the residue is a genuine near miss.
+
+--- C as measured (spelling 2) ---
+
+/*
+ * function: func_0204FFFC
+ * address:  0x0204FFFC
+ * packet:   pkt_0204F7DC
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_0204F5A8  0x0204F5A8  arm
+ *   func_0204ED24  0x0204ED24  arm
+ *   func_02033C9C  0x02033C9C  arm
+ *   func_020307B0  0x020307B0  arm
+ *
+ * Teardown for the billboard actor block (billboard_act.c).  Every live
+ * 0x28-byte entry of the array at +0x18 -- live meaning its first word is
+ * not the 0xFFFF sentinel -- is released through func_0204F5A8 with the
+ * owner's +0x04 handle alone (the call passes one argument: see
+ * docs/idioms/a-forwarding-call-passes-one-argument-and-the-rest-are-leftovers.md), then the five owned allocations at +0x20, +0x18,
+ * +0x14, +0x0C and the block itself are freed.
+ *
+ * The index is multiplied out fresh each iteration (`mul r0, r4, r6` with
+ * the stride kept live in r6) rather than strength-reduced to a cursor,
+ * which is what a subscript on the array pointer re-read from p->f18 gives;
+ * keeping the row in a local costs a callee-saved register and loses the mul.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_0204FFFC.c \
+ *       --func func_0204FFFC --addr 0x0204FFFC --cc 1.1p1 --arm
+ */
+
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+struct Row {
+    u32 id;
+    u32 rest[9];
+};
+
+struct Blk {
+    u32 f00;
+    void *f04;
+    u32 f08;
+    void *f0c;
+    u32 f10;
+    void *f14;
+    struct Row *f18;
+    u16 f1c;
+    u16 f1e;
+    void *f20;
+};
+
+extern void func_0204F5A8(void *a);
+extern void func_0204ED24(void *a);
+extern void func_02033C9C(void *a);
+extern void func_020307B0(void *a);
+
+void func_0204FFFC(struct Blk *p)
+{
+    int i = 0;
+
+    while (i < (int)p->f1c) {
+        u32 id;
+        id = p->f18[i].id;
+        if (id != 0xFFFF) {
+            void *h = p->f04;
+            func_0204F5A8(h);
+        }
+        i++;
+    }
+
+    func_02033C9C(p->f20);
+    func_020307B0(p->f18);
+    func_02033C9C(p->f14);
+    func_020307B0(p->f0c);
+    func_0204ED24(p->f04);
+    func_020307B0(p);
+}
+
+==============================================================================
+2026-09-21, closer lane with tools/permute.py: still DIFF 2, floor confirmed
+mechanically
+==============================================================================
+
+Reproduced the note's "C as measured (spelling 2)" verbatim: 132 bytes, all
+seven PC24 sites resolving `label`, the same two bytes at +0028/+002C
+(`ldr r1, [r1, r0]` / `cmp r1, r7` against `ldr r0` / `cmp r0`).
+
+PERMUTER: `--mode hill --budget 35 --seed 1 --arm`, 9 mutations available,
+10 compiles.  Best is the BASELINE at 2.  Four mutations are byte-identical
+to it (`init-fold@L67`, `swap'!='@L69`, `init-split@L64`, `init-split@L70`)
+and the remaining five are CCERR -- `const-param`/`volatile-param` on the
+`struct Blk *p` parameter, which mwccarm rejects because the four externs
+take `void *` (verified by hand; see the field report in
+docs/notes/permuter.md).  The mutation space is genuinely exhausted at 9, so
+no second seed was spent: `hill` on this source enumerates all of it.
+
+THREE STRUCTURAL SPELLINGS ON TOP, all 132 bytes and all 2 out:
+  8.  `id = *(volatile u32 *)&p->f18[i].id;` -- the volatile re-read lever
+      that closed func_0206A67C and func_02071360's size.  It does not move
+      a destination-register choice, which is what this residue is.
+  9.  the sentinel bound to a `u32 sent = 0xFFFF;` declared before `i`, with
+      `if (id != sent)`.  (Spelling 5 in the list above bound it inside the
+      loop; this is the function-scope variant.)
+ 10.  `if (!!(id ^ 0xFFFF))` -- the `!!` lever from
+      a-small-constant-is-rematerialised..., since `!!` is what closed
+      func_0206419C's 2-byte residue.  Same 2 bytes.
+
+Ten spellings total across the passes.  Nothing reaches it, and the reason is
+the one the note already gives: the image lands the loaded sentinel back in
+r1, clobbering the array pointer it was just loaded through, and 1.1p1 lands
+it in r0.  Both encodings are the same length, no statement, declaration,
+type, qualifier or operand order changes which register the load targets.
+Same class as the mla/smull residues of docs/notes/pkt_02063078.c.txt and
+docs/notes/pkt_02072374.c.txt: a destination register chosen after
+linearisation.
+
+Not filed: DIFF, by rule 6.
+re-verified 2026-09-21 by tools/match.py: DIFF, 132 bytes against 136, 2 concrete bytes out, 1.1p1
+
+
+==============================================================================
+2026-09-21, family wave 5 (billboard.c): a note about THIS FILE'S NAME, and a
+size judgment on the address it is named after.
+==============================================================================
+
+NAMING.  Everything above this line is about func_0204FFFC, which is a
+billboard_act.c function at 0x0204FFFC.  Nothing above is about 0x0204F7DC,
+the address the file is named for.  A lane handed "0x0204F7DC, 1696 bytes, has
+a note" will open this file and find a complete, closed 2-byte write-up for a
+different function; that is the packet id in the filename, not the subject.
+0x0204F7DC has no prior source anywhere in docs/notes.
+
+THE SIZE JUDGMENT on 0x0204F7DC itself, per docs/AGENT-BRIEF.md section 7
+("skip oversized functions after a quick look").  `match.py show` gives
+0204F7DC..0204FE94, 1720 bytes, ARM, **430 instructions**:
+
+    push {r3, r4, r5, r6, r7, r8, sb, sl, fp, lr}   nine saved registers
+    sub  sp, sp, #0x168                             a 360-byte stack frame
+
+and roughly thirty distinct `bl` targets, among them four to 0x0209C0A4 --
+which, as docs/notes/pkt_0204EEC8.c.txt now records, is `_s32_div_f`, so those
+four are divisions in the source, not calls.  Callees seen: 0x0207DA8C,
+0x02048AE8, 0x02048B0C, 0x02048B30, 0x0207D7C4, 0x0207BCA0, 0x0207B67C,
+0x02082B60, 0x0207CA00, 0x0207CCA4, 0x0207ADC4, 0x02048C80, 0x02048CCC,
+0x0207C768, 0x0207D950 and more, plus at least six pool-word data references.
+
+That is an order of magnitude past the other three residues in this family and
+well past what one pass can hold in mind for a C rewrite.  It is the single
+largest function in billboard.c and is the family's whole remaining coverage
+after the three small residues close.  Not attempted in this wave; recorded so
+the next lane does not spend its first slot rediscovering the size.  It wants
+a dedicated run, not a slot in a family sweep.
+
+The declarations it will need are in docs/families/billboard.h (written this
+wave from the 38 matched sources of the family).
+
+
+==============================================================================
+2026-09-23, wave 12
+==============================================================================
+CLOSED, both subjects of this file. func_0204F7DC: EXACT, src/matched/func_0204F7DC.c (1720 bytes; NitroSDK G3 immediate inlines, see its header for the levers). func_0204FFFC: EXACT*, src/matched/func_0204FFFC.c -- the 2-byte 'destination register' residue was the callee's arity: func_0204F5A8 takes (board, id) and the loaded entry word in r1 IS the second argument. The EXACT* follower is the unlabelled getter at 0x02050080.

@@ -1,0 +1,26 @@
+{
+  "zone": 757,
+  "music": 2145,
+  "chunks": [1546],
+  "name": "Elite Four - Bruno",
+  "spawn": [6, 19],
+  "warps": [
+    {"at": [6, 20], "kind": "exit", "to": [756, 1], "width": 1},
+    {"at": [6, 3], "kind": "door", "to": [758, 0], "width": 1}
+  ],
+  "props": [],
+  "actor_sheets": {"12563": "elite-four-bruno.png"},
+  "room": {
+    "league_land": 292,
+    "invisible_walls": [[6, 3], [2, 9], [10, 9], [2, 14], [10, 14]],
+    "bounds": [2, 3, 9, 18],
+    "wall": "gof_kabe1",
+    "floor": "gof_2_yuka1",
+    "cutouts": [
+      [2, 3, 4, 2], [7, 3, 4, 2],
+      [2, 6, 3, 2], [8, 6, 3, 2],
+      [2, 16, 3, 5], [8, 16, 3, 5],
+      [5, 20, 1, 1], [7, 20, 1, 1]
+    ]
+  }
+}

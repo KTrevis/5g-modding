@@ -1,0 +1,700 @@
+
+==============================================================================
+0x02063294  func_02063294.c  DIFF
+==============================================================================
+
+residue:
+   * +0000    10 40 2d e9                            | 38 40 2d e9
+   * +0004    b6 e0 d0 e1                            | b6 c0 d0 e1
+   * +0008    b8 c0 d0 e1                            | b8 30 d0 e1
+   * +000C    00 40 a0 e3                            | 00 50 a0 e3
+
+/*
+ * function: func_02063294
+ * address:  0x02063294
+ * packet:   pkt_02063078
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * symbols:
+ *   g_02146BC8 0x02146BC8 data
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+
+struct OamEntry {
+    u16 attr0;
+    u16 attr1;
+    u16 attr2;
+    u16 pad;
+};
+
+struct Win02063294 {
+    u32 bank;    /* 0x0 */
+    u16 min_oam; /* 0x4 */
+    u16 max_oam; /* 0x6 */
+    u16 cur_oam; /* 0x8 */
+};
+
+extern u8 *g_02146BC8;
+
+u32 func_02063294(struct Win02063294 *win, struct OamEntry *src, u32 mode)
+{
+    u32 ok = 0;
+
+    if (win->cur_oam <= win->max_oam + 1 && win->min_oam <= win->max_oam) {
+        ok = 1;
+    }
+
+    if (ok) {
+        u32 count = (u16)(win->max_oam - win->cur_oam + 1);
+        if (count >= 1) {
+            u8 *bank_ptr = g_02146BC8 + win->bank * 0x540;
+            struct OamEntry *dst = (struct OamEntry *)(bank_ptr + 0x100) + win->cur_oam;
+
+            dst->attr0 = src->attr0;
+            dst->attr1 = src->attr1;
+            dst->attr2 = src->attr2;
+
+            if (mode != 0xFFFE) {
+                u32 raw = *(u32 *)dst;
+                if (((raw << 22) >> 30) & 1) {
+                    raw &= ~0x3E000000;
+                    raw |= (mode & 0x1F) << 25;
+                    *(u32 *)dst = raw;
+                }
+            }
+
+            win->cur_oam++;
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+==============================================================================
+0x02063378  func_02063378.c  DIFF
+==============================================================================
+
+residue:
+   * +0000    08 40 2d e9                            | 10 40 2d e9
+   * +0004    bc e0 d0 e1                            | bc c0 d0 e1
+   * +0008    be c0 d0 e1                            | be 20 d0 e1
+   * +000C    00 30 a0 e3                            | 00 e0 a0 e3
+
+/*
+ * function: func_02063378
+ * address:  0x02063378
+ * packet:   pkt_02063078
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * symbols:
+ *   g_02146BC8  0x02146BC8  data
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+
+struct ColorData {
+    s32 c0;
+    s32 c1;
+    s32 c2;
+    s32 c3;
+};
+
+struct Obj02063378 {
+    u32 index;       // 0x0
+    u8 pad[0x6];
+    u16 min_idx;     // 0xa
+    u16 max_idx;     // 0xc
+    u16 cur_idx;     // 0xe
+};
+
+extern u8 g_02146BC8[];
+
+u32 func_02063378(struct Obj02063378 *obj, struct ColorData *colors) {
+    u16 max_idx = obj->max_idx;
+    u16 cur_idx = obj->cur_idx;
+    u32 valid = 0;
+    u32 count = 0;
+    u32 is_ge_1;
+
+    if (cur_idx <= (u32)max_idx + 1) {
+        if (obj->min_idx <= max_idx) {
+            valid = 1;
+        }
+    }
+
+    if (valid != 0) {
+        count = (u16)(max_idx - cur_idx + 1);
+    }
+
+    is_ge_1 = (count >= 1) ? 1 : 0;
+    if (is_ge_1 == 0) {
+        return (u32)g_02146BC8;
+    }
+
+    {
+        u8 *ptr = g_02146BC8 + obj->index * 0x540 + 0x100 + obj->cur_idx * 0x20;
+
+        *(u16 *)(ptr + 0x6)  = (u16)(colors->c0 >> 4);
+        *(u16 *)(ptr + 0xe)  = (u16)(colors->c1 >> 4);
+        *(u16 *)(ptr + 0x16) = (u16)(colors->c2 >> 4);
+        *(u16 *)(ptr + 0x1e) = (u16)(colors->c3 >> 4);
+
+        cur_idx = obj->cur_idx;
+        obj->cur_idx = cur_idx + 1;
+        return cur_idx;
+    }
+}
+
+==============================================================================
+wave pass 2026-09-21 (pkt_02063078 lane): both rows above re-derived, both
+still DIFF, both improved by a large margin, and both now PINNED-SHAPED
+==============================================================================
+
+The two DIFFs above are twins of one another and the residues recorded for
+them (a 4-byte prologue register shift) were symptoms of two separate C
+errors, not of codegen.  Both are fixed below; what is left in each is a pure
+register-NAMING residue at the SAME instruction triple, at the original's
+exact size.  Neither is an evidence wall: every relocation site resolves.
+
+THREE LEVERS, in the order they were found.  All three transfer between the
+twins and are worth trying first on any member of this family (the
+0x02146BC8 window/bank accessors of unit 22).
+
+  1. THE FIRST GUARD IS A BRANCH, NOT A PREDICATE.  Written as
+         if (cur <= max + 1 && min <= max) ok = 1;
+     the compiler predicates the second test's load and emits
+     `ldrhls r3, [r0, #0xa]` / `cmpls`, and the whole function walks off.
+     The original's `bgt` at 0x020632AC / 0x02063390 is a real branch, and
+     it comes back only from the negated-outer spelling with a SIGNED
+     compare:
+         if (!((s32)cur > (s32)max + 1)) { if (min <= max) ok = 1; }
+     The signedness matters: `cmp ip, r2` + `bgt` is a signed test on two
+     values that were both zero-extended by `ldrh`, so the C cannot use the
+     u16s directly.
+
+  2. THE CUR FIELD IS RE-READ, AND ONLY `volatile` KEEPS THE RE-READ.
+     The image loads the cursor halfword twice, at +0x08 (for the guard) and
+     again at 0x020633E8 / 0x020632FC (for the array index and the return
+     value).  Both front ends forward the first load and drop the second.
+     Six spellings were measured -- a second named local, an index local
+     distinct from the returned value, the read placed after the base
+     computation, the read placed before it, a u32 index with a u16 narrowing
+     cast, and a fresh `obj->cur_idx` at each use -- and every one forwards.
+     Declaring the GUARD's read `*(volatile u16 *)&obj->cur_idx` (the guard's,
+     not the later one's) is what makes both loads survive.  On 0x02063378
+     this single change took the file from 91 concrete bytes out to 5.
+
+  3. THE FAILURE RETURN IS A SEPARATE EPILOGUE (0x02063294 only).  The image
+     branches to its own `mov r0, #0` / `pop {r4, pc}` at 0x02063368; written
+     as a plain `return 0;` inside the guard, 2.0 cross-jumps it into a
+     `moveq r0, #0` / `popeq` and every following instruction shifts by four.
+     `goto fail;` with `fail: return 0;` as the last statement of the
+     function restores it, and takes 0x02063294 from 119 out at 224 bytes to
+     13 out at the original's exact 228.
+
+MEASURED, both rows, same C shape, all sites resolved:
+
+    0x02063294   1.1p1: 220 bytes, 137 out   ../2.0/sp2: 228 bytes, 13 out
+    0x02063378   1.1p1: 184 bytes,  83 out   ../2.0/sp2: 192 bytes,  5 out
+                 (192 vs the listing's 196 is the over-read of the FOLLOWING
+                  function's `fe ff 00 00` pool word, not a missing word;
+                  the compiled pool is the correct single 0x02146BC8 entry)
+
+THE PIN IS INDICATED AND WAS NOT TAKEN.  Both rows show the "kept branches"
+tell of docs/FRONTEND-PINS.md on its face -- 1.1p1 predicates the four-
+instruction count block (`subne/addne/lslne/lsrne`) where the image keeps the
+`beq` at 0x020632C4 / 0x020633A8, and 2.0 keeps it -- and under the pin each
+row reaches the original's EXACT byte count with every branch, every
+predicate, every offset and every immediate in place.  But a pin needs the
+alternative front end to produce THE BYTES, and it does not: what is left is
+register allocation.  Recorded here rather than filed, per rule 2 of
+docs/FRONTEND-PINS.md.
+
+RESIDUE 0x02063378 -- 5 bytes, ONE instruction triple, ../2.0/sp2:
+
+  * +005C    ldr lr, [r0]                | ldr r3, [r0]
+  * +0060    ldr r3, [pc, #0x58]         | ldr ip, [pc, #0x54]
+  * +0068    mla ip, lr, r2, r3          | mla ip, r3, r2, ip
+
+  The image gives the bank index its own register (lr) and the pool base its
+  own (r3), leaving ip free as the mla destination.  2.0 reuses the base's
+  register ip as the destination.  Nine spellings measured, all identical:
+  the base bound to a named `u8 *`, the index bound to a named u32, both
+  bound, the two declarations in either order, `&g_02146BC8[bank * 0x540]`,
+  the u32-cast-arithmetic form, `bank * 0x540 + g_02146BC8`, the base hoisted
+  above the early-out (worse, 19 out), and the base read before the guard.
+
+RESIDUE 0x02063294 -- 13 bytes, the same triple plus one more, ../2.0/sp2:
+
+  * +0058    ldr r4, [r0]                | ldr ip, [r0]
+  * +005C    ldr ip, [pc, #0x78]         | ldr lr, [pc, #0x78]
+  * +0064    mla ip, r4, r3, ip          | mla lr, ip, r3, lr
+  * +006C    add r4, ip, #0x100          | add r4, lr, #0x100
+  * +009C    ldr r1, [r3]                | ldr ip, [r3]
+  * +00A0    lsl ip, r1, #0x16           | lsl r1, ip, #0x16
+  * +00A4    lsr ip, ip, #0x1e           | lsr r1, r1, #0x1e
+  * +00A8    tst ip, #1                  | tst r1, #1
+  * +00B0    bic ip, r1, #0x3e000000     | bic ip, ip, #0x3e000000
+
+  The second block is the same kind of swap on the attribute read-modify-
+  write: the image keeps the loaded word in r1 and spends ip on the shift
+  pair, 2.0 does the reverse.  Binding the shift result to its own named
+  local makes it WORSE (228 bytes but 13 out at different offsets); leaving
+  the shift chain inline as `((raw << 22) >> 30) & 1` is the better of the
+  two.  Three further spellings of the bank computation (the `valid` local
+  reused to hold the bank, a `u32 bank` local declared first, and the index
+  folded into the 0x100 add) all give exactly 13.
+
+THE ACTUAL C, both rows, as last compiled.  These supersede the two sources
+at the top of this file, which carry the pre-lever spellings and headers that
+read `status: EXACT` and were never that.
+
+---- 0x02063378, ../2.0/sp2, 192 bytes, 5 concrete out ----
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+struct ColorData { s32 c0, c1, c2, c3; };
+struct Obj02063378 { u32 index; u8 pad[6]; u16 min_idx; u16 max_idx; u16 cur_idx; };
+extern u8 g_02146BC8[];
+
+u32 func_02063378(struct Obj02063378 *obj, struct ColorData *colors) {
+    u16 max_idx = obj->max_idx;
+    u16 cur_idx = *(volatile u16 *)&obj->cur_idx;
+    u32 valid = 0;
+    u32 count;
+    u32 ge;
+    u8 *ptr;
+    u32 idx;
+    if (!((s32)cur_idx > (s32)max_idx + 1)) {
+        if (obj->min_idx <= max_idx) valid = 1;
+    }
+    if (valid == 0) count = 0;
+    else count = (u16)(max_idx - cur_idx + 1);
+    if (count >= 1) ge = 1; else ge = 0;
+    if (ge == 0) return (u32)g_02146BC8;
+    ptr = g_02146BC8 + obj->index * 0x540;
+    idx = obj->cur_idx;
+    ptr = ptr + 0x100 + idx * 0x20;
+    *(u16 *)(ptr + 0x6)  = (u16)(colors->c0 >> 4);
+    *(u16 *)(ptr + 0xe)  = (u16)(colors->c1 >> 4);
+    *(u16 *)(ptr + 0x16) = (u16)(colors->c2 >> 4);
+    *(u16 *)(ptr + 0x1e) = (u16)(colors->c3 >> 4);
+    obj->cur_idx = obj->cur_idx + 1;
+    return idx;
+}
+
+  Note the failure return is `(u32)g_02146BC8`, not 0: the original's
+  `ldreq r0, [pc, #0x60]` at 0x020633CC loads the pool word and returns it.
+  That is almost certainly the real source returning a pointer-typed NULL
+  substitute or the table base itself; it is reproduced verbatim here because
+  it is what the bytes say.
+
+---- 0x02063294, ../2.0/sp2, 228 bytes, 13 concrete out ----
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+struct OamEntry { u16 attr0, attr1, attr2, pad; };
+struct Win02063294 { u32 bank; u16 min_oam; u16 max_oam; u16 cur_oam; };
+extern u8 g_02146BC8[];
+
+u32 func_02063294(struct Win02063294 *win, struct OamEntry *src, u32 mode)
+{
+    u16 max_oam = win->max_oam;
+    u16 cur_oam = *(volatile u16 *)&win->cur_oam;
+    u32 valid = 0;
+    u32 count;
+    u32 ge;
+    u8 *ptr;
+    u32 idx;
+    if (!((int)cur_oam > (int)max_oam + 1)) {
+        if (win->min_oam <= max_oam) valid = 1;
+    }
+    if (valid == 0) count = 0;
+    else count = (u16)(max_oam - cur_oam + 1);
+    if (count >= 1) ge = 1; else ge = 0;
+    if (ge == 0) goto fail;
+    ptr = g_02146BC8 + win->bank * 0x540;
+    idx = win->cur_oam;
+    ptr = ptr + 0x100;
+    {
+        struct OamEntry *dst = (struct OamEntry *)(ptr + idx * 8);
+        dst->attr0 = src->attr0;
+        dst->attr1 = src->attr1;
+        dst->attr2 = src->attr2;
+        if (mode != 0xFFFE) {
+            u32 raw = *(u32 *)dst;
+            if (((raw << 22) >> 30) & 1) {
+                *(u32 *)dst = (raw & ~0x3E000000) | ((mode << 27) >> 2);
+            }
+        }
+    }
+    win->cur_oam = win->cur_oam + 1;
+    return 1;
+fail:
+    return 0;
+}
+
+CONSEQUENCE FOR src/pending/func_0204BF40.c: its blocker, the PC24 to
+func_02063294 at +0x78, is UNCHANGED.  0x02063294 did not reach EXACT, so
+there is still no `matched` entry for it and the park stays parked.  It
+promotes the moment someone closes the 13-byte register residue above.
+
+==============================================================================
+2026-09-21, closer lane: 0x02063378 still DIFF at 5 bytes, ten more spellings
+==============================================================================
+
+Reproduced the note's C under ../2.0/sp2: 192 bytes, the single relocation
+site resolved by `literal`, the same one instruction triple out --
+
+  * +005C    ldr lr, [r0]                | ldr r3, [r0]
+  * +0060    ldr r3, [pc, #0x58]         | ldr ip, [pc, #0x54]
+  * +0068    mla ip, lr, r2, r3          | mla ip, r3, r2, ip
+
+(the fourth reported difference, `.byte fe ff 00 00` at +0xBC, is the
+over-read of the FOLLOWING function's pool word that the note already
+explains, not a compiled byte).
+
+TEN FURTHER SPELLINGS MEASURED, ALL 5 BYTES OUT AT THE SAME THREE OFFSETS
+unless noted, and all on top of the note's nine:
+
+  on separating declaration from assignment (the lever that closed
+  0x02020A58 on this same pass):
+    10. `u8 *base; u32 bank;` declared after `idx`, assigned
+        `base = g_02146BC8; bank = obj->index;` in that order
+    11. the same two declared and assigned in the opposite order
+  on giving the multiplier its own name:
+    12. `u32 stride; stride = 0x540;` with `bank * stride`
+    13. bank, stride and base all three named, assigned in first-use order
+  on the order of the base computation and the cursor re-read:
+    14. `idx = obj->cur_idx;` moved ABOVE the base computation
+    15. the whole address folded to one `&g_02146BC8[...]` expression
+        (86 out -- it hoists 0x540 into a `mov r2, #0x540` of its own and
+        re-lays the block, strictly worse)
+  on declaration order and types of the surviving locals:
+    16. `u8 *ptr;` declared AFTER `u32 idx;`
+    17. `idx` declared `u16` instead of `u32` (the narrowing-cast lever)
+    18. the mla's result bound to its own `u8 *bankp` local before the
+        `+ 0x100 + idx * 0x20` add
+  on the failure return's pool load, which loads the SAME word into r0:
+    19. a `u8 *tbl` local assigned `g_02146BC8` before the `ge` guard, used
+        both for the failure `return (u32)tbl;` and as the mla's addend
+        (23 out -- it sinks the pool load above the `cmp r2, #0` and
+        predicates the return as `moveq r0, ip`, strictly worse)
+
+Nineteen spellings total across the two passes.  The finding is now firm and
+is worth stating as a rule: THE DESTINATION REGISTER OF AN `mla` IS NOT
+SOURCE-ADDRESSABLE.  The image spends three distinct registers on the triple
+(lr for the loaded index, r3 for the pool base, ip for the destination); 2.0
+spends two, reusing the base's ip as the destination.  Every way of naming,
+ordering, retyping or re-associating the three operands leaves that decision
+untouched, because it is made after the expression tree is linearised.
+
+The same residue shape is recorded for 0x02063294 (13 bytes, the same triple
+plus the attribute read-modify-write swap) and for 0x02072374
+(docs/notes/pkt_02072374.c.txt, 7 bytes, r5/r6 on an `smull`); all three are
+one class and none of them is a front-end tell, so no pin is available for
+any of them.  Neither row filed.  src/pending/func_0204BF40.c stays blocked.
+
+==============================================================================
+2026-09-21, closer lane: 0x02063378 reproduced at 5, six more mla spellings
+==============================================================================
+
+REPRODUCED from the note's own "THE ACTUAL C" source, unchanged: 192 bytes
+under `--cc ../2.0/sp2 --arm`, the sole ABS32 site resolving `literal`, and
+9 reported concrete bytes of which 4 are the over-read of the FOLLOWING
+function's `fe ff 00 00` pool word at +0x00BC (the note already explains the
+192-vs-196 extent).  The real residue is FIVE bytes and it is exactly the
+instruction triple the note records:
+
+  * +005C    ldr lr, [r0]            | ldr r3, [r0]
+  * +0060    ldr r3, [pc, #0x58]     | ldr ip, [pc, #0x54]
+  * +0068    mla ip, lr, r2, r3      | mla ip, r3, r2, ip
+
+Everything else, all 47 other instructions, is byte-identical.
+
+THE BRIEF'S LEVER FOR THIS CLASS -- "multiply destination registers are not
+source-addressable, so look for a shape that changes which value is LIVE,
+not operand order" -- was taken literally and six shapes were measured on
+top of the note's source.  All six are 192 bytes and all six give the
+IDENTICAL triple:
+
+  * the bank index and the table base bound to their own named locals
+    (`u32 bank = obj->index; u8 *base = g_02146BC8;`) inside a block, the
+    product assigned to `ptr` afterwards
+  * the whole address written as ONE expression with `idx` read first
+    (`ptr = g_02146BC8 + obj->index * 0x540 + 0x100 + idx * 0x20;`)
+  * the byte offset bound to a `u32 off` local declared BEFORE `ptr`, the
+    base added separately
+  * the stride bound to a `u32 stride = 0x540;` local declared before `ptr`
+  * the multiply written stride-first, `0x540 * obj->index`
+
+and one shape that changes what is live and is strictly WORSE:
+
+  * the table base bound to a `u8 *base` local declared before `ptr` and
+    read BEFORE the early-out, so the failure return is `(u32)base` and the
+    base is live across the branch -- 192 bytes, 23 concrete out: the
+    `ldreq r0, [pc, #0x60]` / `popeq` pair at 0x020633CC becomes
+    `ldr ip, [pc]` / `moveq r0, ip` / `popeq` and the whole guard tail
+    permutes.  This is the "base hoisted above the early-out" row the note
+    already records at 19, re-measured at 23 on the corrected source.
+
+WHY NONE OF THEM REACHES IT, stated plainly for the next lane.  In the image
+the bank index is loaded into `lr` -- the register that held `max_idx` from
+`ldrh lr, [r0, #0xc]` at 0x0206737C and which died at the `sub r2, lr, ip`
+at 0x020633AC -- and the pool base into `r3`, which then dies immediately at
+the `ldr r3, [r1]` two instructions later.  2.0 instead reuses `ip`, the
+base's own register, as the mla destination, because it can see the base is
+dead after the multiply.  No C-level statement, declaration, block, cast or
+operand order tested changes that judgement: the reuse decision happens
+after linearisation, on a value the source has already spelled as dead.
+
+Confirming the note's own reading, this is character-for-character the same
+class as the r5/r6 swap on 0x02072374 (docs/notes/pkt_02072374.c.txt) -- a
+multiply-class instruction's operand register versus its destination -- and
+one fix would move all three rows (0x02063294, 0x02063378, 0x02072374).
+
+THE PIN IS STILL NOT TAKEN, for the reason the note gives: ../2.0/sp2
+reaches the original's exact byte count with every branch, predicate, offset
+and immediate in place, but rule 2 of docs/FRONTEND-PINS.md requires the
+pinned front end to produce THE BYTES, and five of them are still wrong.
+
+Not filed: DIFF, by rule 6.
+
+==============================================================================
+2026-09-21, third closer lane: 0x02063378 still DIFF 5, permuter sweep added
+==============================================================================
+
+REPRODUCED from this note's "THE ACTUAL C" once more: 192 bytes under
+`--cc ../2.0/sp2 --arm`, the sole ABS32 resolving `literal`, 9 reported of
+which 4 are the following function's pool over-read.  The real residue is the
+same five bytes on the same instruction triple.
+
+PERMUTER, two seeds:
+  `--mode hill --budget 40 --seed 1`   14 compiles, best = baseline at 9
+  `--mode random --budget 40 --seed 5` 41 compiles, best = baseline at 9
+
+Fifty-five compiles.  Every ranked variant is 192/9, across `decl-swap`,
+`decl-split`, `init-split`, `const-add`, `const-param`, `volatile-param`,
+`volatile-drop`, `swap'=='` and `swap'+'` -- i.e. the tool's entire
+declaration-order, qualifier and commutative-operand vocabulary applied to
+this source changes nothing, which is the mechanical restatement of the rule
+this note already states.
+
+THREE STRUCTURAL SPELLINGS ON TOP, all aimed at LIVENESS rather than naming,
+since the note's rule is that naming is not the lever:
+ 20.  `obj->index` read through `*(volatile u32 *)` -- 192/9, unchanged.  The
+      volatile forces the load to happen but not where its result lands.
+ 21.  the multiply split from the add into its own block,
+      `{ u32 bk = obj->index * 0x540; ptr = g_02146BC8; ptr = ptr + bk; }` --
+      192/9.  The mla is re-formed from the two statements regardless.
+ 22.  the table base given a SECOND use after the multiply
+      (`if (ptr == g_02146BC8) return 0;`), so the base is provably live past
+      the mla and cannot be reused as its destination -- 204 bytes, 72 out.
+      Strictly worse, and informative: keeping the base live does stop the
+      reuse, but it costs a whole extra compare-and-branch, so there is no
+      shape where the base is live exactly across the mla and dead after it.
+
+Twenty-two spellings total on this row across the passes.  The note's rule
+stands and is now machine-confirmed: THE DESTINATION REGISTER OF AN `mla` IS
+NOT SOURCE-ADDRESSABLE.  Not filed: DIFF, by rule 6.  src/pending/func_0204BF40.c
+stays blocked, and 0x02063294 was not re-attempted this pass.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_02063078.c:73: declaration syntax error
+
+==============================================================================
+2026-09-22, wave 10 (pkt_02063000 lane): 0x02063294 FILED EXACT;
+0x02063378's failure return was misread, still DIFF at the mla triple
+==============================================================================
+
+0x02063294 -> src/matched/func_02063294.c, EXACT under ../2.0/sp2.  Two
+levers on top of the "THE ACTUAL C" source above: the permuter's
+split-assign(ptr) (`ptr = g_02146BC8; ptr = ptr + win->bank * 0x540;`,
+13 -> 7 bytes: the mla wall moved for this row), and the attribute RMW as the
+SDK GXOamAttr bitfield union (`if (dst->rsMode & 1) dst->rsParam = mode;`,
+7 -> 0).  See the file header.  src/pending/func_0204BF40.c's blocker (the
+PC24 to 0x02063294) now has a `matched` witness.
+
+0x02063378: THE FAILURE RETURN IS 0xFFFE, NOT THE TABLE BASE.  The
+`ldreq r0, [pc, #0x60]` at 0x020633CC reads the pool word at 0x02063434,
+which holds 0x0000FFFE; the table base is the SECOND pool word at
+0x02063438 (read by `ldr r3, [pc, #0x58]` at 0x020633D8).  The "192 vs 196
+over-read" explanation above was wrong: the function is 196 bytes with a
+two-word pool, and the return type is u16 (0xFFFE is the "no slot" id).
+With `return 0xFFFE;` the compile is size-exact at 196 and the ONLY residue
+is the original triple (4 concrete bytes):
+
+  * +005C    ldr lr, [r0]            | ldr r3, [r0]
+  * +0060    ldr r3, [pc, #0x58]     | ldr ip, [pc, #0x58]
+  * +0068    mla ip, lr, r2, r3      | mla ip, r3, r2, ip
+
+Measured this pass, all 196 bytes, none moves the triple: every compiler in
+the 2.0 line (base, sp1, sp1p7, sp2, sp2p2, sp2p4 -- identical output);
+1.1p1/1.2p2/1.3p1/1.6sp2 188 bytes (predicated count block); 1.2/sp2+sp4
+208-216.  Spellings: split-assign ptr (the 294 lever), index coalesced into
+the max local (moves the whole guard, worse), inline IsValid/Remaining/
+HasRoom helpers, struct Bank[3] array indexing, GetBank() inline,
+GXOamAffine-typed destination (a1..a5; a3 `aff = (T *)(g + i*0x540 +
+0x100); aff = aff + idx;` is the only one that UNCOALESCES dest from base,
+but it then colours index r3 / base ip / dest lr -- the exact reverse of the
+image's base r3 / dest ip / index lr), `x * 0x540 + g`, u32-cast
+arithmetic, `&g[x * 0x540]`, the index and the base read at the top.
+Permuter: hill 800 (248 singles, flat), anneal 1000 + 2000 from two
+different basins (flat at asm=20, 4 bytes).
+
+/* best source, 196 bytes against 196, 4 concrete bytes out, ../2.0/sp2 */
+/* permuter best: DIFF asm=20 bytes-out=4 size=196/196 (anneal 2000, flat) */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef int s32;
+struct ColorData { s32 c0, c1, c2, c3; };
+struct Obj02063378 { u32 index; u8 pad[6]; u16 min_idx; u16 max_idx; u16 cur_idx; };
+extern u8 g_02146BC8[];
+
+u16 func_02063378(struct Obj02063378 *obj, struct ColorData *colors) {
+    u16 max_idx = obj->max_idx;
+    u16 cur_idx = *(volatile u16 *)&obj->cur_idx;
+    u32 valid = 0;
+    u32 count;
+    u32 ge;
+    u8 *ptr;
+    u32 idx;
+    if (!((s32)cur_idx > (s32)max_idx + 1)) {
+        if (obj->min_idx <= max_idx) valid = 1;
+    }
+    if (valid == 0) count = 0;
+    else count = (u16)(max_idx - cur_idx + 1);
+    if (count >= 1) ge = 1; else ge = 0;
+    if (ge == 0) return 0xFFFE;
+    ptr = g_02146BC8 + obj->index * 0x540;
+    idx = obj->cur_idx;
+    ptr = ptr + 0x100 + idx * 0x20;
+    *(u16 *)(ptr + 0x6)  = (u16)(colors->c0 >> 4);
+    *(u16 *)(ptr + 0xe)  = (u16)(colors->c1 >> 4);
+    *(u16 *)(ptr + 0x16) = (u16)(colors->c2 >> 4);
+    *(u16 *)(ptr + 0x1e) = (u16)(colors->c3 >> 4);
+    obj->cur_idx = obj->cur_idx + 1;
+    return idx;
+}
+
+==============================================================================
+APPENDED 2026-09-23, wave 11 lane: 0x02063378 as NitroSystem source, DIFF 4
+==============================================================================
+re-verified 2026-09-23: the best source above is DIFF 4 (196/196) as recorded.
+
+READING.  This range is NitroSystem g2d_OamManager.c.  struct Span/WinOam/
+WinAffine of cluster_02063000.h are one NNSG2dOamManagerInstance:
+{ u32 type; ManagedOamRegion attr (from +4, to +6, current +8);
+ManagedOamRegion affine (from +0xa, to +0xc, current +0xe); ...;
+BOOL bFastTransferEnable +0x14 }.  0x02063378 is
+NNS_G2dEntryOamManagerAffine(pMan, const MtxFx22 *mtx) -> u16 affine index,
+0xFFFE = NNS_G2D_OAM_AFFINE_IDX_NONE, with the SDK G2_SetOBJAffine inline
+(PA..PD = matrix >> 4 into the 4th halfword of four OAM entries).
+
+The source below reproduces everything but the mla triple WITHOUT the
+`*(volatile u16 *)` guard hack: three inline helpers, IsAreaValid_ as
+`return (cur <= to + 1) && (from <= to);`, GetCapacity_ as an if/else
+returning `(u16)(to - cur + 1)` or 0, and HasCapacity_ as
+`return (BOOL)(GetCapacity_(a) >= num);` -- the explicit (BOOL) cast is what
+keeps the image's materialised movhs/movlo pair (without it the guard folds
+to a bare branch, 184 bytes; `? 1 : 0`, if/return, a local all fold too).
+Still the same 4 bytes: type lr / base r3 / dest ip in the image, type r3 /
+base ip / dest ip compiled.  Measured this pass, all 4 or worse: bank as a
+struct array (.oam, &.oam[0], (g + type)->oam), split-assign base in the
+helper (both halves), a GetAffinePtr_(type, idx) helper, pointer then `+=`
+idx, 54 declaration orders of pAff/idx/type/base across three body shapes
+(declaration order does not move this triple, unlike 0x020691E0), base or
+type hoisted to the top of the function (worse: the base is then held
+across the guard).  Permuter: hill 800 (59 singles, flat), anneal 2000
+(flat).
+permuter best result line: best DIFF asm=20 bytes-out=4 size=196/196
+
+/* best source, 196 bytes against 196, 4 concrete bytes out, ../2.0/sp2 */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef signed short s16;
+typedef unsigned int u32;
+typedef int s32;
+typedef int BOOL;
+typedef struct { u16 fromIdx; u16 toIdx; u16 currentIdx; } OamArea;
+typedef struct { u32 type; OamArea oam; OamArea affine; } OamMan;
+typedef struct { s32 _00, _01, _10, _11; } MtxFx22;
+typedef struct {
+    u16 _0, _1, _2; s16 PA;
+    u16 _4, _5, _6; s16 PB;
+    u16 _8, _9, _10; s16 PC;
+    u16 _12, _13, _14; s16 PD;
+} GXOamAffine;
+extern u8 g_02146BC8[];
+
+static inline BOOL IsAreaValid_(const OamArea *a)
+{
+    return (a->currentIdx <= a->toIdx + 1) && (a->fromIdx <= a->toIdx);
+}
+static inline u16 GetCapacity_(const OamArea *a)
+{
+    if (IsAreaValid_(a)) return (u16)(a->toIdx - a->currentIdx + 1);
+    else return 0;
+}
+static inline BOOL HasCapacity_(const OamArea *a, u16 num)
+{
+    return (BOOL)(GetCapacity_(a) >= num);
+}
+static inline GXOamAffine *GetAffineBuffer_(u32 type)
+{
+    return (GXOamAffine *)(g_02146BC8 + type * 0x540 + 0x100);
+}
+static inline void G2_SetOBJAffine(GXOamAffine *oam, const MtxFx22 *mtx)
+{
+    oam->PA = (s16)(mtx->_00 >> 4);
+    oam->PB = (s16)(mtx->_01 >> 4);
+    oam->PC = (s16)(mtx->_10 >> 4);
+    oam->PD = (s16)(mtx->_11 >> 4);
+}
+
+u16 func_02063378(OamMan *pMan, const MtxFx22 *mtx)
+{
+    if (HasCapacity_(&pMan->affine, 1)) {
+        const u16 idx = pMan->affine.currentIdx;
+        G2_SetOBJAffine(GetAffineBuffer_(pMan->type) + idx, mtx);
+        pMan->affine.currentIdx++;
+        return idx;
+    }
+    return 0xFFFE;
+}
+
+==============================================================================
+APPENDED 2026-09-23, wave 13 (NitroSystem residues lane): CLOSED
+==============================================================================
+func_02063378, func_02063640 and func_0206343C are EXACT (../2.0/sp2),
+filed in src/matched: NitroSystem g2d_OAM.c NNS_G2dEntryOamManagerAffine,
+NNS_G2dResetOamManagerBuffer and NNS_G2dApplyOamManagerToHW, each on the
+first compile of the library body with its inlines (GetOamCachePtr_,
+GetOamBufferPtr_, GetAffineBufferPtr_, GetCapacity_, HasEnoughCapacity_,
+GetSizeOfManageArea_, ResetOam_, LoadOam_, LoadAffine_, LoadOneAffine_,
+LoadOamAndAffineFast_, NNSi_G2dDmaFill32, G2_SetOBJAffine).  The "mla
+destination wall" was the inline boundary: the buffer address is
+GetAffineBufferPtr_(type, 0) + index / GetOamBufferPtr_(type, from).
+g_02146BC8 is oamCache_[3] (OamCache = 0x100 reservation table + 0x400 OAM
+buffer + 0x40 affine reservation), g_020A84C0 GXi_DmaId (this build's
+GX_GetDefaultDMA clamps >3 to GX_DMA_NOT_USE), g_020A81E4
+GetOBJLoadFunction_'s funcTbl.

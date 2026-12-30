@@ -1,0 +1,129 @@
+428 105 113 Pallet Town
+429 105 96 Route 1
+434 102 79 Viridian City
+440 105 65 Route 2
+442 107 50 Viridian Forest
+443 109 29 Pewter City
+451 128 33 Route 3
+452 135 35 Route 4 - West
+454 165 36 Route 4 - East
+455 139 30 Mt. Moon - 1F
+456 139 30 Mt. Moon - B1F
+457 139 30 Mt. Moon - B2F
+983 139 30 Mt. Moon Square
+984 139 30 Mt. Moon Gift Shop
+458 191 41 Cerulean City
+468 194 28 Route 24
+469 218 15 Route 25
+471 191 55 Route 5
+473 191 70 Saffron City
+495 210 73 Route 8
+496 229 75 Lavender Town
+514 213 45 Route 9
+509 229 60 Route 10
+511 229 65 Power Plant
+512 224 58 Rock Tunnel - 1F
+513 224 58 Rock Tunnel - B1F
+515 191 82 Route 6
+518 176 73 Route 7
+521 211 95 Route 11
+524 229 102 Route 12
+527 219 116 Route 13
+530 207 125 Route 14
+533 184 134 Route 15
+536 150 81 Route 16
+539 137 110 Route 17
+542 149 134 Route 18
+545 191 95 Vermilion City
+575 162 76 Celadon City
+620 162 134 Fuchsia City
+640 111 56 Diglett's Cave - North Entrance
+641 154 68 Diglett's Cave - Tunnel
+642 206 95 Diglett's Cave - South Entrance
+650 191 105 S.S. Anne - Vermilion Harbor
+680 165 119 Safari Zone - Center
+681 168 119 Safari Zone - East
+682 165 116 Safari Zone - North
+683 162 119 Safari Zone - West
+701 194 70 Underground Path 5–6
+706 192 73 Underground Path 7–8 – B1F
+740 162 143 Route 19
+741 144 152 Route 20 - East
+747 119 153 Route 20 - West
+725 105 133 Route 21
+742 130 147 Seafoam Islands - 1F
+743 130 147 Seafoam Islands - B1F
+744 130 147 Seafoam Islands - B2F
+745 130 147 Seafoam Islands - B3F
+746 130 147 Seafoam Islands - B4F
+726 105 153 Cinnabar Island
+735 105 153 Pokémon Mansion – 1F
+739 105 153 Cinnabar Island Gym
+729 105 153 Cinnabar Island Lab
+804 105 153 Harbor - Cinnabar Island
+748 82 85 Route 22
+749 76 84 Route 22 Gate
+750 72 84 Route 23
+751 66 83 Victory Road - 1F
+752 66 83 Victory Road - 2F
+753 66 83 Victory Road - 3F
+754 62 83 Indigo Plateau
+755 62 83 Pokémon League - Hall
+762 62 83 Pokémon League - Link Room
+756 62 83 Elite Four - Lorelei
+757 62 83 Elite Four - Bruno
+758 62 83 Elite Four - Agatha
+759 62 83 Elite Four - Lance
+760 62 83 Pokémon League - Champion
+761 62 83 Hall of Fame
+763 181 33 Cerulean Cave - 1F
+764 181 33 Cerulean Cave - 2F
+765 181 33 Cerulean Cave - Basement
+795 191 63 Route 5 Gate
+796 201 71 Route 8 Gate
+810 13 139 One Island
+819 13 139 Harbor - One Island
+811 29 143 Two Island
+820 29 143 Harbor - Two Island
+812 46 137 Three Island
+821 46 137 Harbor - Three Island
+813 63 141 Four Island
+822 63 141 Harbor - Four Island
+814 79 134 Five Island
+823 79 134 Harbor - Five Island
+815 25 158 Six Island
+824 25 158 Harbor - Six Island
+816 49 156 Seven Island
+825 49 156 Harbor - Seven Island
+817 69 157 Navel Rock
+826 69 157 Harbor - Navel Rock
+818 85 151 Birth Island
+827 85 151 Harbor - Birth Island
+870 13 139 Mt. Ember
+883 63 141 Icefall Cave - Entrance
+887 46 137 Berry Forest
+888 25 158 Pattern Bush
+889 13 139 Ember Spa
+890 46 137 Three Isle Path
+905 79 134 Lost Cave - Entrance
+920 25 158 Altering Cave
+921 25 158 Dotted Hole - 1F
+945 69 157 Navel Rock - Entrance
+948 49 156 Tanoby Key
+956 49 156 Trainer Tower - Lobby
+967 79 134 Rocket Warehouse
+969 43 82 Route 28
+968 58 56 Mt. Silver
+970 58 56 Mt. Silver Cave - 1F
+971 58 56 Mt. Silver - Upper Mountainside
+972 58 56 Mt. Silver - Lower Mountainside
+973 58 56 Mt. Silver Cave - East Chamber
+974 58 56 Mt. Silver Cave - North Chamber
+975 58 56 Mt. Silver Cave - 2F
+976 58 56 Mt. Silver Cave - 3F
+977 58 56 Mt. Silver - Summit
+978 58 56 Mt. Silver Pokémon Center
+979 58 56 Link Room
+980 43 82 Route 28 House
+981 191 70 Saffron Station
+982 191 70 Saffron Station - Platform

@@ -1,0 +1,67 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov016",
+ "shard": "pkt_021CA980",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "procScene",
+   "address": "0x021CA980",
+   "kind": "sdk",
+   "region": "ov016",
+   "source": "src/matched/ov_sdk/func_021CA980.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021CA9A0",
+     "0x021CA9DC",
+     "0x021CAB68"
+    ]
+   }
+  },
+  {
+   "name": "procScene",
+   "address": "0x021CADAC",
+   "kind": "sdk",
+   "region": "ov016",
+   "source": "src/matched/ov_sdk/func_021CADAC.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021CADCC",
+     "0x021CAE08",
+     "0x021CAF78"
+    ]
+   }
+  },
+  {
+   "name": "procScene",
+   "address": "0x021CB4BC",
+   "kind": "sdk",
+   "region": "ov016",
+   "source": "src/matched/ov_sdk/func_021CB4BC.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021CB4DC",
+     "0x021CB518",
+     "0x021CB6A4"
+    ]
+   }
+  }
+ ]
+}

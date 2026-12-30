@@ -1,0 +1,81 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02028DCC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "FIELD_SOUND_SYSTEM_CountRequestsOfKind",
+   "address": "0x02028DCC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02028DCC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_EnqueueRequest",
+   "address": "0x02028E0C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028E0C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "func_02028E48",
+   "address": "0x02028E48",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028E48.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_IsRequestKindAccepted"
+   ],
+   "addresses": [
+    "0x02028E48"
+   ],
+   "evidence": {
+    "sole-ref": [
+     "self:0x0209FD90"
+    ]
+   }
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_DequeueRequest",
+   "address": "0x02028E80",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02028E80.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_ExecuteRequest",
+   "address": "0x02028EAC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02028EAC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  }
+ ]
+}

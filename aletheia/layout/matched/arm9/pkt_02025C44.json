@@ -1,0 +1,148 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02025C44",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NATION_AREA_GetAreaTable",
+   "address": "0x02025C44",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02025C44.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0209FA38",
+     "self:0x0209FA3C"
+    ]
+   }
+  },
+  {
+   "name": "CURSOR_MOVE_Create",
+   "address": "0x02025CD0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02025CD0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CURSOR_MOVE_EnableInput",
+   "address": "0x02025D1C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02025D1C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "CURSOR_MOVE_SetMode",
+   "address": "0x02025D24",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02025D24.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "CURSOR_MOVE_GetNeighbour",
+   "address": "0x02025F60",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02025F60.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "CURSOR_MOVE_StartInput",
+   "address": "0x02025FA4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02025FA4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CURSOR_MOVE_SetState",
+   "address": "0x020260F4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020260F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CURSOR_MOVE_GetEntry",
+   "address": "0x0202616C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0202616C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "CURSOR_MOVE_IsWrapNeighbour",
+   "address": "0x02026178",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02026178.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CURSOR_MOVE_TestSkipBit",
+   "address": "0x020261C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020261C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "GAME_COMM_Delete",
+   "address": "0x02026250",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02026250.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

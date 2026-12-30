@@ -1,0 +1,26 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/../.."
+case "${1:-}" in
+    --no-dev) shift; unset EIDOS_DEV_FD ;;
+    *)
+        if [ "${1:-}" = --dev ]; then shift; fi
+        if [ -z "${EIDOS_DEV_FD:-}" ]; then
+            exec ./scripts/game/eidosctl _serve "$@"
+        fi
+        ;;
+esac
+export EIDOS_WATCH_MODS="$PWD/mods"
+mods=
+for dir in "$PWD"/mods/*; do
+    # Eidos also accepts data-only mods without a manifest.
+    [ -d "$dir" ] || continue
+    if [ -f "$dir/.dev-only" ] && [ -z "${EIDOS_DEV_FD:-}" ]; then continue; fi
+    case "$dir" in
+        *';'*) echo "Path contains the Eidos separator (;): $dir" >&2; exit 1 ;;
+    esac
+    mods=${mods:+$mods;}$dir
+    printf 'Detected mod: %s\n' "${dir##*/}"
+done
+[ -n "$mods" ] || { echo "No mods in $PWD/mods" >&2; exit 1; }
+exec ./eidos/tools/play-mods.sh "$mods" "$@"

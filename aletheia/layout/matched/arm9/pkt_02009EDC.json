@@ -1,0 +1,70 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02009EDC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "MYSTERY_DATA_Init",
+   "address": "0x02009EDC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02009EDC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MYSTERY_DATA_IsValidGiftType",
+   "address": "0x02009F0C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02009F0C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "MYSTERY_DATA_HasCardSpace",
+   "address": "0x0200A0C8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200A0C8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "MYSTERY_DATA_IsCardExist",
+   "address": "0x0200A0E4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200A0E4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "MYSTERY_DATA_SetCardReceived",
+   "address": "0x0200A13C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200A13C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

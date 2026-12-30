@@ -1,0 +1,45 @@
+{
+  "zone": 433,
+  "music": 2111,
+  "chunks": [655],
+  "name": "Prof. Oak's Lab",
+  "spawn": [7, 11],
+  "room": {
+    "bounds": [1, 2, 13, 11],
+    "floor": "km210_068",
+    "wall": "km213_056",
+    "floor_regions": [{"bounds": [5, 2, 4, 4], "texture": "km212_020"}, {"bounds": [7, 4, 6, 4], "texture": "km212_020"}]
+  },
+  "warps": [
+    {"at": [6, 12], "width": 3, "kind": "exit", "to": [428, 2]}
+  ],
+  "npcs": [
+    {"sprite": 12549, "sheet": "prof-oak.png", "at": [7, 3]},
+    {"sprite": 12548, "sheet": "rival-blue.png", "at": [6, 4]},
+    {"sprite": 154, "at": [3, 10]},
+    {"sprite": 12576, "sheet": "lab-aide.png", "at": [4, 11]},
+    {"sprite": 12576, "sheet": "lab-aide.png", "at": [12, 10]}
+  ],
+  "props": [
+    {"model": 32935, "at": [2.0, 3.0], "bounds": [1, 2, 2, 2]},
+    {"model": 32786, "at": [4.5, 2.5], "bounds": [3, 2, 3, 1], "rotation": 270},
+    {"model": 32787, "at": [7.5, 2.5], "bounds": [6, 2, 3, 1], "rotation": 90},
+    {"model": 57344, "at": [7, 2.5], "bounds": [6, 2, 3, 1], "passable": true},
+    {"model": 57344, "at": [8, 2.5], "bounds": [6, 2, 3, 1], "passable": true},
+    {"model": 32937, "at": [9.4, 1.45], "bounds": [9, 2, 1, 1], "passable": true},
+    {"model": 32776, "at": [11.0, 2.5], "bounds": [10, 2, 2, 1]},
+    {"model": 32776, "at": [13.0, 2.5], "bounds": [12, 2, 2, 1]},
+    {"model": 32936, "at": [3.0, 6.0], "bounds": [2, 5, 2, 2]},
+    {"model": 33575, "at": [4.5, 3.5], "bounds": [4, 3, 1, 1]},
+    {"model": 33575, "at": [3.5, 3.5], "bounds": [3, 3, 1, 1]},
+    {"model": 32787, "at": [10.5, 5.5], "bounds": [9, 5, 3, 1], "rotation": 90},
+    {"model": 32943, "at": [9.5, 5.5], "bounds": [9, 5, 1, 1], "elevation": 0.6, "passable": true},
+    {"model": 32943, "at": [10.5, 5.5], "bounds": [10, 5, 1, 1], "elevation": 0.6, "passable": true},
+    {"model": 32943, "at": [11.5, 5.5], "bounds": [11, 5, 1, 1], "elevation": 0.6, "passable": true},
+    {"model": 32776, "at": [2.0, 9.5], "bounds": [1, 9, 2, 1]},
+    {"model": 32776, "at": [4.0, 9.5], "bounds": [3, 9, 2, 1]},
+    {"model": 32776, "at": [11.0, 9.5], "bounds": [10, 9, 2, 1]},
+    {"model": 32776, "at": [13.0, 9.5], "bounds": [12, 9, 2, 1]},
+    {"model": 32769, "at": [7.5, 12.5], "bounds": [6, 12, 3, 1], "passable": true}
+  ]
+}

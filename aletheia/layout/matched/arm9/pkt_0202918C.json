@@ -1,0 +1,114 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0202918C",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "FIELD_SOUND_SYSTEM_UpdateFadingOutToMute",
+   "address": "0x0202918C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202918C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_UpdateFadingIn",
+   "address": "0x020291A8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020291A8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_UpdateFadingOutToPush",
+   "address": "0x020291C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020291C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_UpdateFadingOutToPop",
+   "address": "0x020291E8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020291E8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_UpdateFadingOutToLoad",
+   "address": "0x02029228",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02029228.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_UpdateLoadingAndPush",
+   "address": "0x020292E8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020292E8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "FIELD_SOUND_SYSTEM_UpdateFadingOutToReplace",
+   "address": "0x0202930C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202930C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "unit_02029344",
+   "address": "0x02029344",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02029344.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FIELD_SOUND_SYSTEM_SetState",
+    "FIELD_SOUND_SYSTEM_ClearRequest"
+   ],
+   "addresses": [
+    "0x02029344",
+    "0x02029348"
+   ]
+  }
+ ]
+}

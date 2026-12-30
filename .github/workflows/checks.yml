@@ -1,0 +1,21 @@
+name: Offline checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the translation editor
+        run: python3 -m unittest discover -s translator -p test_translate.py
+      - name: Validate the Kanto catalog and build the offline editor
+        run: python3 translator/translate.py --lang html
+      - name: Test native symbol parsing
+        run: python3 -m unittest discover -s updates -p test_symbolize.py

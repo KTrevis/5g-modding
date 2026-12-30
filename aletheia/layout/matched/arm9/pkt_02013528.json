@@ -1,0 +1,261 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02013528",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "BTL_SETUP_SetupComm",
+   "address": "0x02013528",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02013528.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BTL_SETUP_SetupDemo",
+   "address": "0x020135C0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020135C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BTL_SETUP_SetupTrainerSingle",
+   "address": "0x02013610",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02013610.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BTL_SETUP_SetupTrainerDouble",
+   "address": "0x02013644",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02013644.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BTL_SETUP_SetupTrainerTriple",
+   "address": "0x02013678",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02013678.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "BTL_SETUP_SetupTrainerRotation",
+   "address": "0x020136AC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020136AC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02013790",
+   "address": "0x02013790",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013790.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BTL_SETUP_SetupCommSingle"
+   ],
+   "addresses": [
+    "0x02013790"
+   ]
+  },
+  {
+   "name": "unit_020137C0",
+   "address": "0x020137C0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020137C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BTL_SETUP_SetupCommDouble"
+   ],
+   "addresses": [
+    "0x020137C0"
+   ]
+  },
+  {
+   "name": "unit_020137F0",
+   "address": "0x020137F0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020137F0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BTL_SETUP_SetupCommMulti"
+   ],
+   "addresses": [
+    "0x020137F0"
+   ]
+  },
+  {
+   "name": "unit_02013864",
+   "address": "0x02013864",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013864.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BTL_SETUP_SetupCommTriple"
+   ],
+   "addresses": [
+    "0x02013864"
+   ]
+  },
+  {
+   "name": "unit_02013894",
+   "address": "0x02013894",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013894.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BTL_SETUP_SetupCommRotation"
+   ],
+   "addresses": [
+    "0x02013894"
+   ]
+  },
+  {
+   "name": "unit_02013930",
+   "address": "0x02013930",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013930.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BTL_SETUP_ClearWithSlots"
+   ],
+   "addresses": [
+    "0x02013930"
+   ]
+  },
+  {
+   "name": "ZONEDATA_Init",
+   "address": "0x020139B0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020139B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "data:0x020A72B0"
+    ]
+   }
+  },
+  {
+   "name": "unit_02013A48",
+   "address": "0x02013A48",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013A48.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_Exit",
+    "ZONEDATA_SetChangeZoneEnable"
+   ],
+   "addresses": [
+    "0x02013A48",
+    "0x02013A80"
+   ]
+  },
+  {
+   "name": "unit_02013AD0",
+   "address": "0x02013AD0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013AD0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_GetHeader",
+    "ZONEDATA_IsChangedZoneInTable",
+    "ZONEDATA_GetAreaId",
+    "ZONEDATA_GetMatrixId",
+    "ZONEDATA_GetMapType",
+    "ZONEDATA_GetScriptArcId",
+    "ZONEDATA_GetMsgArcId",
+    "ZONEDATA_GetStartPos",
+    "ZONEDATA_GetStartRailPos"
+   ],
+   "addresses": [
+    "0x02013AD0",
+    "0x02013B10",
+    "0x02013B38",
+    "0x02013B44",
+    "0x02013B50",
+    "0x02013B5C",
+    "0x02013B68",
+    "0x02013B74",
+    "0x02013B90"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020949F4",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "strcspn",
+   "address": "0x02094A60",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02094A60.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "__strtoul",
+   "address": "0x02095B3C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02095B3C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "strtoul",
+   "address": "0x02095EAC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02095EAC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "__strtoull",
+   "address": "0x02096004",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02096004.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "__ull2dec",
+   "address": "0x020966B0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020966B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "__timesdec",
+   "address": "0x02096774",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02096774.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "__two_exp",
+   "address": "0x02096990",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02096990.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x020A8ABC",
+     "self:0x020A8B5C",
+     "self:0x020A8B60",
+     "self:0x020A8B64",
+     "self:0x020A8B68",
+     "self:0x020A8B6C",
+     "self:0x020A8B70",
+     "self:0x020A8B74",
+     "self:0x020A8B78",
+     "self:0x020A8B7C",
+     "self:0x020A8B80",
+     "self:0x020A8B84",
+     "self:0x020A8B88",
+     "self:0x020A8B8C"
+    ]
+   }
+  }
+ ]
+}

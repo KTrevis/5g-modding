@@ -1,0 +1,3 @@
+# Stable Y shortcut ID = item ID. Black owns 0..24 and uses 25 for empty.
+26 = 665
+27 = 666

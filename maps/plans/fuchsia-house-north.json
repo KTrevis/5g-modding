@@ -1,0 +1,35 @@
+{
+  "zone": 626,
+  "music": 2117,
+  "chunks": [1066],
+  "name": "Fuchsia North House",
+  "spawn": [7, 9],
+  "room": {
+    "bounds": [2, 3, 11, 8],
+    "floor": "km213_045",
+    "wall": "km212_034",
+    "rug": [4, 4, 7, 5],
+    "carpet": "km239_026",
+    "full_carpet": true
+  },
+  "warps": [
+    {"at": [5, 10], "width": 3, "kind": "exit", "to": [620, 5]}
+  ],
+  "props": [
+    {"model": 32769, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1], "passable": true},
+    {"model": 32781, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32780, "at": [4.0, 3.32], "bounds": [3, 3, 2, 1]},
+    {"model": 32785, "at": [7.0, 2.58], "bounds": [6, 3, 2, 1], "passable": true, "elevation": 0.7},
+    {"model": 32775, "at": [10.0, 3.5], "bounds": [9, 3, 2, 1]},
+    {"model": 32777, "at": [11.5, 3.5], "bounds": [11, 3, 1, 1]},
+    {"model": 32788, "at": [12.5, 3.5], "bounds": [12, 3, 1, 1]},
+    {"model": 32773, "at": [7.5, 6.5], "bounds": [6, 5, 3, 3]},
+    {"model": 33575, "at": [5.5, 6.5], "bounds": [5, 6, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [5.5, 7.5], "bounds": [5, 7, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [9.5, 6.5], "bounds": [9, 6, 1, 1], "rotation": 270},
+    {"model": 33575, "at": [9.5, 7.5], "bounds": [9, 7, 1, 1], "rotation": 270},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32782, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1]},
+    {"model": 32788, "at": [7.5, 6.5], "bounds": [7, 6, 1, 1], "elevation": 0.76, "passable": true}
+  ]
+}

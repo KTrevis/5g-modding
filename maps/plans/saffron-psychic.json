@@ -1,0 +1,26 @@
+{
+  "zone": 493,
+  "music": 2113,
+  "chunks": [745],
+  "name": "Mr. Psychic's House",
+  "spawn": [7, 9],
+  "room": {"bounds": [2, 3, 11, 8], "floor": "km213_045", "wall": "km212_034", "floor_regions": [{"bounds": [2, 9, 11, 2], "texture": "km214_033"}]},
+  "warps": [
+    {"at": [6, 10], "width": 3, "kind": "exit", "to": [473, 9]}
+  ],
+  "npcs": [
+    {"at": [4, 7], "sprite": 183}
+  ],
+  "props": [
+    {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
+    {"model": 32781, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32780, "at": [4.0, 3.5], "bounds": [3, 3, 2, 1]},
+    {"model": 32775, "at": [11.0, 3.5], "bounds": [10, 3, 2, 1]},
+    {"model": 32782, "at": [12.5, 3.5], "bounds": [12, 3, 1, 1]},
+    {"model": 32773, "at": [8.5, 6.5], "bounds": [7, 5, 3, 3]},
+    {"model": 33575, "at": [6.5, 6.5], "bounds": [6, 6, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [6.5, 7.5], "bounds": [6, 7, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [10.5, 6.5], "bounds": [10, 6, 1, 1], "rotation": 270},
+    {"model": 32774, "at": [10.5, 7.5], "bounds": [10, 7, 1, 1], "rotation": 270}
+  ]
+}

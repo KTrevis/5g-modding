@@ -1,0 +1,55 @@
+/*
+ * function: func_0689D338
+ * address: 0x0689D338
+ * packet: pkt_ov095_0689D338
+ * region: ov095
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: DIFF
+ * checks: 1 D320/D544 own exact T* definitions fix pointer plus4/2 arguments; four veneers have no own C definitions and full-word input setup refreshed; 2 D4F0/D544/current pending callers refreshed, no new bound; 3 unsigned long draw indices preserve all bits of raw unsigned offsets and are unchanged204/145; 4 byte-record, aligned-out-header and declared-stack-object idioms read; 5 fresh plain directory and neighbours reread, scratch storage diagnostics completed.
+ * residual: DIFF 204/208, 145 concrete bytes, all 6 relocations resolve. Historical 206/28 used an unproven idx[3] bound; fresh six-byte diagnostic gives 206/32, scoped pointers worsen. Raw unchecked record reads preserve modular offsets, including original i==6 byte +20 store.
+ * budget: Wave77 final retry: word-aligned Temp union204/145, named index pointer210/189, enum count204/145; stopped after three nonshrinking changes. Check3 unsigned long indices204/145. Four fixed-flag one runs; prior types300 search remains consumed. No invented guard or narrowed index retained; final retry exhausted.
+ * symbols:
+ *   func_0689D408 0x0689D408 thumb ov095
+ *   func_0689D418 0x0689D418 thumb ov095
+ *   func_0689D428 0x0689D428 thumb ov095
+ *   func_0689D438 0x0689D438 thumb ov095
+ *   func_0689D320 0x0689D320 thumb ov095
+ *   func_0689D544 0x0689D544 thumb ov095
+ */
+typedef unsigned char u8;
+typedef unsigned int u32;
+typedef struct { u8 a, b, c; } Rec;
+typedef struct { Rec r[6]; u8 idx[6]; } T;
+typedef struct { Rec r; u8 idx[6]; } Temp;
+extern int func_0689D408(int);
+extern int func_0689D418(int);
+extern int func_0689D428(int);
+extern int func_0689D438(int);
+extern void func_0689D320(T *, int, int, int);
+extern void func_0689D544(T *, int);
+void func_0689D338(T *p, u32 size, u32 category, int key, int extra)
+{
+    u32 n;
+    u32 i;
+    int first;
+    int second;
+    Temp temp;
+    if (size <= 1) return;
+    n = 0;
+    for (i = 0; i < 6; i++) {
+        if (category == p->r[i].b) temp.idx[n++] = i;
+    }
+    first = func_0689D408(size);
+    second = func_0689D418(size);
+    temp.r = *(Rec *)((u32)p + 3 * (u32)temp.idx[0]);
+    *(Rec *)((u32)p + 3 * (u32)*(u8 *)((u32)temp.idx + (u32)first)) = *(Rec *)((u32)p + 3 * (u32)*(u8 *)((u32)temp.idx + (u32)second));
+    *(Rec *)((u32)p + 3 * (u32)*(u8 *)((u32)temp.idx + (u32)second)) = temp.r;
+    if (func_0689D428(key) == 0)
+        func_0689D320(p, temp.idx[0], func_0689D438(key), extra);
+    else
+        *(u8 *)((u32)p + i * 3 + 2) = 0x1f;
+    for (i = 0; i < n; i++) func_0689D544(p, temp.idx[i]);
+}

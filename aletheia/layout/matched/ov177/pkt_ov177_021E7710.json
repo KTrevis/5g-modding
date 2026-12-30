@@ -1,0 +1,30 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov177",
+ "shard": "pkt_ov177_021E7710",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ov177_func_021E7710",
+   "address": "0x021E7710",
+   "kind": "game_unit",
+   "region": "ov177",
+   "source": "src/matched/ov/ov177_func_021E7710.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WIFIBATTLEMATCH_VIEW_DeleteRecordWindow",
+    "WIFIBATTLEMATCH_VIEW_UpdateRecordWindow"
+   ],
+   "addresses": [
+    "0x021E7710",
+    "0x021E7774"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+  "zone": 700,
+  "music": 2142,
+  "chunks": [1300],
+  "name": "Underground Path – Route 5",
+  "spawn": [6, 9],
+  "room": {
+    "bounds": [2, 3, 9, 8],
+    "floor": "km217_035",
+    "wall": "km217_043",
+    "rug": [5, 6, 3, 4],
+    "carpet": "km212_020",
+    "tiled_carpet": true
+  },
+  "warps": [
+    {"at": [5, 10], "width": 3, "kind": "exit", "to": [471, 2]},
+    {"at": [4, 4], "kind": "down", "to": [701, 0]}
+  ],
+  "props": [
+    {"model": 32769, "passable": true, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1]},
+    {"model": 32772, "at": [4, 4.5], "bounds": [3, 4, 2, 1], "rotation": 180},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32782, "at": [10.5, 9.5], "bounds": [10, 9, 1, 1]},
+    {"model": 32774, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [2.5, 5.5], "bounds": [2, 5, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [2.5, 6.5], "bounds": [2, 6, 1, 1], "rotation": 90}
+  ]
+}

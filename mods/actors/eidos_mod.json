@@ -1,0 +1,10 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "actors",
+  "name": "Actors",
+  "version": "1.0.0",
+  "api": 7,
+  "order": -110,
+  "luaImports": {"scenario-kit": "1.0.0"},
+  "library": "lua"
+}

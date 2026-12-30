@@ -1,0 +1,64 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02075404",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNSi_SndArcLoadBankWaves",
+   "address": "0x02075404",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075404.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x0208A46C",
+     "0x0208A48C"
+    ]
+   }
+  },
+  {
+   "name": "NNS_SndArcPlayerSetup",
+   "address": "0x020754C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020754C4.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndArcPlayerStartSeq",
+   "address": "0x02075698",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075698.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndArcPlayerStartSeqArc",
+   "address": "0x02075794",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02075794.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

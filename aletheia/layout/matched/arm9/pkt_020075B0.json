@@ -1,0 +1,170 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020075B0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_020075B0",
+   "address": "0x020075B0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020075B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BOX_SAVEDATA_SetPokemon",
+    "BOX_SAVEDATA_SwapPokemon"
+   ],
+   "addresses": [
+    "0x020075B0",
+    "0x02007610"
+   ]
+  },
+  {
+   "name": "unit_02007664",
+   "address": "0x02007664",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02007664.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BOX_SAVEDATA_ClearPokemon",
+    "BOX_SAVEDATA_GetCurrentBox",
+    "BOX_SAVEDATA_GetUsableBoxCount",
+    "BOX_SAVEDATA_UnlockBoxes"
+   ],
+   "addresses": [
+    "0x02007664",
+    "0x02007698",
+    "0x020076A4",
+    "0x020076B4"
+   ]
+  },
+  {
+   "name": "unit_02007774",
+   "address": "0x02007774",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02007774.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BOX_SAVEDATA_CountFreeSlots",
+    "BOX_SAVEDATA_CountFreeSlotsInBox",
+    "BOX_SAVEDATA_SetCurrentBox",
+    "BOX_SAVEDATA_GetWallpaper",
+    "BOX_SAVEDATA_SetWallpaper"
+   ],
+   "addresses": [
+    "0x02007774",
+    "0x020077B8",
+    "0x0200780C",
+    "0x0200781C",
+    "0x02007838"
+   ]
+  },
+  {
+   "name": "unit_0200785C",
+   "address": "0x0200785C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200785C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BOX_SAVEDATA_GetBoxName",
+    "BOX_SAVEDATA_SetBoxName",
+    "BOX_SAVEDATA_CountPokemonInBox",
+    "BOX_SAVEDATA_CountNonEggPokemonInBox",
+    "BOX_SAVEDATA_CountPokemon",
+    "BOX_SAVEDATA_CountNonEggPokemon"
+   ],
+   "addresses": [
+    "0x0200785C",
+    "0x02007898",
+    "0x020078C4",
+    "0x0200791C",
+    "0x02007984",
+    "0x020079A0"
+   ]
+  },
+  {
+   "name": "unit_020079BC",
+   "address": "0x020079BC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020079BC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BOX_SAVEDATA_GetPokemonValue",
+    "BOX_SAVEDATA_GetPokemon",
+    "BOX_SAVEDATA_SetFlags",
+    "BOX_SAVEDATA_CheckFlags",
+    "BOX_SAVEDATA_GetBoxPageSize",
+    "BOX_SAVEDATA_CreateWordHolder"
+   ],
+   "addresses": [
+    "0x020079BC",
+    "0x02007A18",
+    "0x02007A68",
+    "0x02007A80",
+    "0x02007A9C",
+    "0x02007AA4"
+   ]
+  },
+  {
+   "name": "unit_02007AC8",
+   "address": "0x02007AC8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02007AC8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BOX_SAVEDATA_Delete",
+    "BOX_SAVEDATA_ClearBoxPage",
+    "BOX_SAVEDATA_GetBoxDataSize",
+    "BOX_SAVEDATA_GetBoxPokemon",
+    "PERAPVOICE_GetSize",
+    "PERAPVOICE_Init",
+    "PERAPVOICE_Create",
+    "PERAPVOICE_GetFromSave",
+    "PERAPVOICE_IsRecorded"
+   ],
+   "addresses": [
+    "0x02007AC8",
+    "0x02007AD0",
+    "0x02007AEC",
+    "0x02007AF4",
+    "0x02007B00",
+    "0x02007B08",
+    "0x02007B20",
+    "0x02007B44",
+    "0x02007B50"
+   ]
+  }
+ ]
+}

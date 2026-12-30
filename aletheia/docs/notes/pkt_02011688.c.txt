@@ -1,0 +1,482 @@
+pkt_02011688 (0x02011688) - documented near miss, no source filed
+===============================================================
+54 bytes, calls the ARM helper func_0209C2B0 and copies a 12-byte record out.
+Every instruction is right in shape; 16 bytes differ in register numbering.
+What the original pins, and what the obvious C does not reproduce:
+
+* the helper's return is used as a 64-bit pair - the high half only - which
+  shows as `adds r2, r1, #0` immediately after the call, so the prototype is
+  `u64 func_0209C2B0(u32, u32)` and the index is `(u32)(v >> 32) * 12`;
+* the object's +0x1c table pointer is loaded ONCE and then used first as
+  `ldr r0, [r1, r3]` (base + register offset) and then materialised with
+  `adds r1, r1, r3` for the +4 and +8 loads.  Binding the base to a local
+  (which is required, otherwise the stores through `dst` force a reload of
+  +0x1c before every store) took the diff from 50 bytes to 16 but no
+  further; the residual is the pair-vs-pointer addressing choice.
+
+
+==============================================================================
+APPENDED, lane 1 (0-64 byte band): DIFF residue for 1 function(s)
+==============================================================================
+func_02011688  0X02011688  size 54  compiled 46  compared 56  verdict DIFF
+residue (14 site(s)):
+  * +0012    0a 1c                                  | b0 42
+  * +0014    b0 42                                  | 01 d0
+  * +0016    0c d1                                  | 00 20
+  * +0018    0c 20                                  | 70 bd
+  * +001A    13 1c                                  | 0c 20
+  * +001C    e9 69                                  | ea 69
+  * +001E    43 43                                  | 48 43
+  * +0020    c8 58                                  | 12 18
+  * +0022    c9 18                                  | 03 ca
+  * +0024    20 60                                  | 03 c4
+  * +0026    48 68                                  | 10 68
+  * +0028    60 60                                  | 20 60
+  * +002A    88 68                                  | 01 20
+  * +002C    a0 60                                  | 70 bd
+
+C (src/pending/func_02011688.c):
+typedef unsigned int u32;
+
+typedef struct { u32 a, b, c; } S12_02011688;
+
+struct Obj02011688 {
+    unsigned char pad[0xc];
+    int f0c;
+    unsigned char pad2[8];
+    int f18;
+    u32 f1c;
+};
+
+int func_02011688(struct Obj02011688 *obj, S12_02011688 *out, u32 idx)
+{
+    int div = obj->f0c;
+    u32 rem = idx % div;
+
+    if (obj->f18 != div) {
+        return 0;
+    }
+    *out = *(S12_02011688 *)(obj->f1c + rem * 12);
+    return 1;
+}
+
+==============================================================================
+func_02011688.c    DIFF (moved out of src/pending, which holds MATCH only)
+==============================================================================
+
+/*
+ * function: func_02011688
+ * address:  0x02011688
+ * packet:   pkt_02011688
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF
+ * symbols:
+ *   _u32_div_f  0x0209C2B0  arm
+ * blocker:  codegen residue, see docs/notes*/
+
+typedef unsigned int u32;
+
+typedef struct { u32 a, b, c; } S12_02011688;
+
+struct Obj02011688 {
+    unsigned char pad[0xc];
+    int f0c;
+    unsigned char pad2[8];
+    int f18;
+    u32 f1c;
+};
+
+int func_02011688(struct Obj02011688 *obj, S12_02011688 *out, u32 idx)
+{
+    int div = obj->f0c;
+    u32 rem = idx % div;
+
+    if (obj->f18 != div) {
+        return 0;
+    }
+    *out = *(S12_02011688 *)(obj->f1c + rem * 12);
+    return 1;
+}
+re-verified 2026-09-21 by tools/match.py: DIFF, 46 bytes against 56, 24 concrete bytes out, 1.1p1
+
+========================================================================
+APPENDED, wave 3 (family ica_anime.c, permuter.py pass)
+========================================================================
+
+The note's own source (46 bytes against 56, 24 concrete bytes out) had two
+structural errors, both fixed below; the residue that remains is a pure
+allocator artefact the AST permuter cannot reach.
+
+1. WRONG BRANCH POLARITY.  The note wrote `if (obj->f18 != div) return 0;`
+   with the copy as the fall-through of a `beq`.  The image falls through
+   INTO the copy and branches away to `movs r0,#0` (`bne #0x20116ba`), so
+   the source's `if` must be the POSITIVE test with the copy in its body and
+   `return 0` after it.  See
+   docs/idioms/the-fall-through-arm-is-the-source-order.md.
+
+2. STRUCT ASSIGNMENT IS THE WRONG SHAPE.  `*out = *(S12 *)(...)` compiles to
+   an inlined ldm/stm pair (`03 ca` / `03 c4`, the
+   aggregate-assignment-is-ldm-stm idiom).  The image does three separate
+   ldr/str pairs off a base that is ADVANCED between the first and the
+   second (`ldr r0,[r1,r3]` then `adds r1,r1,r3` then `[r1,#4]`, `[r1,#8]`),
+   which is a hand-written three-field copy through a u32 cursor, not a
+   struct copy.
+
+With both fixed the compile is 52 bytes against 56 and every instruction is
+in the right place and in the right order; the residue is that the image
+holds the modulo result in r2 and a SECOND copy of it in r3 (`adds r2,r1,#0`
+before the cmp, `adds r3,r2,#0` before the multiply) where the compiler
+keeps one value and multiplies in place.  Four extra bytes, two register
+copies, no instruction is missing or extra otherwise.
+
+  /* best source, 52 bytes against 56, 32 concrete bytes out, 1.1p1 */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+struct Rec12 { u32 a, b, c; };
+
+struct IcaAnime {
+    u8  pad00[0x0c];
+    u32 f0c;
+    u8  pad10[0x08];
+    u32 f18;
+    u32 f1c;
+};
+
+u32 func_02011688(struct IcaAnime *p, struct Rec12 *dst, u32 idx)
+{
+    u32 n = p->f0c;
+    u32 i = idx % n;
+
+    if (p->f18 == n) {
+        u32 off = i * 12;
+        u32 base = p->f1c;
+        dst->a = *(u32 *)(base + off);
+        base += off;
+        dst->b = *(u32 *)(base + 4);
+        dst->c = *(u32 *)(base + 8);
+        return 1;
+    }
+    return 0;
+}
+
+PERMUTER RESULT (tools/permuter.py, the AST engine).
+  --explain on the source above:  r3 -> r2 x4, r2 -> r1 x1, i.e. a clean
+  two-pair register substitution, the tool's declared residue class.
+  --mode hill --budget 800 --jobs 8 --types:  166 single mutations tried,
+      NO single mutation improves the baseline.
+  --mode hill --budget 600 --focus i,off,base:  122 tried, no improvement.
+  --mode anneal --budget 3000 --jobs 8 --types:  3000 compiles in 362 s.
+      Best found was SIZE-EXACT (56/56) but WORSE on bytes (36 out against
+      32), reached only through `volatile struct IcaAnime *p` plus
+      `u8 idx` -- both non-value-preserving (a u8 index truncates the
+      caller's argument), so it is recorded here and rejected, not adopted.
+      Mutation string: temp ; type:p(idx:u32->u8) ; expand(n x2) ;
+      struct-ref ; volatile-add(p) ; temp x2 ; decl-order ; expand ;
+      decl-order x2 ; commute(==).
+
+Eight further hand spellings were measured, all 52 bytes / 32 out: an extra
+named copy of the remainder before and inside the `if`, both declaration
+orders of `base`/`off`, `12 * i` against `i * 12`, a `goto fail` shape, a
+signed `int` modulo, a `struct Rec12 *` cursor with `->` field copies
+(50 bytes, worse), and the offset recomputed at each use.  The two copies
+are allocator output with no source lever, so the honest verdict is DIFF at
+4 bytes of size and 2 register copies.
+
+/* best source, 52 bytes against 56, 32 concrete bytes out, 1.1p1 */
+re-verified 2026-09-21 by tools/match.py: DIFF, 52 bytes against 56, 32 concrete bytes out, 1.1p1
+
+==============================================================================
+WAVE 10 (ica_anime.c family), 2026-09-22: one of the two copies recovered
+==============================================================================
+
+Rewritten on the family struct (Rec12 table at +0x1c, count at +0x0c,
+table length at +0x18).  The FIRST of the two register copies the note
+above calls "allocator output with no source lever" does have one: the
+remainder is assigned back into the PARAMETER (`idx %= n;`), which homes
+it in r2 and gives the image's `adds r2, r1, #0` before the compare.  A
+named local for the remainder never does.  With `t = &p->f1c[idx]` the
+compile is 52 bytes (54 of code in the image + 2 pad), 26 out; the one
+missing instruction is the second copy, `adds r3, r2, #0`, ahead of
+`muls r3, r0, r3` (the image multiplies into a copy of idx, the compile
+into the register holding 12).
+
+Flat: t as a row pointer / `p->f1c + idx` / byte offset / `12 * idx` /
+`t += idx` / a copy local inside the if / an inline copy helper (all
+three signatures) / if-else and early-return shapes; `*dst = *t` is 48.
+permuter: hill 800 --types (124 tried, only a u8 count, rejected) and
+anneal 2000 --types:
+best      DIFF   asm=1205  bytes-out=45   size=56/56  (volatile-add on n and dst; rejected)
+
+/* best source, 52 bytes against 56, 26 concrete bytes out, 1.1p1 */
+typedef unsigned char  u8;
+typedef unsigned int   u32;
+typedef int            s32;
+
+struct Rec12 { s32 a; s32 b; s32 c; };
+
+struct IcaAnime {
+    u8  pad00[0x0c];
+    u32 f0c;
+    s32 f10;
+    s32 f14;
+    u32 f18;
+    struct Rec12 *f1c;
+};
+
+u32 func_02011688(struct IcaAnime *p, struct Rec12 *dst, u32 idx)
+{
+    u32 n = p->f0c;
+
+    idx %= n;
+    if (p->f18 == n) {
+        struct Rec12 *t = &p->f1c[idx];
+        dst->a = t->a;
+        dst->b = t->b;
+        dst->c = t->c;
+        return 1;
+    }
+    return 0;
+}
+
+re-verified 2026-09-22 by tools/match.py: DIFF, 52 bytes against 56, 26 concrete bytes out, 1.1p1
+
+==============================================================================
+APPENDED 2026-09-23, wave 15 (anime/shinka/print lane): unchanged, 52/56, 26 out
+==============================================================================
+Measured (1.1p1; sp2 and sp2p2 identical at 52/26 on the best source): byte-
+cursor `s32 *t`, s32 idx param, const p, inline &t[i] / copy / modulo helpers,
+an explicit u64 _u32_div_f high word (52/31).  A named `u32 i = idx % n` with
+`t = p->f1c; t[i].a/b/c` (no `idx %=`) reproduces the image's multiply-into-a-
+copy (`adds r2,r1,#0; muls r2,r0,r2`) but loses the first copy and loads the
+table base before the multiply (52/31); `idx %= n` plus `t[idx]` field copies
+gives the other half (50 bytes, 25 out).  No spelling gets both copies.
+Permuter anneal 1500 --types from the named-i form: best 56/56 but 53 out
+(volatile idx, u16 copy), rejected.
+
+==============================================================================
+APPENDED 2026-09-23, wave 16 (print/font/anime lane): 26 holds
+==============================================================================
+const p and const t (26); t[idx] field copies (50/25), with a block-local
+`i = idx` (50/25); `p->f1c[idx].x` three times (58/27); a named
+`i = idx % n` (56/36); `(s32)idx`, `(int)idx`, `(u32)(s32)idx`
+casts in the three index forms (flat); byte offsets `idx * 12` / `12 * idx`
+/ sizeof both orders (26 or 32).  The early-return polarity
+`if (p->f18 != n) return 0;` with t[idx] copies is 50/14 but has the
+image's branch inverted.  Reading: the image keeps idx live past the
+multiply (the copy into r3) and schedules the first load before t is
+formed; no spelling found gives both.
+
+==============================================================================
+APPENDED 2026-09-23, wave 17 (text_font_anime lane): 26 holds; the early-return form measured
+==============================================================================
+  - early return `if (p->f18 != n) return 0;` then `t = p->f1c;
+    t[idx].a/b/c` (50/14, the wave 16 form): the diff shows the remainder
+    stays in r1 (no `adds r2, r1`), muls lands in idx's own register and
+    the base goes to r3; the branch polarity is inverted as recorded.
+  - same body in the `if (==) { ... return 1; } return 0;` shape: 50/25.
+  - `u32 i = idx;` block copy with `t = &p->f1c[i]`: 52/26.
+  - `u32 off = idx * sizeof(struct Rec12)` byte offset: 52/26.
+  - `u32 off = idx; off *= 12;` (compound multiply on a copy): 52/26, the
+    copy is propagated away and 12's register is the multiply destination.
+Reading: the image multiplies into a copy of the remainder (`adds r3, r2`
+then `muls r3, r0, r3`), which the compiler does only when the remainder's
+own register must survive the multiply; nothing in the C found keeps it
+live.
+
+==============================================================================
+APPENDED 2026-09-24, wave 18 (ties_b lane): 26 holds
+==============================================================================
+From the wave 10 source (52/26), measured once each: the parameter p reused
+as the element cursor (`p = (void *)&p->f1c[idx]`, fields read through it,
+52/26); the first field read on the indexed base and the element pointer
+formed after it (50/25). The copy of the remainder ahead of the multiply is
+still not produced.
+/* best source, 52 bytes against 56, 26 concrete bytes out, 1.1p1 -- the wave 10 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 19 (lane ties_c): 26 holds
+==============================================================================
+From the wave 10 source (1.1p1): `unsigned long idx` 52/26, `long idx`
+52/26, the early-return t[idx] form with u32 or unsigned long idx 50/14,
+dsi/1.2 52/26 and 50/14 on the two forms, the else arm written out
+(`} else { return 0; }`) 52/26, `&p->f1c[(long)idx]` 52/26, a `long i = idx
+% n` local 50/25. permuter anneal 800 --types seed 2301 from the 14-out form:
+best 44/56 via a u8 idx, rejected.
+/* best source, 52 bytes against 56, 26 concrete bytes out, 1.1p1 -- the wave 10 source above, unchanged */
+
+
+==============================================================================
+2026-09-24, wave 19 (lane big_three): 14 out with the image's branch polarity
+==============================================================================
+Image: `idx % n` result copied r1 -> r2 before the compare, bne FORWARD to a
+separate `movs r0, #0 / pop`, the copy falls through, 12 in r0, a second
+copy r2 -> r3, the table base loaded after that copy, `muls r3, r0, r3`,
+first field read at [base, off], then base += off in place.
+Measured (1.1p1): the 14-out early-return form 50/14 (beq over an inline
+`movs r0, #0; pop`, inverted); `==` with t[idx] field copies 50/25; a
+block-local `i = idx` 50/25; `off = idx; off *= 12` byte cursor 52/26;
+named function-scope `u32 i = idx % n` with the early return 52/34
+(multiply-into-a-copy appears: `adds r2, r1; muls r2, r0, r2`); the same as
+if/else with the return-0 arm first 52/34; `i = idx %= n` 50/25; named i
+with `&p->f1c[i]` 50/25; `i = idx %= n` with `&p->f1c[i]` 52/26;
+`idx = i` after the early return 52/34;
+a result variable, `u32 ret = 0; ... if (p->f18 == n) { t = p->f1c;
+t[i].a/b/c; ret = 1; } return ret;` with the named `i = idx % n` 50/14
+(BEST: image polarity, bne forward, and the multiply into a copy);
+the same with `idx %= n` and t[idx] 50/23.
+Residue at 14: the first copy (remainder stays in r1, the multiply copy
+lands in r2 not r3), ret's `movs r0, #0` is hoisted above the compare into
+a shared epilogue (the image has two epilogues), and the base is loaded
+before the constant 12.
+
+/* best source, 50 bytes against 56, 14 concrete bytes out, 1.1p1 */
+typedef unsigned char  u8;
+typedef unsigned int   u32;
+typedef int            s32;
+
+struct Rec12 { s32 a; s32 b; s32 c; };
+
+struct IcaAnime {
+    u8  pad00[0x0c];
+    u32 f0c;
+    s32 f10;
+    s32 f14;
+    u32 f18;
+    struct Rec12 *f1c;
+};
+
+u32 func_02011688(struct IcaAnime *p, struct Rec12 *dst, u32 idx)
+{
+    u32 n = p->f0c;
+    u32 i = idx % n;
+    struct Rec12 *t;
+    u32 ret = 0;
+
+    if (p->f18 == n) {
+        t = p->f1c;
+        dst->a = t[i].a;
+        dst->b = t[i].b;
+        dst->c = t[i].c;
+        ret = 1;
+    }
+    return ret;
+}
+re-verified 2026-09-24 by tools/match.py: DIFF, 50 bytes against 56, 14 concrete bytes out, 1.1p1
+
+==============================================================================
+2026-09-24, wave 19 (lane nns_small_2): 26 holds
+==============================================================================
+From the wave 10 source (1.1p1): the if (==) shape with t = p->f1c and
+t[idx] field copies, u32, unsigned long n or unsigned long idx: 50/25 each;
+&p->f1c[idx] with unsigned long n 52/26; t = p->f1c; t += idx with unsigned
+long n or idx 52/26; the early exit as `goto fail` with the return 0 at the
+end, t[idx] copies (u32 and unsigned long idx) 50/25, element pointer 52/26.
+The goto form compiles the same as the if (==) form. The image puts the
+element cursor in the table base's dying r1 (`adds r1, r1, r3`) and
+multiplies into a copy of the remainder. No spelling gives both. permuter
+anneal 1500 --types (seed 2955) from the 14-out form with unsigned long idx:
+best 56/56 at 50 out (temporaries plus a u8 type), rejected.
+/* best source, 52 bytes against 56, 26 concrete bytes out, 1.1p1 -- the wave 10 source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 19 (lane bgwinfrm_anime): 14 holds
+==============================================================================
+Measured from the 50/14 source (1.1p1): u8 ret 50/14; long i 50/14; idx %= n
+then function-scope i = idx 50/23; a block copy j = i used for the three reads
+50/14; if (==) {...} else { return 0; } return 1; 54/27 (two epilogues, but
+the return-1 arm is out of line behind a `b`); if (!=) return 0; else {...
+return 1;} 52/34; ret = 1 / else ret = 0 52/31; idx %= n with a block
+`u32 i = idx` 50/23; `if (==) {...; return 1;} return 0;` with the named i
+52/31 (image layout exactly: fall-through body, `movs r0, #1; pop`, then the
+`movs r0, #0; pop` epilogue; missing only the pre-compare copy r1 -> r2, so
+the multiply copy lands in r2 and the table base is loaded before the 12);
+the same two-return form with idx %= n and a block i, t[idx], a byte offset,
+long i, or idx %= n plus a function-scope i: 50/25, 50/25, 52/26, 52/31,
+50/25 (the idx %= n forms merge the epilogues); declaration-order sweep of
+n, i, t, ret in both the ret form and the two-return form (48 compiles): 50/14
+and 52/31, order inert.
+permuter.py anneal 1500 --types seed 3306 from the 14 source: nothing at 56
+bytes below 45 out; it then drifted into truncated compiles (4 to 28 bytes)
+that the score ranked above the baseline, so no result.
+Where to start next: the 52/31 two-return form has the image's block layout
+and epilogues; what is missing is only the remainder landing in r2 before the
+compare (the `idx %= n` homing) while the multiply still works on a copy.
+No spelling so far gives both.
+
+==============================================================================
+2026-09-24, wave 19 (lane anime_3): 14 holds, 15 measurements from the 52/31 form
+==============================================================================
+Start: the two-return form with a named `u32 i = idx % n` and t[i] field
+copies (52/31, image block layout and both epilogues, missing only the
+r1 -> r2 copy before the compare). Measured once each (1.1p1):
+  (1) `u32 m = p->f18; if (m == n)` with m used after the compare
+      (`return m - n + 1`): 52/32.
+  (2) `u16 m = p->f18` narrowed compare: 56/37 (the field is a 32-bit ldr
+      in the image, so this adds a narrowing; rejected on width too).
+  (3) modulus before the compare in source order is already the 52/31 form;
+      variants: `i` declared then assigned before the if 52/31, a comma
+      expression `if ((i = idx % n, p->f18 == n))` 52/31, commuted
+      `n == p->f18` 52/31, `const u32 i` 52/31, `s32 i` 52/31, a function-
+      scope copy `j = i` used for the reads 52/31, a block-scope copy 52/31.
+  (4) inverted guard `if (p->f18 != n) return 0;` then the body: 52/34.
+  (5) n is a local, not a parameter; the narrow-parameter lever applied to
+      idx (`u16 idx`, not value-preserving anyway): 52/31 in the two-return
+      form, 52/34 with the inverted guard.
+  Extra: `idx %= n` with t[idx] in the two-return form 50/25 (the remainder
+  stays in r1 and the multiply goes in place into it); `u32 i = idx; i %= n;`
+  with t[i] 50/25; the same with `t = &p->f1c[i]` 52/26.
+Nothing moved; no combination to make. Reading: the compiled i coalesces
+with the call's r1 return in every spelling where the multiply still works
+on a copy, and the spellings that home the remainder in r2 (a write back
+into the parameter, wave 10) lose the multiply copy. The five listed levers
+are exhausted on this function.
+/* best source, 50 bytes against 56, 14 concrete bytes out, 1.1p1 -- the big_three source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 19 (lane anime_4): 14 holds, dead-definition lever measured
+==============================================================================
+Lever from lane 19L (strtold): a dead definition of the remainder so its web
+spans the call and cannot coalesce with the _u32_div_f r1 return. Measured
+once each (1.1p1); "ret" is the 50/14 result-variable form, "two" the 52/31
+two-return form (t = p->f1c; t[i].a/b/c in both):
+  (1) `u32 i = 0;` at the top, `i = idx % n;` after the declarations:
+      ret 52/27 when the assignment follows `ret = 0` (ret moves to r7, a
+      six-register push), ret 50/14 when it precedes `ret = 0`; two 52/31.
+  (2) i declared first, `q = idx % n; i = q;` with the call result in a
+      separate local q: ret 52/27, two 52/31.
+  (3) the call is the modulus itself, so nothing can be computed before
+      it; the closest spelling, i live into the call as the divisor
+      (`u32 i = n; i = idx % i;`): ret 52/27, two 52/31.
+  (4) `unsigned long i = 0;` with (1): ret 52/27 (assignment after
+      ret = 0) and 50/14 (before), two 52/31.
+  (5) two-return form with (1): 52/31 (as above).
+  Extras: non-constant dead init `u32 i = idx;` then `i = idx % n;`: ret
+  52/27 or 50/14 by the same ordering, two 52/31; `i = i;` before the
+  call (two) 52/31; the idx %= n homing plus a dead-initialised i
+  (`u32 i = 0` or `u32 i = n`, then `i = idx`, or `i = idx %= n`): two
+  50/25 each.
+Reading: the dead definition is removed before colouring on this function
+(constant and copy propagation fold it, unlike strtold where the variable
+is live around a loop), so the remainder's web is unchanged: it still
+coalesces with r1 in every form that multiplies into a copy. The 52/27 ret
+variants only differ from 50/14 by where `ret = 0` lands relative to the
+call. Lever exhausted here.
+/* best source, 50 bytes against 56, 14 concrete bytes out, 1.1p1 -- the big_three source above, unchanged */
+
+==============================================================================
+2026-09-24, wave 20 (lane setaside_a): EXACT*, filed src/matched/func_02011688.c
+==============================================================================
+Two-return form with `idx %= n;` (the parameter homing of wave 10) plus the
+table base as an integer, `u32 base = (u32)p->f1c; off = idx * 12;` first
+field at base + off, then `base += off` for +4 / +8: 54 code bytes, every
+byte exact; the listing's 56 includes the 2-byte pad, so EXACT*.
+Measured (1.1p1): that form 54 EXACT*; the named `i = idx % n` with the
+integer base 52/31; the idx %= form with `u8 *base` 50/25 (the integer type
+is load-bearing). manifest --verify --shard pkt_02011688 twice (second pass
+rewrote nothing). Idiom: docs/idioms/an-integer-table-base-multiplies-into-a-copy-of-the-index.md.

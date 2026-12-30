@@ -1,0 +1,20 @@
+node_modules/
+dist/
+.astro/
+.env*
+
+# Generated from the game tables
+/src/content/docs/locations/
+/src/content/docs/index.md
+/src/content/locations.json
+/src/content/docs/pokedex/
+
+.wrangler/
+
+# Rendered from the local Black archive
+/public/sprites/
+/.sprites.sha256
+
+# Generated from Eidos guides and LuaLS definitions
+/src/content/docs/modding/
+/src/content/modding.json

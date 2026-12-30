@@ -1,0 +1,182 @@
+/*
+ * file:     dwc_memfunc.c
+ * unit:     yes
+ * function: DWCi_GetAllocateHeader, DWCi_SetAllocateHeader, DWCi_GetAllocateSize, DWCi_SetMemFunc, DWC_Alloc, DWC_AllocEx, DWC_Free, DWC_Realloc, DWC_ReallocEx, DWCi_GsMalloc, DWCi_GsRealloc, DWCi_GsFree, DWCi_GsMemalign
+ * address:  0x0205A12C
+ * region:   arm9
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * Merged by tools/restructure.py from the src/matched files of these functions.
+ *
+ * symbols:
+ *   s_mem  0x02146AB4  data  a4
+ */
+#include "dwc_memfunc.h"
+#include "mi_memory.h"
+
+typedef struct {
+    unsigned long magic;
+    unsigned long size;
+    unsigned char pad[24];
+} _tagDWCiAllocHeader;
+
+typedef struct { DWCiMemFree free; DWCiMemAlloc alloc; } DWCiMemFunc;
+
+static DWCiMemFunc s_mem;
+
+void *DWCi_GetAllocateHeader(char *p)
+{
+    return p - 0x20;
+}
+
+
+
+
+
+void *DWCi_SetAllocateHeader(void *ptr, unsigned long size)
+{
+    _tagDWCiAllocHeader *header = (_tagDWCiAllocHeader *)ptr;
+    header->size = size;
+    header->magic = 0x4457434d;
+    return header + 1;
+}
+
+
+
+
+
+unsigned long DWCi_GetAllocateSize(char *ptr)
+{
+    _tagDWCiAllocHeader *header = DWCi_GetAllocateHeader(ptr);
+    return header->size;
+}
+
+
+
+
+
+static DWCiMemFunc s_mem;
+
+
+
+
+
+void DWCi_SetMemFunc(DWCiMemAlloc alloc, DWCiMemFree free)
+{
+    s_mem.alloc = alloc;
+    s_mem.free = free;
+}
+
+
+
+
+
+void *DWC_Alloc(int name, unsigned long size)
+{
+    return DWC_AllocEx(name, size, 32);
+}
+
+
+
+
+
+/*
+ * sdk:      DWC_AllocEx (libdwccommon.TWL.HYB.a dwc_memfunc.o)
+ */
+void *DWC_AllocEx(int name, unsigned long size, int align)
+{
+    void *ptr = s_mem.alloc(name, size + 0x20, align);
+    if (ptr == 0)
+        return 0;
+    return DWCi_SetAllocateHeader(ptr, size);
+}
+
+
+
+
+
+void DWC_Free(int name, void *ptr, unsigned long size)
+{
+    _tagDWCiAllocHeader *header;
+    if (ptr == 0)
+        return;
+    header = DWCi_GetAllocateHeader(ptr);
+    s_mem.free(name, header, header->size + 32);
+}
+
+#ifndef __MWERKS__
+void *DWC_AllocCallback(unsigned long name, long size)
+{
+    return DWC_Alloc((int)name, (unsigned long)size);
+}
+
+void DWC_FreeCallback(unsigned long name, void *ptr, long size)
+{
+    DWC_Free((int)name, ptr, (unsigned long)size);
+}
+#endif
+
+
+
+
+/*
+ * The ARM9 listing labels this address DWC_Realloc; it is dwc_memfunc.o's DWC_Realloc, forcing align 32 (the SDK table's CTRDG_DmaCopy32 attribution here does not match the linked bytes).
+ */
+void *DWC_Realloc(int name, void *ptr, unsigned long oldsize, unsigned long newsize)
+{
+    return DWC_ReallocEx(name, ptr, oldsize, newsize, 32);
+}
+
+
+
+
+void *DWC_ReallocEx(int name, void *ptr, unsigned long oldsize, unsigned long newsize, int align)
+{
+    void *newptr = DWC_AllocEx(name, newsize, align);
+    if (newptr == 0)
+        return 0;
+    if (ptr != 0) {
+        oldsize = DWCi_GetAllocateSize(ptr);
+        if (oldsize <= newsize)
+            newsize = oldsize;
+        MI_CpuCopy8(ptr, newptr, newsize);
+        DWC_Free(name, ptr, oldsize);
+    }
+    return newptr;
+}
+
+
+
+
+void *DWCi_GsMalloc(unsigned long size)
+{
+    return DWC_Alloc(9, size);
+}
+
+
+
+
+void *DWCi_GsRealloc(void *ptr, unsigned long size)
+{
+    return DWC_Realloc(9, ptr, size, size);
+}
+
+
+
+
+void DWCi_GsFree(void *ptr)
+{
+    DWC_Free(9, ptr, 0);
+}
+
+
+
+
+void *DWCi_GsMemalign(unsigned long boundary, unsigned long size)
+{
+    return DWC_AllocEx(9, size, boundary);
+}

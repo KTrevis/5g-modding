@@ -1,0 +1,142 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02072EA8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNS_SndHandleReleaseSeq",
+   "address": "0x02072EA8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02072EA8.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndPlayerGetActiveSeqCount",
+   "address": "0x02072EC8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02072EC8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0214E46C"
+    ]
+   }
+  },
+  {
+   "name": "unit_02072F34",
+   "address": "0x02072F34",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02072F34.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "NNS_SndHandleSetVolume",
+    "NNS_SndHandleSetInitialVolume"
+   ],
+   "addresses": [
+    "0x02072F34",
+    "0x02072F48"
+   ]
+  },
+  {
+   "name": "unit_02072F88",
+   "address": "0x02072F88",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02072F88.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "NNS_SndHandlePause",
+    "NNS_SndHandleSetTrackPause",
+    "NNS_SndHandleSetTrackMute",
+    "NNS_SndHandleSetTrackVolume",
+    "NNS_SndHandleSetTrackPitch",
+    "NNS_SndHandleSetTrackPan",
+    "NNS_SndHandleSetTrackModDepth",
+    "NNS_SndHandleSetTrackModSpeed",
+    "NNS_SndHandleStop"
+   ],
+   "addresses": [
+    "0x02072F88",
+    "0x02072FA8",
+    "0x02072FC8",
+    "0x02072FE8",
+    "0x02073018",
+    "0x02073038",
+    "0x02073058",
+    "0x02073078",
+    "0x02073098"
+   ],
+   "evidence": {
+    "sdk": [
+     "0x020893B8",
+     "0x020893E8",
+     "0x02089400",
+     "0x0208941C",
+     "0x02089438",
+     "0x02089454",
+     "0x02089470",
+     "0x02089580",
+     "0x020895B0"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_SndHandleSetSeqArc",
+   "address": "0x020730DC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020730DC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndHandleReadTrackInfo",
+   "address": "0x02073108",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02073108.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndPlayerFreeSeqPlayer",
+   "address": "0x020733DC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020733DC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

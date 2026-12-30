@@ -1,0 +1,13 @@
+{
+  "zone": 492,
+  "music": 2135,
+  "chunks": [489],
+  "name": "Saffron Pokémon Center",
+  "spawn": [7, 18],
+  "pokemon_center": true,
+  "warps": [
+    {"at": [6, 19], "width": 3, "kind": "exit", "to": [473, 8]},
+    {"at": [12, 6], "kind": "stairs_north", "to": [803, 0], "width": 2}
+  ],
+  "props": []
+}

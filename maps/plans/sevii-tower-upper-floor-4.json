@@ -1,0 +1,31 @@
+{
+  "zone": 960,
+  "music": 2151,
+  "chunks": [2244],
+  "name": "Trainer Tower - 5F",
+  "spawn": [4, 7],
+  "warps": [
+    {"at": [3, 7], "kind": "down", "to": [959, 1], "width": 1},
+    {"at": [15, 7], "kind": "up", "to": [961, 0], "width": 1}
+  ],
+  "props": [
+    {"model": 32772, "at": [3.0, 7.5], "bounds": [2, 7, 2, 1], "rotation": 180},
+    {"model": 32771, "at": [16.0, 7.5], "bounds": [15, 7, 2, 1], "rotation": 180},
+    {"model": 32935, "at": [7.0, 6.5], "bounds": [6, 6, 2, 1]},
+    {"model": 32935, "at": [12.0, 6.5], "bounds": [11, 6, 2, 1]},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32782, "at": [16.5, 9.5], "bounds": [16, 9, 1, 1]},
+    {"model": 35878, "at": [2.5, 13.5], "bounds": [2, 13, 1, 1]},
+    {"model": 35878, "at": [16.5, 13.5], "bounds": [16, 13, 1, 1]}
+  ],
+  "room": {
+    "bounds": [2, 6, 15, 10],
+    "floor": "km_tower",
+    "wall": "km259_027",
+    "panels": [{"at": [9, 6], "kind": {"wall_floor": 5}}],
+    "partitions": {"side": "km259_027", "trim": "km258_047", "cap": "km258_047", "bounds": [[5, 6, 1, 5], [5, 12, 1, 4], [13, 6, 1, 5], [13, 12, 1, 4]], "railings": true},
+    "floor_regions": [
+      {"bounds": [7, 9, 5, 5], "texture": "km258_032", "stretch": true}
+    ]
+  }
+}

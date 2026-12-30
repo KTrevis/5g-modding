@@ -1,0 +1,57 @@
+# Oak's Parcel uses the original Parcel (459) icon.
+627 = 415 416
+# Rock Tomb uses the Rock-type TM icon (Rock Slide).
+628 = 397 412
+629 = 359 360
+630 = 397 402
+631 = 397 402
+632 = 397 400
+633 = 397 400
+634 = 397 398
+635 = 397 409
+# Mod artwork for the Bike Voucher and Poké Flute (1005–1008).
+636 = 1005 1006
+637 = 397 401
+638 = 429 430
+639 = 435 436
+640 = 397 405
+641 = 397 398
+642 = 397 412
+643 = 397 402
+644 = 1007 1008
+645 = 427 428
+646 = 397 402
+647 = 397 401
+648 = 397 402
+649 = 397 402
+650 = 397 402
+651 = 423 424
+652 = 397 402
+653 = 397 402
+654 = 397 402
+655 = 397 402
+656 = 397 402
+657 = 397 402
+658 = 397 410
+# Brass key for the mansion, distinct from the blue Lift Key.
+661 = 369 370
+662 = 397 413
+663 = 397 398
+664 = 397 402
+# Old Rod and Good Rod reuse the native icons of 445 and 446.
+665 = 353 354
+666 = 355 356
+# Black retains the Sevii tiles. Both gems share tile 464.
+667 = 385 386
+668 = 451 452
+669 = 453 454
+670 = 464 463
+671 = 464 465
+672 = 457 458
+673 = 459 460
+# VS Seeker uses the original icon for item 443 in Black.
+674 = 441 442
+# Link Cable, mod artwork (tools/link_cable.py).
+675 = 1009 1010
+# The pink heart envelope is also present in Black.
+678 = 152 153

@@ -1,0 +1,33 @@
+{
+  "zone": 446,
+  "music": 2137,
+  "chunks": [677],
+  "name": "Pewter Gym",
+  "spawn": [7, 26],
+  "north_flights": [8, 9],
+  "room": {
+    "pewter_gym": true,
+    "bounds": [2, 4, 11, 24],
+    "floor": "mg14_r01",
+    "wall": "mg14_r11",
+    "cutouts": [
+      [3, 4, 3, 3], [9, 4, 3, 3],
+      [2, 8, 5, 2], [8, 8, 5, 2],
+      [2, 11, 5, 7], [8, 11, 5, 1],
+      [8, 13, 4, 3], [8, 17, 5, 7],
+      [3, 19, 4, 3], [2, 23, 5, 1]
+    ]
+  },
+  "warps": [
+    {"at": [6, 27], "kind": "exit", "to": [443, 2], "width": 3}
+  ],
+  "props": [
+    {"model": 32769, "at": [7.5, 27.5], "bounds": [6, 27, 3, 1], "passable": true},
+    {"model": 53326, "at": [4.5, 25.5], "bounds": [4, 25, 1, 1]},
+    {"model": 53326, "at": [10.5, 25.5], "bounds": [10, 25, 1, 1]}
+  ],
+  "npcs": [
+    {"at": [7, 4], "sprite": 12545, "sheet": "brock-hgss.png"},
+    {"at": [5, 22], "sprite": 11}
+  ]
+}

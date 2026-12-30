@@ -1,0 +1,94 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020479D8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "G3D_SYSTEM_ApplyLookAt",
+   "address": "0x020479D8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020479D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_DrawObject",
+   "address": "0x02047A60",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047A60.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_DrawObjectCulling",
+   "address": "0x02047AC8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047AC8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_CheckObjectCulling",
+   "address": "0x02047B4C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047B4C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_BoxTest",
+   "address": "0x02047C04",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047C04.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_DrawRenderObj",
+   "address": "0x02047C8C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047C8C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_SYSTEM_ResetDrawCounts",
+   "address": "0x02047CE4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02047CE4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

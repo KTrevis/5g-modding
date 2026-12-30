@@ -1,0 +1,56 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201C450",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0201C450",
+   "address": "0x0201C450",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C450.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_QUE_CreateEx",
+    "PRINTSYS_QUE_Delete",
+    "PRINTSYS_QUE_SetForceQueue",
+    "PRINTSYS_QUE_SetLimitTick"
+   ],
+   "addresses": [
+    "0x0201C450",
+    "0x0201C4C0",
+    "0x0201C4C8",
+    "0x0201C4DC"
+   ]
+  },
+  {
+   "name": "unit_0201C6B4",
+   "address": "0x0201C6B4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C6B4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_QUE_IsFinished",
+    "PRINTSYS_QUE_IsExistTarget",
+    "PRINTSYS_QUE_Clear"
+   ],
+   "addresses": [
+    "0x0201C6B4",
+    "0x0201C6C4",
+    "0x0201C6EC"
+   ]
+  }
+ ]
+}

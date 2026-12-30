@@ -1,0 +1,41 @@
+/*
+ * function: SCRCMD_PROC_Ov037InitFromVars
+ * address:  0x0215CD3C
+ * packet:   pkt_ov010_0215CD3C
+ * region:   ov010
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   SCRCMD_WORK_GetGameSystem  0x0215A5DC  thumb  ov010
+ *   SCRIPT_WORK_ReadWorkPointer  0x02159AE8  thumb  ov010
+ *   func_02034AC4  0x02034AC4  arm
+ *   func_02034A5C  0x02034A5C  arm
+ *   GIMMICK_INIT_SetCartLanesFlags  0x021F36C0  thumb  ov037
+ *   ov037_id       0x00000025  data
+ */
+
+typedef unsigned int u32;
+typedef unsigned short u16;
+
+extern void *SCRCMD_WORK_GetGameSystem(void *a0);
+extern u16 *SCRIPT_WORK_ReadWorkPointer(void *a0, void *a1);
+typedef signed int     s32;
+extern int func_02034AC4(s32 handle);
+extern void func_02034A5C(s32 handle);
+extern void GIMMICK_INIT_SetCartLanesFlags(unsigned int a0, int a1, int a2);
+extern char ov037_id[];
+
+int SCRCMD_PROC_Ov037InitFromVars(void *a, void *b)
+{
+    void *h = SCRCMD_WORK_GetGameSystem(b);
+    u16 *p = SCRIPT_WORK_ReadWorkPointer(a, b);
+    u16 *q = SCRIPT_WORK_ReadWorkPointer(a, b);
+    func_02034AC4((u32)ov037_id);
+    GIMMICK_INIT_SetCartLanesFlags((unsigned int)h, *p, *q);
+    func_02034A5C((u32)ov037_id);
+    return 0;
+}

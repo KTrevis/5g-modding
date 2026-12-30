@@ -1,0 +1,28 @@
+{
+  "zone": 705,
+  "music": 2142,
+  "chunks": [1321],
+  "name": "Underground Path – Route 8",
+  "spawn": [6, 8],
+  "room": {
+    "bounds": [2, 3, 9, 7],
+    "floor": "km217_035",
+    "wall": "km217_043",
+    "rug": [5, 5, 3, 4],
+    "carpet": "km212_020",
+    "tiled_carpet": true
+  },
+  "warps": [
+    {"at": [5, 9], "kind": "exit", "to": [495, 3], "width": 3},
+    {"at": [4, 3], "kind": "down", "to": [706, 1]}
+  ],
+  "props": [
+    {"model": 32769, "at": [6.5, 9.5], "bounds": [5, 9, 3, 1], "passable": true},
+    {"model": 32772, "at": [4, 3.5], "bounds": [3, 3, 2, 1], "rotation": 180},
+    {"model": 32782, "at": [2.5, 8.5], "bounds": [2, 8, 1, 1]},
+    {"model": 32782, "at": [10.5, 8.5], "bounds": [10, 8, 1, 1]},
+    {"model": 32774, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1], "rotation": 90},
+    {"model": 32774, "at": [2.5, 5.5], "bounds": [2, 5, 1, 1], "rotation": 90}
+  ]
+}

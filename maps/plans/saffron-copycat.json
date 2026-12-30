@@ -1,0 +1,30 @@
+{
+  "zone": 474,
+  "music": 2113,
+  "chunks": [726],
+  "name": "Copycat's House",
+  "spawn": [5, 8],
+  "room": {"bounds": [2, 3, 12, 7], "floor": "km244_041", "wall": "km212_034"},
+  "warps": [
+    {"at": [5, 9], "kind": "exit", "to": [473, 1]},
+    {"at": [12, 3], "kind": "up", "to": [475, 0]}
+  ],
+  "npcs": [
+    {"sprite": 26, "at": [9, 6]}
+  ],
+  "props": [
+    {"model": 32769, "passable": true, "at": [5.5, 9.5], "bounds": [4, 9, 3, 1]},
+    {"model": 32771, "at": [13, 3.5], "bounds": [12, 3, 2, 1], "rotation": 180},
+    {"model": 32781, "at": [2.5, 3.5], "bounds": [2, 3, 1, 1]},
+    {"model": 32780, "at": [4.0, 3.32], "bounds": [3, 3, 2, 1]},
+    {"model": 32785, "at": [7.0, 2.58], "bounds": [6, 3, 2, 1], "passable": true, "elevation": 0.7},
+    {"model": 53267, "at": [9.5, 3.5], "bounds": [8, 3, 3, 1]},
+    {"model": 32773, "at": [6.5, 6.5], "bounds": [5, 5, 3, 3]},
+    {"model": 33575, "at": [4.5, 6.5], "bounds": [4, 6, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [4.5, 7.5], "bounds": [4, 7, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [8.5, 6.5], "bounds": [8, 6, 1, 1], "rotation": 270},
+    {"model": 33575, "at": [8.5, 7.5], "bounds": [8, 7, 1, 1], "rotation": 270},
+    {"model": 32782, "at": [2.5, 8.5], "bounds": [2, 8, 1, 1]},
+    {"model": 32788, "at": [13.5, 8.5], "bounds": [13, 8, 1, 1]}
+  ]
+}

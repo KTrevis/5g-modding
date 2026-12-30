@@ -1,0 +1,246 @@
+func_0204A6C8 (pkt_0204A6C8) -- DIFF, 4 bytes, pure instruction scheduling
+===========================================================================
+
+Address 0x0204A6C8, arm9, ARM, 216 bytes.  All 216 bytes correct except a
+two-instruction swap; every relocation site resolves (matched/label/literal),
+so this is a real codegen near miss, not an attestation gap.
+
+Verdict from match.py one --cc 1.1p1 --arm:
+
+  DIFF   compiled 216 bytes, 4 relocation site(s), relocations: 4 of 4
+         resolved, 4 concrete byte(s) differ
+
+The only remaining diff, right after the archive-load call:
+
+  ORIGINAL                  | COMPILED (this file)
+  mov r8, r0                | mov r7, #0
+  mov r7, #0                | mov r8, r0
+
+i.e. the original captures the call result (r0 -> r8) *before* materialising
+the constant 0 that becomes func_0204E0D0's fifth (stacked) argument; every
+spelling tried here schedules the constant first regardless of statement
+order, declaration order, block scoping, or whether the constant is bound to
+a named local or a nested-block local (the
+docs/idioms/a-local-declared-at-its-first-use-schedules-its-store-there.md
+and docs/idioms/an-assignment-inside-a-call-argument-pins-the-load-in-a-callee-saved-register.md
+idioms were both tried and had no effect on this particular swap).
+
+Everything else about the function is settled and is worth keeping for the
+next attempt:
+
+  - Table: the 0x40-byte `cell` array and its u16 count sit at +0x104 of the
+    singleton behind g_02146A74 (0x02146A74), the same sub-object
+    src/matched/sub_0204A8D4.c retires and src/matched/func_0204D8AC.c
+    (struct Res there) sweeps.  Liveness is bit 31 of +0x3c: this function
+    claims a *free* slot, so the scan condition is
+    `cell[i].unk_3c_31 != 0` (bit set = free), the mirror image of
+    func_0204D8AC.c's teardown check (`== 0` there, since that function
+    is releasing live entries).
+  - The scan is the sub_0204AF28.c "guard, then do-while, goto found"
+    shape; the not-found sentinel is a second `mvn r, #0` compared against
+    the first, and the early return must be spelled `return -1;` (not
+    `return i;`) to land in the same register as the original's `moveq`.
+  - The post-loop `struct Sys` view (flat, cell array at absolute +0x10c)
+    must be a *separate* pointer expression from the loop's `tbl->cell`
+    (nested at +0x104+8): writing both through the same bound pointer
+    compiles 4 bytes short at 212 instead of 216.
+  - func_0204D9D4 is called with `(u16)((heapId & 0x7fff) | 0x8000)`, the
+    same "allocate high" cast func_0204D9D4.c documents; the compiler
+    rematerialises 0x7fff as `-1 + 0x8000` off the sentinel still sitting
+    in a register from the found-slot comparison, so 0x7fff never appears
+    as its own literal.
+  - func_0204E0D0 is called through `(struct Res *)&g_02146A74->tbl`
+    (i.e. `&g_02146A74->unk_104`), reinterpreted as func_0204E0D0's own
+    `owner` parameter, because both structs put their table at +8 of
+    that pointer.
+
+Working C (216/216 bytes concrete-correct except the two-instruction swap
+above; not filed because status must equal the tool's own verdict):
+
+  typedef unsigned short u16;
+  typedef unsigned int   u32;
+  typedef signed int     s32;
+
+  struct RecC {
+      unsigned char pad_00[0x24];
+      void         *unk_24;
+      unsigned char pad_28[0x14];
+      u32           unk_3c_0  : 1;
+      u32           unk_3c_1  : 30;
+      u32           unk_3c_31 : 1;
+  };
+
+  struct CellTbl {
+      unsigned char pad_00[8];
+      struct RecC  *cell;
+      unsigned char pad_0c[8];
+      volatile u16  n_cell;
+  };
+
+  struct Res {
+      unsigned char pad_00[0x104];
+      struct CellTbl tbl;
+  };
+
+  struct Sys {
+      unsigned char pad_000[0x10c];
+      struct RecC  *cell;
+  };
+
+  extern struct Res *g_02146A74;
+
+  extern void *func_0204D9D4(u32 owner, u32 which, u32 compressed, u32 heapId);
+  extern void  func_0204E0D0(struct Res *owner, s32 idx, u32 handle, u32 a3,
+                             u32 a4);
+  extern void  sub_020307B0(void *p);
+
+  s32 func_0204A6C8(u32 owner, u32 which, u32 compressed, u32 a3, u16 heapId)
+  {
+      struct CellTbl *tbl;
+      u32 handle;
+      struct RecC *cell;
+      struct RecC *slot;
+      s32 i;
+      u32 busy;
+
+      tbl = &g_02146A74->tbl;
+      i = 0;
+      if ((u32)i < tbl->n_cell) {
+          cell = tbl->cell;
+          do {
+              busy = cell[i].unk_3c_31;
+              if (busy != 0) {
+                  goto found;
+              }
+              i++;
+          } while ((u32)i < tbl->n_cell);
+      }
+      i = -1;
+  found:
+      if (i == -1) {
+          return -1;
+      }
+
+      slot = &((struct Sys *)g_02146A74)->cell[i];
+      handle = (u32)func_0204D9D4(owner, which, compressed,
+                                   (u16)((heapId & 0x7fff) | 0x8000));
+      func_0204E0D0((struct Res *)&g_02146A74->tbl, i, handle, a3, 0);
+      sub_020307B0((void *)handle);
+
+      slot->unk_24 = 0;
+      slot->unk_3c_0 = 0;
+
+      return i;
+  }
+
+Next steps for whoever picks this up: the swap looks like a post-call
+scheduling heuristic specific to how this front end fills the branch/link
+delay -- worth checking whether the SAME 0/result-capture swap shows up in
+any other already-EXACT file in the tree (a grep for `mov r., #0` right after
+a `bl` followed by `mov r., r0` in one of the idiom notes might already have
+the answer) before trying more C shapes here.
+
+
+2026-09-21 second pass (pkt_0204A6C8)
+-------------------------------------
+
+Re-derived the note's C verbatim and confirmed the verdict is exactly as
+recorded: DIFF, 216/216 bytes compiled, all four relocations resolved, and
+the only four bytes that differ are still the `mov r8, r0` / `mov r7, #0`
+pair at +0x88/+0x8C. Nothing above has rotted; every structural claim in
+this note still holds against the current tree.
+
+Four further levers tried this pass, each aimed specifically at the swap,
+none of which moved a single byte (all four still exactly 4/216):
+
+  - binding the constant to a named `u32 zero = 0;` assigned on the
+    statement AFTER the func_0204D9D4 call and passed as the fifth
+    argument, so that source order puts the result capture strictly first.
+  - spelling the fifth argument as a typed null pointer, `(void *)0` with
+    func_0204E0D0's fifth parameter declared `void *`, in case the integer
+    zero was being treated as a rematerialisable literal rather than a
+    value.
+  - sharing ONE `void *nil = (void *)0;` between the fifth argument and the
+    later `slot->unk_24 = nil;` store. This is the shape the original
+    actually has -- r7 holds the zero across the call and is reused by
+    `str r7, [r4, #0x24]` at +0x0B8 -- and the compiled output already
+    shares the register the same way, so the sharing was never the missing
+    ingredient; only the two instructions' order is.
+  - typing `handle` as `void *` end to end (which is func_0204D9D4's real
+    return type, and removes the `(u32)` cast at the capture), and
+    separately moving `handle`'s declaration from second to last among the
+    locals. Neither the type nor the declaration order reaches this pair.
+
+So the swap survives: the statement order, the declaration order, the
+constant's type, whether it is a literal or a named local, and whether it
+is shared with its later consumer. That is now the full cross-product of
+the C-level levers this front end is known to respond to at a call
+boundary, and it says the choice is made after the C is gone.
+
+The note's own next step -- looking for the same post-`bl` `mov rD, #0` /
+`mov rD, r0` pair in an already-EXACT file -- is still the right one and is
+still unspent; I did not get to it. Worth adding to it: the search should
+prefer ARM files, since every spelling tried here behaves identically and
+the sibling Thumb functions in the tree do not schedule their call results
+this way. If such a file exists, whatever it does differently at the call
+is the answer; if a sweep of the EXACT ARM corpus finds no instance of the
+original's order at all, that is itself the finding, and this function
+should be recorded as a known-unreachable schedule rather than re-attempted
+a fourth time.
+
+Consumer note: pkt_0202D7D8's func_0202D81C was closed to EXACT this same
+session and calls this function; it resolves func_0204A6C8 by `label`
+(x2 witnesses), so nothing downstream is blocked on this address reaching
+EXACT, and this remains a coverage-only near miss.
+re-verified 2026-09-21: no recoverable source in this note
+
+
+2026-09-22 second pass: permuter run, and the front-end question settled
+------------------------------------------------------------------------
+
+The note's own next step -- "look for the same post-`bl` `mov rD, #0` /
+`mov rD, r0` pair in an already-EXACT ARM file; if a sweep finds no instance of
+the original's order at all, that is itself the finding" -- was not run this
+pass either.  Two other things were, and both are negative results worth having.
+
+tools/permuter.py, which did not exist when the levers above were measured, was
+run on the note's C rebuilt verbatim (DIFF, 216/216, 4 of 4 sites resolved --
+func_0204D9D4 and func_0204E0D0 now by sole-ref/code, sub_020307B0 by label,
+g_02146A74 by literal, 4 concrete bytes out):
+
+    --explain              image -> compiled: r8 -> r7 x1, r7 -> r8 x1
+                           A clean single swapped pair and nothing else -- the
+                           textbook allocation-tie signature the permuter exists
+                           for.
+    --mode hill  --budget 800 --jobs 8 --types
+                           176 single mutations tried, NONE improves.
+    --mode anneal --budget 2000 --jobs 8 --types
+                           2000 compiles, best still 4.  Nothing in the
+                           mutation table (first-definition order, use and
+                           definition counts, copy insertion, live-range
+                           splitting, stack slot order, integer types) reaches
+                           this tie-break.
+
+FRONT END: NOT the answer here, measured, so 1.1p1 stays pinned on this row.
+docs/FRONTEND-PINS.md's "kept constants" tell (the image keeps a constant live
+in a callee-saved register where the build rematerialises it) is a plausible
+read of `mov r7, #0` surviving across the call into `str r7, [r4, #0x24]`, and
+that tell points at 2.0.  Probed on the identical source:
+
+    ../2.0/sp2   185 concrete bytes out
+    ../1.2/sp2   158 concrete bytes out
+    dsi/1.1p1      4 concrete bytes out
+
+Both alternatives are catastrophically worse, i.e. the "kept constants" reading
+is wrong for this function -- the compiled output already keeps the zero in a
+callee-saved register and already shares it with the later store, exactly as
+this note's third lever recorded.  Only the two instructions' ORDER differs, and
+that is not a front-end difference.
+
+So the cross-product is now: every C-level lever (statement order, declaration
+order, the constant's type, literal vs named local, sharing with its consumer,
+callee parameter widths, volatile on either slot field), every allocator lever
+the permuter models, and both alternative front ends.  All of them leave it at
+exactly 4.  Treat 0x0204A6C8 as CLOSED at 4 bytes unless the EXACT-corpus sweep
+for the original's instruction order turns something up; it is not worth further
+budget before that sweep is run.

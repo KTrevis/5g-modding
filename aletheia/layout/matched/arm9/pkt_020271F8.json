@@ -1,0 +1,62 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020271F8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_020271F8",
+   "address": "0x020271F8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020271F8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAME_BEACON_SetPokeGet",
+    "GAME_BEACON_WritePokeGet",
+    "GAME_BEACON_SetSpecialPokeGet",
+    "GAME_BEACON_WriteSpecialPokeGet",
+    "GAME_BEACON_SetPokeLevelUp",
+    "GAME_BEACON_WritePokeLevelUp",
+    "GAME_BEACON_SetPokeEvolution",
+    "GAME_BEACON_WritePokeEvolution",
+    "GAME_BEACON_SetPlayTime",
+    "GAME_BEACON_WritePlayTime",
+    "GAME_BEACON_SetItemUse",
+    "GAME_BEACON_WriteItemUse"
+   ],
+   "addresses": [
+    "0x020271F8",
+    "0x02027220",
+    "0x02027230",
+    "0x02027258",
+    "0x02027268",
+    "0x02027290",
+    "0x020272A4",
+    "0x020272D0",
+    "0x020272EC",
+    "0x02027314",
+    "0x02027324",
+    "0x0202734C"
+   ]
+  },
+  {
+   "name": "GAME_BEACON_ResetDetails",
+   "address": "0x0202744C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202744C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

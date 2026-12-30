@@ -1,0 +1,9 @@
+{
+  "devDependencies": {
+    "playwright": "1.66.1"
+  },
+  "private": true,
+  "scripts": {
+    "test": "python3 test_translate.py && python3 translate.py --lang html && node test-editor.cjs"
+  }
+}
