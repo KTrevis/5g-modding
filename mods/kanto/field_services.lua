@@ -20,6 +20,8 @@ require("mods.adventure.rods")({
     pick = require("mods.adventure.fishing"),
 })
 
+Mod.ExportTable("encounter_grace", assert(Mod.ReadTable("encounter_grace")))
+
 local L = require("kanto_text")
 require("mods.adventure.repel")(function(same, name)
     name = name or L("repel.name")

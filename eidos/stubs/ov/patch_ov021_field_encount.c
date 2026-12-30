@@ -1,5 +1,5 @@
 /*
- * patches: src/game/ov021/field_encount.c FIELD_ENCOUNT_ApplyLeadAbility FIELD_ENCOUNT_CheckFishingEncount FIELD_ENCOUNT_PickFishingSlot
+ * patches: src/game/ov021/field_encount.c FIELD_ENCOUNT_ApplyLeadAbility FIELD_ENCOUNT_CheckFishingEncount FIELD_ENCOUNT_PickFishingSlot FIELD_ENCOUNT_CheckEncountRoll
  * keeps declarations
  *
  * symbols:
@@ -191,6 +191,29 @@ u32 FIELD_ENCOUNT_PickFishingSlot(u8 slotCount)
     }
     /* Black's original five slots. */
     return roll < 40 ? 0 : roll < 80 ? 1 : roll < 95 ? 2 : roll < 99 ? 3 : 4;
+}
+
+struct EncountStepWork;
+extern u32 FIELD_ENCOUNT_GetStepCount(struct EncountStepWork *);
+extern int bw_encounter_grace(u16);
+
+/* The game's roll. A zone a mod gives a grace period (FireRed's pause after a
+ * battle) only reaches it one step in twenty until that many steps are done. */
+int FIELD_ENCOUNT_CheckEncountRoll(FieldEncount *encount, struct EncountStepWork *stepWork, u32 rate)
+{
+    u32 steps = FIELD_ENCOUNT_GetStepCount(stepWork);
+    int grace;
+
+    if (rate > 100)
+        rate = 100;
+    if (steps == 0)
+        return 0;
+    grace = bw_encounter_grace(FIELDMAP_GetZoneId(encount->fieldMap));
+    if (grace > 0 && steps <= (u32)grace && FIELD_ENCOUNT_RandRatePercent() >= 5)
+        return 0;
+    if (steps == 1)
+        rate = 1;
+    return FIELD_ENCOUNT_RandRatePercent() <= rate;
 }
 
 /* The Super Rod uses the loaded zone table. Alternate rods use their own
