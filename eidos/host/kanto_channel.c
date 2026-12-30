@@ -30,6 +30,30 @@ void kanto_release_window(void)
 }
 #endif
 
+/* Only migrate an installed game. Never merge two existing data directories. */
+static char *default_game_folder(const char *base)
+{
+    char *folder = NULL, *legacy = NULL, *state = NULL;
+    if (SDL_asprintf(&folder, "%s/K5", base) < 0) return NULL;
+    if (SDL_GetPathInfo(folder, NULL)) return folder;
+    if (SDL_asprintf(&legacy, "%s/Kanto", base) < 0 ||
+        SDL_asprintf(&state, "%s/tools/installed.json", legacy) < 0) {
+        SDL_free(folder);
+        SDL_free(legacy);
+        return NULL;
+    }
+    SDL_PathInfo info;
+    bool installed = SDL_GetPathInfo(state, &info) && info.type == SDL_PATHTYPE_FILE;
+    SDL_free(state);
+    if (installed && !SDL_RenamePath(legacy, folder)) {
+        SDL_free(folder);
+        SDL_free(legacy);
+        return NULL;
+    }
+    SDL_free(legacy);
+    return folder;
+}
+
 int kanto_channel_start(int *argc, char ***argv)
 {
     static char mods[32768];
@@ -38,9 +62,8 @@ int kanto_channel_start(int *argc, char ***argv)
         const char *base = getenv("EIDOS_USER_DIR");
         if (!base) base = SDL_GetPrefPath("eidos", "eidos");
         if (!base) return error(SDL_GetError());
-        char *folder = NULL;
-        SDL_asprintf(&folder, "%s/Kanto", base);
-        root = folder;
+        root = default_game_folder(base);
+        if (!root) return error(SDL_GetError());
     }
     if (!root || !SDL_CreateDirectory(root)) return error(SDL_GetError());
     if (kanto_import(root, 1, NULL, mods, sizeof mods)) return error(mods);

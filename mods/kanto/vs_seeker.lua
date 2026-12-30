@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 -- The VS Seeker arranges one rematch at a time with a Gym Leader. Celio hands
 -- it over once his machine reaches Kanto. The Leader waits in a fixed place
 -- with a full team. The first win earns a reward. Any Leader can be fought
@@ -12,7 +13,6 @@ local Seeker = {}
 
 local KEY = {A = 1, B = 2, right = 16, left = 32, up = 64, down = 128}
 
-local function id(leader) return "vs-" .. leader.name:lower():gsub("%W", "") end
 
 local function beaten(slot) return (s.vsBeaten or 0) & 1 << slot - 1 ~= 0 end
 local function total()
@@ -63,8 +63,8 @@ end
 local function collectOwed()
     for slot, leader in ipairs(leaders) do
         if beaten(slot) and (s.vsPrizes or 0) & 1 << slot - 1 == 0 then
-            if collect(slot) then Q.reward(leader.item, leader.prize, "Reward from " .. leader.name, items.keyItemJingle)
-            else Q.say("Make room in your Bag for " .. leader.name .. "'s reward.") end
+            if collect(slot) then Q.reward(leader.item, leader.prize, L("vs_seeker.reward_from_1", leader.name), items.keyItemJingle)
+            else Q.say(L("vs_seeker.make_room_in_your_bag_for", leader.name)) end
         end
     end
 end
@@ -73,7 +73,7 @@ end
 local pending, refresh, stale, leaving = false, {}, false, nil
 local function open()
     if not s.vsLinked then
-        return Q.say("No one answers. A powerful machine could help the VS Seeker reach distant Trainers.")
+        return Q.say(L("vs_seeker.no_one_answers_a_powerful_machine"))
     end
     collectOwed()
     local list, cursor = cards(), s.vsChallenge or 1
@@ -101,7 +101,7 @@ local function fight(slot, actor)
     if not info then return end
     Q.say(leader.before)
     local won = Trainer.fight(Q.map(leader.zone):npc(info.object), leader.name, leader.class, leader.party, {
-        id = id(leader), ai = 7, moneyRate = 25, double = leader.double, defeat = leader.defeat,
+        id = leader.id, ai = 7, moneyRate = 25, double = leader.double, defeat = leader.defeat,
         onDefeat = function()
             Q.player:heal()
             Q.say(leader.lost)
@@ -125,7 +125,7 @@ local function fight(slot, actor)
     window(function(p, size) view.victory(p, size, leader, slot - 1, total()) end, function(keys)
         return keys & (KEY.A | KEY.B) ~= 0
     end)
-    if not received then Q.say("Your Bag is full. Make room, then use the VS Seeker to collect your reward.") end
+    if not received then Q.say(L("vs_seeker.your_bag_is_full_make_room")) end
     if Oak.waiting() then Oak.invite() end
 end
 
@@ -136,19 +136,19 @@ function Seeker.home(slot) return function() return s.vsChallenge ~= slot end en
 -- Returns false when there is nothing left to hand over.
 function Seeker.fromCelio()
     if s.vsLinked then return false end
-    Q.say("Celio: Oh, and one more thing! My machine can reach Kanto's Gym Leaders. They all want a rematch with the Champion!")
+    Q.say(L("vs_seeker.celio_oh_and_one_more_thing"))
     if not Q.player:hasItem(items.vsSeeker) then
         if not Q.player:receiveItem(items.vsSeeker) then
-            Q.say("Celio: I have a VS Seeker for you. Make room in your Bag, then come and see me.")
+            Q.say(L("vs_seeker.celio_i_have_a_vs_seeker"))
             return true
         end
         s.vsSeeker, s.vsLinked = true, true
-        Q.reward(items.vsSeeker, "VS Seeker", "Key Items", items.keyItemJingle)
+        Q.reward(items.vsSeeker, L("vs_seeker.vs_seeker"), L("vs_seeker.key_items"), items.keyItemJingle)
     else
         s.vsSeeker, s.vsLinked = true, true
-        Q.say("Celio connected your VS Seeker to the Network Machine!")
+        Q.say(L("vs_seeker.celio_connected_your_vs_seeker_to"))
     end
-    Q.say("Celio: Use it from your Bag to call a Gym Leader. Be careful: they aren't holding back anymore!")
+    Q.say(L("vs_seeker.celio_use_it_from_your_bag"))
     return true
 end
 
@@ -163,7 +163,7 @@ function Seeker.register()
         return true
     end)
     for slot, leader in ipairs(leaders) do
-        refresh[leader.zone] = actors.place {zone = leader.zone, id = id(leader),
+        refresh[leader.zone] = actors.place {zone = leader.zone, id = leader.id,
             sprite = leader.sprite, x = leader.x, z = leader.z, dir = leader.dir,
             when = function() return s.vsChallenge == slot or leaving == slot end,
             talk = function(actor) fight(slot, actor) end}
@@ -182,12 +182,12 @@ function Seeker.register()
     end
     actors.place {zone = 547, id = "vs-coach", sprite = 26, x = 5, z = 13, dir = 1, talk = function()
         if not s.vsLinked then
-            return Q.say("Gym Leaders hold back at their Gyms. They save their real teams for a Champion!")
+            return Q.say(L("vs_seeker.gym_leaders_hold_back_at_their"))
         end
         if Oak.waiting() then
-            return Q.say("All eight Leaders, at full strength? I heard Prof. Oak wants to see you at his lab!")
+            return Q.say(L("vs_seeker.all_eight_leaders_at_full_strength"))
         end
-        Q.say("A Gym Leader never takes two rematches in a row. Give them time to train, and call someone else!")
+        Q.say(L("vs_seeker.a_gym_leader_never_takes_two"))
     end}
 end
 

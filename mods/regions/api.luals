@@ -33,6 +33,7 @@
 ---@alias PrepareRegion fun(region: TownMapRegion): PreparedRegion
 
 ---@class RegionalFlyMoves
+---@field flyText? {empty:string, prompt:string, failed:string}
 ---@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string
 ---@field fly fun(mon: EidosPokemon, slot: integer, destination: string): boolean
 

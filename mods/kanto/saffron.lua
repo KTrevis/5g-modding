@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local Patrol = require("mods.actors.patrol")
 local partnerReward = require("partner_reward")
@@ -12,7 +13,7 @@ local CITY, DOJO = 473, 476
 -- The Silph guard moves earlier, when Fuji returns. The other guards stay
 -- until Giovanni leaves. Close the door cells as well as their approaches.
 local P = require("mods.progression-kit.progression")
-local free = P.define("saffron.city", {P.flag(state, "beatSilphBoss", "Defeat Giovanni at Silph Co.")})
+local free = P.define("saffron.city", {P.flag(state, "beatSilphBoss", L("saffron.defeat_giovanni_at_silph_co"))})
 local function occupied() return not free() end
 local function citizen(id, x, z, sprite, dir, text, when)
     actors.place {zone = CITY, id = id, x = x, z = z, sprite = sprite, dir = dir,
@@ -20,26 +21,26 @@ local function citizen(id, x, z, sprite, dir, text, when)
 end
 actors.onEnter(CITY, World.barrier({{48,12}, {17,26}, {38,26}}, occupied))
 citizen("saffron-gym", 48, 13, rocket.male[1], 1,
-    "No challengers today. Our boss is still at Silph Co.", occupied)
+    L("saffron.no_challengers_today_our_boss_is"), occupied)
 citizen("saffron-copycat", 17, 27, rocket.female[1], 1,
-    "That kid copied my voice and gave the whole squad orders! Nobody gets in.", occupied)
+    L("saffron.that_kid_copied_my_voice_and"), occupied)
 citizen("saffron-bird", 38, 27, rocket.male[1], 1,
-    "We're checking every letter that leaves this house.", occupied)
+    L("saffron.were_checking_every_letter_that_leaves"), occupied)
 citizen("saffron-north", 33, 18, rocket.male[1], 3,
-    "Two Gyms? One of them lost the right to give out Badges.", occupied)
+    L("saffron.two_gyms_one_of_them_lost"), occupied)
 citizen("saffron-east", 54, 41, rocket.female[1], 0,
-    "Don't stop here. I have a shipment to collect.", occupied)
+    L("saffron.dont_stop_here_i_have_a"), occupied)
 citizen("saffron-west", 5, 30, rocket.male[1], 1,
-    "The boss wants the president's new invention.", occupied)
+    L("saffron.the_boss_wants_the_presidents_new"), occupied)
 citizen("saffron-south", 24, 53, rocket.female[1], 3,
-    "The guards let you in? I'll have a word with them.", occupied)
+    L("saffron.the_guards_let_you_in_ill"), occupied)
 
-citizen("saffron-engineer", 5, 30, 73, 1, "Back to the lab! We've got a mountain of work to catch up on.", free)
-citizen("saffron-staff", 24, 53, 52, 3, "The president is safe. Have you been up to his office?", free)
-citizen("saffron-worker", 54, 41, 53, 0, "I can finally walk to work without being searched.", free)
-citizen("saffron-owner", 33, 18, 44, 1, "My Pidgeot brought word that the city is safe again!", free)
-citizen("saffron-pidgeot", 34, 18, 4114, 1, "Pidgeot: Keeeyah!", free)
-citizen("saffron-fan", 15, 28, 11, 3, "Copycat collects Poké Dolls. There's a toy seller at the Pokémon Center.", free)
+citizen("saffron-engineer", 5, 30, 73, 1, L("saffron.back_to_the_lab_weve_got"), free)
+citizen("saffron-staff", 24, 53, 52, 3, L("saffron.the_president_is_safe_have_you"), free)
+citizen("saffron-worker", 54, 41, 53, 0, L("saffron.i_can_finally_walk_to_work"), free)
+citizen("saffron-owner", 33, 18, 44, 1, L("saffron.my_pidgeot_brought_word_that_the"), free)
+citizen("saffron-pidgeot", 34, 18, 4114, 1, L("saffron.pidgeot_keeeyah"), free)
+citizen("saffron-fan", 15, 28, 11, 3, L("saffron.copycat_collects_pok_dolls_theres_a"), free)
 
 -- Four lines of sight span the mat. The master also intercepts visitors
 -- trying to walk around him to either of the gifts.
@@ -58,7 +59,7 @@ local function karate(index, x, z, dir, range, name, party, before, after)
             end
         end
         if index == 0 and state.dojoGift then
-            Q.say("Train together every day. A good partner is worth more than a trophy.")
+            Q.say(L("saffron.train_together_every_day_a_good"))
         else
             Q.say(name .. ": " .. after)
         end
@@ -82,44 +83,44 @@ local function karate(index, x, z, dir, range, name, party, before, after)
     end)
 end
 
-karate(1, 3, 8, 3, 4, "Aaron", {{57,36,72,116,69,99,238,item=241}},
-    "Try to keep up with my punches!", "I left myself wide open.")
-karate(2, 3, 11, 3, 4, "Mike", {{56,31,72,154,116,69,238,item=241}, {56,31,72,154,116,69,238,item=241}, {57,31,72,154,116,69,99,item=241}},
-    "Step onto the mat and show me your stance!", "Good footwork beats brute force.")
-karate(3, 9, 9, 2, 3, "Hideki", {{66,32,62,69,193,279,233,item=241}, {67,32,62,2,69,193,279,item=241}},
-    "Keep your eyes on my partner!", "Not even a flinch!")
-karate(4, 9, 12, 2, 3, "Hitoshi", {{66,31,62,69,193,279,233,item=241}, {56,31,72,154,116,69,238,item=241}, {57,31,72,154,116,69,99,item=241}},
-    "Welcome to the Fighting Dojo!", "Our master trains at the far end of the mat.")
-karate(0, 6, 5, 1, 1, "Koichi", {{106,37,7,116,136,170,193,item=241}, {107,37,51,9,8,7,327,item=241}},
-    "My two partners have trained together for years. Can you beat them both?",
-    "You earned a partner. Choose one Poké Ball behind me, left for Hitmonlee or right for Hitmonchan.")
+karate(1, 3, 8, 3, 4, L("saffron.aaron"), {{57,36,72,116,69,99,238,item=241}},
+    L("saffron.try_to_keep_up_with_my"), L("saffron.i_left_myself_wide_open"))
+karate(2, 3, 11, 3, 4, L("saffron.mike"), {{56,31,72,154,116,69,238,item=241}, {56,31,72,154,116,69,238,item=241}, {57,31,72,154,116,69,99,item=241}},
+    L("saffron.step_onto_the_mat_and_show"), L("saffron.good_footwork_beats_brute_force"))
+karate(3, 9, 9, 2, 3, L("saffron.hideki"), {{66,32,62,69,193,279,233,item=241}, {67,32,62,2,69,193,279,item=241}},
+    L("saffron.keep_your_eyes_on_my_partner"), L("saffron.not_even_a_flinch"))
+karate(4, 9, 12, 2, 3, L("saffron.hitoshi"), {{66,31,62,69,193,279,233,item=241}, {56,31,72,154,116,69,238,item=241}, {57,31,72,154,116,69,99,item=241}},
+    L("saffron.welcome_to_the_fighting_dojo"), L("saffron.our_master_trains_at_the_far"))
+karate(0, 6, 5, 1, 1, L("saffron.koichi"), {{106,37,7,116,136,170,193,item=241}, {107,37,51,9,8,7,327,item=241}},
+    L("saffron.my_two_partners_have_trained_together"),
+    L("saffron.you_earned_a_partner_choose_one"))
 
-local function partner(x, species, name)
-    actors.place {zone = DOJO, id = "dojo-" .. name, sprite = 110, x = x, z = 4, dir = 1,
+local function partner(x, species, id, name)
+    actors.place {zone = DOJO, id = id, sprite = 110, x = x, z = 4, dir = 1,
         when = function() return state.dojoGift ~= species end,
         talk = function(actor)
-            if not state.beatKarateMaster then Q.say("Ask the master first.") return end
-            if state.dojoGift then Q.say("The other Pokémon will stay with the master.") return end
-            if Q.ask("Choose " .. name .. " as your partner?") ~= 1 then return end
+            if not state.beatKarateMaster then Q.say(L("saffron.ask_the_master_first")) return end
+            if state.dojoGift then Q.say(L("saffron.the_other_pok_mon_will_stay")) return end
+            if Q.ask(L("saffron.choose_1_as_your_partner", name)) ~= 1 then return end
             local destination = G.GivePokemon(species, 25)
-            if not destination then Q.say("Make room in your party or your PC and try again.") return end
+            if not destination then Q.say(L("saffron.make_room_in_your_party_or")) return end
             state.dojoGift = species
             actor:Despawn()
             partnerReward(species, name, 25)
-            Q.say(name .. (destination == "box" and " was sent to your PC!" or " joined your team!"))
+            Q.say(destination == "box" and L("saffron.to_box", name) or L("saffron.to_party", name))
         end}
 end
-partner(5, 106, "Hitmonlee")
-partner(7, 107, "Hitmonchan")
+partner(5, 106, "dojo-Hitmonlee", L("saffron.hitmonlee"))
+partner(7, 107, "dojo-Hitmonchan", L("saffron.hitmonchan"))
 
 -- Extra toy counter at the Pokémon Center, separate from both native shops.
 actors.place {zone = 492, id = "saffron-toys", sprite = 77, x = 5, z = 15, dir = 3,
     talk = Shop.counter {
-        prompt = "Would you like a Poké Doll for 1,000?",
-        offers = {{item = items.pokeDoll, label = "Poké Doll", price = 1000}},
-        success = "Here's your Poké Doll. Copycat collects these!",
-        funds = "You need 1,000 to buy a doll.",
-        failed = "No room? Here's your money back.",
+        prompt = L("saffron.would_you_like_a_pok_doll"),
+        offers = {{item = items.pokeDoll, label = L("saffron.pok_doll"), price = 1000}},
+        success = L("saffron.heres_your_pok_doll_copycat_collects"),
+        funds = L("saffron.you_need_1_000_to_buy"),
+        failed = L("saffron.no_room_heres_your_money_back"),
     }}
 
 local function resident(zone, id, x, z, sprite, text, dir)
@@ -128,69 +129,69 @@ local function resident(zone, id, x, z, sprite, text, dir)
 end
 -- The line is under construction. Visitors can already see the train.
 resident(981, "station-attendant", 15, 10, 75,
-    "The Magnet Train will take you straight to Goldenrod City in Johto! We're still building the line. You can visit the platform, though. Just turn left past the gates.")
+    L("saffron.the_magnet_train_will_take_you"))
 resident(981, "station-worker", 9, 15, 67,
-    "I set this clock by the one in Goldenrod. Now all we need is a departure time!", 2)
+    L("saffron.i_set_this_clock_by_the"), 2)
 resident(981, "station-passenger", 18, 5, 24,
-    "My daughter's in Johto. When the line opens, I'll be able to visit her and still get home for dinner.", 3)
+    L("saffron.my_daughters_in_johto_when_the"), 3)
 resident(982, "platform-worker", 12, 15, 67,
-    "Mind the barrier! We're checking the track before the first test run.", 0)
+    L("saffron.mind_the_barrier_were_checking_the"), 0)
 Q.map(981):onInteract(15, 8, function()
-    Q.say("Saffron City to Goldenrod City — Under construction. Platform open to visitors.")
+    Q.say(L("saffron.saffron_city_to_goldenrod_city_under"))
 end)
 Q.map(982):onInteract(17, 11, function()
-    Q.say("The doors are closed. There are no scheduled departures.")
+    Q.say(L("saffron.the_doors_are_closed_there_are"))
 end)
 
 actors.onTalk(Q.map(474):npc(0), function()
-    Q.say("My daughter is upstairs. She's so good at copying voices that her father keeps answering himself.")
+    Q.say(L("saffron.my_daughter_is_upstairs_shes_so"))
 end)
-resident(474, "copycat-father", 4, 5, 24, "I bought her a Poké Doll at the Pokémon Center. Now she wants a whole shelf of them.", 3)
-resident(474, "copycat-chansey", 11, 6, 4210, "Chansey: Chaan!", 2)
-resident(475, "copycat-doduo", 5, 6, 4181, "Doduo: Copy! Copy!")
+resident(474, "copycat-father", 4, 5, 24, L("saffron.i_bought_her_a_pok_doll"), 3)
+resident(474, "copycat-chansey", 11, 6, 4210, L("saffron.chansey_chaan"), 2)
+resident(475, "copycat-doduo", 5, 6, 4181, L("saffron.doduo_copy_copy"))
 local room = Q.map(475)
-room:onInteract(4, 3, function() Q.say("Copycat has a list of the dolls she's still missing.") end)
+room:onInteract(4, 3, function() Q.say(L("saffron.copycat_has_a_list_of_the")) end)
 for x = 6, 7 do
-    room:onInteract(x, 4, function() Q.say("A tiny doll is tucked under the covers.") end)
+    room:onInteract(x, 4, function() Q.say(L("saffron.a_tiny_doll_is_tucked_under")) end)
 end
 actors.onTalk(room:npc(0), function()
     if state.gotTM31 then
-        Q.say("Copycat: Stop copying me! Hey, that's my line! Try Mimic in battle.")
+        Q.say(L("saffron.copycat_stop_copying_me_hey_thats"))
         return
     end
-    Q.say("Copycat: Hi, I'm " .. G.GetPlayer().name .. "! ...How was that? Did I sound like you?")
+    Q.say(L("saffron.copycat_hi_im_1_how_was", G.GetPlayer().name))
     if not player:hasItem(items.pokeDoll) then
-        Q.say("I can copy almost anything except a Poké Doll. I'd love a real one!")
+        Q.say(L("saffron.i_can_copy_almost_anything_except"))
         return
     end
-    if Q.ask("Copycat: A Poké Doll! Will you trade it for my TM31?") ~= 1 then return end
+    if Q.ask(L("saffron.copycat_a_pok_doll_will_you")) ~= 1 then return end
     local ok, why = Shop.buy({item=items.tm31, price=1}, Shop.items(items.pokeDoll))
     if not ok then
-        if why == "inventory" then Q.say("Here's your doll back. Make room for the TM first!") end
+        if why == "inventory" then Q.say(L("saffron.heres_your_doll_back_make_room")) end
         return
     end
     state.gotTM31 = true
-    Q.say("Copycat: Now your Pokémon can copy a move too! You received TM31.")
-    Q.reward(items.tm31, "TM31", "Mimic", items.keyItemJingle)
+    Q.say(L("saffron.copycat_now_your_pok_mon_can"))
+    Q.reward(items.tm31, L("saffron.tm31"), L("saffron.mimic"), items.keyItemJingle)
 end)
 
 actors.onTalk(Q.map(493):npc(0), function()
-    if state.gotTM29 then Q.say("Psychic can lower your opponent's Special Defense.") return end
-    Q.say("Mr. Psychic: Don't tell me why you're here. You came for this!")
+    if state.gotTM29 then Q.say(L("saffron.psychic_can_lower_your_opponents_specia")) return end
+    Q.say(L("saffron.mr_psychic_dont_tell_me_why"))
     if not player:hasItem(items.tm29) and not player:receiveItem(items.tm29) then
-        Q.say("I see a very full Bag in your future. Or rather, your present.")
+        Q.say(L("saffron.i_see_a_very_full_bag"))
         return
     end
     state.gotTM29 = true
-    Q.say("You received TM29! It teaches Psychic.")
-    Q.reward(items.tm29, "TM29", "Psychic", items.keyItemJingle)
+    Q.say(L("saffron.you_received_tm29_it_teaches_psychic"))
+    Q.reward(items.tm29, L("saffron.tm29"), L("saffron.psychic"), items.keyItemJingle)
 end)
 
 local post = Q.map(479)
-actors.onTalk(post:npc(0), function() Q.say("A letter came from the Pokémon League. You can read it on the table.") end)
-resident(479, "saffron-pidgey", 5, 7, 4112, "Pidgey: Coo!", 3)
-resident(479, "saffron-mail", 6, 5, 14, "My Pidgey delivers messages. Copycat sent a request for a Poké Doll!", 2)
-post:onInteract(8, 6, function() Q.say("Trainers! Collect all eight Gym Badges to enter the Pokémon League at Indigo Plateau.") end)
+actors.onTalk(post:npc(0), function() Q.say(L("saffron.a_letter_came_from_the_pok")) end)
+resident(479, "saffron-pidgey", 5, 7, 4112, L("saffron.pidgey_coo"), 3)
+resident(479, "saffron-mail", 6, 5, 14, L("saffron.my_pidgey_delivers_messages_copycat_sen"), 2)
+post:onInteract(8, 6, function() Q.say(L("saffron.trainers_collect_all_eight_gym_badges")) end)
 local club = Q.map(478)
 -- The Trainers Club follows Kanto's League result, including after a reload.
 local fanIndex = 0
@@ -202,40 +203,40 @@ local function fan(before, after)
         if not state.leagueChampion then return Q.say(before) end
         if not state.clubMeet then
             state.clubMeet = true
-            Q.say("Everyone, look! The new Champion has come to our club!")
+            Q.say(L("saffron.everyone_look_the_new_champion_has"))
         end
         if (state.clubSupport or 0) & bit ~= 0 then return Q.say(after) end
         local wins = state.returnWins or 0
         if wins < index then
             Q.say(before)
-            return Q.say("I follow the return matches. Win " .. (index-wins) .. " more and I'll join your cheering section!")
+            return Q.say(L("saffron.i_follow_the_return_matches_win", (index-wins)))
         end
         state.clubSupport = (state.clubSupport or 0) | bit
         Q.say(after)
-        Q.say("You have a new supporter!")
+        Q.say(L("saffron.you_have_a_new_supporter"))
     end
 end
-actors.onTalk(club:npc(0), fan("The Dojo trains Fighting types. Psychic Pokémon have an advantage there.",
-    "Did you see the Champion's battles? I've started training at the Dojo again!"))
-actors.onTalk(club:npc(1), fan("At the Gym, the floor panels send you from room to room.",
-    "I watched you battle all the way to the top. I'm your number one fan!"))
+actors.onTalk(club:npc(0), fan(L("saffron.the_dojo_trains_fighting_types_psychic"),
+    L("saffron.did_you_see_the_champions_battles")))
+actors.onTalk(club:npc(1), fan(L("saffron.at_the_gym_the_floor_panels"),
+    L("saffron.i_watched_you_battle_all_the")))
 local function member(id, sprite, x, z, dir, before, after)
     actors.place {zone=478, id="club-" .. id, sprite=sprite, x=x, z=z, dir=dir, talk=fan(before, after)}
 end
-member("sabrina", 9, 5, 4, 2, "I want to be just like Sabrina. Do you think I could be a Gym Leader?",
-    "You're the Champion! Could you show me how to train like you?")
-member("brock", 11, 3, 5, 3, "Brock's my hero. He never loses his cool!",
-    "Champion! Could you autograph my shorts?")
-member("gentleman", 44, 10, 4, 0, "Keep winning and soon everyone here will know your name.",
-    "I had the pleasure of watching your last match. A magnificent performance!")
-member("rocker", 30, 12, 6, 2, "I love the way Lt. Surge talks. You can hear him across the Gym!",
-    "I knew you'd win! I kept telling everyone here.")
-member("beauty", 21, 11, 8, 2, "Some Trainers look their best in the middle of a battle.",
-    "I was cheering so loudly when you won that I lost my voice!")
-member("dojo", 46, 5, 8, 0, "My master trains in the Dojo every day. No one works harder.",
-    "Congratulations, Champion! I'm still rooting for my master at the Dojo.")
+member("sabrina", 9, 5, 4, 2, L("saffron.i_want_to_be_just_like"),
+    L("saffron.youre_the_champion_could_you_show"))
+member("brock", 11, 3, 5, 3, L("saffron.brocks_my_hero_he_never_loses"),
+    L("saffron.champion_could_you_autograph_my_shorts"))
+member("gentleman", 44, 10, 4, 0, L("saffron.keep_winning_and_soon_everyone_here"),
+    L("saffron.i_had_the_pleasure_of_watching"))
+member("rocker", 30, 12, 6, 2, L("saffron.i_love_the_way_lt_surge"),
+    L("saffron.i_knew_youd_win_i_kept"))
+member("beauty", 21, 11, 8, 2, L("saffron.some_trainers_look_their_best_in"),
+    L("saffron.i_was_cheering_so_loudly_when"))
+member("dojo", 46, 5, 8, 0, L("saffron.my_master_trains_in_the_dojo"),
+    L("saffron.congratulations_champion_im_still_rooti"))
 local house = Q.map(480)
 actors.onTalk(house:npc(0), function()
-    Q.say(occupied() and "I hope everyone at Silph Co. is safe." or "My husband is home from Silph Co. at last!")
+    Q.say(occupied() and L("saffron.i_hope_everyone_at_silph_co") or L("saffron.my_husband_is_home_from_silph"))
 end)
-actors.onTalk(house:npc(1), function() Q.say("Mr. Psychic lives to the south, near the Pokémon Center.") end)
+actors.onTalk(house:npc(1), function() Q.say(L("saffron.mr_psychic_lives_to_the_south")) end)

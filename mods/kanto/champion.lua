@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Movement = require("mods.actors.movement")
 local Patrol = require("mods.actors.patrol")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
@@ -35,7 +36,7 @@ local rematchLead = {
 local copy, CLASS = require("trainer_rows"), require("classes").blue
 local function row()
     local name = names.rival()
-    return copy(name == "Blue" and 591 or 434, name)
+    return copy(name == L("character.blue") and 591 or 434, name)
 end
 Mod.On("battle.trainer_mon", function(e)
     if Q.active() ~= "maitre" or e.trainer_id ~= row() then return end
@@ -67,19 +68,19 @@ end
 local function duel(rival)
     local name = names.rival()
     local restoreMusic = startRivalMusic()
-    Q.say(name .. ": Hey, " .. names.player() .. "! You came after all! I kept looking for stronger Pokémon and putting together the perfect team.")
+    Q.say(L("champion.1_hey_2_you_came_after", name, names.player()))
     if state.seviiComplete and state.leagueChampion then
-        Q.say(name .. ": I spent weeks training in the islands. You won't take the title back so easily!")
+        Q.say(L("champion.1_i_spent_weeks_training_in", name))
     else
-        Q.say("I beat the Elite Four! Know what that makes me? The Pokémon League Champion!")
+        Q.say(L("champion.i_beat_the_elite_four_know"))
         if state.foughtRedLeague and not state.leagueChampion then
-            Q.say(name .. ": Red got here before you. He had me down to my last Pokémon, but I beat him!")
+            Q.say(L("champion.1_red_got_here_before_you", name))
         end
-        Q.say("That means I'm the most powerful Trainer in the world!")
+        Q.say(L("champion.that_means_im_the_most_powerful"))
     end
     while not teams[state.starterChoice1g] do
-        state.starterChoice1g = Q.choose("Who was your first partner in Pallet Town?",
-            {"Bulbasaur", "Charmander", "Squirtle"})
+        state.starterChoice1g = Q.choose(L("champion.who_was_your_first_partner_in"),
+            {L("champion.bulbasaur"), L("champion.charmander"), L("champion.squirtle")})
     end
     local info = rival:Inspect()
     if not info then restoreMusic() return false end
@@ -87,11 +88,11 @@ local function duel(rival)
     restoreMusic()
     if result == G.OUTCOME_WIN then
         if not league.winFinal() then return false end
-        Q.say(name .. ": No! I just became Champion! I worked so hard to put this team together. How did I lose?")
+        Q.say(L("champion.1_no_i_just_became_champion", name))
         return true
     end
     if result == G.OUTCOME_LOSS or result == G.OUTCOME_DRAW then
-        Q.say(name .. ": Ha! Looks like I'm still the Champion!")
+        Q.say(L("champion.1_ha_looks_like_im_still", name))
         plateau.defeat()
     end
     return false
@@ -104,19 +105,19 @@ local function escort(rival)
     oak:Face(3)
     face(2)
     pause(12)
-    Q.say("Oak: " .. names.player() .. "! Congratulations! Look how far you and your Pokémon have come since you left my lab. I’m proud of you!")
+    Q.say(L("champion.oak_1_congratulations_look_how_far", names.player()))
     if not Q.walk(oak, {M.up(1)}) then return false end
     oak:Face(3)
     rival:Face(2)
     face(0)
     pause(12)
-    Q.say("Oak: " .. names.rival() .. ", I'm disappointed in you. I hurried here when I heard you beat the Elite Four, and you've already lost!")
-    Q.say("Oak: Do you know why? You forgot to love and trust your Pokémon. Until you learn that, you will never be Champion again.")
+    Q.say(L("champion.oak_1_im_disappointed_in_you", names.rival()))
+    Q.say(L("champion.oak_do_you_know_why_you"))
     if not Q.walk(oak, {M.down(1)}) then return false end
     oak:Face(3)
     rival:Face(1)
     face(2)
-    Q.say("Oak: " .. names.player() .. ", you know you didn't win alone. That bond you share with your Pokémon is what won you the title! Come with me.")
+    Q.say(L("champion.oak_1_you_know_you_didnt", names.player()))
     -- The arch has no door model. Open its tile until Oak has walked through.
     if not retry(G.SetTileCollision, 6, 3, "open") then return false end
     local left = Movement.escort {
@@ -147,7 +148,7 @@ local function start()
             elseif league.idle() then return end
         end
         pending = true
-        Q.say("Someone is on the way. Take a step to try again.")
+        Q.say(L("champion.someone_is_on_the_way_take"))
     end)
 end
 room:onEnter(start)

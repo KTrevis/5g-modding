@@ -347,8 +347,12 @@ const char *bw_dex_region_title(void)
 {
     if (!unlocked) return NULL;
     DexRegion *r = &available[current];
-    return r->order ? r->title : bw_dex_region_text("dex.unova.title", r->title);
+    char key[48];
+    snprintf(key, sizeof key, "dex.%s.title", r->key);
+    return bw_dex_region_text(key, r->title);
 }
+
+const char *bw_dex_region_key(void) { return unlocked ? available[current].key : NULL; }
 
 int bw_dex_can_cycle(void) { return unlocked > 1; }
 void bw_dex_cycle(void) { if (unlocked) current = (current + 1) % unlocked; }
@@ -356,7 +360,9 @@ const char *bw_dex_region_name(void)
 {
     if (!unlocked) return NULL;
     DexRegion *r = &available[current];
-    return r->order ? r->name : bw_dex_region_text("dex.unova.name", r->name);
+    char key[48];
+    snprintf(key, sizeof key, "dex.%s.name", r->key);
+    return bw_dex_region_text(key, r->name);
 }
 
 int bw_dex_regional(u32 species)

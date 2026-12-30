@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
@@ -16,21 +17,21 @@ local teams = {
 
 local P = require("mods.progression-kit.progression")
 local early = P.define("route22.rival-first", {
-    P.flag(state, "beatGiovanniGym", "Before the final Gym victory", false),
-    P.value(state, "chenParcel", "delivered", "Deliver Oak's parcel"),
-    P.flag(state, "beatBrock", "Before defeating Brock", false),
-    P.flag(state, "beatRoute22Early", "First rival battle still available", false),
+    P.flag(state, "beatGiovanniGym", L("route22.before_the_final_gym_victory"), false),
+    P.value(state, "chenParcel", "delivered", L("route22.deliver_oaks_parcel")),
+    P.flag(state, "beatBrock", L("route22.before_defeating_brock"), false),
+    P.flag(state, "beatRoute22Early", L("route22.first_rival_battle_still_available"), false),
 })
 local rematch = P.define("route22.rival-final", {
-    P.flag(state, "beatGiovanniGym", "Defeat Giovanni at the Gym"),
-    P.flag(state, "beatRoute22Final", "Final rival battle still available", false),
+    P.flag(state, "beatGiovanniGym", L("route22.defeat_giovanni_at_the_gym")),
+    P.flag(state, "beatRoute22Final", L("route22.final_rival_battle_still_available"), false),
 })
 local function waiting() return early() or rematch() end
 
 local function challenge(actor)
     local p, info, M = Q.player:position(), actor:Inspect(), Patrol.Move
     if not p or not info or not waiting() then return end
-    local late, name = state.beatGiovanniGym, state.rivalName or "Blue"
+    local late, name = state.beatGiovanniGym, state.rivalName or L("character.blue")
     if p.x == 25 and info.x < 24 then
         local steps = {}
         if p.z ~= info.z then steps[1] = (p.z == 177 and M.down or M.up)(1) end
@@ -38,12 +39,12 @@ local function challenge(actor)
         Q.walk(actor, steps)
     end
     local restoreMusic = startRivalMusic()
-    Q.say(name .. (late and ": Eight badges each. That puts us even, right? Let's fix that!"
-        or ": They stopped me at the gate! Turns out you need a Gym Badge just to get through the door."))
-    if not late then Q.say("I've got time for a battle before I head to Pewter. How about you?") end
+    Q.say(late and L("route22.eight_badges_each_that_puts_us", name)
+        or L("route22.they_stopped_me_at_the_gate", name))
+    if not late then Q.say(L("route22.ive_got_time_for_a_battle")) end
     while not starters[state.starterChoice1g] do
-        state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
-            {"Bulbasaur", "Charmander", "Squirtle"})
+        state.starterChoice1g = Q.choose(L("route22.which_pok_mon_did_you_choose"),
+            {L("route22.bulbasaur"), L("route22.charmander"), L("route22.squirtle")})
     end
     local team = teams[state.starterChoice1g]
     local party = late and {
@@ -54,8 +55,8 @@ local function challenge(actor)
     restoreMusic()
     if not won then return end
     state[late and "beatRoute22Final" or "beatRoute22Early"] = true
-    Q.say(name .. (late and ": You got me. But there's one race I can still win. See you at the League!"
-        or ": Guess my team needs a little work. I'm taking the forest road to Pewter!"))
+    Q.say(late and L("route22.you_got_me_but_theres_one", name)
+        or L("route22.guess_my_team_needs_a_little", name))
     local pos = actor:Inspect()
     if not pos then return end
     local steps = {}
@@ -85,13 +86,13 @@ route:onStep(function(e)
     local actor = Patrol.GetNPC("route22-rival")
     if actor then Q.run("route22-rival", function() challenge(actor) end) end
 end)
-route:onInteract(7, 172, function() Q.say("Pokémon League checkpoint - Have your badges ready.") end)
+route:onInteract(7, 172, function() Q.say(L("route22.pok_mon_league_checkpoint_have_your")) end)
 
-local passed = P.define("route22.boulder", {P.badge(0, "Boulder Badge")})
+local passed = P.define("route22.boulder", {P.badge(0, L("route22.boulder_badge"))})
 local function closed() return not passed() end
 local function check()
-    Q.say(closed() and "Officer: I need to see a Boulder Badge. Try the Gym in Pewter City."
-        or "Officer: That's the Boulder Badge. Follow the trail north to the next checkpoint.")
+    Q.say(closed() and L("route22.officer_i_need_to_see_a")
+        or L("route22.officer_thats_the_boulder_badge_follow"))
 end
 actors.onEnter(749, function() return World.block(8, 7, closed()) end)
 actors.place {id = "route22-officer", zone = 749, x = 7, z = 8, sprite = 72, dir = 3, talk = check}

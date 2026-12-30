@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local speak = require("mods.actors.speaker")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local Trainer, World = require("trainer"), require("mods.world-kit.world")
@@ -7,8 +8,8 @@ local courses, display = require("sevii_courses"), require("sevii_clock")
 local scene, music = require("mods.scenario-kit.scene"), require("encounter_music")
 
 local s, clock = Q.data, display.format
-local formats = {"Singles","Doubles","Knockout","Mixed"}
-local prizes = {{252,"Up-Grade"}, {235,"Dragon Scale"}, {233,"Metal Coat"}, {221,"King's Rock"}}
+local formats = {L("sevii_tower.singles"),L("sevii_tower.doubles"),L("sevii_tower.knockout"),L("sevii_tower.mixed")}
+local prizes = {{252,L("sevii_tower.up_grade")}, {235,L("sevii_tower.dragon_scale")}, {233,L("sevii_tower.metal_coat")}, {221,L("sevii_tower.kings_rock")}}
 -- Strict time limits in minutes, in course order.
 local limits = {15,12,35,20}
 local function bonusDue(mode)
@@ -16,14 +17,14 @@ local function bonusDue(mode)
     return not s["towerCandy"..mode] and time and time<limits[mode]*6000
 end
 local function target(mode)
-    return "Rare Candy: finish in under "..limits[mode].." minutes."
+    return L("sevii_tower.rare_candy_finish_in_under_1", limits[mode])
 end
 local stock = {
-    {item=2,label="Ultra Ball",price=1200}, {item=3,label="Great Ball",price=600},
-    {item=23,label="Full Restore",price=3000}, {item=24,label="Max Potion",price=2500},
-    {item=25,label="Hyper Potion",price=1200}, {item=28,label="Revive",price=1500},
-    {item=27,label="Full Heal",price=600}, {item=78,label="Escape Rope",price=550},
-    {item=77,label="Max Repel",price=700},
+    {item=2,label=L("sevii_tower.ultra_ball"),price=1200}, {item=3,label=L("sevii_tower.great_ball"),price=600},
+    {item=23,label=L("sevii_tower.full_restore"),price=3000}, {item=24,label=L("sevii_tower.max_potion"),price=2500},
+    {item=25,label=L("sevii_tower.hyper_potion"),price=1200}, {item=28,label=L("sevii_tower.revive"),price=1500},
+    {item=27,label=L("sevii_tower.full_heal"),price=600}, {item=78,label=L("sevii_tower.escape_rope"),price=550},
+    {item=77,label=L("sevii_tower.max_repel"),price=700},
 }
 
 -- Older saves keep whole seconds. A new session resumes from the saved
@@ -45,7 +46,7 @@ Q.onBeforeSave(function()
     if s.towerMode then s.towerElapsedCs=elapsed() end
 end)
 local function nextStop()
-    return s.towerWins == 8 and "the owner on the roof" or ("the trainers on "..(s.towerWins+2).."F")
+    return s.towerWins == 8 and L("sevii_tower.the_owner_on_the_roof") or (L("sevii_tower.the_trainers_on_1_f", (s.towerWins+2)))
 end
 local function stop()
     G.TimerStop()
@@ -68,7 +69,7 @@ end
 local function records()
     if display.board(formats,best,prizes,s,limits) then return end
     for i,mode in ipairs(formats) do
-        Q.say(mode.." time trial: "..(best(i) and clock(best(i)) or "No record yet.").." "..(s["towerCandy"..i] and "Rare Candy received." or target(i)))
+        Q.say(L("sevii_tower.1_time_trial_2_3", mode, (best(i) and clock(best(i)) or L("sevii_tower.no_record_yet")), (s["towerCandy"..i] and L("sevii_tower.rare_candy_received") or target(i))))
     end
 end
 
@@ -77,36 +78,36 @@ local function lobbyGate() return World.block(10,8,locked()) end
 local function desk(claim)
     if s.towerInterrupted then
         s.towerInterrupted=nil
-        Q.say("Your last run ended early. Your previous records are safe.")
+        Q.say(L("sevii_tower.your_last_run_ended_early_your"))
     end
     if s.towerMode then
-        local choice=Q.choose(clock(elapsed()).." elapsed. Next up: "..nextStop()..".",{"Continue","Retire"})
-        if choice==2 and Q.ask("Stop the clock and abandon this run?")==1 then
+        local choice=Q.choose(L("sevii_tower.1_elapsed_next_up_2", clock(elapsed()), nextStop()),{L("sevii_tower.continue"),L("sevii_tower.retire")})
+        if choice==2 and Q.ask(L("sevii_tower.stop_the_clock_and_abandon_this"))==1 then
             stop()
             lobbyGate()
-            Q.say("Run cancelled. Your records haven't changed.")
+            Q.say(L("sevii_tower.run_cancelled_your_records_havent_chang"))
         end
         return
     end
     if s.towerResult and (not s["towerAward"..s.towerResult] or bonusDue(s.towerResult)) then return claim(s.towerResult) end
-    local action=Q.choose("Trainer Tower time trials",{"Enter","Records","Rules","Leave"})
+    local action=Q.choose(L("sevii_tower.trainer_tower_time_trials"),{L("sevii_tower.enter"),L("sevii_tower.records"),L("sevii_tower.rules"),L("sevii_tower.leave")})
     if action==2 then return records() end
     if action==3 then
-        Q.say("Race up eight floors and speak to the owner on the roof. Each opponent matches your highest level. No experience or prize money here.")
-        Q.say("Finish for the course prize. Beat the target for a Rare Candy. Each reward is yours once per course.")
-        Q.say("Singles and Doubles pit you against two Pokémon. Knockout means three battles in a row. Mixed combines all three formats.")
-        return Q.say("You can use items or come back here to heal, but the clock keeps running. Leaving the building ends your run.")
+        Q.say(L("sevii_tower.race_up_eight_floors_and_speak"))
+        Q.say(L("sevii_tower.finish_for_the_course_prize_beat"))
+        Q.say(L("sevii_tower.singles_and_doubles_pit_you_against"))
+        return Q.say(L("sevii_tower.you_can_use_items_or_come"))
     end
     if action~=1 then return end
-    local mode=Q.choose("Choose a course.",formats)
+    local mode=Q.choose(L("sevii_tower.choose_a_course"),formats)
     if not formats[mode] then return end
     heal()
     local minimum=(mode==2 or mode==4) and 2 or 1
-    if partyInfo()<minimum then return Q.say("Bring at least "..minimum.." Pokémon able to battle.") end
+    if partyInfo()<minimum then return Q.say(L("sevii_tower.bring_at_least_1_pok_mon", minimum)) end
     if display.rewards(mode,formats[mode],prizes[mode],s,limits[mode]) then
-        if Q.choose("Stop the clock on the roof.",{"Start "..formats[mode],"Back"})~=1 then return end
+        if Q.choose(L("sevii_tower.stop_the_clock_on_the_roof"),{L("sevii_tower.start_1", formats[mode]),L("sevii_tower.back")})~=1 then return end
     else
-        Q.say(formats[mode].." rewards (once each): "..prizes[mode][2].." for finishing. "..target(mode))
+        Q.say(L("sevii_tower.1_rewards_once_each_2_for", formats[mode], prizes[mode][2], target(mode)))
     end
     s.towerMode,s.towerWins,s.towerStart,s.towerElapsedCs=mode,0,G.PlaySeconds(),0
     resume()
@@ -121,13 +122,13 @@ local returnToDesk=World.warp{zone=956,x=8,z=13,dir=0,retry=retry}
 -- Trainers approach the center from three sides and return after each bout.
 local positions={{8,9,1,"up"},{8,13,0,"down"},{10,11,2,"right"}}
 local intros={
-    {"The tide waits for no one!", "Catch me if you can!", "Watch out for the blast!", "Try to read my next move!",
-     "Mind the horns!", "Let's see how you handle a downpour.", "Every second counts!", "Time for a little nap."},
-    {"I'll cover you!", "We trained together!", "We won't budge!", "Ready for a cold snap?",
-     "One guards, one strikes!", "Don't blink!", "Ride the current!", "Here comes the heavy pair!"},
-    {"I'll take the first leg!", "No time to catch your breath!", "One last hurdle!"},
-    {"I know these waters.", "Getting sleepy?", "I've calculated your odds.", "Two crowns, one team!",
-     "Watch those claws!", "It's a relay!", "Hands and feet!", "The roof is right behind us!"},
+    {L("sevii_tower.the_tide_waits_for_no_one"), L("sevii_tower.catch_me_if_you_can"), L("sevii_tower.watch_out_for_the_blast"), L("sevii_tower.try_to_read_my_next_move"),
+     L("sevii_tower.mind_the_horns"), L("sevii_tower.lets_see_how_you_handle_a"), L("sevii_tower.every_second_counts"), L("sevii_tower.time_for_a_little_nap")},
+    {L("sevii_tower.ill_cover_you"), L("sevii_tower.we_trained_together"), L("sevii_tower.we_wont_budge"), L("sevii_tower.ready_for_a_cold_snap"),
+     L("sevii_tower.one_guards_one_strikes"), L("sevii_tower.dont_blink"), L("sevii_tower.ride_the_current"), L("sevii_tower.here_comes_the_heavy_pair")},
+    {L("sevii_tower.ill_take_the_first_leg"), L("sevii_tower.no_time_to_catch_your_breath"), L("sevii_tower.one_last_hurdle")},
+    {L("sevii_tower.i_know_these_waters"), L("sevii_tower.getting_sleepy"), L("sevii_tower.ive_calculated_your_odds"), L("sevii_tower.two_crowns_one_team"),
+     L("sevii_tower.watch_those_claws"), L("sevii_tower.its_a_relay"), L("sevii_tower.hands_and_feet"), L("sevii_tower.the_roof_is_right_behind_us")},
 }
 local function floor(round)
     local zone=956+round
@@ -135,21 +136,21 @@ local function floor(round)
     local function blocked() return not s.towerMode or s.towerWins<round end
     local officialId="tower-official-"..round
     actors.place{zone=zone,id=officialId,sprite=82,x=13,z=11,dir=2,
-        when=blocked,talk=function() Q.say("Win on the court to reach the next floor.") end}
+        when=blocked,talk=function() Q.say(L("sevii_tower.win_on_the_court_to_reach")) end}
     local function id(mode,i) return "trial-"..mode.."-"..round.."-"..i end
     local function challenge(automatic)
         local mode=s.towerMode
-        if not mode then return Q.say("Sign up for a timed run in the lobby.") end
-        if round<=s.towerWins then return Q.say("You cleared this floor. Next up: "..nextStop()..".") end
-        if round~=s.towerWins+1 then return Q.say("Next up: "..nextStop()..".") end
+        if not mode then return Q.say(L("sevii_tower.sign_up_for_a_timed_run")) end
+        if round<=s.towerWins then return Q.say(L("sevii_tower.you_cleared_this_floor_next_up", nextStop())) end
+        if round~=s.towerWins+1 then return Q.say(L("sevii_tower.next_up_1", nextStop())) end
         local course=courses[mode][round]
         local double=course.style==2
-        if double and partyInfo()<2 then return Q.say("Bring two fit Pokémon for a Double Battle. The nurse is in the lobby.") end
+        if double and partyInfo()<2 then return Q.say(L("sevii_tower.bring_two_fit_pok_mon_for")) end
         scene.onEnd(function() fighting=false end)
         local restore=music(course[1].sprite)
         for leg,coach in ipairs(course) do
             local actor=Patrol.GetNPC(id(mode,leg))
-            if not actor then return Q.say("Give us a moment to get into position.") end
+            if not actor then return Q.say(L("sevii_tower.give_us_a_moment_to_get")) end
             local function approach(who,i)
                 if automatic then
                     who:ApproachPlayer(2,positions[i][3])
@@ -170,7 +171,7 @@ local function floor(round)
                 local first,second=coach.name:match("^(.-)%s*&%s*(.+)$")
                 Q.say(first..": "..line)
                 approach(partner,2)
-                Q.say(second..": Let's finish this together!")
+                Q.say(L("sevii_tower.1_lets_finish_this_together", second))
             else
                 Q.say(coach.name..": "..(leg==1 and line or intros[3][leg]))
             end
@@ -181,15 +182,15 @@ local function floor(round)
             fighting=true
             local won=Trainer.fight(npc,coach.name,coach.class,coach.team,{
                 id=id(mode,leg),double=double,moneyRate=0,ai=7,
-                defeat=leg<#course and "You're up next!" or "The way is clear!",
+                defeat=leg<#course and L("sevii_tower.youre_up_next") or L("sevii_tower.the_way_is_clear"),
                 onDefeat=function() lost=true end,
             })
             fighting=false
             if lost then
                 cancel()
                 heal()
-                Q.say("Time's up. Let's get you back to reception.")
-                if not returnToDesk() then Q.say("Take the stairs back down to sign up again.") end
+                Q.say(L("sevii_tower.times_up_lets_get_you_back"))
+                if not returnToDesk() then Q.say(L("sevii_tower.take_the_stairs_back_down_to")) end
                 return
             end
             if not won then return end
@@ -209,8 +210,8 @@ local function floor(round)
         local target=best(mode)
         local time=elapsed()
         local remaining=target and target-time
-        local pace=remaining and (remaining>0 and clock(remaining).." to beat your record!" or "Your record is ahead.") or "Keep climbing!"
-        Q.say(clock(time).."  "..round.."/8 cleared. "..(round==8 and "Find the owner on the roof!" or pace))
+        local pace=remaining and (remaining>0 and L("sevii_tower.1_to_beat_your_record", clock(remaining)) or L("sevii_tower.your_record_is_ahead")) or L("sevii_tower.keep_climbing")
+        Q.say(L("sevii_tower.1_2_8_cleared_3", clock(time), round, (round==8 and L("sevii_tower.find_the_owner_on_the_roof") or pace)))
     end
     for mode,list in ipairs(courses) do
         local entry=list[round]
@@ -240,10 +241,10 @@ return function(person,gift)
             if not s[key] then return end
         end
         if bonusDue(mode) then
-            Q.say("You beat the "..limits[mode].."-minute target! Here's your bonus.")
-            gift(50,"Rare Candy","towerCandy"..mode,true)
+            Q.say(L("sevii_tower.you_beat_the_1_minute_target", limits[mode]))
+            gift(50,L("sevii_tower.rare_candy"),"towerCandy"..mode,true)
         elseif not s["towerCandy"..mode] then
-            Q.say(target(mode).." You can try again!")
+            Q.say(L("sevii_tower.1_you_can_try_again", target(mode)))
         end
     end
     local function register() desk(claim) end
@@ -257,14 +258,14 @@ return function(person,gift)
         if e.x==10 and e.z==9 and e.dir==0 and locked() then Q.run("tower-entry",entry) end
     end)
     person(956,"tower-nurse",17,4,11,function()
-        if Q.ask("Shall I restore your team?")==1 then heal() Q.say("Ready for another round!") end
+        if Q.ask(L("sevii_tower.shall_i_restore_your_team"))==1 then heal() Q.say(L("sevii_tower.ready_for_another_round")) end
     end)
     person(956,"tower-clerk",77,15,11,require("mods.shop-kit.shop")(Q).counter{
-        prompt="Stock up before the climb.",offers=stock,
-        success="Good luck!",funds="You're short on money.",failed="Make room in your Bag.",
+        prompt=L("sevii_tower.stock_up_before_the_climb"),offers=stock,
+        success=L("sevii_tower.good_luck"),funds=L("sevii_tower.youre_short_on_money"),failed=L("sevii_tower.make_room_in_your_bag"),
     })
-    person(956,"tower-runner",31,13,14,"Three battles without a break! I'll try the Knockout course next.",nil,0)
-    person(956,"tower-fan",28,3,14,"I lost ten seconds on the stairs. Next time I'll wear my running shoes!",nil,3)
+    person(956,"tower-runner",31,13,14,L("sevii_tower.three_battles_without_a_break_ill"),nil,0)
+    person(956,"tower-fan",28,3,14,L("sevii_tower.i_lost_ten_seconds_on_the"),nil,3)
     Q.map(816):onEnter(function() if s.towerMode then cancel() end end)
     for round=1,8 do floor(round) end
     scene.onDisplay(function(zone)
@@ -274,19 +275,19 @@ return function(person,gift)
     end)
     person(965,"referee",52,8,8,function()
         if s.towerMode then
-            if s.towerWins~=8 then return Q.say("You still need to face "..nextStop()..".") end
+            if s.towerWins~=8 then return Q.say(L("sevii_tower.you_still_need_to_face_1", nextStop())) end
             local mode,time=s.towerMode,elapsed()
             local previous=best(mode)
             local record=not previous or time<previous
             if record then s["towerBestCs"..mode],s["towerBest"..mode]=time,time//100 end
             s.towerResult,s.towerTimeCs,s.towerTime=mode,time,time//100
             stop()
-            Q.say(formats[mode].." in "..clock(time).."! "..(record and "A new record for the lobby board!" or "Try beating "..clock(previous).." next time."))
+            Q.say(L("sevii_tower.1_in_2_3", formats[mode], clock(time), (record and L("sevii_tower.a_new_record_for_the_lobby") or L("sevii_tower.try_beating_1_next_time", clock(previous)))))
         end
         local mode=s.towerResult
-        if not mode then return Q.say("Take the elevator down and enter a time trial at reception.") end
+        if not mode then return Q.say(L("sevii_tower.take_the_elevator_down_and_enter")) end
         if s["towerCandy"..mode] then
-            return Q.say("You already earned both prizes for "..formats[mode]..". Can you beat your best time of "..clock(best(mode)).."?")
+            return Q.say(L("sevii_tower.you_already_earned_both_prizes_for", formats[mode], clock(best(mode))))
         end
         claim(mode)
     end)

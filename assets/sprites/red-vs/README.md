@@ -12,7 +12,7 @@ Le joueur conserve les deux modèles de dos de Noir. Le vieil homme conserve le 
 
 | Dresseur | Terrain | Classe | VS | Dos |
 | --- | --- | --- | --- | --- |
-| Red | 0x3100 | 122 | 78 | 7 |
+| Red | 0x3125 | 122 | 78 | 7 |
 | Blue | 12548 | 117 | 68 | 8 |
 
 - Red uses HGSS member 170 of `a/0/8/1` for walking. The launcher and

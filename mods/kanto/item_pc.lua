@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, potion = Q.data, require("items").potion
 
@@ -35,12 +36,12 @@ local function selectItem(items, bag, deposit)
             -- Machines and key items can be required for progression.
             if not deposit or (pocket ~= 2 and pocket ~= 4) then
                 ids[#ids+1] = id
-                labels[#labels+1] = G.ItemName(id) .. " x" .. count
+                labels[#labels+1] = L("item_pc.1_x_2", G.ItemName(id), count)
             end
         end
     end
     if #ids == 0 then
-        Q.say(deposit and "There is nothing you can deposit." or "There is nothing stored.")
+        Q.say(deposit and L("item_pc.there_is_nothing_you_can_deposit") or L("item_pc.there_is_nothing_stored"))
         return
     end
     local first = 1
@@ -48,12 +49,12 @@ local function selectItem(items, bag, deposit)
         local page = {}
         for i = first, math.min(first+7, #ids) do page[#page+1] = labels[i] end
         local last = #page
-        if first+last <= #ids then page[#page+1] = "Next page" end
-        if first > 1 then page[#page+1] = "Previous page" end
-        local index = Q.choose(deposit and "Your Bag" or "Stored items", page)
+        if first+last <= #ids then page[#page+1] = L("item_pc.next_page") end
+        if first > 1 then page[#page+1] = L("item_pc.previous_page") end
+        local index = Q.choose(deposit and L("item_pc.your_bag") or L("item_pc.stored_items"), page)
         if not index then return end
         if index <= last then return ids[first+index-1] end
-        first = first + (page[index] == "Next page" and 8 or -8)
+        first = first + (first + last <= #ids and index == last + 1 and 8 or -8)
     end
 end
 
@@ -61,7 +62,7 @@ local function quantity(name, limit)
     if limit <= 1 then return limit end
     local n = 1
     while true do
-        local options, changes = {"Confirm", "All"}, {}
+        local options, changes = {L("item_pc.confirm"), L("item_pc.all")}, {}
         for _, step in ipairs({1, 10, 100, -1, -10, -100}) do
             if n+step > 0 and n+step <= limit then
                 options[#options+1] = string.format("%+d", step)
@@ -76,10 +77,10 @@ local function quantity(name, limit)
 end
 
 return function()
-    local action = Q.choose("Item Storage", {"Withdraw", "Deposit", "Pokémon Storage", "Toss", "Log off"})
+    local action = Q.choose(L("item_pc.item_storage"), {L("item_pc.withdraw"), L("item_pc.deposit"), L("item_pc.pok_mon_storage"), L("item_pc.toss"), L("item_pc.log_off")})
     if not action or action == 5 then return end
     if action == 3 then
-        if not Q.openPC() then Q.say("The Pokémon Storage System is busy.") end
+        if not Q.openPC() then Q.say(L("item_pc.the_pok_mon_storage_system_is")) end
         return
     end
     local items, bag = contents(), G.GetInventory()
@@ -88,18 +89,18 @@ return function()
     local stored, name = items[id] or 0, G.ItemName(id)
     local n = quantity(name, action == 2 and math.min(999-stored, bag:Count(id)) or stored)
     if not n then return end
-    if n <= 0 then return Q.say("There is no room for more.") end
-    local label = name .. " x" .. n
-    if action == 4 and Q.ask("Permanently toss " .. label .. "?") ~= 1 then return end
+    if n <= 0 then return Q.say(L("item_pc.there_is_no_room_for_more")) end
+    local label = L("item_pc.1_x_2", name, n)
+    if action == 4 and Q.ask(L("item_pc.permanently_toss_1", label)) ~= 1 then return end
     -- No yield between the Bag mutation and updating the quest save.
     if action == 2 then
-        if not bag:Remove(id, n) then return Q.say("Check your Bag again.") end
+        if not bag:Remove(id, n) then return Q.say(L("item_pc.check_your_bag_again")) end
         items[id] = stored + n
     else
-        if action == 1 and not bag:Add(id, n) then return Q.say("Your Bag is full!") end
+        if action == 1 and not bag:Add(id, n) then return Q.say(L("item_pc.your_bag_is_full")) end
         items[id] = stored - n
         if id == potion then state.bedroomPotion = true end
     end
     save(items)
-    Q.say(({[1]="Withdrew ", [2]="Deposited ", [4]="Tossed "})[action] .. label .. ".")
+    Q.say(L(({[1]="item_pc.withdrew", [2]="item_pc.deposited", [4]="item_pc.tossed"})[action], label))
 end

@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, World = require("mods.scenario-kit.quest"), require("mods.world-kit.world")
 local keys, crossing = require("sevii_items"), require("ferry_scene")
 local retry, s = require("scene_retry")(16), Q.data
@@ -10,7 +11,7 @@ local function land(index, sail)
     local warp = World.warp{zone=pier.zone,x=pier.x,z=pier.gangway-1,dir=0,retry=retry}
     local ok
     if sail then ok = crossing(warp) else ok = warp() end
-    if not ok then Q.say("The gangway is blocked. Speak to the purser to try again.") end
+    if not ok then Q.say(L("ferry.the_gangway_is_blocked_speak_to")) end
 end
 
 return function(access)
@@ -39,14 +40,14 @@ return function(access)
             end
         end
         if #options==0 then
-            Q.say("You'll need a pass to sail. Bill can help you on Cinnabar Island.")
+            Q.say(L("ferry.youll_need_a_pass_to_sail"))
             return leave()
         end
-        options[#options+1]="Disembark"
-        local choice = Q.choose("Departing from "..piers[s.ferryPort].name..". Where to?",options)
+        options[#options+1]=L("ferry.disembark")
+        local choice = Q.choose(L("ferry.departing_from_1_where_to", piers[s.ferryPort].name),options)
         local destination = destinations[choice]
         if not destination then return leave() end
-        Q.say("All aboard! Next stop, "..piers[destination].name.."!")
+        Q.say(L("ferry.all_aboard_next_stop_1", piers[destination].name))
         land(destination, true)
     end
     map:onIdle(function()

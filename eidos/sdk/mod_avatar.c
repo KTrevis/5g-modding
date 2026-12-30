@@ -308,9 +308,10 @@ BW_PORT_STATIC_ASSERT(header_pos_y,
 /* The port's own constants                                            */
 /* ------------------------------------------------------------------ */
 
-/* How many avatars the port holds at once.  A session has a handful of
- * other players and the pool has 64 records. */
-#define BW_MOD_AVATAR_MAX 32
+/* How many avatars the port holds at once: 32 for a session's players and
+ * the mods' actors, and the guests of the zones in view, which give way to
+ * them (lua/actors.inc). The pool has 64 records. */
+#define BW_MOD_AVATAR_MAX 48
 
 /*
  * The first object's id the port gives its avatars.  The game's own ids
@@ -438,6 +439,7 @@ static void *g_game_data;
  */
 typedef struct BwModAvatar {
     int  scripted;    /* Lua routes use the field command engine */
+    int  linked;      /* moves inside the game's update (follower.inc) */
     int  used;        /* the slot is in use                            */
     u32  generation;  /* the generation the handle carries             */
     u16  obj_id;      /* the object's id the port gave it              */
@@ -810,7 +812,7 @@ static void step_avatar(BwModAvatar *a, struct Mmdl *mmdl)
  *
  * The answer is the avatar's handle, or 0 when there is no room.
  */
-u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
+static u32 create_in_zone(u32 sprite, s16 x, s16 z, u8 dir, u16 zone)
 {
     struct MmdlSys *sys;
     struct Mmdl *mmdl;
@@ -852,7 +854,7 @@ u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
     header.pos.grid.pos_y = 0;
 
     mmdl = FLDMMDL_AddMmdl(sys, (const struct MmdlHeader *)&header,
-                           (int)current_zone());
+                           (int)zone);
     if (mmdl == NULL) {
         return 0u;       /* the pool had no room after all */
     }
@@ -908,6 +910,11 @@ u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
     step_avatar(a, mmdl);
 
     return handle_of(a, index);
+}
+
+u32 bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir)
+{
+    return create_in_zone(sprite, x, z, dir, current_zone());
 }
 
 /*
@@ -971,6 +978,11 @@ void bw_mod_avatar_set_game_data(void *game_data)
 #include "follower.inc"
 #else
 struct FieldCamera;
+void bw_mod_avatar_loaded(void) {}
+struct Mmdl *eidos_follower_model(void) { return NULL; }
+void eidos_follower_load(void) {}
+void eidos_follower_begin(void) {}
+void eidos_follower_end(void) {}
 void eidos_lua_camera_target(struct FieldCamera *cam, int *target) { (void)cam; (void)target; }
 int eidos_tile_blocked(int x, int z) { (void)x; (void)z; return 0; }
 u32 eidos_tile_move_attr(int x, int z, u32 attr) { (void)x; (void)z; return attr; }
@@ -989,6 +1001,7 @@ void bw_mod_avatar_reset(void)
 {
 #ifdef EIDOS_LUA
     follower_clear();
+    follower_loaded = 0;
     bw_lua_actors_clear(~0u);
 #endif
     u32 i;
@@ -1066,6 +1079,7 @@ u32 bw_mod_avatar_sweep(void)
 void bw_mod_avatar_frame(void)
 {
 #ifdef EIDOS_LUA
+    guests_frame();
     follower_frame();
 #endif
     u32 i;
@@ -1085,7 +1099,7 @@ void bw_mod_avatar_frame(void)
             forget(a);
             continue;
         }
-        if (!a->scripted) step_avatar(a, mmdl);
+        if (!a->scripted && !a->linked) step_avatar(a, mmdl);
     }
 }
 

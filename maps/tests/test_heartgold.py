@@ -137,6 +137,17 @@ class HeartGold(unittest.TestCase):
             self.assertEqual(len(bikes), count)
             self.assertEqual({npc["sprite"] for npc in bikes}, {12547})
 
+    def test_added_sprite_codes_are_unique(self):
+        """An overworld.txt line replaces the sprite of a code Kanto's table already holds."""
+        table = (ROOT / "mods/kanto/a/0/4/8/0").read_bytes()
+        codes = [int.from_bytes(table[i:i+2], "little") for i in range(4 + 28 * 799, len(table), 28)]
+        self.assertIn(12547, codes)
+        for path in sorted((ROOT / "mods").glob("*/eidos/tables/overworld.txt")):
+            for line in path.read_text().splitlines():
+                if line.startswith("0x3"):
+                    codes.append(int(line.split("=")[0], 16))
+        self.assertEqual([hex(c) for c in sorted(set(codes)) if codes.count(c) > 1], [])
+
     @unittest.skipUnless(os.getenv("HEARTGOLD_JP"), "set HEARTGOLD_JP to a local IPKJ dump")
     def test_rebuild(self):
         subprocess.run([sys.executable, HG / "rebuild.py", os.environ["HEARTGOLD_JP"]], check=True)

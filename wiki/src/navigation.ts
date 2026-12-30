@@ -23,7 +23,8 @@ mobile.onchange = () => menu(false);
 
 const names = species.trim().split(/\r?\n/);
 for (const [id, name] of Object.entries(johto)) names[Number(id) - 1] = name;
-const locations: [string, string][] = JSON.parse(dialog.dataset.locations!);
+const locations: [string, string][] = JSON.parse(dialog.dataset.locations || '[]');
+const docs: [string, string, string?][] = JSON.parse(dialog.dataset.docs || '[]');
 const pin = side.querySelector('a[href="/"] svg')!;
 const normalize = (s: string) =>
   s
@@ -44,11 +45,24 @@ function selectResult(link: HTMLAnchorElement | null) {
 
 function search() {
   input.value = '';
-  input.placeholder = 'Find a Pokémon or location';
+  input.placeholder = docs.length ? 'Find a Lua function, event or guide' : 'Find a Pokémon or location';
   const results = () => {
     const query = normalize(input.value);
     const list = document.createDocumentFragment();
-    if (query)
+    for (const [label, href, section] of docs) {
+      if (section && !query) continue;
+      if (!normalize(label).includes(query)) continue;
+      const link = document.createElement('a');
+      link.href = href;
+      link.textContent = label;
+      if (section) {
+        const small = document.createElement('small');
+        small.textContent = section;
+        link.append(small);
+      }
+      list.append(link);
+    }
+    if (query && !docs.length)
       names.forEach((name, i) => {
         const id = i + 1,
           num = String(id).padStart(3, '0');
@@ -132,3 +146,31 @@ document.addEventListener('keydown', (e) => {
     search();
   }
 });
+
+const currentPage = side.querySelector<HTMLElement>('.api-children [aria-current]');
+if (currentPage) {
+  const parent = currentPage.parentElement!;
+  parent.scrollTop = currentPage.offsetTop - parent.clientHeight / 2;
+}
+
+const index = document.querySelector<HTMLElement>('.api-index');
+if (index) {
+  const filter = index.querySelector('input')!;
+  const entries = index.querySelectorAll('a');
+  filter.oninput = () => {
+    const query = normalize(filter.value);
+    let count = 0;
+    for (const link of entries) {
+      link.hidden = !normalize(link.textContent ?? '').includes(query);
+      if (!link.hidden) count++;
+    }
+    index.querySelector('p')!.hidden = count > 0;
+  };
+  // Resolve bookmarks from the former single-page reference.
+  function followBookmark() {
+    const target = document.getElementById(location.hash.slice(1));
+    if (target instanceof HTMLAnchorElement && index?.contains(target)) location.replace(target.href);
+  }
+  followBookmark();
+  window.addEventListener('hashchange', followBookmark);
+}

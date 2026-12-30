@@ -30,6 +30,8 @@ impl Ctl {
 #[derive(Debug, Default)]
 pub struct OutStats {
     pub frames: AtomicU64,
+    /// Complete bridge messages, including those split across frames.
+    pub bridge_messages: AtomicU64,
     pub bytes: AtomicU64,
     /// Most bytes ever queued at once.
     pub high: AtomicUsize,
@@ -49,6 +51,8 @@ pub enum Sent {
 /// Handle used to queue frames for one connection.
 #[derive(Debug, Clone)]
 pub struct Outbox {
+    pub conn: u64,
+    pub ip: std::net::IpAddr,
     tx: mpsc::UnboundedSender<Vec<u8>>,
     pub queued: Arc<AtomicUsize>,
     pub ctl: Arc<Ctl>,
@@ -56,10 +60,12 @@ pub struct Outbox {
 }
 
 impl Outbox {
-    pub fn new() -> (Outbox, mpsc::UnboundedReceiver<Vec<u8>>) {
+    pub fn new(conn: u64, ip: std::net::IpAddr) -> (Outbox, mpsc::UnboundedReceiver<Vec<u8>>) {
         let (tx, rx) = mpsc::unbounded_channel();
         (
             Outbox {
+                conn,
+                ip,
                 tx,
                 queued: Arc::new(AtomicUsize::new(0)),
                 ctl: Arc::new(Ctl::default()),
@@ -102,6 +108,10 @@ impl Outbox {
     pub fn kill(&self, last: Option<Vec<u8>>, cause: &str) {
         if self.ctl.killed.swap(true, Ordering::Relaxed) {
             return;
+        }
+        if let Some(frame) = &last {
+            self.stats.frames.fetch_add(1, Ordering::Relaxed);
+            self.stats.bytes.fetch_add(frame.len() as u64, Ordering::Relaxed);
         }
         *self.ctl.cause.lock().unwrap() = Some(cause.to_string());
         *self.ctl.last.lock().unwrap() = last;

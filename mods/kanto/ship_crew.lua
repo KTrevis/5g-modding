@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Trainer = require("trainer")
 local gentleman, boy, lass = {44,76}, {11,2}, {15,3}
 local fisher, sailor = {12574,29}, {12571,require("classes").sailor}
@@ -8,35 +9,35 @@ local function trainer(index, zone, x, z, dir, kind, name, party, before, after)
         party = party, before = before, after = after}
 end
 
-trainer(1,652,3,5,3,gentleman,"Thomas",{{58,18,22,44,46,52,43}, {58,18,22,44,46,52,43}},
-    "Excuse me! This is a private cabin!", "A spirited pair, my Growlithe. They even bark at the waves.")
-trainer(2,653,6,5,2,gentleman,"Arthur",{{32,19,38,64,116,24,40}, {29,19,38,10,39,24,40}},
-    "I travel alone, apart from these two.", "I met both of them on a walk outside Viridian.")
-trainer(3,656,3,5,3,boy,"Tyler",{{32,21,38,116,24,40,30}},
-    "My Nidoran came all the way from home!", "Its horn can poison you. Careful!")
-trainer(4,656,6,6,2,lass,"Ann",{{16,18,51,33,28,16,98}, {29,18,38,10,39,24,40}},
-    "We're sailing around the world!", "I wish I could take all the Pokémon I meet back home.")
-trainer(5,668,3,6,3,gentleman,"Brooks",{{25,23,9,86,98,104,21}},
-    "I've trained this little fellow for years.", "A Thunder Stone? No, I like Pikachu just as it is.")
-trainer(6,668,7,7,2,fisher,"Dale",{{118,17,33,39,346,48,30}, {72,17,29,40,48,132}, {118,17,33,39,346,48,30}},
-    "I had three bites before breakfast!", "There's a Fishing Guru back in Vermilion.")
-trainer(7,670,3,6,3,gentleman,"Lamar",{{58,17,22,44,46,52,43}, {77,17,50,98,45,39,52}},
-    "My partners like the heat. How about yours?", "Ponyta needs more room to run than this cabin offers.")
-trainer(8,670,7,7,2,lass,"Dawn",{{19,18,50,33,39,98,158}, {25,18,9,39,86,98,104}},
-    "Have you seen my little friends?", "I can tell which one is hiding under the bed by its tail.")
-trainer(9,662,3,6,3,sailor,"Duncan",{{116,17,33,145,108,43}, {90,17,75,33,110,333,48}, {72,17,29,40,48,132}},
-    "You there! Show me what you learned ashore!", "A Shellder's shell is harder than the hull.")
-trainer(10,662,7,7,2,sailor,"Leonard",{{90,21,75,33,110,333,48}},
-    "My whole crew came out of the sea!", "Ever tried fishing off the pier?")
-trainer(11,664,3,6,3,sailor,"Dylan",{{116,17,33,145,108,43}, {116,17,33,145,108,43}, {116,17,33,145,108,43}},
-    "Three little jets of water, coming right up!", "I can tell my Horsea apart. Can you?")
-trainer(12,663,3,6,3,sailor,"Huey",{{72,18,29,40,48,132}, {120,18,35,106,55,229,105}},
-    "I caught these in a net!", "A Staryu can grow back a lost arm.")
-trainer(13,665,3,6,3,sailor,"Phillip",{{66,20,62,43,116,2,69}},
-    "Machop and I just finished loading the cargo!", "That was quite a workout.")
-trainer(14,665,7,7,2,fisher,"Barny",{{72,17,29,40,48,132}, {120,17,30,106,55,229,105}, {90,17,75,33,110,333,48}},
-    "Quiet! You'll scare off the fish!", "The best catches come to those who wait.")
-trainer(15,675,20,18,1,sailor,"Trevor",{{66,17,62,67,43,116,2}, {72,17,29,40,48,132}},
-    "Got your sea legs yet?", "Keep your eyes on the horizon. That helps.")
-trainer(16,675,12,20,0,sailor,"Edmond",{{66,18,62,67,43,116,2}, {90,18,75,33,110,333,48}},
-    "Nothing beats a battle in the sea breeze!", "The captain's still in his cabin. Even he gets seasick.")
+trainer(1,652,3,5,3,gentleman,L("ship_crew.thomas"),{{58,18,22,44,46,52,43}, {58,18,22,44,46,52,43}},
+    L("ship_crew.excuse_me_this_is_a_private"), L("ship_crew.a_spirited_pair_my_growlithe_they"))
+trainer(2,653,6,5,2,gentleman,L("ship_crew.arthur"),{{32,19,38,64,116,24,40}, {29,19,38,10,39,24,40}},
+    L("ship_crew.i_travel_alone_apart_from_these"), L("ship_crew.i_met_both_of_them_on"))
+trainer(3,656,3,5,3,boy,L("ship_crew.tyler"),{{32,21,38,116,24,40,30}},
+    L("ship_crew.my_nidoran_came_all_the_way"), L("ship_crew.its_horn_can_poison_you_careful"))
+trainer(4,656,6,6,2,lass,L("ship_crew.ann"),{{16,18,51,33,28,16,98}, {29,18,38,10,39,24,40}},
+    L("ship_crew.were_sailing_around_the_world"), L("ship_crew.i_wish_i_could_take_all"))
+trainer(5,668,3,6,3,gentleman,L("ship_crew.brooks"),{{25,23,9,86,98,104,21}},
+    L("ship_crew.ive_trained_this_little_fellow_for"), L("ship_crew.a_thunder_stone_no_i_like"))
+trainer(6,668,7,7,2,fisher,L("ship_crew.dale"),{{118,17,33,39,346,48,30}, {72,17,29,40,48,132}, {118,17,33,39,346,48,30}},
+    L("ship_crew.i_had_three_bites_before_breakfast"), L("ship_crew.theres_a_fishing_guru_back_in"))
+trainer(7,670,3,6,3,gentleman,L("ship_crew.lamar"),{{58,17,22,44,46,52,43}, {77,17,50,98,45,39,52}},
+    L("ship_crew.my_partners_like_the_heat_how"), L("ship_crew.ponyta_needs_more_room_to_run"))
+trainer(8,670,7,7,2,lass,L("ship_crew.dawn"),{{19,18,50,33,39,98,158}, {25,18,9,39,86,98,104}},
+    L("ship_crew.have_you_seen_my_little_friends"), L("ship_crew.i_can_tell_which_one_is"))
+trainer(9,662,3,6,3,sailor,L("ship_crew.duncan"),{{116,17,33,145,108,43}, {90,17,75,33,110,333,48}, {72,17,29,40,48,132}},
+    L("ship_crew.you_there_show_me_what_you"), L("ship_crew.a_shellders_shell_is_harder_than"))
+trainer(10,662,7,7,2,sailor,L("ship_crew.leonard"),{{90,21,75,33,110,333,48}},
+    L("ship_crew.my_whole_crew_came_out_of"), L("ship_crew.ever_tried_fishing_off_the_pier"))
+trainer(11,664,3,6,3,sailor,L("ship_crew.dylan"),{{116,17,33,145,108,43}, {116,17,33,145,108,43}, {116,17,33,145,108,43}},
+    L("ship_crew.three_little_jets_of_water_coming"), L("ship_crew.i_can_tell_my_horsea_apart"))
+trainer(12,663,3,6,3,sailor,L("ship_crew.huey"),{{72,18,29,40,48,132}, {120,18,35,106,55,229,105}},
+    L("ship_crew.i_caught_these_in_a_net"), L("ship_crew.a_staryu_can_grow_back_a"))
+trainer(13,665,3,6,3,sailor,L("ship_crew.phillip"),{{66,20,62,43,116,2,69}},
+    L("ship_crew.machop_and_i_just_finished_loading"), L("ship_crew.that_was_quite_a_workout"))
+trainer(14,665,7,7,2,fisher,L("ship_crew.barny"),{{72,17,29,40,48,132}, {120,17,30,106,55,229,105}, {90,17,75,33,110,333,48}},
+    L("ship_crew.quiet_youll_scare_off_the_fish"), L("ship_crew.the_best_catches_come_to_those"))
+trainer(15,675,20,18,1,sailor,L("ship_crew.trevor"),{{66,17,62,67,43,116,2}, {72,17,29,40,48,132}},
+    L("ship_crew.got_your_sea_legs_yet"), L("ship_crew.keep_your_eyes_on_the_horizon"))
+trainer(16,675,12,20,0,sailor,L("ship_crew.edmond"),{{66,18,62,67,43,116,2}, {90,18,75,33,110,333,48}},
+    L("ship_crew.nothing_beats_a_battle_in_the"), L("ship_crew.the_captains_still_in_his_cabin"))

@@ -6,7 +6,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "generate": "node scripts/encounters.mjs",
+    "generate": "node scripts/encounters.mjs && node scripts/modding.mjs",
     "predev": "npm run generate",
     "prebuild": "npm run generate",
     "deploy": "npm run build && wrangler pages deploy dist --project-name k5-wiki --branch main --commit-dirty=true --commit-message \"Publish Kanto wiki\""
@@ -17,6 +17,8 @@
     "astro": "^7.5.3"
   },
   "devDependencies": {
+    "github-slugger": "^2.0.0",
+    "wasmoon": "^1.16.0",
     "wrangler": "4.177.0"
   }
 }

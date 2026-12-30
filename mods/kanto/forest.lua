@@ -1,29 +1,30 @@
+local L = require("kanto_text")
 local Q = require("mods.scenario-kit.quest")
 local items = require("items")
 local forest, route = Q.map(442), Q.map(440)
 
 -- Route 2 starts at (32, 64) in the outdoor matrix.
-route:onInteract(41, 153, function() Q.say("Route 2 — Viridian City to Pewter City") end)
-route:onInteract(48, 92, function() Q.say("Diglett's Cave") end)
+route:onInteract(41, 153, function() Q.say(L("forest.route_2_viridian_city_to_pewter")) end)
+route:onInteract(48, 92, function() Q.say(L("forest.digletts_cave")) end)
 
 local function tip(x, z, text)
     forest:onInteract(x, z, function() Q.say(text) end)
 end
-tip(44, 71, "Trainer Tips — If you want to avoid battles, stay away from grassy areas!")
-tip(33, 56, "For poison, use Antidote! Get it at Pokémon Marts!")
-tip(48, 38, "Trainer Tips — Contact Prof. Oak via PC to get your Pokédex evaluated!")
-tip(14, 41, "Trainer Tips — No stealing of Pokémon from other trainers! Catch only wild Pokémon!")
-tip(36, 72, "Trainer Tips — Weaken Pokémon before attempting capture! When healthy, they may escape!")
-tip(11, 24, "Leaving Viridian Forest — Pewter City ahead")
+tip(44, 71, L("forest.trainer_tips_if_you_want_to"))
+tip(33, 56, L("forest.for_poison_use_antidote_get_it"))
+tip(48, 38, L("forest.trainer_tips_contact_prof_oak_via"))
+tip(14, 41, L("forest.trainer_tips_no_stealing_of_pok"))
+tip(36, 72, L("forest.trainer_tips_weaken_pok_mon_before"))
+tip(11, 24, L("forest.leaving_viridian_forest_pewter_city_ahe"))
 
 -- Kenon owns the two visitors and three Bug Catchers in kenon_npcs.lua.
 local groundItem = require("pickup")
 local function pickup(flag, x, z, item, name)
-    groundItem(442, flag, x, z, item, name, {named = true, full = "There's no room for this item!"})
+    groundItem(442, flag, x, z, item, name, {named = true, full = L("forest.theres_no_room_for_this_item")})
 end
-pickup("forestAntidote", 45, 33, 18, "an Antidote")
-pickup("forestPotion", 26, 44, items.potion, "a Potion")
-pickup("forestBall", 10, 53, 4, "a Poké Ball")
+pickup("forestAntidote", 45, 33, 18, L("forest.an_antidote"))
+pickup("forestPotion", 26, 44, items.potion, L("forest.a_potion"))
+pickup("forestBall", 10, 53, 4, L("forest.a_pok_ball"))
 
 -- Both gatehouses are part of Route 2. Keep the centre lanes clear for the warps.
 local actors = require("actors")
@@ -31,12 +32,12 @@ local function visitor(zone, id, sprite, x, z, dir, text)
     actors.place {zone = zone, id = id, sprite = sprite, x = x, z = z, dir = dir,
         talk = function() Q.say(text) end}
 end
-visitor(440, "forest-maze", 14, 38, 133, 3, "Going into Viridian Forest? Be careful, it's a natural maze!")
-visitor(440, "forest-rattata", 154, 43, 133, 2, "Rattata may be small, but its bite is wicked! Did you catch one?")
-visitor(440, "forest-habitats", 12, 38, 92, 3, "Some Pokémon live only in forests or caves. Look everywhere to find different kinds!")
-visitor(440, "forest-bushes", 69, 43, 92, 2, "Have you noticed the bushes by the road? A special Pokémon move can cut them down.")
-visitor(441, "route2-flash", 11, 5, 8, 3, "Once a Pokémon learns Flash, you can get through Rock Tunnel.")
-visitor(441, "route2-scientist", 73, 11, 8, 2, "A fainted Pokémon can't fight, but it can still use moves like Cut!")
+visitor(440, "forest-maze", 14, 38, 133, 3, L("forest.going_into_viridian_forest_be_careful"))
+visitor(440, "forest-rattata", 154, 43, 133, 2, L("forest.rattata_may_be_small_but_its"))
+visitor(440, "forest-habitats", 12, 38, 92, 3, L("forest.some_pok_mon_live_only_in"))
+visitor(440, "forest-bushes", 69, 43, 92, 2, L("forest.have_you_noticed_the_bushes_by"))
+visitor(441, "route2-flash", 11, 5, 8, 3, L("forest.once_a_pok_mon_learns_flash"))
+visitor(441, "route2-scientist", 73, 11, 8, 2, L("forest.a_fainted_pok_mon_cant_fight"))
 
 -- Red walks out from the centre of the north gate once per visit.
 local duelRed = require("red_duel")
@@ -69,18 +70,18 @@ local function challengeRed(actor, approach)
         end
         restore()
     end
-    Q.say("Red: ...")
+    Q.say(L("forest.red"))
     if approach then
-        Q.say("Red points to a badge pinned to his vest.")
-        Q.reward({badge = 0}, "Red's Boulder Badge", "Pewter City Gym", 0)
+        Q.say(L("forest.red_points_to_a_badge_pinned"))
+        Q.reward({badge = 0}, L("forest.reds_boulder_badge"), L("forest.pewter_city_gym"), 0)
     end
-    if Mod.Game.PartyCount() == 0 or Q.ask("Red holds up a Poké Ball. Battle him?") ~= 1 then
+    if Mod.Game.PartyCount() == 0 or Q.ask(L("forest.red_holds_up_a_pok_ball")) ~= 1 then
         return decline()
     end
     local won = duelRed("forest", forest:npc(actor:Inspect().object), "foughtRedForest", restore)
     if won == nil then return decline() end
     if not won then return end
-    Q.say("Red tips his cap to you.")
+    Q.say(L("forest.red_tips_his_cap_to_you"))
     local path = {move.up(1)}
     -- Placement refreshes during the scene. Retire Red only under the fade.
     actors.leave(actor, path, "fade", function(npc)

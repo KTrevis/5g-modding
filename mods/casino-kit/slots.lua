@@ -1,5 +1,6 @@
 local Economy = require("mods.shop-kit.economy")
 local function build(config)
+    local words = config.words or {}
     local G, slots = Mod.Game, {}
     local rules, screen, zone = config.rules, config.screen, assert(config.zone)
     local retry, sound, music = config.retry, config.sound, config.music
@@ -8,7 +9,7 @@ local function build(config)
     assert(math.type(price) == "integer" and price > 0, "invalid coin price")
     assert(math.type(pack) == "integer" and pack > 0 and pack <= math.maxinteger // price, "invalid pack size")
     local cost = tostring(pack*price):reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", "")
-    local offer = pack .. " coins for " .. cost .. "?"
+    local offer = (words.offer and words.offer(pack, cost) or pack .. " coins for " .. cost .. "?")
 
     function slots.buy(n)
         assert(math.type(n) == "integer" and n > 0 and n <= math.maxinteger // price, "invalid coin amount")
@@ -102,7 +103,7 @@ local function build(config)
                 if back or accept then
                     s.buying,s.notice = false,nil
                     if accept and not back then
-                        s.notice = slots.buy(pack) and (pack.." coins added!") or "Not enough money"
+                        s.notice = slots.buy(pack) and (words.added and words.added(pack) or pack.." coins added!") or (words.funds or "Not enough money")
                     end
                 end
             elseif s.leaving then

@@ -1,10 +1,14 @@
 ---
+import modding from '../content/modding.json';
 import Icon from './Icon.astro';
 import Sprite from './Sprite.astro';
 import { zones, pokedex } from '../content/locations.json';
 
 const { entry } = Astro.locals.starlightRoute;
 const [category, key] = entry.id.split('/');
+const section = category === 'modding' && modding.children[key as keyof typeof modding.children];
+const parent = section && modding.links.find(([, url]) => url === '/modding/' + key + '/');
+const detail = entry.id.split('/').length === 3;
 const zone = category === 'locations' && zones.find((z) => z.slug === key);
 const mon = category === 'pokedex' && pokedex.find((p) => p.id === Number(key));
 const number = '#' + String(key).padStart(3, '0');
@@ -123,9 +127,19 @@ const count = zone && new Set(zone.tables.flatMap((t) => t.entries.map((e) => e.
     </div>
   </>
 ) : (
-  <article>
+  <article class:list={{ modding: category === 'modding' }}>
+    {detail && parent && <div class="crumb"><a href="/modding/">Modding</a><b>/</b><a href={parent[1]}>{parent[0]}</a></div>}
     <h1 id="_top">{entry.data.title}</h1>
     <slot />
+    {section && !detail && (
+      <div class="api-index">
+        <input type="search" aria-label="Filter entries" placeholder={'Filter ' + section.length + ' entries'} />
+        <div>
+          {section.map(([name, url, anchor]) => <a id={anchor} href={url}>{name}</a>)}
+        </div>
+        <p hidden>No results</p>
+      </div>
+    )}
   </article>
 )}
 <script>

@@ -9,8 +9,10 @@ services:
     ports:
       - "${METAXY_LISTEN:-127.0.0.1:4141}:4141/tcp"
     environment:
+      METAXY_ACTIVITY_DIR: /var/lib/metaxy/activity
       METAXY_WORLD_STORE: /var/lib/metaxy/worlds
     volumes:
+      - activity:/var/lib/metaxy/activity
       - worlds:/var/lib/metaxy/worlds
     healthcheck:
       # Linux TCP port 4141 (0x102D), state LISTEN (0A). No rate-limited connections.
@@ -27,3 +29,4 @@ services:
 
 volumes:
   worlds:
+  activity:

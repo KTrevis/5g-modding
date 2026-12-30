@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, actors = require("mods.scenario-kit.quest"), require("actors")
 local moves, M = require("field_moves"), require("mods.actors.patrol").Move
 local step = {[0]=M.up,M.down,M.left,M.right}
@@ -25,18 +26,18 @@ local function rock(zone, line, x, z, push)
         talk=function(actor)
             if push then
                 local dir=Mod.Game.GetPlayerFacing()
-                if moves.strength("Push this boulder with Strength?") and not Q.walk(actor,{step[dir](1)},120) then
-                    Q.say("There's no room to move it that way.")
+                if moves.strength(L("sevii_rocks.push_this_boulder_with_strength")) and not Q.walk(actor,{step[dir](1)},120) then
+                    Q.say(L("sevii_rocks.theres_no_room_to_move_it"))
                 end
                 return
             end
             local mon,slot=moves.user(249)
             if not mon then
-                Q.say(slot=="badge" and "You need the Marsh Badge to use Rock Smash."
-                    or "A Pokémon could shatter this cracked rock with Rock Smash.")
+                Q.say(slot=="badge" and L("sevii_rocks.you_need_the_marsh_badge_to")
+                    or L("sevii_rocks.a_pok_mon_could_shatter_this"))
                 return
             end
-            if moves.use(mon,slot,"Rock Smash","Use Rock Smash?") and actor:Despawn() then
+            if moves.use(mon,slot,L("sevii_rocks.rock_smash"),L("sevii_rocks.use_rock_smash")) and actor:Despawn() then
                 cleared[zone][line]=true
             end
         end}

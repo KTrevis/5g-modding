@@ -563,6 +563,7 @@ set(BW_SDK_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/tcbl.c          # the port's helper over tcbl.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/vfs.c           # data root, mod list, path resolution
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/region_assets.c # regional archive skins and portrait assets
+    ${CMAKE_CURRENT_SOURCE_DIR}/sdk/region_wild.c   # where each species lives in a region
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/trainer_class.c # trainer classes that mods add
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/logo_cutin.c    # the game's emblem cut-in with a trainer class's emblem
     ${CMAKE_CURRENT_SOURCE_DIR}/sdk/badge_mesh.c    # a region's badge meshes

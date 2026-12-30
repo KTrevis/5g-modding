@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kanto · Translations</title>
+<style>/* STYLE */</style>
+<main>
+  <header>
+    <h1>Translations</h1>
+    <button id="import" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5"/></svg>Import</button>
+    <button id="export" class="primary" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Export</button>
+  </header>
+  <section class="tools">
+    <input type="search" id="search" aria-label="Search translations" placeholder="Search text or key…">
+    <label class="todo"><input id="todo" type="checkbox"> To do</label>
+    <span id="progress"></span>
+  </section>
+  <div id="notice" role="status"></div>
+  <div class="grid">
+    <div class="head row">
+      <div>English <small>Read only</small></div>
+      <select id="language" aria-label="Translation language"></select>
+    </div>
+    <div id="rows"></div>
+  </div>
+  <footer id="end">
+    <small id="saved"></small>
+    <small id="results"></small>
+  </footer>
+</main>
+<dialog>
+  <header><h2></h2><button id="close" aria-label="Close">×</button></header>
+  <div id="options"></div>
+  <small id="hint"></small>
+</dialog>
+<input type="file" id="file" hidden>
+<script type="application/json" id="data">/* DATA */</script>
+<script>/* SCRIPT */</script>
+</html>

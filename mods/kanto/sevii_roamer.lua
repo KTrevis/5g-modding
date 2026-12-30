@@ -24,6 +24,6 @@ return require("mods.adventure.roamers").register {
     outdoor=require("geography").outdoor, aliases={[747]=20},
     enabled=function(s, species)
         if species==latias then return s.eonIntro end
-        return s.seviiNetwork==7
+        return species~=245 and s.seviiNetwork==7
     end,
 }

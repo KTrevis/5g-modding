@@ -676,19 +676,19 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(runtime.call_args.args[3], data["mods"])
         with zipfile.ZipFile(dest) as archive:
             self.assertFalse(any(p.endswith((".py", ".pyd", "kenon-map.exe", "python.exe")) for p in archive.namelist()))
-            self.assertEqual(archive.read("Kanto/tools/game.exe"), b"built engine")
-            self.assertEqual(archive.read("Kanto/tools/SDL3.dll"), b"dll")
-            self.assertEqual(archive.read("Kanto/tools/ui/launcher.dll"), b"native launcher")
-            self.assertEqual(archive.read("Kanto/tools/ui/SDL3.dll"), b"dll")
-            self.assertEqual(archive.read("Kanto/tools/ui/home.png"), b"custom home")
-            self.assertEqual(archive.read("Kanto/tools/ui/setup.png"), (release.HERE / "ui/setup.png").read_bytes())
-            self.assertEqual(archive.read("Kanto/tools/ui/buttons.png"), (release.HERE / "ui/buttons.png").read_bytes())
-            self.assertEqual([p for p in archive.namelist() if p.count("/") == 1], ["Kanto/eidos.exe"])
-            self.assertEqual(archive.read("Kanto/eidos.exe"), b"built bootstrap")
-            self.assertIn("Kanto/.mods/navdex/main.lua", archive.namelist())
-            self.assertFalse(any(n.startswith("Kanto/mods/") for n in archive.namelist()))
-            self.assertEqual(archive.read("Kanto/tools/private-mods-v1"), b"1")
-            self.assertNotIn("Kanto/.mods/kanto/main.lua", archive.namelist())
+            self.assertEqual(archive.read("K5/tools/game.exe"), b"built engine")
+            self.assertEqual(archive.read("K5/tools/SDL3.dll"), b"dll")
+            self.assertEqual(archive.read("K5/tools/ui/launcher.dll"), b"native launcher")
+            self.assertEqual(archive.read("K5/tools/ui/SDL3.dll"), b"dll")
+            self.assertEqual(archive.read("K5/tools/ui/home.png"), b"custom home")
+            self.assertEqual(archive.read("K5/tools/ui/setup.png"), (release.HERE / "ui/setup.png").read_bytes())
+            self.assertEqual(archive.read("K5/tools/ui/buttons.png"), (release.HERE / "ui/buttons.png").read_bytes())
+            self.assertEqual([p for p in archive.namelist() if p.count("/") == 1], ["K5/eidos.exe"])
+            self.assertEqual(archive.read("K5/eidos.exe"), b"built bootstrap")
+            self.assertIn("K5/.mods/navdex/main.lua", archive.namelist())
+            self.assertFalse(any(n.startswith("K5/mods/") for n in archive.namelist()))
+            self.assertEqual(archive.read("K5/tools/private-mods-v1"), b"1")
+            self.assertNotIn("K5/.mods/kanto/main.lua", archive.namelist())
 
     def test_preserve_native_updates_and_reject_android_downgrades(self):
         publish = runpy.run_path(str(release.ROOT / "deploy"))["publish"]
@@ -871,7 +871,7 @@ class UpdateTests(unittest.TestCase):
         ):
             release.client_zip(self.root, dest, self.public, self.key, "https://example.test", self.root)
         with zipfile.ZipFile(dest) as archive:
-            self.assertEqual(archive.read("Kanto/." + name), payload)
+            self.assertEqual(archive.read("K5/." + name), payload)
 
     def test_audio_settings_only_in_signed_maps(self):
         import hashlib

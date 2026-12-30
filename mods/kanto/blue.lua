@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local healParty = require("heal_party")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("rival_music")
@@ -8,7 +9,7 @@ local copy, CLASS = require("trainer_rows"), require("classes").blue
 -- The VS title is fixed in bank 176. Keep a custom name on legacy saves.
 local function trainerRow()
     local name = names.rival()
-    return copy(name == "Blue" and 53 or 1, name)
+    return copy(name == L("character.blue") and 53 or 1, name)
 end
 local DOWN, LEFT, RIGHT = 1, 2, 3
 local rival = require("starter")
@@ -52,36 +53,36 @@ end
 local function challenge()
     local restoreMusic = startRivalMusic()
     local name = names.rival()
-    blue:say(name .. ": Wait " .. names.player() .. "! Let's check out our Pokémon!")
+    blue:say(L("blue.1_wait_2_lets_check_out", name, names.player()))
     local p = assert(player:position())
     blue:walkTo(6, p.x > 6 and 11 or 10)
     blue:face(p.x > 6 and RIGHT or DOWN)
-    blue:say("Come on, I'll take you on!")
+    blue:say(L("blue.come_on_ill_take_you_on"))
     local outcome = blue:battle(trainerRow(), name, CLASS)
     restoreMusic()
-    Q.say(name .. (outcome == G.OUTCOME_WIN and ": WHAT? Unbelievable! I picked the wrong Pokémon!"
-        or ": Yeah! Am I great or what?"))
+    Q.say(outcome == G.OUTCOME_WIN and L("blue.what_unbelievable_i_picked_the_wrong", name)
+        or L("blue.yeah_am_i_great_or_what", name))
     approachPlayer()
-    oak:say("Oak: Let me heal your Pokémon before you go.")
+    oak:say(L("blue.oak_let_me_heal_your_pok"))
     healParty()
 end
 
 local function farewell()
     returnToDesk()
-    blue:say(names.rival() .. ": Okay! I'll make my Pokémon fight to toughen it up!")
-    blue:say(names.player() .. "! Gramps! Smell you later!")
+    blue:say(L("blue.1_okay_ill_make_my_pok", names.rival()))
+    blue:say(L("blue.1_gramps_smell_you_later", names.player()))
     leaveLab()
 end
 
 Q.define {
-    id = "blue", title = "Your first battle", requires = {"starter"},
-    description = "Your rival wants to battle before you leave the lab.",
+    id = "blue", title = L("blue.your_first_battle"), requires = {"starter"},
+    description = L("blue.your_rival_wants_to_battle_before"),
     start = {
         zone = 433, scene = challenge, onStarted = farewell,
         -- The entrance and exit share the same tiles.
         step = function(e) return e.z == 11 and e.x >= 6 and e.x <= 8 and e.dir == DOWN end,
     },
-    objectives = {{id = "duel", kind = "scene", text = "Battle your rival", npc = blue}},
+    objectives = {{id = "duel", kind = "scene", text = L("blue.battle_your_rival"), npc = blue}},
     read = function() return state.blueBattleCompleted and "REWARDED" or nil end,
     write = function() state.blueBattleCompleted = true end,
 }

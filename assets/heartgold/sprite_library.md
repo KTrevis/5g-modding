@@ -12,10 +12,10 @@ Choisir un code de mod libre entre `0x3000` et `0x3EFF`. Reprendre le champ
 ligne à `eidos/tables/overworld.txt` dans le mod.
 
 ```text
-0x3100 = hgss:165 like 0x0D
+0x3200 = hgss:165 like 0x0D
 ```
 
-Utiliser ensuite le code `0x3100` pour le PNJ. Les références `hgss:` sont
+Utiliser ensuite le code `0x3200` pour le PNJ. Les références `hgss:` sont
 réservées aux codes de mods pour préserver les personnages natifs.
 
 Les 832 membres BTX0 sont disponibles sous `hgss/overworld/<id>.png`.

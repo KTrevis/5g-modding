@@ -518,6 +518,7 @@ async fn generator_mismatch_is_not_served() {
 
 #[tokio::test]
 async fn positions_go_by_zone() {
+    let (log, _guard) = support::capture(true);
     let dir = tempfile::tempdir().unwrap();
     let (_s, a) = start(wcfg(dir.path())).await;
     let (code, _) = world(&a, &players(3, 11)).await;
@@ -544,6 +545,16 @@ async fn positions_go_by_zone() {
     p[0].send('U', b"5 11 12 0 1").await.unwrap();
     assert_eq!(next(&mut p[1], 'U').await, "1 5 11 12 0 1");
     nothing(&mut p[2], 'U').await;
+    let text = log.text();
+    assert!(keys.iter().all(|key| !text.contains(key)));
+    assert!(!text.contains("5 11 12 0 1"));
+    let changes = text.lines().filter(|line| line.contains("world zone changed"));
+    assert_eq!(changes.clone().count(), 3);
+    for line in changes {
+        let row: serde_json::Value = serde_json::from_str(line).unwrap();
+        assert_eq!(row["fields"]["addr"], "127.0.0.1");
+        assert_eq!(row["fields"]["world"], code);
+    }
     // a joiner sees everyone's last position after the P frames
     let mut c = p.pop().unwrap();
     c.send('B', b"").await.unwrap();

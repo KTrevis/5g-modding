@@ -92,7 +92,21 @@ where
 
 /// Install the logger for the whole process, writing to standard error.
 pub fn init(level: &str, json: bool) -> Result<(), String> {
-    let s = subscriber(level, json, std::io::stderr)?;
+    use tracing_appender::rolling::{RollingFileAppender, Rotation};
+    use tracing_subscriber::fmt::writer::MakeWriterExt;
+
+    let s = if let Some(dir) = std::env::var_os("METAXY_ACTIVITY_DIR") {
+        let files = RollingFileAppender::builder()
+            .rotation(Rotation::DAILY)
+            .filename_prefix("activity")
+            .filename_suffix("jsonl")
+            .max_log_files(7)
+            .build(dir)
+            .map_err(|e| format!("activity log: {e}"))?;
+        subscriber(level, true, std::io::stderr.and(files))?
+    } else {
+        subscriber(level, json, std::io::stderr)?
+    };
     tracing::subscriber::set_global_default(s).map_err(|e| e.to_string())
 }
 

@@ -1325,12 +1325,22 @@ static u16 state_zone(void)
     return GAME_DATA_GetPlayerZoneId(player);
 }
 
+/* The bound field player is renewed once a frame. A door closes the field map
+ * and unloads its code before that, so ask the game system itself. */
+static int field_map_open(void)
+{
+    struct GameSystem *gs = &bw_dsref__GameSystemGlobal != NULL && bw_dsref__GameSystemGlobal != NULL
+        ? *(struct GameSystem **)bw_dsref__GameSystemGlobal : NULL;
+
+    return gs != NULL && *(void **)((u8 *)gs + 0x20) != NULL;
+}
+
 static int state_player_pos(s16 *x, s16 *y, s16 *z)
 {
     struct BwVecFx32 pos;
 
     if (x == NULL || y == NULL || z == NULL || FIELD_PLAYER_GetPos == NULL ||
-        g_field_player == NULL) {
+        g_field_player == NULL || !field_map_open()) {
         return -1;
     }
     pos.x = 0;

@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, eon = require("actors"), require("eon_config")
 local lighting = require("field_lighting")
@@ -28,44 +29,44 @@ local team = {
 
 local function challenge(actor)
     if state.beatSteven then
-        return Q.say("Steven: My Metagross is still puzzling over that last battle. Four brains, and you outsmarted them all!")
+        return Q.say(L("eon_museum.steven_my_metagross_is_still_puzzling"))
     end
-    if Q.ask("Steven: Latios chose you. Care to face my team from Hoenn?") ~= 1 then
-        return Q.say("Steven: Take your time. I could spend all day looking at these fossils.")
+    if Q.ask(L("eon_museum.steven_latios_chose_you_care_to")) ~= 1 then
+        return Q.say(L("eon_museum.steven_take_your_time_i_could"))
     end
     local npc = Q.map(444):npc(actor:Inspect().object)
-    if Trainer.fight(npc, "Steven", classes.steven, team, {
+    if Trainer.fight(npc, L("eon_museum.steven"), classes.steven, team, {
         id="museum-steven", ai=7, moneyRate=25,
-        defeat="You've brought out a brilliance I've never seen before!",
+        defeat=L("eon_museum.youve_brought_out_a_brilliance_ive"),
     }) then
         state.beatSteven = true
-        Q.say("Steven: That settles it. The finest discovery I made in Kanto was meeting you.")
+        Q.say(L("eon_museum.steven_that_settles_it_the_finest"))
     end
 end
 
 local function identify(actor)
     if state.eonCaught then return challenge(actor) end
     if state.eonIdentified then
-        return Q.say("Steven: Latios is waiting outside the museum. Go on, take the Soul Dew with you!")
+        return Q.say(L("eon_museum.steven_latios_is_waiting_outside_the"))
     end
     if not player:hasItem(eon.stone) then
-        return Q.say("Steven: Bring me the Enigma Stone. I'd like to see it under this light.")
+        return Q.say(L("eon_museum.steven_bring_me_the_enigma_stone"))
     end
-    Q.say("Steven: Hold it up to the light. See that blue speck inside?")
-    Q.say("Steven: The shell is flaking off the Enigma Stone...")
+    Q.say(L("eon_museum.steven_hold_it_up_to_the"))
+    Q.say(L("eon_museum.steven_the_shell_is_flaking_off"))
     -- Keep the stone until the Bag accepts the reward. Do not yield mid-exchange.
     if not player:receiveItem(eon.dew) then
-        return Q.say("Steven: Make some room in your Bag. I'll let you hold on to the stone for now.")
+        return Q.say(L("eon_museum.steven_make_some_room_in_your"))
     end
     if not player:handOverItem(eon.stone) then
         player:handOverItem(eon.dew)
-        return Q.say("Steven: Let me take another look at that stone.")
+        return Q.say(L("eon_museum.steven_let_me_take_another_look"))
     end
     state.eonIdentified = true
-    Q.reward(eon.dew, "Soul Dew", "Added to the Bag")
+    Q.reward(eon.dew, L("eon_museum.soul_dew"), L("eon_museum.added_to_the_bag"))
     resonance()
-    Q.say("Steven: That cry came from outside! It's Latios!")
-    Q.say("Steven: The Soul Dew holds the spirit of an Eon Pokémon. I think Latios heard it calling.")
+    Q.say(L("eon_museum.steven_that_cry_came_from_outside"))
+    Q.say(L("eon_museum.steven_the_soul_dew_holds_the"))
 end
 
 actors.place {
@@ -78,6 +79,6 @@ require("legendary") {
     zone = 443, id = "pewter-latios", sprite = eon.latios, x = 40, z = 35,
     species = 381, level = 65, flag = "eonCaught",
     unlocked = function() return state.eonIdentified end,
-    prompt = "Latios glides closer. Challenge Latios?",
+    prompt = L("eon_museum.latios_glides_closer_challenge_latios"),
     intro = function() G.PlayCry(381) end,
 }

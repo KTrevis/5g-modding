@@ -6,7 +6,7 @@ RUN cargo build --locked --release --bin metaxy
 
 FROM debian:trixie-slim
 RUN groupadd --gid 10001 metaxy && useradd --uid 10001 --gid metaxy --no-create-home metaxy && \
-    install -d -o metaxy -g metaxy -m 0700 /var/lib/metaxy/worlds
+    install -d -o metaxy -g metaxy -m 0700 /var/lib/metaxy/worlds /var/lib/metaxy/activity
 COPY --from=build /src/target/release/metaxy /usr/local/bin/metaxy
 WORKDIR /srv/metaxy
 COPY data ./data
