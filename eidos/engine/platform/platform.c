@@ -2438,7 +2438,11 @@ int eidos_platform_init(EidosPlatform **out, const EidosPlatformConfig *cfg)
 
     /* A hidden window is a test run: it stays silent (EIDOS_NO_AUDIO does
      * the same for a visible one). */
-    if (cfg->audio && getenv("EIDOS_WINDOW_HIDDEN") == NULL
+    if (cfg->audio
+#ifndef EIDOS_WEB
+        /* The browser presents the hidden SDL window on a canvas. */
+        && getenv("EIDOS_WINDOW_HIDDEN") == NULL
+#endif
         && getenv("EIDOS_NO_AUDIO") == NULL) {
         p->audio_push = cfg->audio_push;
         open_audio(p);

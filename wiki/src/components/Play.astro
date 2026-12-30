@@ -1,0 +1,341 @@
+---
+import parseSetup from '../../../updates/ui/setup.cjs';
+import layout from '../../../updates/ui/setup.def?raw';
+import Icon from './Icon.astro';
+const setup = parseSetup(layout);
+---
+<div class="play-layout" data-k5-local id="_top">
+  <div class="game">
+    <div id="library">
+      <div class="launcher" style={`--ready:${setup.rows.IMPORTED};--busy:${setup.rows.IMPORTING};--checking:${setup.rows.CHECKING};--art:url('/tools/ui/setup.png');--buttons:url('/tools/ui/buttons.png')`}>
+        <h1>Choose one game from each pair</h1>
+        {setup.slots.map(({ id, title, region, x, y, pick }) => (
+          <label style={`--x:${x};--y:${y};--pick:${pick}`}>
+            <span aria-hidden="true"></span>
+            <input type="file" accept=".nds" data-slot={id} aria-label={title + ' · ' + region} disabled />
+            <b aria-hidden="true"></b>
+          </label>
+        ))}
+        <small>Nintendo DS　 /　 .nds</small>
+      </div>
+      <p>Your files stay in this browser.</p>
+      <p role="status" id="progress">Checking this browser…</p>
+      <button id="back" hidden>Back to game</button>
+    </div>
+    <div class="screen" hidden>
+      <canvas width="768" height="576" tabindex="0" aria-label="K5 game"></canvas>
+      <div class="cover">
+        <h1>K5</h1>
+        <button id="start"><Icon name="play" /> Start game</button>
+        <div id="stats" role="status" hidden>Loading Kanto…</div>
+        <noscript>Enable JavaScript to play.</noscript>
+      </div>
+    </div>
+    <div class="save">
+      <Icon name="dex" />
+      <span id="storage" role="status">Saves stay in this browser</span>
+      <button id="manage" hidden>Game files</button>
+      <button id="expand" hidden aria-label="Expand game" aria-pressed="false">
+        <Icon name="expand" /><Icon name="shrink" />
+      </button>
+    </div>
+  </div>
+  <div class="help">
+    <h2><Icon name="nav" /> Controls</h2>
+    <div class="keys">
+      <div>Move <kbd>← ↑ ↓ →</kbd></div>
+      <div>Confirm <kbd>X</kbd></div>
+      <div>Back <kbd>Z</kbd></div>
+      <div>Menu <kbd>S</kbd></div>
+      <div>Accept name <kbd>Enter</kbd></div>
+    </div>
+    <section>
+      <h3>Touch</h3>
+      <p>Drag on the left to move. Tap to interact. Hold on the right to go back.</p>
+      <p>For on-screen buttons, open <strong>Menu → Show controller</strong>.</p>
+    </section>
+    <section>
+      <h3>Saving</h3>
+      <p>Use <strong>Menu → Save</strong> before leaving. Return in the same browser to continue.</p>
+    </section>
+  </div>
+</div>
+<script is:inline src="/player.js"></script>
+<script>
+  const panel = document.querySelector<HTMLElement>('#library')!;
+  const screen = document.querySelector<HTMLElement>('.screen')!;
+  const manage = document.querySelector<HTMLButtonElement>('#manage')!;
+  const back = document.querySelector<HTMLButtonElement>('#back')!;
+  const expand = document.querySelector<HTMLButtonElement>('#expand')!;
+  const progress = document.querySelector<HTMLElement>('#progress')!;
+  const inputs = [...panel.querySelectorAll('input')];
+  const importer = new Worker('/import.js');
+  function showLibrary(show: boolean) {
+    screen.hidden = manage.hidden = expand.hidden = show;
+    panel.hidden = !show;
+  }
+  manage.onclick = () => showLibrary(true);
+  back.onclick = () => showLibrary(false);
+  function busy(value: boolean) {
+    back.disabled = value;
+    for (const input of inputs) {
+      input.disabled = value;
+      if (!value) input.removeAttribute('aria-busy');
+    }
+  }
+  importer.onerror = () => {
+    progress.textContent = 'Could not load the installer. Reload this page to retry.';
+  };
+  importer.onmessage = ({ data }) => {
+    if (data.message) {
+      progress.textContent = data.message;
+      return;
+    }
+    busy(false);
+    if (data.error) {
+      progress.textContent = data.error;
+      return;
+    }
+    const { state } = data;
+    let count = 0;
+    for (const input of inputs) {
+      const code = state[input.dataset.slot!];
+      input.toggleAttribute('data-ready', Boolean(code));
+      input.setAttribute('aria-description', code ? 'Imported. Select to replace.' : 'Choose an .nds file.');
+      if (code) count++;
+    }
+    progress.textContent = count === inputs.length ? 'Select an imported game to replace it.' : count + ' of ' + inputs.length + ' ready';
+    back.hidden = !state.version;
+    showLibrary(!state.version);
+  };
+  for (const input of inputs) input.onchange = () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    busy(true);
+    input.setAttribute('aria-busy', 'true');
+    progress.textContent = 'Checking cartridge…';
+    importer.postMessage({ slot: input.dataset.slot, file });
+    input.value = '';
+  };
+  panel.addEventListener('keydown', (event) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const index = inputs.indexOf(event.target as HTMLInputElement);
+    if (index < 0) return;
+    event.preventDefault();
+    const step = event.key === 'ArrowLeft' ? -1 : 1;
+    inputs[(index + step + inputs.length) % inputs.length].focus();
+  });
+  importer.postMessage({});
+  document.querySelector('#start')!.addEventListener('click', () => {
+    manage.hidden = true;
+    importer.terminate();
+  });
+</script>
+<script>
+  const game = document.querySelector<HTMLElement>('.game')!;
+  const expand = document.querySelector<HTMLButtonElement>('#expand')!;
+  function resize(large: boolean) {
+    game.classList.toggle('large', large);
+    expand.setAttribute('aria-pressed', String(large));
+    expand.setAttribute('aria-label', large ? 'Exit expanded view' : 'Expand game');
+    document.querySelector('header')!.inert = large;
+    document.querySelector<HTMLElement>('.help')!.inert = large;
+    const start = document.querySelector<HTMLButtonElement>('#start')!;
+    (start.hidden ? document.querySelector('canvas')! : start).focus({ preventScroll: true });
+  }
+  expand.onclick = async () => {
+    if (document.fullscreenElement === game) {
+      await document.exitFullscreen();
+    } else if (game.classList.contains('large')) {
+      resize(false);
+    } else {
+      resize(true);
+      // Keep the viewport layout when mobile Safari lacks element fullscreen.
+      if (document.fullscreenEnabled) await game.requestFullscreen().catch(() => {});
+    }
+  };
+  document.addEventListener('fullscreenchange', () => resize(document.fullscreenElement === game));
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !document.fullscreenElement && game.classList.contains('large')) resize(false);
+  });
+</script>
+<!-- Keep the game CSS in the draft HTML so Astro emits no public asset. -->
+<style is:inline>
+  #shell main:has(.play-layout) { padding: 0; }
+  body:has(.large) { overflow: hidden; }
+  @scope (.play-layout) {
+    :scope {
+      display: grid;
+      grid-template-columns: minmax(0, 768px) 272px;
+      gap: clamp(24px, 4vw, 56px);
+      justify-content: center;
+      align-items: start;
+      padding: clamp(20px, 4vh, 52px) 3vw;
+    }
+    [hidden] { display: none !important; }
+    #library { container-type: inline-size; }
+    .launcher {
+      position: relative;
+      aspect-ratio: 1080 / 640;
+      background: #101620 var(--art) center / 100% 100% no-repeat;
+    }
+    .launcher h1, .launcher small {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .launcher label {
+      position: absolute;
+      left: calc(var(--x) / 1080 * 100%);
+      top: calc(var(--y) / 640 * 100%);
+      width: 25%;
+    }
+    .launcher input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; z-index: 1; }
+    .launcher b {
+      --row: var(--pick);
+      display: block;
+      position: relative;
+      aspect-ratio: 270 / 76;
+      background: var(--buttons) 0 calc(var(--row) / 9 * 100%) / 100% 1000% no-repeat;
+    }
+    .launcher:not(:has([aria-busy])) input:disabled + b { --row: var(--checking); }
+    .launcher input[data-ready] + b { --row: var(--ready); }
+    .launcher input[aria-busy] + b { --row: var(--busy); }
+    .launcher input:enabled:is(:hover, :focus-visible) + b { transform: scale(1.044, 1.053); }
+    .launcher input:enabled:is(:hover, :focus-visible) + b::after,
+    .launcher input[aria-busy] + b::after {
+      content: '';
+      position: absolute;
+      inset: 106% 37% auto;
+      height: 4%;
+      background: white;
+    }
+    .launcher input[aria-busy] + b::after {
+      inset: 84% auto auto 7%;
+      width: 18%;
+      animation: load 1.2s linear infinite;
+    }
+    @keyframes load { to { left: 75%; } }
+    @media (prefers-reduced-motion: reduce) {
+      .launcher input[aria-busy] + b::after { animation: none; }
+    }
+    #library p { margin: 10px 0 0; }
+    #library #progress { color: var(--blue); overflow-wrap: anywhere; }
+    @container (max-width: 640px) {
+      .launcher { background: #101620; aspect-ratio: auto; padding: 18px 10px; text-align: center; }
+      .launcher h1, .launcher small {
+        position: static;
+        display: block;
+        width: auto;
+        height: auto;
+        clip-path: none;
+      }
+      .launcher h1 { font-size: clamp(22px, 6.6cqw, 30px); margin: 0 0 12px; text-shadow: none; }
+      .launcher small { color: var(--muted); margin-top: 12px; }
+      .launcher label {
+        position: relative;
+        inset: auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-evenly;
+        width: 100%;
+        padding-block: 10px;
+        border-top: 1px solid #293341;
+      }
+      .launcher label:last-of-type { border-bottom: 1px solid #293341; }
+      .launcher span {
+        width: min(57%, 245px);
+        aspect-ratio: 330 / 280;
+        background: var(--art) calc((var(--x) - 30) / 750 * 100%) 41.667% / 327.273% 228.571% no-repeat;
+      }
+      .launcher b { width: min(43%, 190px); }
+    }
+    #back, #manage { color: var(--blue); margin-left: auto; }
+    #back { margin: 14px 0 0; }
+    #manage:not([hidden]) + #expand { margin-left: 0; }
+    .large #manage { display: none; }
+    .game, .help { width: 100%; }
+    .screen { position: relative; background: black; }
+    canvas { display: block; width: 100%; aspect-ratio: 4/3; image-rendering: pixelated; outline: none; }
+    .cover {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      background: var(--dot), linear-gradient(125deg,#142731,#305c6c);
+      border-bottom: 3px solid var(--blue);
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .cover::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: url('/favicon.svg') center / 85% auto no-repeat;
+      opacity: .08;
+      transform: rotate(-24deg);
+    }
+    .cover:has(#start[hidden] + #stats[hidden]) { display: none; }
+    h1 { font-size: clamp(66px, 11vw, 132px); text-shadow: 0 5px #142731; }
+    #start:not([hidden]), #expand, h2, .save, .keys div {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #start {
+      background: linear-gradient(white, #d5dae2);
+      color: #14181d;
+      padding: 10px 28px;
+      clip-path: var(--cut);
+      font-size: 24px;
+    }
+    #start:hover { background: var(--blue); }
+    #stats { text-align: center; padding: 0 18px; overflow-wrap: anywhere; }
+    #expand {
+      margin-left: auto;
+      padding: 10px;
+      background: #101418bd;
+      border-radius: 5px;
+    }
+    #expand:hover, h2 svg, .save svg, h3 { color: var(--blue); }
+    #expand[aria-pressed=false] svg:last-child,
+    #expand[aria-pressed=true] svg:first-child { display: none; }
+    .large {
+      position: fixed;
+      inset: 0;
+      height: 100dvh;
+      z-index: 10;
+      max-width: none;
+    }
+    .large .screen, .large canvas { width: 100%; height: 100%; }
+    .large canvas { object-fit: contain; }
+    .large .save {
+      position: absolute;
+      bottom: max(4px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      margin: 0;
+    }
+    .large .save > span, .large .save > svg { display: none; }
+    .large #expand { opacity: .35; padding: 6px; }
+    .large #expand:hover, .large #expand:focus-visible { opacity: 1; }
+    .save { color: var(--muted); margin-top: 4px; font-size: 19px; }
+    h2 { margin: 0 0 12px; font-size: 28px; }
+    .keys div { justify-content: space-between; padding: 7px 0; border-top: 1px solid #383d43; }
+    kbd { font: 19px DS; background: #343840; padding: 2px 9px; border-radius: 3px; }
+    h3 { font: inherit; margin: 20px 0 6px; }
+    p { color: var(--muted); margin: 0 0 8px; font-size: 20px; }
+    strong { color: #f6f7fa; }
+    @media (max-width: 860px) {
+      :scope { grid-template-columns: minmax(0, 768px); padding: 14px; gap: 12px; }
+      .help { display: flex; flex-direction: column; }
+      .keys { order: 1; margin-top: 16px; }
+      h2 { margin-bottom: 0; }
+      h3 { margin-top: 10px; }
+    }
+  }
+</style>

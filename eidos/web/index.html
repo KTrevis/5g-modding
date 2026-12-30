@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Eidos · local browser test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  :root {
+    color-scheme: dark;
+    background: #101114;
+  }
+  body {
+    margin: 4vh auto;
+    width: min(94vw, 768px);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    image-rendering: pixelated;
+    background: black;
+  }
+  pre,
+  summary {
+    font: 13px/1.5 monospace;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    color: #bbc3cf;
+  }
+  summary {
+    cursor: pointer;
+  }
+</style>
+<canvas width="512" height="384"></canvas>
+<pre id="stats">Starting Eidos…</pre>
+<pre>
+Arrows move · X confirm · Z back · S menu · Enter accept name
+Click or tap to interact · Drag on the left to walk · Menu → Show controller
+Use Save in the game menu before closing.</pre
+>
+<pre id="storage">Opening browser storage…</pre>
+<details>
+  <summary>Engine log</summary>
+  <pre id="log"></pre>
+</details>
+<script src="/player.js"></script>

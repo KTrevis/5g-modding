@@ -1,0 +1,121 @@
+---
+import { visibleDoc } from '../visibleDoc';
+import Icon from './Icon.astro';
+
+const showPlay = await visibleDoc('play');
+const base = (import.meta.env.K5_DOWNLOAD_URL || 'https://mc.nikev.fr').replace(/\/+$/, '');
+const builds = [
+  ['Windows', '64-bit · Portable', 'windows.zip', 'M3 5l8-1v7H3zM13 4l8-1v8h-8zM3 13h8v7l-8-1zM13 13h8v8l-8-1z'],
+  ['macOS', 'Apple silicon', 'macos.zip', 'M5 4h14v12H5zM2 19h20l-1 1H3z'],
+  ['Linux', 'x86_64 · AppImage', 'linux.AppImage', 'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM6 9l3 3-3 3m6 0h5'],
+  ['Android', '64-bit · ARM', 'android.apk', 'M5 14a7 7 0 0 1 14 0zM8 8 6 5M16 8l2-3M9 11v.5M15 11v.5M5 17h14'],
+  ['iOS', 'Unsigned IPA', 'ios.ipa', 'M7 3h10v18H7zM11 18h2'],
+];
+---
+
+<p>Choose your platform. The native apps check for game content updates at launch.</p>
+<div class="downloads">
+  {showPlay && (
+    <div class="platform">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <ellipse cx="12" cy="12" rx="4" ry="9" />
+        <path d="M3 12h18" />
+      </svg>
+      <div>
+        <h2>Web</h2>
+        <span>No installation required</span>
+      </div>
+      <a class="installer" href="/play/"><Icon name="play" />Play in browser</a>
+    </div>
+  )}
+  {builds.map(([name, detail, file, path]) => (
+    <div class="platform">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path} /></svg>
+      <div>
+        <h2>{name}</h2>
+        <span>{detail}</span>
+        {file === 'ios.ipa' && <a class="signing" href="#sign-ios">How to sign</a>}
+      </div>
+      <a class="installer" href={base + '/' + file} aria-label={'Download K5 for ' + name + ' (' + file + ')'}>
+        <Icon name="download" />{file}
+      </a>
+    </div>
+  ))}
+</div>
+<h2>First launch</h2>
+<p>On Windows or macOS, extract the ZIP first. Open <strong>eidos.exe</strong> on Windows or <strong>K5.app</strong> on Mac. On Android, open the APK to install K5.</p>
+<p>On Linux, use an x86_64 distribution with glibc 2.35 or later. Run <code>chmod +x linux.AppImage</code> in the download folder, then open the AppImage.</p>
+<p>Import your own copies of Black or White, Japanese HeartGold or SoulSilver, and Black 2 or White 2 when prompted.</p>
+
+<h2 id="saves">Back up and restore saves</h2>
+<p>Open <strong>Saves</strong> on the title screen, even if you have no saved game yet.</p>
+<ul>
+  <li><strong>Export</strong> the selected save to a folder outside K5, such as iCloud Drive on iOS. Repeat for each save you want to keep.</li>
+  <li><strong>Import</strong> the original SAV or ZIP file to add a new slot. Keep ZIP files intact so K5 can restore your mod progress too. Existing saves stay in place.</li>
+</ul>
+
+<h2 id="sign-ios">Sign and install K5 on iOS</h2>
+<ol>
+  <li>Install AltStore Classic using the guide for <a href="https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos">Mac</a> or <a href="https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows">Windows</a>. Keep AltServer running on your computer.</li>
+  <li>Save <strong>ios.ipa</strong> in Files on your iPhone or iPad. Connect to the same Wi-Fi network as your computer.</li>
+  <li>In AltStore Classic, open <strong>My Apps</strong>, tap <strong>+</strong> and select <strong>ios.ipa</strong>. AltStore signs and installs K5 with your Apple account.</li>
+</ol>
+<p>With a free Apple account, <a href="https://faq.altstore.io/altstore-classic/your-altstore#my-apps">refresh the signature</a> before it expires after seven days. Before updating, <a href="#ios-saves">back up your saves</a>. Use the same Apple account to install the new IPA over the existing app. Do not delete K5 first.</p>
+
+<p id="ios-saves">On iOS, use <a href="#saves">Saves</a> from build 302 onward. On earlier builds, close K5 and use Files to copy <strong>On My iPhone → K5 → K5 → profile → saves</strong> to iCloud Drive. Keep the entire folder, including its mods.</p>
+
+<style>
+  .downloads {
+    background: var(--dot), #202327;
+    border-top: 3px solid var(--blue);
+    clip-path: var(--cut);
+  }
+  .platform {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 22px;
+    border-bottom: 1px solid #3b4149;
+  }
+  .platform > svg {
+    width: 32px;
+    height: 32px;
+    color: var(--muted);
+  }
+  .platform h2 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 27px;
+  }
+  .platform span {
+    color: var(--muted);
+    font-size: 19px;
+  }
+  .platform .installer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    min-width: 154px;
+    padding-inline: 10px;
+    color: #102431;
+    background: var(--blue);
+    clip-path: var(--cut);
+  }
+  .platform .installer:hover, .platform .installer:focus-visible {
+    background: white;
+  }
+  .signing { display: block; font-size: 19px; text-decoration: underline; }
+  #sign-ios, #ios-saves, #saves { scroll-margin-top: 85px; }
+  li { margin-bottom: 10px; }
+  @media (max-width: 500px) {
+    .platform { padding: 14px 12px; gap: 8px; grid-template-columns: 1fr auto; }
+    .platform > svg { display: none; }
+    .platform .installer { min-width: 118px; padding-inline: 6px; font-size: 18px; gap: 4px; }
+    .platform span { font-size: 17px; }
+  }
+</style>

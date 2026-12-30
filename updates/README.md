@@ -251,6 +251,13 @@ The local build `./scripts/release/deploy build --platform ios --mobile-build 30
 
 The launcher uses the three-column [setup artwork](../assets/heartgold/README.md) from `~/.config/kanto-deploy/ui/setup-pairs.png` and the existing private `home.png`. Old two-column setup images are ignored. Builds without private artwork use the build-in text theme. Deployment with `--windows-engine` sends them to Windows players. Other platforms retain the theme of the build.
 
+The native launcher and local wiki share [setup.def](ui/setup.def). Edit the
+three slot labels, button positions and sprite rows there. The slot order
+matches the SDL picker enum. The wiki reads the same definition during its
+build and uses the launcher theme selected by `native.theme` at runtime.
+Regenerate the artwork with [launcher.cjs](ui/launcher.cjs) after changing
+the labels or button sheet. Keep private themes outside the repository.
+
 ### First installation on macOS, Linux, Android and iOS
 
 Open Eidos and follow the prompts for the [required games](../README.md#run-locally).

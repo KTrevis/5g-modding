@@ -1,0 +1,940 @@
+importScripts("gl.js");
+// The module owns all game state. Only the browser profile is writable.
+const log = (message) => {
+  if (String(message).trim()) postMessage(String(message).trimEnd());
+};
+const enc = new TextEncoder(),
+  dec = new TextDecoder();
+let game, buffer, mem, view;
+function refresh() {
+  if (buffer !== game.memory.buffer) {
+    buffer = game.memory.buffer;
+    mem = new Uint8Array(buffer);
+    view = new DataView(buffer);
+  }
+}
+const read = (p) => view.getUint32(p, true);
+const put = (p, v) => view.setUint32(p, v, true);
+const wide = (p, v) => view.setBigUint64(p, BigInt(v), true);
+const str = (p, n) =>
+  dec.decode(mem.subarray(p, n == null ? mem.indexOf(0, p) : p + n));
+const copy = (p, s) => mem.set(enc.encode(s + "\0"), p);
+const now = () => BigInt(Math.floor(performance.now() * 1e6));
+// Safari can expose a JSPI import as a callable that fails instanceof.
+// Wrapping it in another JS frame prevents WebKit from suspending Wasm.
+const suspending = new WeakSet();
+function suspend(f) {
+  const fn = new WebAssembly.Suspending(f);
+  suspending.add(fn);
+  return fn;
+}
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Commit the save tree and mod sidecars together. Compare revisions inside
+// the same transaction so a stale tab cannot replace another tab's save.
+async function openProfile(key) {
+  const db = await new Promise((resolve, reject) => {
+    const req = indexedDB.open("eidos-local", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("profiles");
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  const { entries, revision } = await new Promise((resolve, reject) => {
+    const req = db.transaction("profiles").objectStore("profiles").get(key);
+    req.onsuccess = () => resolve(req.result ?? { entries: [], revision: 0 });
+    req.onerror = () => reject(req.error);
+  });
+  let version = revision,
+    dirty = false,
+    saveChanged = false,
+    saving = false,
+    failed = false;
+  const keep = (path) =>
+    path === "profile/settings.ini" ||
+    path === "profile/touch_controls.txt" ||
+    (path.startsWith("profile/saves/") && !path.endsWith(".tmp"));
+  const status = (save) => postMessage({ save, profile: key });
+  const saved = entries.some(([path, f]) => path.endsWith(".sav") && f.size);
+  status(saved ? "Save loaded" : "No save yet");
+  return {
+    entries: entries.filter(([path]) => keep(path)),
+    saved,
+    change(path) {
+      if (!keep(path)) return;
+      dirty = true;
+      if (path.endsWith(".sav")) saveChanged = true;
+    },
+    async flush(files, fd) {
+      if (failed) return;
+      const state = game.web_save_state();
+      if (state < 0) {
+        failed = true;
+        status(
+          "NOT SAVED · Game or mod write failed. Reload the previous save.",
+        );
+        return;
+      }
+      if (state > 0) {
+        // Starting a new game can leave the save hook open until the first
+        // manual save. Show progress only after a save file actually changes.
+        if (saveChanged && !saving) {
+          status("Saving… Keep this tab open.");
+          saving = true;
+        }
+        return;
+      }
+      saving = false;
+      if (!dirty || [...fd.values()].some((e) => e.writing && keep(e.path)))
+        return;
+      dirty = false;
+      const snapshot = [...files].filter(([path]) => keep(path));
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction("profiles", "readwrite");
+          const store = tx.objectStore("profiles");
+          const req = store.get(key);
+          req.onsuccess = () => {
+            if ((req.result?.revision ?? 0) !== version) {
+              tx.abort();
+              return;
+            }
+            store.put({ entries: snapshot, revision: version + 1 }, key);
+          };
+          tx.oncomplete = resolve;
+          tx.onabort = () =>
+            reject(
+              tx.error ?? Error("Another tab changed this profile. Reload."),
+            );
+        });
+        version++;
+        if (
+          saveChanged &&
+          snapshot.some(([path, f]) => path.endsWith(".sav") && f.size)
+        )
+          status("Saved in this browser · " + new Date().toLocaleTimeString());
+        saveChanged = false;
+      } catch (e) {
+        failed = true;
+        status("NOT SAVED · " + e.message);
+        log(String(e));
+      }
+    },
+  };
+}
+
+// SDL requests signed stereo PCM. Keep its 70 ms queue moving even
+// before the browser permits playback.
+let playing = false,
+  queuedUntil = 0;
+const sampleRate = 32768;
+const audio = {
+  SDL_GetAudioDeviceFormat: () => 0,
+  SDL_OpenAudioDeviceStream: () => 1,
+  SDL_ResumeAudioStreamDevice: () => 1,
+  SDL_DestroyAudioStream: () => {},
+  SDL_GetAudioStreamQueued: () =>
+    4 *
+    Math.max(
+      0,
+      Math.round(((queuedUntil - performance.now()) * sampleRate) / 1000),
+    ),
+  SDL_PutAudioStreamData(stream, p, n) {
+    queuedUntil =
+      Math.max(performance.now(), queuedUntil) + (n * 250) / sampleRate;
+    if (playing) {
+      const samples = new Int16Array(mem.slice(p, p + n).buffer);
+      postMessage({ samples, sampleRate }, [samples.buffer]);
+    }
+    return 1;
+  },
+};
+
+function wasi(index, ids, args, walkthrough, profile, gpu, local) {
+  const env = [
+    "EIDOS_WINDOW_HIDDEN=1",
+    "SDL_MAC_BACKGROUND_APP=1",
+    "HOME=/profile",
+    "EIDOS_PHONE=1",
+    "EIDOS_USER_DIR=/profile",
+    "EIDOS_GL_ES=1",
+    gpu ? "EIDOS_LOOK_ES=1" : "EIDOS_LOOK_ES=0",
+    gpu ? "EIDOS_RENDERER=gl" : "EIDOS_RENDERER=sdl",
+    "EIDOS_LOOK_SIZE=1",
+  ];
+  const files = new Map(
+    ids.map((path, id) => [path, { id, size: index[path] }]),
+  );
+  for (const [path, size] of Object.entries(index))
+    if (size < 0) files.set(path, { dir: true });
+  for (const path of ["", "profile", "profile/saves"])
+    files.set(path, { dir: true });
+  for (const [path, f] of local) files.set(path, f);
+  for (const [path, f] of profile.entries) files.set(path, f);
+  if (walkthrough) {
+    env.push("EIDOS_UI_SCRIPT=/profile/entry.txt");
+    const data = enc.encode(
+      profile.saved
+        ? "mash field A 35\nplay\n"
+        : "mash name_entry A 18\nwait ready_name_length_0 1\ntype Red\nwait name_length_3 1\npckey Return\nmash field A 20\nplay\n",
+    );
+    files.set("profile/entry.txt", { data, size: data.length });
+  }
+  const fd = new Map([[3, { path: "", file: files.get("") }]]);
+  let next = 4,
+    luaCount = 0,
+    bytes = 0;
+  function name(d, p, n) {
+    return (fd.get(d).path + "/" + str(p, n))
+      .split("/")
+      .filter((x) => x && x !== ".")
+      .join("/");
+  }
+  function sizes(list, p, q) {
+    put(p, list.length);
+    put(q, enc.encode(list.join("\0")).length + 1);
+    return 0;
+  }
+  function strings(list, p, q) {
+    for (const s of list) {
+      put(p, q);
+      copy(q, s);
+      p += 4;
+      q += enc.encode(s).length + 1;
+    }
+    return 0;
+  }
+  function stat(f, p) {
+    if (!f) return 44;
+    mem.fill(0, p, p + 64);
+    mem[p + 16] = f.dir ? 3 : 4;
+    wide(p + 24, 1);
+    wide(p + 32, f.size || 0);
+    return 0;
+  }
+  function io(d, v, n, out, write, at) {
+    const entry = fd.get(d);
+    let pos = at == null ? entry?.pos : Number(at),
+      total = 0;
+    const f = entry?.file;
+    if (d >= 3 && !f) return 8;
+    if (f?.blob && !f.data)
+      f.data = new Uint8Array(new FileReaderSync().readAsArrayBuffer(f.blob));
+    if (f && !f.data) {
+      const req = new XMLHttpRequest();
+      req.open("GET", "/file/" + f.id, false);
+      req.responseType = "arraybuffer";
+      req.send();
+      if (req.status !== 200) throw Error("Read failed: " + entry.path);
+      f.data = new Uint8Array(req.response);
+      bytes += f.data.length;
+      if (entry.path.endsWith(".lua")) luaCount++;
+    }
+    for (let i = 0; i < n; i++, v += 8) {
+      const p = read(v);
+      let len = read(v + 4);
+      if (d < 3) {
+        if (write) log(str(p, len));
+        else len = 0;
+      } else if (write) {
+        if (!entry.path.startsWith("profile/")) return 69;
+        entry.writing = true;
+        profile.change(entry.path);
+        if (pos + len > f.size) {
+          const data = new Uint8Array(pos + len);
+          data.set(f.data);
+          f.data = data;
+          f.size = data.length;
+        }
+        f.data.set(mem.subarray(p, p + len), pos);
+      } else {
+        len = Math.min(len, Math.max(0, f.size - pos));
+        mem.set(f.data.subarray(pos, pos + len), p);
+      }
+      pos += len;
+      total += len;
+    }
+    if (entry && at == null) entry.pos = pos;
+    put(out, total);
+    return 0;
+  }
+  return {
+    flush: () => profile.flush(files, fd),
+    // A snapshot for the browser diagnostics, never imported by WASI.
+    report: () =>
+      log(
+        `Read ${luaCount} Lua files · ${(bytes / 1048576).toFixed(1)} MiB cached · ${buffer.byteLength / 1048576} MiB linear memory`,
+      ),
+    args_sizes_get: (p, q) => sizes(args, p, q),
+    args_get: (p, q) => strings(args, p, q),
+    environ_sizes_get: (p, q) => sizes(env, p, q),
+    environ_get: (p, q) => strings(env, p, q),
+    clock_time_get: (id, prec, p) => {
+      wide(p, id ? now() : BigInt(Date.now()) * 1000000n);
+      return 0;
+    },
+    random_get: (p, n) => {
+      crypto.getRandomValues(mem.subarray(p, p + n));
+      return 0;
+    },
+    fd_prestat_get: (d, p) => {
+      if (d !== 3) return 8;
+      put(p, 0);
+      put(p + 4, 1);
+      return 0;
+    },
+    fd_prestat_dir_name: (d, p) => {
+      mem[p] = 47;
+      return 0;
+    },
+    fd_fdstat_get(d, p) {
+      if (d >= 3 && !fd.has(d)) return 8;
+      mem.fill(0, p, p + 24);
+      mem[p] = d < 3 ? 2 : fd.get(d).file.dir ? 3 : 4;
+      wide(p + 8, -1);
+      wide(p + 16, -1);
+      return 0;
+    },
+    path_open(d, flags, p, n, of, r, inh, ff, out) {
+      const path = name(d, p, n);
+      let file = files.get(path);
+      if (
+        path.startsWith("profile/") &&
+        ((!file && of & 1) || (file && of & 8))
+      ) {
+        file = { data: new Uint8Array(), size: 0 };
+        files.set(path, file);
+        profile.change(path);
+      }
+      if (!file) return 44;
+      fd.set(next, {
+        file,
+        path,
+        writing: !!(of & 8),
+        pos: ff & 1 ? file.size : 0,
+      });
+      put(out, next++);
+      return 0;
+    },
+    path_filestat_get: (d, flags, p, n, out) =>
+      stat(files.get(name(d, p, n)), out),
+    fd_filestat_get: (d, p) => stat(fd.get(d)?.file, p),
+    fd_close: (d) => (fd.delete(d) ? 0 : 8),
+    fd_read: (d, v, n, o) => io(d, v, n, o, false),
+    fd_write: (d, v, n, o) => io(d, v, n, o, true),
+    fd_pread: (d, v, n, a, o) => io(d, v, n, o, false, a),
+    fd_seek(d, a, w, o) {
+      const e = fd.get(d);
+      if (!e) return 8;
+      e.pos = (w === 2 ? e.file.size : w === 1 ? e.pos : 0) + Number(a);
+      wide(o, e.pos);
+      return 0;
+    },
+    fd_tell: (d, o) => {
+      wide(o, fd.get(d).pos);
+      return 0;
+    },
+    fd_sync: () => 0,
+    fd_datasync: () => 0,
+    path_create_directory(d, p, n) {
+      const path = name(d, p, n);
+      if (files.has(path)) return 20;
+      if (!path.startsWith("profile/")) return 69;
+      files.set(path, { dir: true });
+      return 0;
+    },
+    path_rename(d, p, n, d2, q, m) {
+      const src = name(d, p, n),
+        dst = name(d2, q, m);
+      if (![src, dst].every((x) => x.startsWith("profile/"))) return 69;
+      if (!files.has(src)) return 44;
+      files.set(dst, files.get(src));
+      files.delete(src);
+      profile.change(src);
+      profile.change(dst);
+      return 0;
+    },
+    // WASI libc remove() also tries rmdir when a cache file is absent.
+    path_remove_directory(d, p, n) {
+      const path = name(d, p, n);
+      if (!files.has(path)) return 44;
+      if (!path.startsWith("profile/")) return 69;
+      if (!files.get(path).dir) return 54;
+      for (const key of files.keys()) if (key.startsWith(path + "/")) return 55;
+      files.delete(path);
+      profile.change(path);
+      return 0;
+    },
+    path_unlink_file(d, p, n) {
+      const path = name(d, p, n);
+      if (!files.has(path)) return 44;
+      if (!path.startsWith("profile/")) return 69;
+      if (files.get(path).dir) return 31;
+      files.delete(path);
+      profile.change(path);
+      return 0;
+    },
+    fd_readdir(d, p, n, cookie, out) {
+      const entry = fd.get(d),
+        prefix = entry.path + "/";
+      entry.list ??= [...files.keys()].filter(
+        (k) => k.startsWith(prefix) && !k.slice(prefix.length).includes("/"),
+      );
+      let used = 0;
+      for (let i = Number(cookie); i < entry.list.length; i++) {
+        const key = entry.list[i],
+          b = enc.encode(key.slice(prefix.length));
+        if (used + 24 + b.length > n) {
+          used = n;
+          break;
+        }
+        wide(p, i + 1);
+        wide(p + 8, i + 1);
+        put(p + 16, b.length);
+        put(p + 20, files.get(key).dir ? 3 : 4);
+        mem.set(b, p + 24);
+        used += 24 + b.length;
+        p += 24 + b.length;
+      }
+      put(out, used);
+      return 0;
+    },
+    proc_exit: (code) => {
+      throw Error("WASI exit " + code);
+    },
+  };
+}
+
+// JSPI preserves the Wasm call stack. Eidos uses a separate linear stack
+// per fiber, so restore its exported stack pointer before resuming.
+function fibers() {
+  let current = 0;
+  const waiting = new Map();
+  function transfer(id, exit) {
+    const target = waiting.get(id);
+    if (!target) throw Error("Missing fiber " + id);
+    waiting.delete(id);
+    const previous = current,
+      top = game.__stack_pointer.value;
+    current = id;
+    return new Promise((resolve) => {
+      if (!exit) waiting.set(previous, { top, resume: resolve });
+      game.__stack_pointer.value = target.top;
+      queueMicrotask(target.resume);
+    });
+  }
+  return {
+    fiber_create(id, top) {
+      waiting.set(id, {
+        top,
+        resume: () => WebAssembly.promising(game.bw_fiber_main)(id).catch(fail),
+      });
+    },
+    fiber_switch: suspend((id) => transfer(id, false)),
+    fiber_exit: suspend((id) => transfer(id, true)),
+    sleep_ns: suspend((ns) => delay(Number(ns) / 1e6)),
+    // Single-threaded rendering. No background workers or native crash reporter.
+    heap_lock: () => {},
+    heap_unlock: () => {},
+    crash_folder: () => {},
+    read_ahead: () => {},
+    par_workers: () => 0,
+    job_ready: () => 0,
+    job_start: () => 0,
+    job_join: () => {},
+    cpu_count: () => 1,
+    tz_offset: () => BigInt(-new Date().getTimezoneOffset() * 60),
+    os_path: (kind, p, n) => {
+      if (n < 15) return -1;
+      copy(p, kind === 2 ? "/profile/saves" : "/profile");
+      return 0;
+    },
+    sock_open: () => -1,
+    clipboard_get: () => -1,
+  };
+}
+
+const keys = new Set(),
+  tapped = new Set();
+let scene = "",
+  position = "",
+  world = 0,
+  black = 0,
+  layers = [];
+let pendingSize;
+const width = 512,
+  height = 384;
+const textQueue = [],
+  events = [];
+let textMode = false,
+  holdWorld = false,
+  keepWorld = false,
+  hide2D = false,
+  threeD;
+let savedWorld,
+  blurAmount = 0,
+  backdrop;
+function presentView(
+  screen,
+  blank,
+  base,
+  over,
+  name,
+  hold,
+  keep,
+  hide,
+  frame3d,
+  scale,
+  blur,
+) {
+  blurAmount = blur;
+  world = screen;
+  black = blank;
+  layers = [base, over];
+  scene = name ? str(name) : "";
+  holdWorld = hold;
+  keepWorld = keep;
+  hide2D = hide;
+  threeD = frame3d ? { p: frame3d, w: scale * 256, h: scale * 192 } : null;
+}
+
+// Optional smoke route. Feed SDL scancodes only. A map transition can
+// invalidate the player pointer, so release input until it is readable again.
+const right = 79,
+  left = 80,
+  down = 81,
+  up = 82;
+const route = [
+  [0, 431, 4, 7],
+  [right, 431, 11, 7],
+  [up, 431, 11, 3],
+  [left, 430, 11, 3],
+  [down, 430, 11, 8],
+  [left, 430, 5, 8],
+  [down, 428, 44, 261],
+  [down, 428, 44, 263],
+  [right, 428, 48, 263],
+  [down, 428, 48, 268],
+];
+let waypoint = -1,
+  direction = 0,
+  deadline = 0;
+function updatePosition() {
+  const cell = game.dev_walk_position();
+  direction = 0;
+  let zone, x, z;
+  if (cell) {
+    zone = Number((cell >> 32n) & 65535n);
+    x = Number((cell >> 16n) & 65535n);
+    z = Number(cell & 65535n);
+    position = zone + " (" + x + ", " + z + ")";
+  }
+  if (waypoint < 0) return;
+  const [key, map, tx, tz] = route[waypoint];
+  if (scene === "field" && zone === map && x === tx && z === tz) {
+    log("Walk reached " + position);
+    deadline = performance.now() + 15000;
+    if (++waypoint === route.length) waypoint = -1;
+  } else if (performance.now() > deadline) {
+    log(
+      "Error: expected " +
+        map +
+        " (" +
+        tx +
+        ", " +
+        tz +
+        "), observed " +
+        scene +
+        " " +
+        position,
+    );
+    waypoint = -1;
+  } else if (cell && scene === "field") direction = key;
+}
+
+// Eidos canvases contain straight alpha. Scale in integer pixels before
+// blending so translucent edges and the native bitmap font stay sharp.
+function compose(t) {
+  const pixels = new Uint8ClampedArray(width * height * 4);
+  const out = new Uint32Array(pixels.buffer);
+  // The field menu replaces the DS message frame. Never blend that frame
+  // under the menu. Keep the last field image for pages that close the map.
+  if (black || (hide2D && !threeD && !holdWorld)) out.fill(0xff000000);
+  else if (holdWorld && savedWorld) out.set(savedWorld);
+  else {
+    if (hide2D && threeD) t = threeD;
+    const src = new Uint32Array(buffer, t.p, t.w * t.h);
+    for (let y = 0; y < height; y++) {
+      const row = Math.floor((y * t.h) / height) * t.w;
+      for (let x = 0; x < width; x++) {
+        const color = src[row + Math.floor((x * t.w) / width)];
+        out[y * width + x] =
+          0xff000000 | (hide2D && !(color >>> 24) ? 0 : color);
+      }
+    }
+    if (keepWorld) {
+      savedWorld ??= new Uint32Array(out.length);
+      savedWorld.set(out);
+    }
+  }
+  // Match the native modal tint. Blur the world before drawing either
+  // interface layer, keeping dialog text and key glyphs at full contrast.
+  if (blurAmount && !black) {
+    const amount = blurAmount / 16;
+    backdrop ??= new OffscreenCanvas(width, height).getContext("2d", {
+      willReadFrequently: true,
+    });
+    backdrop.putImageData(new ImageData(pixels, width, height), 0, 0);
+    backdrop.filter = `blur(${(amount * height) / 90}px) brightness(${1 - amount * 0.55})`;
+    backdrop.drawImage(backdrop.canvas, 0, 0);
+    pixels.set(backdrop.getImageData(0, 0, width, height).data);
+  }
+  for (const layer of layers) {
+    if (!layer || !read(layer + 12)) continue;
+    const w = read(layer),
+      h = read(layer + 4),
+      k = read(layer + 8);
+    const rgba = new Uint32Array(buffer, read(layer + 12), w * h);
+    for (let y = 0; y < Math.min(height, h * k); y++) {
+      const row = Math.floor(y / k) * w;
+      for (let x = 0; x < Math.min(width, w * k); x++) {
+        const color = rgba[row + Math.floor(x / k)],
+          a = color >>> 24;
+        if (!a) continue;
+        const i = y * width + x;
+        if (a === 255) {
+          out[i] = color;
+          continue;
+        }
+        for (let c = 0; c < 3; c++)
+          pixels[i * 4 + c] =
+            (((color >>> (8 * c)) & 255) * a + pixels[i * 4 + c] * (255 - a)) /
+            255;
+      }
+    }
+  }
+  return pixels;
+}
+// SDL sends both finger events and a mouse stream for the first contact.
+// Keep the press position visible for one presentation before a drag or release.
+const pointers = [],
+  fingers = new Set(),
+  pressed = new Set();
+let mouseX = -1,
+  mouseY = -1,
+  mouseButtons = 0;
+function pollPointer(p, w, h) {
+  const next = pointers[0];
+  if (!next || (pressed.has(next.id) && (next.kind === 1 || next.kind === 2)))
+    return 0;
+  pointers.shift();
+  const { kind, id, primary, button } = next;
+  // A resize can land between a pointer event and the next SDL poll.
+  const x = next.x < 0 ? next.x : (next.x * w) / next.width;
+  const y = next.y < 0 ? next.y : (next.y * h) / next.height;
+  const send = (finger, btn) =>
+    game.web_pointer(p, kind, finger, id, btn, x, y, w, h);
+  if (kind === 0) pressed.add(id);
+  if (primary) {
+    mouseX = x;
+    mouseY = y;
+    if (kind === 0) mouseButtons = button === 3 ? 4 : 1;
+    if (kind === 2) mouseButtons = 0;
+    const pad = send(0, button);
+    if (kind === 0 && (button === 0 || (button === 1 && pad))) {
+      fingers.add(id);
+      if (button === 1) send(0, 0);
+    }
+    if (fingers.has(id)) pointers.unshift({ ...next, primary: false });
+  } else {
+    send(1, 0);
+    if (kind === 2) fingers.delete(id);
+  }
+  return 1;
+}
+
+function sdl(report, flush, gpu) {
+  const textures = new Map();
+  const drawn = [];
+  const keyNames = new Map();
+  let keyboard,
+    software,
+    frame = 0,
+    start = 0,
+    last = 0,
+    rate = 0,
+    input = "";
+  function size(handle, x, y) {
+    if (x) put(x, gpu?.width ?? width);
+    if (y) put(y, gpu?.height ?? height);
+    return 1;
+  }
+  function alloc(n) {
+    const p = game.__wrap_malloc(n);
+    refresh();
+    return p;
+  }
+  const present = (useGL) =>
+    suspend(async () => {
+      refresh();
+      await flush();
+      updatePosition();
+      const selected = drawn[world] || drawn[0];
+      if (useGL || selected?.p) {
+        const { bitmap, label } = useGL ? gpu.frame() : { label: "Software" };
+        const pixels = useGL ? null : compose(selected),
+          w = bitmap?.width ?? width,
+          h = bitmap?.height ?? height;
+        if (!frame) {
+          start = performance.now();
+          report();
+        }
+        if (++frame % 60 === 0) {
+          rate = Math.round(60000 / (performance.now() - start));
+          start = performance.now();
+        }
+        postMessage(
+          {
+            pixels,
+            bitmap,
+            label,
+            w,
+            h,
+            frame,
+            rate,
+            input,
+            scene,
+            position,
+            textMode,
+            walking: waypoint >= 0,
+          },
+          [bitmap || pixels.buffer],
+        );
+      }
+      tapped.clear();
+      pressed.clear();
+      await delay(0);
+      // Change the drawing buffer between frames, never during a render pass.
+      if (gpu && pendingSize) {
+        gpu.resize(...pendingSize);
+        pendingSize = null;
+      }
+      return 1;
+    });
+  return {
+    SDL_GetScancodeName(code) {
+      if (code < 4 || code > 29) return 0;
+      if (!keyNames.has(code)) {
+        const p = alloc(2);
+        copy(p, String.fromCharCode(65 + code - 4));
+        keyNames.set(code, p);
+      }
+      return keyNames.get(code);
+    },
+    SDL_GetScancodeFromName: (p) => (str(p) === "Return" ? 40 : 0),
+    SDL_StartTextInput() {
+      keys.clear();
+      tapped.clear();
+      textMode = true;
+      return 1;
+    },
+    SDL_StopTextInput() {
+      textMode = false;
+      textQueue.length = 0;
+      return 1;
+    },
+    SDL_PushEvent(p) {
+      events.push(mem.slice(p, p + 128));
+      return 1;
+    },
+    SDL_GetMouseFocus: () => (mouseX >= 0 && mouseY >= 0 ? 1 : 0),
+    SDL_GetMouseState(x, y) {
+      if (x) view.setFloat32(x, mouseX, true);
+      if (y) view.setFloat32(y, mouseY, true);
+      return mouseButtons;
+    },
+    SDL_PollEvent(p) {
+      if (p && pollPointer(p, gpu?.width ?? width, gpu?.height ?? height))
+        return 1;
+      if (events.length && p) {
+        mem.set(events.shift(), p);
+        return 1;
+      }
+      if (!textMode || !textQueue.length || !p) return 0;
+      const key = textQueue.shift();
+      mem.fill(0, p, p + 128);
+      if (key === "Enter" || key === "Backspace") {
+        put(p, 0x300);
+        put(p + 24, key === "Enter" ? 40 : 42);
+      } else {
+        put(p, 0x303);
+        put(p + 20, p + 64);
+        copy(p + 64, key);
+      }
+      return 1;
+    },
+    ...audio,
+    SDL_Init: () => 1,
+    SDL_InitSubSystem: () => 1,
+    SDL_WasInit: (flags) => flags,
+    SDL_CreateWindow: () => 1,
+    SDL_CreateRenderer: () => 2,
+    SDL_GetWindowFlags: () => 512n,
+    SDL_GetWindowSize: size,
+    SDL_GetWindowSizeInPixels: size,
+    SDL_GetCurrentRenderOutputSize: size,
+    SDL_GetRendererName() {
+      software ??= alloc(16);
+      copy(software, "software");
+      return software;
+    },
+    SDL_GetTicks: () => now() / 1000000n,
+    SDL_GetCurrentThreadID: () => 1n,
+    SDL_GetPerformanceCounter: now,
+    SDL_GetPerformanceFrequency: () => 1000000000n,
+    SDL_Delay: suspend(delay),
+    SDL_SetAtomicInt(p, v) {
+      const old = read(p);
+      put(p, v);
+      return old;
+    },
+    SDL_GetAtomicInt: read,
+    SDL_GetKeyboardState(n) {
+      keyboard ??= alloc(512);
+      mem.fill(0, keyboard, keyboard + 512);
+      for (const k of [...keys, ...tapped]) mem[keyboard + k] = 1;
+      input = [...new Set([...keys, ...tapped])].join(",");
+      if (direction) mem[keyboard + direction] = 1;
+      if (n) put(n, 512);
+      return keyboard;
+    },
+    SDL_CreateTexture(r, fmt, access, w, h) {
+      const t = { w, h };
+      const id = ++last;
+      textures.set(id, t);
+      return id;
+    },
+    SDL_DestroyTexture: (id) => textures.delete(id),
+    SDL_UpdateTexture(id, rect, p, pitch) {
+      const t = textures.get(id);
+      if (rect || pitch !== 4 * t.w) throw Error("Unsupported partial texture");
+      t.p = p;
+      return 1;
+    },
+    SDL_RenderClear() {
+      drawn.length = 0;
+      return 1;
+    },
+    SDL_RenderTexture(r, id) {
+      drawn.push(textures.get(id));
+      return 1;
+    },
+    SDL_RenderPresent: present(false),
+    ...(gpu
+      ? { ...gpu.api, SDL_GL_SwapWindow: present(true) }
+      : { SDL_GL_CreateContext: () => 0 }),
+  };
+}
+
+function fail(e) {
+  postMessage({ fatal: String(e) });
+  if (e.stack) log(e.stack);
+  close();
+}
+async function boot(query) {
+  if (!WebAssembly.Suspending || !WebAssembly.promising)
+    throw Error("This browser lacks WebAssembly JSPI. Eidos cannot start.");
+  const [index, ids, mods, version] = await (await fetch("/index")).json();
+  if (version) importScripts("library.js");
+  const local = version ? await mountLibrary(version) : [];
+  const args = [
+    "eidos",
+    "--window",
+    "--windowed",
+    "--layout",
+    "one",
+    "--profile-dir",
+    "/profile",
+    "--data-root",
+    "/extract/data",
+  ];
+  const options = new URLSearchParams(query);
+  if (!options.has("base")) args.push("--mod", mods.join(";"));
+  log(args.join(" "));
+  const module = await WebAssembly.compileStreaming(fetch("/game.wasm"));
+  const campaign = options.has("base") ? "black" : "kanto";
+  const test = options.get("test");
+  const prefix = test === null ? "" : test ? `test-${test}-` : "test-";
+  const profile = await openProfile(prefix + campaign);
+  const pallet = options.has("pallet") && !options.has("base");
+  if (pallet && !profile.saved) {
+    waypoint = 0;
+    deadline = performance.now() + 240000;
+  }
+  const gpu = options.has("software")
+    ? null
+    : webGL(module, new OffscreenCanvas(768, 576), options.has("glcheck"));
+  const { report, flush, ...system } = wasi(
+    index,
+    ids,
+    args,
+    pallet || options.has("walkthrough"),
+    profile,
+    gpu,
+    local,
+  );
+  log(gpu ? "WebGL 2 ready" : "Using software renderer");
+  const host = {
+    wasi_snapshot_preview1: system,
+    env: sdl(report, flush, gpu),
+    eidos: { ...fibers(), view: presentView },
+  };
+  const imports = {},
+    seen = new Set();
+  for (const { module: m, name: n } of WebAssembly.Module.imports(module)) {
+    const fn = host[m]?.[n];
+    imports[m] ??= {};
+    if (suspending.has(fn)) imports[m][n] = fn;
+    else
+      imports[m][n] = (...a) => {
+        refresh();
+        if (fn) return fn(...a);
+        if (m !== "env" || !n.startsWith("SDL_"))
+          throw Error("Unhandled import: " + m + "." + n);
+        if (!seen.has(n)) {
+          seen.add(n);
+          log("Stub: " + m + "." + n);
+        }
+        return 0;
+      };
+  }
+  game = (await WebAssembly.instantiate(module, imports)).exports;
+  refresh();
+  log("WASM ready · " + buffer.byteLength / 1048576 + " MiB");
+  await WebAssembly.promising(game._start)();
+  log("Engine returned");
+}
+onmessage = ({ data }) => {
+  if (typeof data === "string") boot(data).catch(fail);
+  else if (data.size) pendingSize = data.size;
+  else if ("playing" in data) playing = data.playing;
+  else if (data.pointer) {
+    const p = data.pointer;
+    if (waypoint >= 0) {
+      if (p.kind !== 0 || !position) return;
+      waypoint = -1;
+      direction = 0;
+    }
+    const last = pointers.at(-1);
+    if (p.kind === 1 && last?.kind === 1 && last.id === p.id) pointers.pop();
+    pointers.push(p);
+  } else if (waypoint >= 0) return;
+  else if (data.text) {
+    if (textMode) textQueue.push(data.text);
+  } else if (!data[0]) {
+    keys.clear();
+    tapped.clear();
+  } else if (data[1]) {
+    keys.add(data[0]);
+    tapped.add(data[0]);
+  } else keys.delete(data[0]);
+};

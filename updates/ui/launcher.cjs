@@ -107,11 +107,7 @@ function title(bank,ids,x,dy) {
   return `<image x="${x-128}" y="${dy}" width="256" height="192" xlink:href="data:image/png;base64,${data.toString('base64')}"/>`
 }
 const white='#f4f7fc', muted='#a5b2c5', bg='#101620'
-const games=[
-  ['Black or White','EN FR DE IT ES'],
-  ['HeartGold or SoulSilver','Japan'],
-  ['Black 2 or White 2','EN FR DE IT ES']
-]
+const { slots, rows: states } = require('./setup.cjs')(fs.readFileSync(__dirname + '/setup.def', 'utf8'))
 const logos = sequel==='-' ? '' :
   title(fs.readFileSync(__dirname+'/../../extract/black/raw/a/0/2/6'),[0,1,2],196,135)+
   title(fs.readFileSync(__dirname+'/../../extract/heartgold/raw/a/0/4/6'),[3,0,4],540,125)+
@@ -120,17 +116,23 @@ render(logos?'setup-pairs':'setup',`<rect width="1080" height="640" fill="${bg}"
   ${caption('Choose one game from each pair',540,54,white,3)}
   <path d="M368 153V556M712 153V556" stroke="#293341" stroke-width="2"/>
   ${logos}
-  ${games.map(([name,region],i)=>caption(name,196+i*344,logos?341:253,white)+caption(region,196+i*344,logos?389:311,muted)).join('')}
+  ${slots.map(({title,region,x})=>caption(title,x+135,logos?341:253,white)+caption(region,x+135,logos?389:311,muted)).join('')}
   ${caption('Nintendo DS   /   .nds',540,585,muted)}`)
 const folder = '<path d="M45 25h10l4 4h12v17H45z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>'
 const check = '<path d="M47 35l8 8 15-17" stroke="currentColor" stroke-width="3.5" fill="none"/>'
 const play = '<path d="M88 23v24l20-12z" fill="currentColor"/>'
 const pick=[white,folder,'Select ROM']
-const rows=[pick,pick,['#203934',check,'Imported'],['#293341',check,'Selected'],
-  ['#ffcf61',play,'Play'],['#293341','','Importing...'],['#293341','','Checking...'],
-  ['#293341','','Updating...'],['#293341','','Loading...'],pick]
+const rows=[]
+for (const slot of slots) rows[slot.pick]=pick
+rows[states.IMPORTED]=['#203934',check,'Imported']
+rows[3]=['#293341',check,'Selected']
+rows[4]=['#ffcf61',play,'Play']
+rows[states.IMPORTING]=['#293341','','Importing...']
+rows[states.CHECKING]=['#293341','','Checking...']
+rows[7]=['#293341','','Updating...']
+rows[8]=['#293341','','Loading...']
 render('buttons',rows.map(([color,icon,text],i)=>{
-  const fg=i===2?'#9aeac4':icon?bg:white
+  const fg=i===states.IMPORTED?'#9aeac4':icon?bg:white
   return `<g transform="translate(0 ${i*76})" color="${fg}">
     <rect width="270" height="70" rx="10" fill="${color}"/>${icon}
     ${caption(text,icon?152:135,20,fg)}</g>`

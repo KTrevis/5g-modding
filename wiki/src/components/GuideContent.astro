@@ -16,7 +16,7 @@ const methods = zone ? zone.tables.length : 0;
 const count = zone && new Set(zone.tables.flatMap((t) => t.entries.map((e) => e.id))).size;
 ---
 
-{zone ? (
+{entry.data.template === 'splash' ? <slot /> : zone ? (
   <>
     <div class="crumb">
       <a href="/">Locations</a>
