@@ -484,6 +484,12 @@ void bw_lua_bulk_budget(lua_State *L)
     lua_sethook(L, timeout, LUA_MASKCOUNT, 1000000);
 }
 
+/* A campaign registers all its scenes and characters in one load. */
+static void load_budget(lua_State *L)
+{
+    lua_sethook(L, timeout, LUA_MASKCOUNT, 4000000);
+}
+
 BwLuaBindings *bw_lua_bindings(u32 slot)
 {
     return slots[slot].live ? &slots[slot].live->bindings : NULL;
@@ -1189,7 +1195,7 @@ static int reload(Slot *slot, const BwModLua *mod)
     lua_pushcfunction(L, initialize);
     lua_pushlightuserdata(L, i);
     lua_pushlightuserdata(L, slot->live);
-    bw_lua_bulk_budget(L);
+    load_budget(L);
     int error = bw_lua_call(L, 2, 0);
     if (slot->live) lua_settop(slot->live->L, 0);
     if (error) {
