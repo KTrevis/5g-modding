@@ -330,7 +330,7 @@ mod tests {
         let manifest = fs::read(repo.join("mods/kanto/kenon-map.json"))?;
         let manifest: serde_json::Value = serde_json::from_slice(&manifest)?;
         for name in [
-            "a/0/0/8/1560", "a/0/1/4/284", "a/0/0/8/2289", "a/0/0/8/2290",
+            "a/0/0/8/1560", "a/0/1/4/282", "a/0/1/4/283", "a/0/1/4/284", "a/0/0/8/2289", "a/0/0/8/2290",
             "a/0/1/4/290", "a/1/7/6/80", "a/2/2/9/80",
         ] {
             let data = fs::read(root.join(LAYER).join(name))?;

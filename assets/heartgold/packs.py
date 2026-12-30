@@ -16,7 +16,7 @@ def generated_outputs():
     """Map files the players' WebAssembly generators build after the import."""
     jobs = json.loads((ROOT / "updates/generators/recipes.json").read_text())
     return {job["output"]: job["sha256"] for job in jobs.values() if job["output"].startswith("a/")
-            and job["module"] != "snorlax" and not any(src.startswith("rom/") for src in job.get("inputs", []))}
+            and job["module"] not in ("snorlax", "pwt")}
 
 
 def compile_maps(work, dest, compiler, black, raw=None, generated=None):

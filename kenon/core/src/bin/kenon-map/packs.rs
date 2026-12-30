@@ -890,27 +890,65 @@ pub struct Resources {
     files: Vec<(u16, usize, Vec<u8>)>,
     records: Vec<u8>,
 }
-impl Resources {
-    /// Add the Champion's textures to their bank. `rom-compile` rebuilds the
-    /// bank players already hold, and saves this one in `generated` instead.
-    pub fn champion(&mut self, b: &Bridge, plans: &BTreeMap<usize, Plan>, generated: Option<&Path>) -> Result<()> {
-        let Some(zone) = plans.values().find(|p| p.league_land() == Some(mesh::CHAMPION)).map(|p| p.zone) else {
-            return Ok(());
+pub fn tree_sheets(b: &Bridge) -> Result<BTreeMap<(usize, bool), Vec<u8>>> {
+    use kenon_core::trees;
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extract/black2/raw/361");
+    let sequel = nds::narc::Narc::open(&path)?;
+    let mut sheets = BTreeMap::new();
+    for (index, _, aliases) in trees::SHEETS {
+        let floccesy = aliases == trees::FLOCCESY;
+        let bytes = if floccesy {
+            sequel.raw(index)?.to_vec()
+        } else {
+            b.member(Member { arc: 14, index })?
         };
-        let area = self.areas[&zone] as usize;
-        let bank = self.files.iter_mut().find(|f| f.0 == 14 && f.1 == area).ok_or("Missing Champion bank")?;
-        let bytes = kenon_core::champion::bank(
-            &bank.2,
-            rom_asset!("assets/models/hgss/league/41.nsbtx"),
-            rom_asset!("assets/models/hgss/league/65.nsbtx"),
-            &b.member(Member { arc: 14, index: kenon_core::champion::WATER })?,
-        )?;
-        match generated {
-            Some(dir) => {
-                fs::create_dir_all(dir.join("a/0/1/4"))?;
-                save(&dir.join(format!("a/0/1/4/{area}")), &bytes)?
+        sheets.insert((index, floccesy), bytes);
+    }
+    Ok(sheets)
+}
+
+impl Resources {
+    /// Keep the distributed import intact. The WASM generator extends these
+    /// three banks after import, including the Champion room in its shared bank.
+    pub fn outdoor_banks(&mut self, b: &Bridge, plans: &BTreeMap<usize, Plan>, generated: Option<&Path>) -> Result<()> {
+        use kenon_core::{champion, trees};
+        let champion_area = plans.values().find(|p| p.league_land() == Some(mesh::CHAMPION))
+            .map(|p| self.areas[&p.zone] as usize);
+        for plan in plans.values() {
+            if let Some(kind) = plan.trees {
+                let area = *self.areas.get(&plan.zone).ok_or("Trees need an outdoor bank")? as usize;
+                let layers = kind.layers();
+                if layers != trees::GREEN && layers != trees::ROUND
+                    && !trees::sheets(area).iter().any(|entry| entry.2 == layers)
+                {
+                    return Err(format!("Zone {}: {kind:?} trees unavailable in bank {area}", plan.zone).into());
+                }
             }
-            None => bank.2 = bytes,
+        }
+        let sources = tree_sheets(b)?;
+        for (arc, area, bank) in &mut self.files {
+            if *arc != 14 || !(282..=284).contains(area) {
+                continue;
+            }
+            let room;
+            let base = if Some(*area) == champion_area {
+                room = champion::bank(
+                    bank,
+                    rom_asset!("assets/models/hgss/league/41.nsbtx"),
+                    rom_asset!("assets/models/hgss/league/65.nsbtx"),
+                    &b.member(Member { arc: 14, index: champion::WATER })?,
+                )?;
+                &room
+            } else {
+                &*bank
+            };
+            let bytes = trees::bank(base, *area, |i, sequel| sources.get(&(i, sequel)).map(Vec::as_slice))?;
+            if let Some(dir) = generated {
+                fs::create_dir_all(dir.join("a/0/1/4"))?;
+                save(&dir.join(format!("a/0/1/4/{area}")), &bytes)?;
+            } else {
+                *bank = bytes;
+            }
         }
         Ok(())
     }

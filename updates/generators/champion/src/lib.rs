@@ -1,11 +1,14 @@
 //! Generator module (see updates/README.md). The host writes the inputs at
 //! `__heap_base` and reserves the output after them.
-use kenon_core::champion;
+use kenon_core::{champion, trees};
 include!("../../wasm.rs");
 
 fn run(input: &[u8]) -> Option<Vec<u8>> {
     let files = inputs(input)?;
     match files[..] {
+        [area, base, black] if area.len() == 4 => {
+            trees::bank(base, word(area, 0)?, |i, _| member(black, i)).ok()
+        }
         // HeartGold's lands. Each holds its model after the collisions.
         [lands] => {
             let model = |i| {
@@ -16,8 +19,9 @@ fn run(input: &[u8]) -> Option<Vec<u8>> {
             champion::block(model(291)?, model(champion::LAND)?).ok()
         }
         // The imported bank, HeartGold's banks and Black's.
-        [base, banks, black] => {
-            champion::bank(base, member(banks, 41)?, member(banks, 65)?, member(black, champion::WATER)?).ok()
+        [base, banks, black, sequel] => {
+            let bank = champion::bank(base, member(banks, 41)?, member(banks, 65)?, member(black, champion::WATER)?).ok()?;
+            trees::bank(&bank, 284, |i, second| member(if second { sequel } else { black }, i)).ok()
         }
         _ => None,
     }

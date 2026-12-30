@@ -60,6 +60,7 @@ pub mod station;
 pub mod tables;
 pub mod text_from;
 pub mod texset;
+pub mod trees;
 pub mod trainer_mons;
 pub mod trainer_text;
 pub mod translations;
