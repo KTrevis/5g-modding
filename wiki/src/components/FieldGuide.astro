@@ -1,9 +1,12 @@
 ---
+import modding from '../content/modding.json';
 import Icon from './Icon.astro';
 import { zones } from '../content/locations.json';
 
 const current = Astro.locals.starlightRoute.entry.id;
 const category = current.split('/')[0] || 'locations';
+const isModding = category === 'modding';
+const searchLabel = isModding ? 'Search Lua guides and API' : 'Search Pokémon and locations';
 const links = [
   ['locations', 'Locations', 'pin', '/'],
   ['pokedex', 'Pokédex', 'dex', '/pokedex/'],
@@ -24,9 +27,13 @@ const locations = zones.map(({ name, slug }) => [name, slug]);
   <a class="brand" href="/" aria-label="Home">
     <Icon name="dex" />
   </a>
-  <button class="find" aria-label="Search Pokémon and locations">
+  <nav class="spaces" aria-label="Wiki">
+    <a href="/" aria-current={!isModding ? 'true' : undefined}>Guide</a>
+    <a href="/modding/" aria-current={isModding ? 'true' : undefined}>Modding</a>
+  </nav>
+  <button class="find" aria-label={searchLabel}>
     <Icon name="search" />
-    <span>Search Pokémon and locations</span>
+    <span>{searchLabel}</span>
     <em>/</em>
   </button>
 </header>
@@ -38,7 +45,30 @@ const locations = zones.map(({ name, slug }) => [name, slug]);
         <Icon name="close" />
       </button>
     </div>
-    {links.map(([id, label, icon, href]) => (
+    {isModding ? (
+      <>
+        <div class="sdk">K5 Lua API</div>
+        {modding.links.map(([label, href]) => {
+          const key = href.split('/')[2] as keyof typeof modding.children;
+          const items = modding.children[key];
+          const active = items ? Astro.url.pathname.startsWith(href) : Astro.url.pathname === href;
+          return (
+            <div class="api-section">
+              <a href={href} class:list={['sideLink', { active }]}
+                aria-current={href === Astro.url.pathname ? 'page' : undefined}>{label}</a>
+              {items && <details open={active}>
+                <summary aria-label={'Toggle ' + label}><Icon name="next" /></summary>
+                <div class="api-children">
+                  {items.map(([name, url]) => (
+                    <a href={url} aria-current={url === Astro.url.pathname ? 'page' : undefined}>{name}</a>
+                  ))}
+                </div>
+              </details>}
+            </div>
+          );
+        })}
+      </>
+    ) : links.map(([id, label, icon, href]) => (
       <a href={href} class:list={['sideLink', { active: category === id }]}>
         <Icon name={icon} />
         {label}
@@ -48,15 +78,16 @@ const locations = zones.map(({ name, slug }) => [name, slug]);
   <slot />
 </div>
 <div class="drawer"></div>
-<nav class="quick" aria-label="Shortcuts">
+{!isModding && <nav class="quick" aria-label="Shortcuts">
   {links.filter(([id]) => id !== 'legendary-pokemon' && id !== 'vs-seeker').map(([id, label, icon, href]) => (
     <a href={href} class:list={['sideLink', { active: category === id }]}>
       <Icon name={icon} />
       {id === 'quality-of-life' ? 'QoL' : id === 'trading' ? 'Trade' : label}
     </a>
   ))}
-</nav>
-<dialog aria-label="Search" data-locations={JSON.stringify(locations)}>
+</nav>}
+<dialog aria-label="Search" data-locations={isModding ? undefined : JSON.stringify(locations)}
+  data-docs={isModding ? JSON.stringify(modding.search) : undefined}>
   <div class="h">
     <input
       aria-label="Search"

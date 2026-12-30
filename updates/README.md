@@ -513,21 +513,16 @@ import preserves the first. After both imports and the update check, select
 **Play**. The launcher dims and displays **Loading...** during startup.
 The first launch works offline with the signed mods bundled in the app.
 
-Chaque appareil importe ses propres ressources. Sur Mac, le dossier Kanto
-se trouve dans le répertoire de préférences SDL d’Eidos, sous Linux dans
-`~/.local/share/eidos/eidos/Kanto`. Pour le déplacer, définir `EIDOS_KANTO_DIR`.
-Sur iOS, le dossier Kanto se trouve dans les
-Documents de l’application. Sur Android, Eidos utilise `Documents/eidos/Kanto`
-si le stockage partagé est accessible, sinon son dossier privé.
+Place each personal mod in its own folder under `mods/` and restart K5.
 
-### Mods officiels et personnels
+- Windows portable: `K5/mods/`, beside `eidos.exe`.
+- macOS: `~/Library/Application Support/eidos/eidos/K5/mods/`.
+- Linux: `~/.local/share/eidos/eidos/K5/mods/`.
+- iOS: `K5/mods/` in the app’s Documents folder.
+- Android: `Documents/eidos/K5/mods/` with shared storage access, otherwise in the app’s private folder.
 
-Dans le dossier Kanto du joueur, le lanceur installe les mods officiels dans
-`.mods/`. Le dossier `mods/` accueille les ajouts personnels. Par exemple,
-décompresser un mod de confiance dans `mods/mon-mod/` avec son fichier
-`eidos_mod.json`, puis relancer le jeu. Sur Android avec accès partagé,
-le chemin est `Documents/eidos/Kanto/mods/mon-mod/`. Les mods locaux peuvent
-exécuter du code. Ils ne sont pas signés par le serveur.
+`EIDOS_KANTO_DIR` still overrides the data folder. The launcher manages
+official mods in `.mods/`. Only install personal mods from trusted sources.
 
 Au démarrage, le lanceur ajoute les dossiers personnels par ordre de nom
 en respectant les dépendances. Les dossiers cachés et les liens symboliques

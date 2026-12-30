@@ -12,7 +12,7 @@ export default defineConfig({
   },
   integrations: [
     starlight({
-      title: 'Field Guide',
+      title: 'Guide',
       markdown: { headingLinks: false },
       components: {
         PageFrame: './src/components/FieldGuide.astro',

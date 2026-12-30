@@ -102,7 +102,10 @@ end)
 
 ## Mod entry point
 
-Keep mods outside the Eidos checkout. Pass the mod directory to `--mod`.
+In an installed copy of K5, put personal mods in `mods/<id>/` under the
+K5 data folder and restart the game. The launcher manages `.mods/`.
+For development with `./play`, use `mods/<id>/` at the repository root.
+When launching the Eidos binary directly, pass the mod directory to `--mod`.
 Declare `"lua": "main.lua"` in [eidos_mod.json](../../docs/mods.md#the-per-mod-manifest).
 Legacy `eidos_mod.txt` accepts `lua = main.lua`.
 The original `ui_lua` spelling remains an alias. Use one declaration.
@@ -134,7 +137,8 @@ end)
   Each part accepts letters, digits, underscores and hyphens. Do not use
   symlinks. The loader accepts up to 512 text Lua files including the entry,
   each up to 64 KiB. It polls up to 32 files every 12 ticks in rotation.
-  Changes to manifests require a mod reload.
+  Restart K5 after a manifest change. The repository launcher
+  watches manifests and reloads changed Lua mods automatically.
 - Use trusted local scripts. The runtime provides Lua's basic functions
   except load, loadfile, dofile, pcall, xpcall, collectgarbage and metatable
   access. It also provides math, string, table, utf8 and coroutine.
@@ -178,7 +182,7 @@ Check `Mod.HasLibrary("battle-kit")` at initialization before using an
 optional feature. A direct import fails on a missing or incompatible release.
 A version constraint can also accompany a mandatory dependency. Each
 component of a release is an integer from 0 to 65535.
-The desktop launcher looks for mandatory libraries under the local `mods/`
+The repository launcher looks for mandatory libraries under the local `mods/`
 directory by manifest ID. It visits dependencies first and respects explicit
 paths. Ambiguous IDs, missing providers, cycles and conflicting load orders
 stop launch. It downloads nothing. For direct binary or preview launches,

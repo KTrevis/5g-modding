@@ -98,14 +98,14 @@ def engine(cache, build):
 
 def write_runtime(out, host, cache, mods):
     for path, name in resources(mods):
-        out.write(path, "Kanto/." + name)
-    out.write(EIDOS / "LICENSE", "Kanto/licenses/Eidos")
-    out.write(ROOT / "kenon/LICENSE", "Kanto/licenses/Kenon")
-    out.write(host / "_deps/yoga-src/LICENSE", "Kanto/licenses/Yoga")
-    out.write(host / "_deps/lua54-src/doc/readme.html", "Kanto/licenses/Lua.html")
+        out.write(path, "K5/." + name)
+    out.write(EIDOS / "LICENSE", "K5/licenses/Eidos")
+    out.write(ROOT / "kenon/LICENSE", "K5/licenses/Kenon")
+    out.write(host / "_deps/yoga-src/LICENSE", "K5/licenses/Yoga")
+    out.write(host / "_deps/lua54-src/doc/readme.html", "K5/licenses/Lua.html")
     sdl = next(
         line.split("=", 1)[1]
         for line in (host / "CMakeCache.txt").read_text().splitlines()
         if line.startswith("SDL3_PREFIX:")
     )
-    out.write(Path(sdl).parent / "LICENSE.txt", "Kanto/licenses/SDL3.txt")
+    out.write(Path(sdl).parent / "LICENSE.txt", "K5/licenses/SDL3.txt")
