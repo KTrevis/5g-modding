@@ -438,6 +438,7 @@ static void *g_game_data;
  */
 typedef struct BwModAvatar {
     int  scripted;    /* Lua routes use the field command engine */
+    int  linked;      /* moves inside the game's update (follower.inc) */
     int  used;        /* the slot is in use                            */
     u32  generation;  /* the generation the handle carries             */
     u16  obj_id;      /* the object's id the port gave it              */
@@ -971,6 +972,11 @@ void bw_mod_avatar_set_game_data(void *game_data)
 #include "follower.inc"
 #else
 struct FieldCamera;
+void bw_mod_avatar_loaded(void) {}
+struct Mmdl *eidos_follower_model(void) { return NULL; }
+void eidos_follower_load(void) {}
+void eidos_follower_begin(void) {}
+void eidos_follower_end(void) {}
 void eidos_lua_camera_target(struct FieldCamera *cam, int *target) { (void)cam; (void)target; }
 int eidos_tile_blocked(int x, int z) { (void)x; (void)z; return 0; }
 u32 eidos_tile_move_attr(int x, int z, u32 attr) { (void)x; (void)z; return attr; }
@@ -989,6 +995,7 @@ void bw_mod_avatar_reset(void)
 {
 #ifdef EIDOS_LUA
     follower_clear();
+    follower_loaded = 0;
     bw_lua_actors_clear(~0u);
 #endif
     u32 i;
@@ -1085,7 +1092,7 @@ void bw_mod_avatar_frame(void)
             forget(a);
             continue;
         }
-        if (!a->scripted) step_avatar(a, mmdl);
+        if (!a->scripted && !a->linked) step_avatar(a, mmdl);
     }
 }
 
