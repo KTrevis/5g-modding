@@ -63,7 +63,8 @@ local function buildFieldMoves(region, awaitField)
 
     function moves.use(mon, slot, name, prompt, onStart)
         if Q.ask(prompt) ~= 1 then return false end
-        Q.say((mon:Name() or "Your Pokémon") .. " used " .. name .. "!")
+        local user = mon:Name()
+        Q.say(moves.usedText and moves.usedText(user, name) or (user or "Your Pokémon") .. " used " .. name .. "!")
         if not G.StartFieldMoveCutIn(slot) then return false end
         local applied = not onStart or onStart()
         -- Never apply Cut, Strength or a warp if the cut-in did not finish.

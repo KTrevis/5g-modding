@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local healParty = require("heal_party")
 local Q = require("mods.scenario-kit.quest")
@@ -9,7 +10,7 @@ local plateau = {}
 local toHall = World.warp {zone=755, x=6, z=21, dir=0, retry=retry}
 
 Q.map(754):onInteract(18, 12, function()
-    Q.say("Indigo Plateau. League registration straight ahead. Route 23 to the south.")
+    Q.say(L("plateau.indigo_plateau_league_registration_stra"))
 end)
 
 local interview = require("field_journal").interview
@@ -21,26 +22,26 @@ local function staff(id, sprite, x, z, talk)
 end
 
 local function heal()
-    if Q.ask("Your team made the climb, too. Shall I give them a rest?") ~= 1 then return end
+    if Q.ask(L("plateau.your_team_made_the_climb_too")) ~= 1 then return end
     healParty()
-    Q.say("All rested! You'll come back here if you lose a League match.")
+    Q.say(L("plateau.all_rested_youll_come_back_here"))
 end
 
 local shop = Shop.counter {
-    prompt = "What do you need for the League?",
+    prompt = L("plateau.what_do_you_need_for_the"),
     offers = {
-        {item = 25, label = "Hyper Potion", price = 1200},
-        {item = 23, label = "Full Restore", price = 3000},
-        {item = 28, label = "Revive", price = 1500},
-        {item = 27, label = "Full Heal", price = 600},
-        {item = 2, label = "Ultra Ball", price = 1200},
-        {item = 3, label = "Great Ball", price = 600},
-        {item = 24, label = "Max Potion", price = 2500},
-        {item = 77, label = "Max Repel", price = 700},
+        {item = 25, label = L("plateau.hyper_potion"), price = 1200},
+        {item = 23, label = L("plateau.full_restore"), price = 3000},
+        {item = 28, label = L("plateau.revive"), price = 1500},
+        {item = 27, label = L("plateau.full_heal"), price = 600},
+        {item = 2, label = L("plateau.ultra_ball"), price = 1200},
+        {item = 3, label = L("plateau.great_ball"), price = 600},
+        {item = 24, label = L("plateau.max_potion"), price = 2500},
+        {item = 77, label = L("plateau.max_repel"), price = 700},
     },
-    success = "Packed and ready. Good luck in there!",
-    funds = "You're a little short on cash.",
-    failed = "There's no room in your Bag. You can keep your money.",
+    success = L("plateau.packed_and_ready_good_luck_in"),
+    funds = L("plateau.youre_a_little_short_on_cash"),
+    failed = L("plateau.theres_no_room_in_your_bag"),
 }
 
 staff("nurse", 78, 6, 19, heal)
@@ -50,24 +51,24 @@ hall:onInteract(8, 20, (require("item_pc")))
 hall:onInteract(15, 20, shop)
 
 staff("challenger", 31, 8, 22, function()
-    Q.say("I saved my last Revive for the Champion. Next time I'll use it when I need it.")
+    Q.say(L("plateau.i_saved_my_last_revive_for"))
 end)
 staff("guide", 12554, 14, 10, function()
-    Q.say("Once you go through that door, there's no turning back. Beat the Elite Four in a row to face the Champion.")
+    Q.say(L("plateau.once_you_go_through_that_door"))
 end)
 
 staff("guard", 72, 9, 9, function()
     if Q.data.leagueChampion then
         if Mod.Game.NationalDex and Mod.Game.NationalDex() == 0 then
-            Q.say("Professor Oak can expand your Pokédex once you've caught 60 species in Kanto.")
+            Q.say(L("plateau.professor_oak_can_expand_your_pok"))
         end
-        return Q.say(Q.data.seviiComplete and "The Elite Four have finished training on the islands. Expect a tougher challenge!"
-            or "Celio needs a Champion's help at the Net Center on One Island.")
+        return Q.say(Q.data.seviiComplete and L("plateau.the_elite_four_have_finished_training")
+            or L("plateau.celio_needs_a_champions_help_at"))
     end
-    Q.say("Stand in front of the door to register. Each victory opens the door to the next room. Good luck!")
+    Q.say(L("plateau.stand_in_front_of_the_door"))
 end)
 staff("black-belt", 46, 15, 16, function()
-    Q.say("Your team won't get a rest between battles. Check your supplies before you go in!")
+    Q.say(L("plateau.your_team_wont_get_a_rest"))
 end)
 
 local function gate()
@@ -114,15 +115,15 @@ local function registrationDialogue()
     local accepted, why = league.register()
     if not accepted then
         if why == "party" then
-            Q.say("Bring a Pokémon with you to enter the League.")
+            Q.say(L("plateau.bring_a_pok_mon_with_you"))
         else
-            Q.say("Registration requires all eight Gym Badges. Check your Badge case before you return.")
+            Q.say(L("plateau.registration_requires_all_eight_gym_bad"))
         end
         return
     end
-    if Q.ask("Eight Badges confirmed. You can't turn back once you enter. Start the League challenge?") ~= 1 then return end
+    if Q.ask(L("plateau.eight_badges_confirmed_you_cant_turn")) ~= 1 then return end
     if World.block(11, 8, false, retry) then return true end
-    Q.say("The gate is stuck. Please register again.")
+    Q.say(L("plateau.the_gate_is_stuck_please_register"))
 end
 
 local function register()
@@ -165,7 +166,7 @@ function plateau.returnToHall()
     -- A failed attempt must never permit a rematch in the same room.
     league.reset()
     if toHall() then return true end
-    Q.say("The way back is blocked. Take a step to try again.")
+    Q.say(L("plateau.the_way_back_is_blocked_take"))
     return false
 end
 

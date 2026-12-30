@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Patrol = require("mods.actors.patrol")
 local classes = require("classes")
 local region = require("region")
@@ -26,13 +27,13 @@ end)
 
 actors.place {id = "viridianGuide", zone = 438, x = 18, z = 19, sprite = 82, dir = 1,
     talk = function()
-        if state.beatGiovanniGym then return Q.say("Eight Badges! Take the road west to the League gates.") end
-        Q.say("The arrows carry you to a gold tile. Try the lower left arrow to get behind the first wall.")
-        Q.say("See the cracks in the floor? A Water type can give Ground Pokémon a rough time.")
+        if state.beatGiovanniGym then return Q.say(L("viridian_gym.eight_badges_take_the_road_west")) end
+        Q.say(L("viridian_gym.the_arrows_carry_you_to_a"))
+        Q.say(L("viridian_gym.see_the_cracks_in_the_floor"))
     end}
 local function plaque()
-    Q.say(state.beatGiovanniGym and "Viridian Gym. Two new names gleam on the winners' plaque. Yours is the second!"
-        or "Viridian Gym. Your rival signed the winners' plaque in fresh ink.")
+    Q.say(state.beatGiovanniGym and L("viridian_gym.viridian_gym_two_new_names_gleam")
+        or L("viridian_gym.viridian_gym_your_rival_signed_the"))
 end
 gym:onInteract(15, 20, plaque)
 gym:onInteract(19, 20, plaque)
@@ -44,30 +45,30 @@ local function trainer(n, name, x, z, dir, range, sprite, class, party, before, 
         before = name .. ": " .. before, after = name .. ": " .. after, leader = "beatGiovanniGym"}
 end
 
-trainer(1, "Yuji", 12,10,1,4,73,52, {{28,38,8,163,129,28,40}, {75,38,69,350,222,300,111}, {95,38,69,225,201,88,20}, {75,38,69,350,222,205,111}, {105,38,69,155,29,43,45}},
-    "Listen to the floor. Can you tell where they'll surface?", "That is a lot of ground to cover.")
-trainer(2, "Atsushi", 11,14,0,4,61,57, {{66,40,62,279,233,66,238,item=241}, {67,40,62,69,193,279,233,item=241}},
-    "I train on moving tiles. Try keeping your balance!", "You planted your feet just in time.")
-trainer(3, "Jason", 10,10,1,4,36,24, {{111,43,31,184,350,32,36}},
-    "One straight run is all we need!", "Turning is still a work in progress.")
-trainer(4, "Kiyo", 3,11,2,2,61,57, {{67,43,62,193,279,233,66,item=241}},
-    "A gold tile makes a fine sparring mat.", "Take the narrow path along the wall.")
-trainer(5, "Samuel", 13,6,3,3,73,52, {{28,37,8,163,129,28,40}, {28,37,8,163,129,28,40}, {111,38,31,36,350,31,184}, {33,39,38,31,30,40,24}, {34,39,38,37,24,40,116}},
-    "My partner can hear your footsteps through the stone.", "That horn can drill through solid rock.")
-trainer(6, "Takashi", 10,4,2,3,61,57, {{67,38,62,69,193,279,233,item=241}, {66,38,62,193,279,233,66,item=241}, {67,38,62,69,193,279,233,item=241}},
-    "Think you can push past all three of us?", "The leader trains alone these days.")
-trainer(7, "Cole", 3,20,3,3,36,24, {{24,39,22,44,137,103,51}, {128,39,22,184,228,207,156}},
-    "A coil and a charge. Which comes first?", "Arbok sets the pace for Tauros.")
-trainer(8, "Warren", 6,8,2,3,73,52, {{105,37,69,155,29,43,45}, {105,37,69,155,29,43,45}, {111,38,31,36,350,31,184}, {30,39,38,154,44,40,24}, {31,39,38,34,44,40,24}},
-    "Those scuffs on the walls are from my team.", "Leave room for the tail when you dodge!")
+trainer(1, L("viridian_gym.yuji"), 12,10,1,4,73,52, {{28,38,8,163,129,28,40}, {75,38,69,350,222,300,111}, {95,38,69,225,201,88,20}, {75,38,69,350,222,205,111}, {105,38,69,155,29,43,45}},
+    L("viridian_gym.listen_to_the_floor_can_you"), L("viridian_gym.that_is_a_lot_of_ground"))
+trainer(2, L("viridian_gym.atsushi"), 11,14,0,4,61,57, {{66,40,62,279,233,66,238,item=241}, {67,40,62,69,193,279,233,item=241}},
+    L("viridian_gym.i_train_on_moving_tiles_try"), L("viridian_gym.you_planted_your_feet_just_in"))
+trainer(3, L("viridian_gym.jason"), 10,10,1,4,36,24, {{111,43,31,184,350,32,36}},
+    L("viridian_gym.one_straight_run_is_all_we"), L("viridian_gym.turning_is_still_a_work_in"))
+trainer(4, L("viridian_gym.kiyo"), 3,11,2,2,61,57, {{67,43,62,193,279,233,66,item=241}},
+    L("viridian_gym.a_gold_tile_makes_a_fine"), L("viridian_gym.take_the_narrow_path_along_the"))
+trainer(5, L("viridian_gym.samuel"), 13,6,3,3,73,52, {{28,37,8,163,129,28,40}, {28,37,8,163,129,28,40}, {111,38,31,36,350,31,184}, {33,39,38,31,30,40,24}, {34,39,38,37,24,40,116}},
+    L("viridian_gym.my_partner_can_hear_your_footsteps"), L("viridian_gym.that_horn_can_drill_through_solid"))
+trainer(6, L("viridian_gym.takashi"), 10,4,2,3,61,57, {{67,38,62,69,193,279,233,item=241}, {66,38,62,193,279,233,66,item=241}, {67,38,62,69,193,279,233,item=241}},
+    L("viridian_gym.think_you_can_push_past_all"), L("viridian_gym.the_leader_trains_alone_these_days"))
+trainer(7, L("viridian_gym.cole"), 3,20,3,3,36,24, {{24,39,22,44,137,103,51}, {128,39,22,184,228,207,156}},
+    L("viridian_gym.a_coil_and_a_charge_which"), L("viridian_gym.arbok_sets_the_pace_for_tauros"))
+trainer(8, L("viridian_gym.warren"), 6,8,2,3,73,52, {{105,37,69,155,29,43,45}, {105,37,69,155,29,43,45}, {111,38,31,36,350,31,184}, {30,39,38,154,44,40,24}, {31,39,38,34,44,40,24}},
+    L("viridian_gym.those_scuffs_on_the_walls_are"), L("viridian_gym.leave_room_for_the_tail_when"))
 
 actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 12556,
     when = function() return not state.giovanniLeft end,
     talk = function(actor)
         if not state.beatGiovanniGym then
-            Q.say("Giovanni: So you found my hideout again! I was going to rebuild Team Rocket right here in this Gym.")
-            Q.say("Giovanni: This time I won't hold back. Face Giovanni, the greatest Trainer of all!")
-            if not Trainer.fight(gym:npc(actor:Inspect().object), "Giovanni", classes.giovanni, {
+            Q.say(L("viridian_gym.giovanni_so_you_found_my_hideout"))
+            Q.say(L("viridian_gym.giovanni_this_time_i_wont_hold"))
+            if not Trainer.fight(gym:npc(actor:Inspect().object), L("viridian_gym.giovanni"), classes.giovanni, {
                 {111,45,31,36,350,184,89},
                 {51,42,8,163,328,189,89},
                 {31,44,38,34,24,40,89},
@@ -77,13 +78,13 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 12
             state.beatGiovanniGym = true
         end
         local granted, received = registry.receiveBadge(region, EARTH)
-        if not granted then return Q.say("Giovanni: Speak to me again for your Badge.") end
+        if not granted then return Q.say(L("viridian_gym.giovanni_speak_to_me_again_for")) end
         if received then
-            Q.say("You received the Earth Badge!")
+            Q.say(L("viridian_gym.you_received_the_earth_badge"))
         end
         if state.gotTM27 then
-            Q.say("Giovanni: After a defeat like that, how could I face my men? Team Rocket is disbanded for good.")
-            Q.say("Giovanni: From now on, I'll devote my life to studying Pokémon. Perhaps we'll meet again. Farewell!")
+            Q.say(L("viridian_gym.giovanni_after_a_defeat_like_that"))
+            Q.say(L("viridian_gym.giovanni_from_now_on_ill_devote"))
             local M, p = Patrol.Move, Q.player:position()
             local path = p.x == 5 and p.z == 4 and {M.down(2), M.right(3), M.down(8)}
                 or {M.right(1), M.down(2), M.right(2), M.down(8)}
@@ -94,15 +95,15 @@ actors.place {id = "gymGiovanni", zone = 438, x = 4, z = 4, dir = 1, sprite = 12
         local legacy = Q.player:hasItem(items.tm26)
         local tm = legacy and items.tm27 or items.tm26
         if not Q.player:hasItem(tm) and not Q.player:receiveItem(tm) then
-            return Q.say("Giovanni: Make room in your Bag. I'll hold on to your TM.")
+            return Q.say(L("viridian_gym.giovanni_make_room_in_your_bag"))
         end
         state.gotTM27 = true
         if legacy then
-            Q.reward(tm, "TM27", "Fissure", items.keyItemJingle)
-            Q.say("You received TM27, Fissure!")
+            Q.reward(tm, L("viridian_gym.tm27"), L("viridian_gym.fissure"), items.keyItemJingle)
+            Q.say(L("viridian_gym.you_received_tm27_fissure"))
         else
-            Q.reward(tm, "TM26", "Earthquake", items.keyItemJingle)
-            Q.say("You received TM26, Earthquake!")
-            Q.say("Giovanni: Earthquake hits everyone around you. Choose your partner carefully in a Double Battle.")
+            Q.reward(tm, L("viridian_gym.tm26"), L("viridian_gym.earthquake"), items.keyItemJingle)
+            Q.say(L("viridian_gym.you_received_tm26_earthquake"))
+            Q.say(L("viridian_gym.giovanni_earthquake_hits_everyone_aroun"))
         end
     end}

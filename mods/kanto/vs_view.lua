@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 -- Drawing of the VS Seeker. Sizes are canvas pixels, with the standard font.
 local items = require("items")
 local view = {}
@@ -27,7 +28,7 @@ local function frame(p, size, title, keys, beaten)
         p:fill(0, HEAD, w, 1, GOLD)
         p:item(6, -1, items.vsSeeker)
         p:text(42, 5, title, WHITE)
-        p:text(size.width - 12, 5, "Beaten " .. beaten .. "/8", WHITE, {align = "right"})
+        p:text(size.width - 12, 5, L("vs_view.beaten_1_8", beaten), WHITE, {align = "right"})
     end
     p:fill(0, foot, w, FOOT + 64, BAR)
     p:fill(0, foot, w, 1, LINE)
@@ -44,37 +45,37 @@ local function details(p, x, y, w, h, card)
     local middle = y + h//2 - 8
     if card.locked then
         p:badge(x + 14, middle - 4, card.slot, 0x0c0c0c)
-        return p:text(x + 46, middle, "Earn this Badge first.", MUTED)
+        return p:text(x + 46, middle, L("vs_view.earn_this_badge_first"), MUTED)
     end
     p:badge(x + 14, middle - 4, card.slot)
     local leader = card.leader
-    if card.early then return p:text(x + 46, middle, "Giovanni: Beat the others first. Don't waste my time.", MUTED) end
+    if card.early then return p:text(x + 46, middle, L("vs_view.giovanni_beat_the_others_first_dont"), MUTED) end
     local wide = w >= 560
-    p:text(x + 46, middle - 9, card.active and leader.name .. " is waiting!" or leader.place, card.active and GOLD or WHITE)
+    p:text(x + 46, middle - 9, card.active and L("vs_view.1_is_waiting", leader.name) or leader.place, card.active and GOLD or WHITE)
     if card.active then p:text(x + 46, middle + 10, leader.place, WHITE)
-    elseif card.resting then p:text(x + 46, middle + 10, "Resting", MUTED)
-    else p:text(x + 46, middle + 10, "Lv. " .. leader.level, GOLD) end
+    elseif card.resting then p:text(x + 46, middle + 10, L("vs_view.resting"), MUTED)
+    else p:text(x + 46, middle + 10, L("vs_view.lv_1", leader.level), GOLD) end
     local gap = math.min(34, (wide and 210 or w - 170)//#leader.party)
     for i, mon in ipairs(leader.party) do p:pokemon(x + 160 + (i-1)*gap, middle - 9, mon[1]) end
     if not wide then return end
     if card.resting then
-        p:text(x + 390, middle, "Face another Leader first.", MUTED, {width = w - 400})
+        p:text(x + 390, middle, L("vs_view.face_another_leader_first"), MUTED, {width = w - 400})
     elseif not card.beaten then
-        p:text(x + 390, middle, "Reward", MUTED)
+        p:text(x + 390, middle, L("vs_view.reward"), MUTED)
         p:item(x + 436, middle - 5, leader.item)
         p:text(x + 474, middle, leader.prize, WHITE, {width = w - 484})
     else
-        p:text(x + 390, middle, "Beaten!", MUTED)
+        p:text(x + 390, middle, L("vs_view.beaten"), MUTED)
     end
 end
 
 function view.grid(p, size, cards, cursor, beaten)
     local card = cards[cursor]
-    local keys = {{"B", "Close"}}
+    local keys = {{"B", L("vs_view.close")}}
     if card.active or card.open and not card.resting then
-        table.insert(keys, 1, {"A", card.active and "Cancel" or not card.beaten and "Challenge" or "Rematch"})
+        table.insert(keys, 1, {"A", card.active and L("vs_view.cancel") or not card.beaten and L("vs_view.challenge") or L("vs_view.rematch")})
     end
-    frame(p, size, "VS Seeker", keys, beaten)
+    frame(p, size, L("vs_view.vs_seeker"), keys, beaten)
     local cw = math.min(CARD, (size.width - 16 - 3*GAP)//4)
     local left = (size.width - 4*cw - 3*GAP)//2
     local room = size.height - HEAD - FOOT
@@ -105,7 +106,7 @@ function view.grid(p, size, cards, cursor, beaten)
 end
 
 function view.victory(p, size, leader, slot, beaten)
-    frame(p, size, nil, {{"A", "Continue"}})
+    frame(p, size, nil, {{"A", L("vs_view.continue")}})
     local y, w = size.height//2 - 68, size.width + 64
     p:shade(0, y, w, 128, shade(leader.hue, 85), shade(leader.hue, 35), 16)
     p:fill(0, y - 3, w, 3, WHITE)
@@ -113,12 +114,12 @@ function view.victory(p, size, leader, slot, beaten)
     local wide = size.width >= 600
     face(p, wide and 40 or 0, y, leader, wide and 2 or 1)
     local x = wide and 336 or 140
-    p:text(x + 4, y + 12, leader.name .. " defeated!", WHITE)
+    p:text(x + 4, y + 12, L("vs_view.1_defeated", leader.name), WHITE)
     p:badge(x + 236, y + 8, slot)
     p:box(x, y + 42, 264, 42, GLASS, GOLD, 6)
     p:item(x + 10, y + 50, leader.item)
     p:text(x + 50, y + 55, leader.prize, WHITE)
-    p:text(x + 4, y + 98, "Leaders beaten: " .. beaten .. "/8", WHITE)
+    p:text(x + 4, y + 98, L("vs_view.leaders_beaten_1_8", beaten), WHITE)
 end
 
 return view

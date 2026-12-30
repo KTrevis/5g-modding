@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q = require("mods.scenario-kit.quest")
 local Shop = require("mods.shop-kit.shop")(Q)
 local state, player = Q.data, Q.player
@@ -8,65 +9,65 @@ local moves = require("field_moves")
 actors.place {id = "gym-tree", zone = 545, x = 129, z = 286, sprite = moves.cutTreeSprite, dir = 1,
     when = function() return not state.clearedGymDoor end,
     talk = function(actor)
-        if moves.cut("Use Cut on this tree?",
-            "A small tree blocks the Gym. The captain at the port can teach you about Cut.")
+        if moves.cut(L("harbor.use_cut_on_this_tree"),
+            L("harbor.a_small_tree_blocks_the_gym"))
             and actor:Despawn() then
             state.clearedGymDoor = true
-            Q.say("The path to the Gym is clear!")
+            Q.say(L("harbor.the_path_to_the_gym_is"))
         end
     end}
 
 local function gift(flag, id, label)
     if player:hasItem(id) then state[flag] = true return end
     if not player:receiveItem(id) then
-        Q.say("Make some room in your Bag and come back.")
+        Q.say(L("harbor.make_some_room_in_your_bag"))
         return
     end
     state[flag] = true
-    Q.say("You received the " .. label .. "!")
-    Q.reward(id, label, "Key Items", items.keyItemJingle)
+    Q.say(L("harbor.you_received_the_1", label))
+    Q.reward(id, label, L("harbor.key_items"), items.keyItemJingle)
 end
 
 actors.place {id = "fan-chair", zone = 548, x = 7, z = 9, sprite = 44, dir = 1,
     talk = function()
         if state.gotBicycle or player:hasItem(items.bicycle) then
-            Q.say("How does the new Bicycle ride? Ring the bell when you pass our club!")
+            Q.say(L("harbor.how_does_the_new_bicycle_ride"))
             return
         end
         if state.gotBikeVoucher then
-            Q.say("Show your voucher at the Bike Shop in Cerulean City.")
+            Q.say(L("harbor.show_your_voucher_at_the_bike"))
             return
         end
         if not state.heardFanClubStory then
-            if Q.ask("I chair the Fan Club! Would you like to hear about my favorite Pokémon?") ~= 1 then
-                return Q.say("Oh. Come back when you want to hear my story!")
+            if Q.ask(L("harbor.i_chair_the_fan_club_would")) ~= 1 then
+                return Q.say(L("harbor.oh_come_back_when_you_want"))
             end
-            Q.say("My Rapidash is so graceful, so clever, so warm! Its mane lights up the whole stable.")
-            Q.say("And when it runs, its hooves barely touch the ground! Oh dear, look at the time!")
+            Q.say(L("harbor.my_rapidash_is_so_graceful_so"))
+            Q.say(L("harbor.and_when_it_runs_its_hooves"))
             state.heardFanClubStory = true
         end
-        Q.say("My Fearow can Fly me anywhere. Take this voucher to the Bike Shop in Cerulean City!")
-        gift("gotBikeVoucher", items.bikeVoucher, "Bike Voucher")
+        Q.say(L("harbor.my_fearow_can_fly_me_anywhere"))
+        gift("gotBikeVoucher", items.bikeVoucher, L("harbor.bike_voucher"))
     end}
 
 local function shop()
     if state.gotBicycle or player:hasItem(items.bicycle) then
-        Q.say("Keep your tires pumped up for the ride back to Vermilion!")
+        Q.say(L("harbor.keep_your_tires_pumped_up_for"))
     elseif not player:hasItem(items.bikeVoucher) then
-        if Q.ask("This Bicycle costs 1,000,000. Would you like it?") == 1 then
-            Q.say("Sorry! You can't afford it. We also accept Bike Vouchers from the Vermilion Fan Club.")
+        if Q.ask(L("harbor.this_bicycle_costs_1_000_000")) == 1 then
+            Q.say(L("harbor.sorry_you_cant_afford_it_we"))
         else
-            Q.say("Come back again sometime!")
+            Q.say(L("harbor.come_back_again_sometime"))
         end
-    elseif Q.ask("Trade your Bike Voucher for this Bicycle?") == 1 then
+    elseif Q.ask(L("harbor.trade_your_bike_voucher_for_this")) == 1 then
         local ok, why = Shop.buy({item=items.bicycle, price=1}, Shop.items(items.bikeVoucher))
         if not ok then
-            if why == "inventory" then Q.say("Here's your voucher back. Make room in your Bag first.") end
+            if why == "inventory" then Q.say(L("harbor.heres_your_voucher_back_make_room")) end
             return
         end
         state.gotBicycle = true
-        Q.say("You traded the Bike Voucher for a Bicycle!")
-        Q.reward(items.bicycle, "Bicycle", "Key Items", items.keyItemJingle)
+        Q.say(L("harbor.you_traded_the_bike_voucher_for"))
+        Q.reward(items.bicycle, L("harbor.bicycle"), L("harbor.key_items"), items.keyItemJingle)
     end
 end
 local cycles = Q.map(465)
@@ -76,9 +77,9 @@ cycles:onInteract(11, 5, shop)
 actors.place {id = "harbor-angler", zone = 546, x = 9, z = 6, sprite = 12574, dir = 1,
     talk = function()
         if state.gotOldRod then
-            Q.say("The best part of fishing? Watching the sun come up over the harbor.")
-        elseif Q.ask("Want my first fishing rod? I learned to cast right here in Vermilion.") == 1 then
-            gift("gotOldRod", items.oldRod, "Old Rod")
+            Q.say(L("harbor.the_best_part_of_fishing_watching"))
+        elseif Q.ask(L("harbor.want_my_first_fishing_rod_i")) == 1 then
+            gift("gotOldRod", items.oldRod, L("harbor.old_rod"))
         end
     end}
 

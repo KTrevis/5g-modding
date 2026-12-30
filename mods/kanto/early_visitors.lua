@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local actors = require("actors")
 local Q = require("mods.scenario-kit.quest")
 
@@ -6,49 +7,49 @@ local function visitor(zone, id, sprite, x, z, talk, dir)
 end
 
 visitor(439, "viridian-rest", 30, 3, 15, function()
-    Q.say("My partner used up every move getting here. One visit to the nurse and we can battle again!")
+    Q.say(L("early_visitors.my_partner_used_up_every_move"))
 end, 0)
 
 visitor(447, "pewter-nap", 19, 10, 12, function()
-    Q.say("I stayed up all night to hear Jigglypuff sing. I remember the first note. Then it was morning.")
+    Q.say(L("early_visitors.i_stayed_up_all_night_to"))
 end, 3)
 visitor(447, "pewter-club", 26, 9, 14, function()
     if Q.data.berryBulletin then
-        Q.say("Show our bulletin to the editor in the west house in Cerulean. He keeps a little treat for readers.")
-    elseif Q.ask("I run the Berry Club. Want a copy of our first bulletin?") == 1 then
+        Q.say(L("early_visitors.show_our_bulletin_to_the_editor"))
+    elseif Q.ask(L("early_visitors.i_run_the_berry_club_want")) == 1 then
         Q.data.berryBulletin = true
-        Q.say("Berry Club, issue one! A ripe Oran Berry has a deep blue skin. Our editor lives in west Cerulean.")
+        Q.say(L("early_visitors.berry_club_issue_one_a_ripe"))
     else
-        Q.say("I'll keep a copy for you.")
+        Q.say(L("early_visitors.ill_keep_a_copy_for_you"))
     end
 end, 2)
 visitor(447, "pewter-trade-moon", 15, 3, 14, function()
-    Q.say("I caught two Clefairy. My friend has two Pikachu. Can you guess what we're about to do?")
+    Q.say(L("early_visitors.i_caught_two_clefairy_my_friend"))
 end, 3)
 visitor(447, "pewter-trade-spark", 30, 4, 14, function()
-    Q.say("I'm sending Pikachu home with my friend. I packed its favorite snack for the trip.")
+    Q.say(L("early_visitors.im_sending_pikachu_home_with_my"))
 end, 2)
 
 visitor(463, "cerulean-boxes", 11, 3, 15, function()
-    Q.say("Bill spent weeks looking for one rare Pokémon. It was in the last Box he checked!")
+    Q.say(L("early_visitors.bill_spent_weeks_looking_for_one"))
 end, 2)
 visitor(463, "cerulean-upstairs", 26, 10, 13, function()
-    Q.say("The stairs lead to the communication room. My friends and I meet there to talk about trades.")
+    Q.say(L("early_visitors.the_stairs_lead_to_the_communication"))
 end, 3)
 
 visitor(547, "vermilion-types", 31, 3, 15, function()
-    if Q.ask("Can you pick a good type to face an Electric Pokémon?") == 1 then
-        Q.say("My pick is Ground. Even a little Diglett can shrug off a Thunder Shock!")
+    if Q.ask(L("early_visitors.can_you_pick_a_good_type")) == 1 then
+        Q.say(L("early_visitors.my_pick_is_ground_even_a"))
     else
-        Q.say("Electric attacks can't touch Ground types. Try looking in Diglett's Cave.")
+        Q.say(L("early_visitors.electric_attacks_cant_touch_ground_type"))
     end
 end, 2)
 
 actors.place {zone=437, id="viridian-customer", sprite=30, x=4, z=6, dir=3,
-    talk=function() Q.say("I came for Potions. Looks like everyone else had the same idea!") end}
+    talk=function() Q.say(L("early_visitors.i_came_for_potions_looks_like")) end}
 
 actors.place {zone=501, id="lavender-battle-items", sprite=25, x=9, z=6, dir=1,
-    talk=function() Q.say("I'm looking for X Attack and X Speed. You use them during a battle.") end}
+    talk=function() Q.say(L("early_visitors.im_looking_for_x_attack_and")) end}
 
 actors.place {zone=501, id="lavender-revive", sprite=30, x=4, z=8, dir=3,
-    talk=function() Q.say("I always pack a Revive for the trip through Rock Tunnel. It gets a fainted Pokémon back on its feet!") end}
+    talk=function() Q.say(L("early_visitors.i_always_pack_a_revive_for")) end}

@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local lighting = require("field_lighting")
 local kit = require("mods.cutscene-kit.cutscene")
@@ -27,7 +28,7 @@ local P = require("mods.progression-kit.progression")
 require("legendary") {
     zone = 765, id = "mewtwo", sprite = 4247, x = 19, z = 17,
     species = 150, level = 70, flag = "beatMewtwo",
-    unlocked = P.define("cerulean.mewtwo", {P.flag(Q.data, "leagueChampion", "Enter the Hall of Fame")}),
+    unlocked = P.define("cerulean.mewtwo", {P.flag(Q.data, "leagueChampion", L("mewtwo.enter_the_hall_of_fame"))}),
     intro = awakening,
-    prompt = "The water is perfectly still. A voice echoes in your head. Face Mewtwo?",
+    prompt = L("mewtwo.the_water_is_perfectly_still_a"),
 }

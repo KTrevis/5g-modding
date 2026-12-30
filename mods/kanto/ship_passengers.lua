@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 -- The cabins use Kenon's numbering. Leave the rival's escape path and
 -- the trainers' two-tile sight lines clear.
 local Q, actors = require("mods.scenario-kit.quest"), require("actors")
@@ -7,64 +8,64 @@ local function passenger(zone, id, sprite, x, z, dir, dialogue)
         talk=type(dialogue) == "function" and dialogue or function() Q.say(dialogue) end}
 end
 
-passenger(651, "waiter", 42, 17, 10, 3, "Bonjour! I'm your waiter. What will you have? Ah, the strong, silent type!")
-passenger(654, "tourist", 24, 6, 5, 2, "A cruise is so elegant, yet so cozy!")
-passenger(654, "child", 9, 3, 5, 1, "I always travel with Wigglytuff!")
+passenger(651, "waiter", 42, 17, 10, 3, L("ship_passengers.bonjour_im_your_waiter_what_will"))
+passenger(654, "tourist", 24, 6, 5, 2, L("ship_passengers.a_cruise_is_so_elegant_yet"))
+passenger(654, "child", 9, 3, 5, 1, L("ship_passengers.i_always_travel_with_wigglytuff"))
 passenger(654, "wigglytuff", 4137, 3, 7, 3, function()
     Mod.Game.PlayCry(40)
-    Q.say("Wigglytuff: Puup pupuu!")
+    Q.say(L("ship_passengers.wigglytuff_puup_pupuu"))
 end)
 passenger(655, "pie", 15, 6, 6, 2, function()
-    if Q.ask("Oh, are you taking dessert orders?") == 1 then
-        local order = Mod.Game.GetPlayer().sex == 1 and "Miss, one slice of cherry pie!" or "Sir, one slice of cherry pie!"
-        Q.say(order .. " Wait, is that a Poké Ball? I thought you were holding a little tray!")
+    if Q.ask(L("ship_passengers.oh_are_you_taking_dessert_orders")) == 1 then
+        local order = Mod.Game.GetPlayer().sex == 1 and L("ship_passengers.miss_one_slice_of_cherry_pie") or L("ship_passengers.sir_one_slice_of_cherry_pie")
+        Q.say(L("ship_passengers.1_wait_is_that_a_pok", order))
     else
-        Q.say("Another passenger! If you find the dessert cart, save me a slice of cherry pie.")
+        Q.say(L("ship_passengers.another_passenger_if_you_find_the"))
     end
 end)
-passenger(656, "family", 26, 3, 7, 0, "We're sailing around the world. My children want to battle in every port!")
+passenger(656, "family", 26, 3, 7, 0, L("ship_passengers.were_sailing_around_the_world_my"))
 passenger(657, "rest", 51, 6, 5, 2, function()
-    if Q.ask("It's a long voyage. Would you and your Pokémon like to rest here?") ~= 1 then
-        return Q.say("Come back whenever you need a break.")
+    if Q.ask(L("ship_passengers.its_a_long_voyage_would_you")) ~= 1 then
+        return Q.say(L("ship_passengers.come_back_whenever_you_need_a"))
     end
     heal()
-    Q.say("All rested! Enjoy the rest of the cruise.")
+    Q.say(L("ship_passengers.all_rested_enjoy_the_rest_of"))
 end)
-passenger(658, "agent", 83, 3, 6, 3, "Shh! I'm a Global Police agent. I'm on the trail of Team Rocket!")
+passenger(658, "agent", 83, 3, 6, 3, L("ship_passengers.shh_im_a_global_police_agent"))
 
-passenger(659, "cook-rush", 66, 4, 7, 3, "Out of the way, mon petit! The dinner rush is on!")
-passenger(659, "cook-ball", 65, 7, 9, 2, "Someone threw a strange ball in with the scraps.")
-passenger(659, "cook-dizzy", 66, 8, 6, 3, "I'm so busy I'm getting dizzy. Or is that the ship?")
-passenger(659, "cook-spuds", 65, 11, 7, 2, "Hum-de-hum... I peel spuds every day! Hum-hum...")
-passenger(659, "cook-snorlax", 66, 12, 10, 3, "Have you heard of Snorlax? All it does is eat and sleep!")
-passenger(659, "cook-onions", 65, 15, 9, 2, "Sniff... They always give me the onions... Sniff...")
+passenger(659, "cook-rush", 66, 4, 7, 3, L("ship_passengers.out_of_the_way_mon_petit"))
+passenger(659, "cook-ball", 65, 7, 9, 2, L("ship_passengers.someone_threw_a_strange_ball_in"))
+passenger(659, "cook-dizzy", 66, 8, 6, 3, L("ship_passengers.im_so_busy_im_getting_dizzy"))
+passenger(659, "cook-spuds", 65, 11, 7, 2, L("ship_passengers.hum_de_hum_i_peel_spuds"))
+passenger(659, "cook-snorlax", 66, 12, 10, 3, L("ship_passengers.have_you_heard_of_snorlax_all"))
+passenger(659, "cook-onions", 65, 15, 9, 2, L("ship_passengers.sniff_they_always_give_me_the"))
 local dishes = {
-    "Salmon du Salad! The guests may complain it's fish again.",
-    "Eels au Barbecue! I fear the guests will mutiny!",
-    "Prime Beef Steak! Now, do I have enough fillets?",
+    L("ship_passengers.salmon_du_salad_the_guests_may"),
+    L("ship_passengers.eels_au_barbecue_i_fear_the"),
+    L("ship_passengers.prime_beef_steak_now_do_i"),
 }
 passenger(659, "chef", 66, 11, 4, 1, function()
-    Q.say("I am le chef! Tonight's main course is " .. dishes[math.random(#dishes)])
+    Q.say(L("ship_passengers.i_am_le_chef_tonights_main", dishes[math.random(#dishes)]))
 end)
 
-passenger(661, "cargo", 19, 3, 6, 3, "My buddy Machoke is strong enough to push huge boulders!")
+passenger(661, "cargo", 19, 3, 6, 3, L("ship_passengers.my_buddy_machoke_is_strong_enough"))
 passenger(661, "machoke", 4164, 6, 6, 2, function()
     Mod.Game.PlayCry(67)
-    Q.say("Machoke: Gwoh! Goggoh!")
+    Q.say(L("ship_passengers.machoke_gwoh_goggoh"))
 end)
-passenger(666, "steward", 42, 11, 15, 3, "At every port we hold a party for invited Trainers aboard this luxury liner.")
+passenger(666, "steward", 42, 11, 15, 3, L("ship_passengers.at_every_port_we_hold_a"))
 passenger(667, "snorlax", 44, 3, 6, 3, function()
-    Q.say("In all my travels I've never seen a Pokémon sleep so soundly. It looked like this!")
+    Q.say(L("ship_passengers.in_all_my_travels_ive_never"))
     Q.dexPage(143)
     if Mod.Game.DexSighting then Mod.Game.DexSighting(143) end
 end)
-passenger(669, "surf", 44, 3, 6, 3, "I've seen Pokémon ferry people across the water on their backs.")
-passenger(669, "cut", 69, 6, 6, 2, "With HM01, a Pokémon that can learn Cut can clear small trees from your path.")
-passenger(671, "father", 24, 3, 6, 3, "Have you visited the Safari Zone in Fuchsia City? I saw so many rare Pokémon!")
-passenger(671, "son", 8, 6, 6, 2, "Dad and I love the Safari Zone!")
-passenger(672, "captain-hint", 15, 3, 6, 3, "The captain looked so pale when he went upstairs. I hope he's all right.")
-passenger(672, "seasick", 21, 6, 6, 2, "I hear even experienced sailors get seasick.")
-passenger(674, "swordsman", 67, 11, 5, 1, "Our captain is a master swordsman. He even teaches Cut to Pokémon!")
-passenger(675, "party", 19, 19, 23, 2, "The party's over. We'll be leaving port soon.")
-passenger(675, "scrub", 67, 13, 18, 1, "Scrubbing the deck is hard work!")
-passenger(675, "air", 18, 10, 24, 2, "Urf... I came out here for some fresh air.")
+passenger(669, "surf", 44, 3, 6, 3, L("ship_passengers.ive_seen_pok_mon_ferry_people"))
+passenger(669, "cut", 69, 6, 6, 2, L("ship_passengers.with_hm01_a_pok_mon_that"))
+passenger(671, "father", 24, 3, 6, 3, L("ship_passengers.have_you_visited_the_safari_zone"))
+passenger(671, "son", 8, 6, 6, 2, L("ship_passengers.dad_and_i_love_the_safari"))
+passenger(672, "captain-hint", 15, 3, 6, 3, L("ship_passengers.the_captain_looked_so_pale_when"))
+passenger(672, "seasick", 21, 6, 6, 2, L("ship_passengers.i_hear_even_experienced_sailors_get"))
+passenger(674, "swordsman", 67, 11, 5, 1, L("ship_passengers.our_captain_is_a_master_swordsman"))
+passenger(675, "party", 19, 19, 23, 2, L("ship_passengers.the_partys_over_well_be_leaving"))
+passenger(675, "scrub", 67, 13, 18, 1, L("ship_passengers.scrubbing_the_deck_is_hard_work"))
+passenger(675, "air", 18, 10, 24, 2, L("ship_passengers.urf_i_came_out_here_for"))

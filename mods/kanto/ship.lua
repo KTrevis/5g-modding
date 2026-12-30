@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
@@ -10,8 +11,8 @@ local DOCK, LOBBY, UPPER, OFFICE = 650, 651, 666, 673
 -- The dock starts at (96,288) on the same matrix as Vermilion City. The boarding officer stands in the left lane.
 local P = require("mods.progression-kit.progression")
 local boarding = P.define("ship.board", {
-    P.flag(state, "shipLeft", "Ship still docked", false),
-    {label="Bring the S.S. Ticket", test=function() return player:hasItem(items.ssTicket) end},
+    P.flag(state, "shipLeft", L("ship.ship_still_docked"), false),
+    {label=L("ship.bring_the_s_s_ticket"), test=function() return player:hasItem(items.ssTicket) end},
 })
 local function canEnterDock()
     return state.shipLeft or player:hasItem(items.ssTicket)
@@ -19,11 +20,11 @@ end
 
 local function checkTicket()
     if state.shipLeft then
-        Q.say("Officer: The S.S. Anne has sailed. The Sevii ferry is on the east pier.")
+        Q.say(L("ship.officer_the_s_s_anne_has"))
     elseif not player:hasItem(items.ssTicket) then
-        Q.say("Officer: Passengers only. You'll need an S.S. Ticket to go down to the dock.")
+        Q.say(L("ship.officer_passengers_only_youll_need_an"))
     else
-        Q.say("Officer: That's a first-class ticket! Keep it with you. The gangway is straight ahead.")
+        Q.say(L("ship.officer_thats_a_first_class_ticket"))
     end
 end
 
@@ -54,21 +55,21 @@ end
 actors.place {id = "ship-sailor", zone = LOBBY, sprite = 12571, x = 25, z = 10, dir = 2,
     talk = function()
         if atBow() then
-            Q.say("Your friend in the red cap is out on the bow. The other one's upstairs by the captain's cabin.")
+            Q.say(L("ship.your_friend_in_the_red_cap"))
         else
-            Q.say("The passengers are restless. Some of them might challenge you to a battle!")
+            Q.say(L("ship.the_passengers_are_restless_some_of"))
         end
     end}
 local function bowChallenge(actor)
     local restore = startRivalMusic("red")
-    Q.say("Red: ...")
-    if G.PartyCount() == 0 or Q.ask("Red holds up a Poké Ball. Battle him?") ~= 1 then
+    Q.say(L("ship.red"))
+    if G.PartyCount() == 0 or Q.ask(L("ship.red_holds_up_a_pok_ball")) ~= 1 then
         return restore()
     end
     local won = duelRed("ship", Q.map(675):npc(actor:Inspect().object), "foughtShipRed", restore)
     if won == false then return end
     if won then
-        Q.say("Red tips his cap. Then he turns back to the sea.")
+        Q.say(L("ship.red_tips_his_cap_then_he"))
         actor:Face(0)
         state.foughtShipRed = true
     end
@@ -90,7 +91,7 @@ local starters = {
 local function challenge(actor)
     local pos, p = actor:Inspect(), player:position()
     if not pos or not p or not blueWaiting() then return end
-    local name = state.rivalName or "Blue"
+    local name = state.rivalName or L("character.blue")
     local steps = {}
     if pos.x ~= p.x and pos.z < p.z then
         steps[1] = (pos.x > p.x and M.left or M.right)(math.abs(p.x - pos.x))
@@ -103,19 +104,19 @@ local function challenge(actor)
         actors.leave(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(12)})
     end
     if state.foughtShipRed then
-        Q.say(name .. ": So you battled Red on the bow? I asked him how it went.")
-        Q.say(name .. ": He gave me a thumbs-up. Still no idea who won!")
-        Q.say(name .. ": I'll catch you next time. The captain's up those stairs.")
+        Q.say(L("ship.1_so_you_battled_red_on", name))
+        Q.say(L("ship.1_he_gave_me_a_thumbs", name))
+        Q.say(L("ship.1_ill_catch_you_next_time", name))
         restoreMusic()
         leave()
         state.spokeShipBlue = true
         return
     end
-    Q.say(name .. ": Hey! Did you come to see the captain too?")
-    Q.say(name .. ": The deck keeps rocking, but my team hasn't missed a step. How about yours?")
+    Q.say(L("ship.1_hey_did_you_come_to", name))
+    Q.say(L("ship.1_the_deck_keeps_rocking_but", name))
     while not starters[state.starterChoice1g] do
-        state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
-            {"Bulbasaur", "Charmander", "Squirtle"})
+        state.starterChoice1g = Q.choose(L("ship.which_pok_mon_did_you_choose"),
+            {L("ship.bulbasaur"), L("ship.charmander"), L("ship.squirtle")})
     end
     state.challengedShipBlue = true
     local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, classes.blue, {
@@ -125,8 +126,8 @@ local function challenge(actor)
     restoreMusic()
     if not won then return end
     state.beatShipRival = true
-    Q.say(name .. ": All right, you win. The captain's up those stairs. He knows Cut, but he's looking a little green.")
-    Q.say(name .. ": I'm getting back on dry land before they cast off!")
+    Q.say(L("ship.1_all_right_you_win_the", name))
+    Q.say(L("ship.1_im_getting_back_on_dry", name))
     leave()
 end
 actors.place {id = "ship-rival", zone = UPPER, x = 33, z = 5, sprite = 12548, dir = 1,
@@ -152,27 +153,27 @@ local function captain(actor)
     end
     if not state.helpedCaptain then
         -- FireRed: he keeps his back turned until the massage is over.
-        Q.say("Captain: Even at anchor I can feel the swell. Could you rub my back for a moment?")
+        Q.say(L("ship.captain_even_at_anchor_i_can"))
         local jingle = G.PlaySound(2110) -- PARTY_RESTORED
-        Q.say("You rubbed the captain's back. Rub-rub… Rub-rub…")
+        Q.say(L("ship.you_rubbed_the_captains_back_rub"))
         if jingle then waitFrames(26) end
         state.helpedCaptain = true
         facePlayer()
-        Q.say("Captain: Ah, that's better! Here, I'll teach you a trick we use to clear the rigging.")
+        Q.say(L("ship.captain_ah_thats_better_here_ill"))
     end
     facePlayer()
     if not state.gotHM01 then
         if not player:hasItem(items.hm01) and not player:receiveItem(items.hm01) then
-            Q.say("Captain: Your Bag's full. I'll keep this machine on my desk until you have room.")
+            Q.say(L("ship.captain_your_bags_full_ill_keep"))
             actor:Face(0)
             return
         end
         state.gotHM01 = true
-        Q.reward(items.hm01, "HM01", "Cut", items.keyItemJingle)
-        Q.say("You received HM01! Cut was added to the TMs & HMs Pocket.")
+        Q.reward(items.hm01, L("ship.hm01"), L("ship.cut"), items.keyItemJingle)
+        Q.say(L("ship.you_received_hm01_cut_was_added"))
     end
-    Q.say("Captain: Keep it in your Bag. With the Cascade Badge, a Pokémon that can learn Cut will clear small trees on land.")
-    Q.say("Captain: We're sailing as soon as you step ashore. Take one last look around before you go.")
+    Q.say(L("ship.captain_keep_it_in_your_bag"))
+    Q.say(L("ship.captain_were_sailing_as_soon_as"))
     actor:Face(0)
 end
 actors.place {id = "ship-captain", zone = OFFICE, x = 6, z = 5, dir = 0, sprite = 12553, noTurn = true, talk = captain}
@@ -228,18 +229,18 @@ World.connection(Q, LOBBY, DOCK, function()
     if state.shipLeft then return end
     Q.run("ship-disembark", function()
         if not state.gotHM01 then
-            Q.say("The ship is still taking passengers. You can go back aboard with your ticket.")
+            Q.say(L("ship.the_ship_is_still_taking_passengers"))
             return
         end
-        Q.say("Sailor: All aboard! Stand clear of the gangway!")
+        Q.say(L("ship.sailor_all_aboard_stand_clear_of"))
         if not player:walkTo(138, 312) or not player:walkTo(138, 313) or not World.block(138, 314, true, retry) then
-            Q.say("The ship is still moored. Go aboard and step ashore again when the gangway is clear.")
+            Q.say(L("ship.the_ship_is_still_moored_go"))
             return
         end
         setSail()
         state.shipLeft = true
         if not player:walkTo(138, 296) then
-            Q.say("Follow the pier north to Vermilion City.")
+            Q.say(L("ship.follow_the_pier_north_to_vermilion"))
         end
     end)
 end)

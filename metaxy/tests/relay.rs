@@ -1,7 +1,7 @@
 //! Integration tests over real TCP on ephemeral ports.
 
 mod support;
-use support::wait_state;
+use support::{capture, wait_state};
 
 use metaxy::{Config, Server};
 use std::net::SocketAddr;
@@ -979,34 +979,6 @@ async fn tls_listener() {
     assert!(got.starts_with(b"C 6\n"));
 }
 
-/// Captured log output.
-#[derive(Clone, Default)]
-struct LogBuf(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
-
-impl std::io::Write for LogBuf {
-    fn write(&mut self, b: &[u8]) -> std::io::Result<usize> {
-        self.0.lock().unwrap().extend_from_slice(b);
-        Ok(b.len())
-    }
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
-
-impl LogBuf {
-    fn text(&self) -> String {
-        String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
-    }
-}
-
-/// Run `f` with a debug-level logger on this thread and return the log.
-fn capture(json: bool) -> (LogBuf, tracing::subscriber::DefaultGuard) {
-    let buf = LogBuf::default();
-    let b = buf.clone();
-    let sub = metaxy::logging::subscriber("debug", json, move || b.clone()).unwrap();
-    (buf, tracing::subscriber::set_default(sub))
-}
-
 const SECRET_KEY: &str = "SECRETKEY.mod.zq9";
 const SECRET_BYTES: &str = "SECRETBYTES-4471";
 
@@ -1121,10 +1093,20 @@ async fn json_logs_are_json_lines_without_secrets() {
     assert!(!t.contains(SECRET_KEY) && !t.contains(SECRET_BYTES) && !t.contains(TOK1));
     assert!(t.lines().count() > 10);
     for line in t.lines() {
+        let row: serde_json::Value = serde_json::from_str(line).unwrap();
+        let fields = &row["fields"];
+        if fields.get("conn").is_some() {
+            assert!(fields["conn"].is_u64(), "{line}");
+            assert_eq!(fields["addr"], "127.0.0.1", "{line}");
+        }
+        if fields["message"] == "session created" {
+            assert_eq!(fields["name"], "Host");
+        }
         assert!(line.starts_with('{') && line.ends_with('}'), "{line}");
         assert!(line.contains("\"timestamp\":\"20") && line.contains("\"level\":\""));
     }
     assert!(t.contains("\"reason\":\"unknown-code\""));
+    assert!(t.contains("\"data_in\":30"));
 }
 
 #[tokio::test]
@@ -1179,6 +1161,7 @@ async fn refusals_and_closes_are_logged_with_their_cause() {
 /// with a new `A`.
 #[tokio::test]
 async fn air_rooms() {
+    let (log, _guard) = capture(false);
     let (_s, a) = start(Config {
         air_room: 2,
         ..cfg()
@@ -1219,6 +1202,9 @@ async fn air_rooms() {
     .await;
     p1.expect('X', "2").await;
     p2.expect('C', &r4).await;
+    let text = log.text();
+    assert!(text.lines().any(|l| l.contains("leave") && l.contains("bw:0.2.0:union") && l.contains("how=\"A\"")));
+    assert!(text.lines().any(|l| l.contains("join") && l.contains("bw:0.2.0:field") && l.contains("Bob")));
     // a bad key is refused
     let mut bad = Client::connect(a).await;
     bad.send('A', format!("k5-net/1 {TOK1} no/slash Ann").as_bytes())
@@ -1231,6 +1217,7 @@ async fn air_rooms() {
 
 #[tokio::test]
 async fn mystery_gift_events_for_a_day() {
+    let (log, _guard) = capture(false);
     let mut c = cfg();
     c.events = concat!(env!("CARGO_MANIFEST_DIR"), "/data/mystery_events.json").into();
     let (_s, a) = start(c).await;
@@ -1261,6 +1248,7 @@ async fn mystery_gift_events_for_a_day() {
             other => panic!("unexpected {other:?}"),
         }
     }
+    assert!(log.text().contains("mystery gift request"));
     assert!(titles.iter().any(|t| t == "Liberty Pass"));
     assert_eq!(cl.read(Duration::from_secs(2)).await, Got::Closed);
 }

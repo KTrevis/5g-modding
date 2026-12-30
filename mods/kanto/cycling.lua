@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local speak = require("mods.actors.speaker")
 local World = require("mods.world-kit.world")
 local Trainer = require("trainer")
@@ -17,44 +18,44 @@ local function trainer(index, zone, kind, name, x, z, dir, range, party, before,
 end
 
 local biker, tough, keeper = {12573,72}, {61,57}, {30,50}
-trainer(1, north, biker, "Kip", 39,42, 2,3, {{88,29,1,103,107,124,50}, {109,29,26,108,124,123,33}},
-    "Hold up! Can you tell which tire smells funny?", "Oh. Grimer got into my saddlebag again.")
-trainer(2, north, tough, "Finn", 36,44, 3,4, {{66,28,62,2,69,193,279}, {56,28,72,2,154,116,69}, {66,28,62,2,69,193,279}},
-    "My crew can lift a bike with one finger!", "Putting it down gently is harder.")
-trainer(3, north, tough, "Dale", 33,43, 0,2, {{56,29,72,2,154,116,69}, {66,29,62,2,69,193,279}},
-    "You got past that sleeping giant?", "I tried ringing my bell for an hour.")
-trainer(4, north, biker, "Rudy", 31,42, 2,3, {{110,33,26,120,124,108,114}},
-    "My partner runs on fumes!", "Best stay upwind of us.")
-trainer(5, north, tough, "Gene", 28,41, 3,3, {{56,29,72,2,154,116,69}, {66,29,62,2,69,193,279}},
-    "Last one up the hill carries the bikes!", "Machop likes that part best.")
-trainer(6, north, biker, "Walt", 25,43, 3,4, {{110,28,26,108,124,123,33}, {109,28,26,108,124,123,33}, {110,28,26,108,124,123,33}},
-    "I found a shortcut through a drain.", "Now my whole gang smells like a drain!")
-trainer(7, slope, tough, "Leon", 33,19, 2,4, {{56,29,72,2,154,116,69}, {57,29,72,154,116,69,99}},
-    "Race you to the next bend!", "My Primeape hates coming second.")
-trainer(8, slope, tough, "Glen", 32,16, 3,3, {{66,29,62,2,69,193,279}, {68,29,62,2,69,193,279}},
-    "We train with the wind against us.", "Now for the ride back up!")
-trainer(9, slope, biker, "Clay", 30,18, 0,4, {{110,28,26,108,124,123,33}, {109,28,26,108,124,123,33}, {110,28,26,108,124,123,33}},
-    "Did you see that cloud behind me?", "No rain today. Just Weezing.")
-trainer(10, slope, biker, "Lyle", 27,32, 2,3, {{89,33,1,50,124,107,103}},
-    "See that slick on the road?", "I'll get a mop.")
-trainer(11, slope, biker, "Oren", 39,34, 3,4, {{100,29,43,209,49,103,268}, {100,29,43,209,49,103,268}},
-    "Those red lights aren't reflectors!", "They spark every time I brake.")
-trainer(12, slope, tough, "Hank", 41,58, 2,2, {{67,33,62,69,193,279,233}},
-    "My chain snapped. Want a battle while I wait?", "Machoke just tied the ends together!")
-trainer(13, slope, tough, "Bert", 24,68, 3,3, {{56,26,72,2,154,116,69}, {56,26,72,2,154,116,69}, {68,26,62,2,69,193,279}, {66,26,62,2,69,193,279}},
-    "Four training partners. Pick a lane!", "We take turns leading the pack.")
-trainer(14, slope, tough, "Cody", 39,98, 3,4, {{57,29,72,154,116,69,99}, {67,29,62,2,69,193,279}},
-    "My partners keep racing each other.", "At least we all made it here together.")
-trainer(15, slope, biker, "Joel", 27,98, 2,3, {{110,29,26,124,108,123,33}, {89,29,1,103,107,124,50}},
-    "Hear the sea below us?", "I come down here to listen to the waves.")
-trainer(16, slope, biker, "Rex", 32,119, 1,3, {{109,25,26,108,124,123,33}, {110,25,26,108,124,123,33}, {109,25,26,108,124,123,33}, {109,25,26,108,124,123,33}, {110,25,26,108,124,120,33}},
-    "One last sprint before the bend!", "Stay on the road. It turns east for Fuchsia.")
-trainer(17, south, keeper, "Noel", 42,23, 3,4, {{21,29,51,43,31,228,332}, {22,29,51,45,43,31,228}},
-    "I can spot a Spearow from a mile away!", "Fearow spotted you first.")
-trainer(18, south, keeper, "Evan", 46,26, 2,4, {{85,34,50,228,31,161,99}},
-    "Can a bird outrun a bike?", "Dodrio would rather run than fly.")
-trainer(19, south, keeper, "Ivo", 48,24, 2,4, {{21,26,51,43,31,228,332}, {21,26,51,43,31,228,332}, {22,26,51,45,43,31,228}, {21,26,51,43,31,228,332}},
-    "Listen for the leader of my flock.", "One low call and three high ones. Hear it?")
+trainer(1, north, biker, L("cycling.kip"), 39,42, 2,3, {{88,29,1,103,107,124,50}, {109,29,26,108,124,123,33}},
+    L("cycling.hold_up_can_you_tell_which"), L("cycling.oh_grimer_got_into_my_saddlebag"))
+trainer(2, north, tough, L("cycling.finn"), 36,44, 3,4, {{66,28,62,2,69,193,279}, {56,28,72,2,154,116,69}, {66,28,62,2,69,193,279}},
+    L("cycling.my_crew_can_lift_a_bike"), L("cycling.putting_it_down_gently_is_harder"))
+trainer(3, north, tough, L("cycling.dale"), 33,43, 0,2, {{56,29,72,2,154,116,69}, {66,29,62,2,69,193,279}},
+    L("cycling.you_got_past_that_sleeping_giant"), L("cycling.i_tried_ringing_my_bell_for"))
+trainer(4, north, biker, L("cycling.rudy"), 31,42, 2,3, {{110,33,26,120,124,108,114}},
+    L("cycling.my_partner_runs_on_fumes"), L("cycling.best_stay_upwind_of_us"))
+trainer(5, north, tough, L("cycling.gene"), 28,41, 3,3, {{56,29,72,2,154,116,69}, {66,29,62,2,69,193,279}},
+    L("cycling.last_one_up_the_hill_carries"), L("cycling.machop_likes_that_part_best"))
+trainer(6, north, biker, L("cycling.walt"), 25,43, 3,4, {{110,28,26,108,124,123,33}, {109,28,26,108,124,123,33}, {110,28,26,108,124,123,33}},
+    L("cycling.i_found_a_shortcut_through_a"), L("cycling.now_my_whole_gang_smells_like"))
+trainer(7, slope, tough, L("cycling.leon"), 33,19, 2,4, {{56,29,72,2,154,116,69}, {57,29,72,154,116,69,99}},
+    L("cycling.race_you_to_the_next_bend"), L("cycling.my_primeape_hates_coming_second"))
+trainer(8, slope, tough, L("cycling.glen"), 32,16, 3,3, {{66,29,62,2,69,193,279}, {68,29,62,2,69,193,279}},
+    L("cycling.we_train_with_the_wind_against"), L("cycling.now_for_the_ride_back_up"))
+trainer(9, slope, biker, L("cycling.clay"), 30,18, 0,4, {{110,28,26,108,124,123,33}, {109,28,26,108,124,123,33}, {110,28,26,108,124,123,33}},
+    L("cycling.did_you_see_that_cloud_behind"), L("cycling.no_rain_today_just_weezing"))
+trainer(10, slope, biker, L("cycling.lyle"), 27,32, 2,3, {{89,33,1,50,124,107,103}},
+    L("cycling.see_that_slick_on_the_road"), L("cycling.ill_get_a_mop"))
+trainer(11, slope, biker, L("cycling.oren"), 39,34, 3,4, {{100,29,43,209,49,103,268}, {100,29,43,209,49,103,268}},
+    L("cycling.those_red_lights_arent_reflectors"), L("cycling.they_spark_every_time_i_brake"))
+trainer(12, slope, tough, L("cycling.hank"), 41,58, 2,2, {{67,33,62,69,193,279,233}},
+    L("cycling.my_chain_snapped_want_a_battle"), L("cycling.machoke_just_tied_the_ends_together"))
+trainer(13, slope, tough, L("cycling.bert"), 24,68, 3,3, {{56,26,72,2,154,116,69}, {56,26,72,2,154,116,69}, {68,26,62,2,69,193,279}, {66,26,62,2,69,193,279}},
+    L("cycling.four_training_partners_pick_a_lane"), L("cycling.we_take_turns_leading_the_pack"))
+trainer(14, slope, tough, L("cycling.cody"), 39,98, 3,4, {{57,29,72,154,116,69,99}, {67,29,62,2,69,193,279}},
+    L("cycling.my_partners_keep_racing_each_other"), L("cycling.at_least_we_all_made_it"))
+trainer(15, slope, biker, L("cycling.joel"), 27,98, 2,3, {{110,29,26,124,108,123,33}, {89,29,1,103,107,124,50}},
+    L("cycling.hear_the_sea_below_us"), L("cycling.i_come_down_here_to_listen"))
+trainer(16, slope, biker, L("cycling.rex"), 32,119, 1,3, {{109,25,26,108,124,123,33}, {110,25,26,108,124,123,33}, {109,25,26,108,124,123,33}, {109,25,26,108,124,123,33}, {110,25,26,108,124,120,33}},
+    L("cycling.one_last_sprint_before_the_bend"), L("cycling.stay_on_the_road_it_turns"))
+trainer(17, south, keeper, L("cycling.noel"), 42,23, 3,4, {{21,29,51,43,31,228,332}, {22,29,51,45,43,31,228}},
+    L("cycling.i_can_spot_a_spearow_from"), L("cycling.fearow_spotted_you_first"))
+trainer(18, south, keeper, L("cycling.evan"), 46,26, 2,4, {{85,34,50,228,31,161,99}},
+    L("cycling.can_a_bird_outrun_a_bike"), L("cycling.dodrio_would_rather_run_than_fly"))
+trainer(19, south, keeper, L("cycling.ivo"), 48,24, 2,4, {{21,26,51,43,31,228,332}, {21,26,51,43,31,228,332}, {22,26,51,45,43,31,228}, {21,26,51,43,31,228,332}},
+    L("cycling.listen_for_the_leader_of_my"), L("cycling.one_low_call_and_three_high"))
 
 -- The tree, like the other Kanto shortcuts, stays cut in this save.
 actors.place {zone = north, id = "cutRoute16", sprite = moves.cutTreeSprite, x = 55, z = 201, dir = 1,
@@ -70,28 +71,28 @@ end
 actors.place {zone = 537, id = "fly-fearow", sprite = 4118, x = 10, z = 5, dir = 2,
     talk = function()
         Mod.Game.PlayCry(22)
-        Q.say("Fearow spreads its wings. Fwee-ow!")
+        Q.say(L("cycling.fearow_spreads_its_wings_fwee_ow"))
     end}
 actors.place {zone = 537, id = "fly-pilot", sprite = 14, x = 5, z = 5, dir = 3,
     talk = function()
         if not state.gotHM02 and not Q.player:hasItem(items.hm02) then
-            Q.say("You found my little hideaway! Fearow and I take the short way home.")
-            if not Q.player:receiveItem(items.hm02) then Q.say("Make room in your Bag for a Hidden Machine.") return end
+            Q.say(L("cycling.you_found_my_little_hideaway_fearow"))
+            if not Q.player:receiveItem(items.hm02) then Q.say(L("cycling.make_room_in_your_bag_for")) return end
             state.gotHM02 = true
-            Q.say("You received HM02! It teaches Fly.")
-            Q.reward(items.hm02, "HM02 - Fly", "Route 16")
+            Q.say(L("cycling.you_received_hm02_it_teaches_fly"))
+            Q.reward(items.hm02, L("cycling.hm02_fly"), L("cycling.route_16"))
         end
         if not moves.canUseFieldMove(19) then
-            Q.say("You'll need the Thunder Badge from Vermilion to use Fly outside of battle.")
+            Q.say(L("cycling.youll_need_the_thunder_badge_from"))
         else
-            Q.say("Pick Fly in the Pokémon menu. With HM02 in your Bag, a Pokémon that can learn Fly can carry you back to familiar towns.")
+            Q.say(L("cycling.pick_fly_in_the_pok_mon"))
         end
     end}
 
 -- Both gates face east. Seal the entire west approach, including the edges
 -- off the carpet. Keep the exit clear for a stranded rider coming from the west.
 local P = require("mods.progression-kit.progression")
-local riding = P.define("cycling.bicycle", {{label="Bring a Bicycle", test=function()
+local riding = P.define("cycling.bicycle", {{label=L("cycling.bring_a_bicycle"), test=function()
     return Q.player:hasItem(items.bicycle)
 end}})
 local function gate(zone, first, last)
@@ -107,9 +108,9 @@ local function gate(zone, first, last)
     end)
     local function check()
         if Q.player:hasItem(items.bicycle) then
-            Q.say("You've got your Bicycle. Keep an eye out for other riders on the hill!")
+            Q.say(L("cycling.youve_got_your_bicycle_keep_an"))
         else
-            Q.say("Cycling Road is for bicycles only. The Bike Shop is in Cerulean City.")
+            Q.say(L("cycling.cycling_road_is_for_bicycles_only"))
         end
     end
     if zone == 543 then
@@ -132,57 +133,57 @@ local function gate(zone, first, last)
 end
 gate(538, 9, 13)
 gate(543, 4, 11) -- Bookshelves close the passage at (5,3).
-resident(538, "cycling-walker", 44, 8, 4, 2, "The north path is open to walkers. There's a cottage just beyond the gate.")
-resident(718, "cycling-boy", 8, 7, 5, 2, "My girlfriend and I have matching bikes. We're watching the riders line up before our first trip down the hill!")
-resident(718, "cycling-girl", 9, 5, 6, 3, "We're taking our new bikes down to the sea. Maybe that huge bird by the cottage will race us!")
+resident(538, "cycling-walker", 44, 8, 4, 2, L("cycling.the_north_path_is_open_to"))
+resident(718, "cycling-boy", 8, 7, 5, 2, L("cycling.my_girlfriend_and_i_have_matching"))
+resident(718, "cycling-girl", 9, 5, 6, 3, L("cycling.were_taking_our_new_bikes_down"))
 actors.place {zone = 720, id = "cycling-trader", sprite = 12, x = 9, z = 6, dir = 2,
     talk = function()
-        if state.tradedMarc then Q.say("My new friend loves the river. How's MARC?") return end
-        if Q.ask("Would you trade a Golduck or Slowbro for MARC, my Lickitung?") ~= 1 then return end
-        local mon = Q.choosePokemon("Choose a Golduck or Slowbro.", function(m)
-            return (m:Name() or "Pokémon") .. " Lv. " .. m.level
+        if state.tradedMarc then Q.say(L("cycling.my_new_friend_loves_the_river")) return end
+        if Q.ask(L("cycling.would_you_trade_a_golduck_or")) ~= 1 then return end
+        local mon = Q.choosePokemon(L("cycling.choose_a_golduck_or_slowbro"), function(m)
+            return L("cycling.1_lv_2", (m:Name() or L("cycling.pok_mon")), m.level)
         end)
         if not mon then return end
-        if mon.species ~= 80 and mon.species ~= 55 then Q.say("I need a Golduck or Slowbro. I'll wait here.") return end
-        if not mon:Trade {wanted = mon.species, species = 108, trainer = "Toby", trainerId = 50720,
+        if mon.species ~= 80 and mon.species ~= 55 then Q.say(L("cycling.i_need_a_golduck_or_slowbro")) return end
+        if not mon:Trade {wanted = mon.species, species = 108, trainer = L("cycling.toby"), trainerId = 50720,
             female = false, nickname = "MARC"} then
-            Q.say("The trade didn't go through. Check for a held item first.")
+            Q.say(L("cycling.the_trade_didnt_go_through_check"))
             return
         end
         state.tradedMarc = true
-        Q.say("You received MARC, a Lickitung!")
+        Q.say(L("cycling.you_received_marc_a_lickitung"))
     end}
 
 local groundItem = require("pickup")
 local function hidden(x, z, flag, item, name)
     groundItem(slope, flag, x, z + origin[slope], item, name, {
-        hidden = true, location = "Cycling Road", message = "You found a " .. name .. " by the roadside!",
+        hidden = true, location = L("cycling.cycling_road"), message = L("cycling.you_found_a_1_by_the", name),
     })
 end
-hidden(37, 14, "cyclingCandy", 50, "Rare Candy")
-hidden(27, 45, "cyclingRestore", 23, "Full Restore")
-hidden(42, 72, "cyclingPPUp", 51, "PP Up")
-hidden(25, 91, "cyclingRevive", 29, "Max Revive")
-hidden(30, 121, "cyclingElixir", 41, "Max Elixir")
+hidden(37, 14, "cyclingCandy", 50, L("cycling.rare_candy"))
+hidden(27, 45, "cyclingRestore", 23, L("cycling.full_restore"))
+hidden(42, 72, "cyclingPPUp", 51, L("cycling.pp_up"))
+hidden(25, 91, "cyclingRevive", 29, L("cycling.max_revive"))
+hidden(30, 121, "cyclingElixir", 41, L("cycling.max_elixir"))
 
 local function sign(zone, x, z, text)
     Q.map(zone):onInteract(x, z + origin[zone], function() Q.say(text) end)
 end
-sign(north, 28, 47, "Cycling Road - Follow Route 17 south to Fuchsia City.")
-sign(south, 13, 7, "Route 18 - North to Cycling Road. East to Fuchsia City.")
-sign(south, 39, 17, "End of Cycling Road. Walk your bike through the gate.")
-sign(south, 54, 17, "Route 18 - Fuchsia City is just ahead to the east.")
-sign(slope, 34, 47, "Route 17 - Celadon City to Fuchsia City. Check the verges for lost items.")
-sign(slope, 34, 62, "Trainer Tips - Even two Pokémon of the same species and level can have different strengths.")
-sign(slope, 34, 77, "Trainer Tips - Pull over to the side before you check your Bag.")
-sign(slope, 34, 92, "Keep the road clean! Throw Poké Balls, not litter.")
-sign(slope, 34, 111, "End of the slope ahead. Watch for the bend to Fuchsia City.")
+sign(north, 28, 47, L("cycling.cycling_road_follow_route_17_south"))
+sign(south, 13, 7, L("cycling.route_18_north_to_cycling_road"))
+sign(south, 39, 17, L("cycling.end_of_cycling_road_walk_your"))
+sign(south, 54, 17, L("cycling.route_18_fuchsia_city_is_just"))
+sign(slope, 34, 47, L("cycling.route_17_celadon_city_to_fuchsia"))
+sign(slope, 34, 62, L("cycling.trainer_tips_even_two_pok_mon"))
+sign(slope, 34, 77, L("cycling.trainer_tips_pull_over_to_the"))
+sign(slope, 34, 92, L("cycling.keep_the_road_clean_throw_pok"))
+sign(slope, 34, 111, L("cycling.end_of_the_slope_ahead_watch"))
 
 local observe = require("lookout")
 local function view(zone, x, scene, text)
     Q.map(zone):onInteract(x, 3, function() observe(scene, text) end)
 end
-view(718, 4, "store", "Celadon Department Store.")
-view(718, 8, "road", "Cycling Road stretches south.")
-view(720, 6, "pallet", "The rooftops of Pallet Town.")
-view(720, 11, "swim", "Swimmers are heading out to sea.")
+view(718, 4, "store", L("cycling.celadon_department_store"))
+view(718, 8, "road", L("cycling.cycling_road_stretches_south"))
+view(720, 6, "pallet", L("cycling.the_rooftops_of_pallet_town"))
+view(720, 11, "swim", L("cycling.swimmers_are_heading_out_to_sea"))

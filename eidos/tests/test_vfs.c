@@ -96,7 +96,7 @@ static void build_tree(void)
     write_file(T_BASE "/only_base.txt", "b");
     write_file(T_MOD "/shared.txt", "mod");
     write_file(T_MOD "/only_mod.txt", "m");
-    write_file(T_MOD "/strings.txt", "dex.results = MATCHES\n");
+    write_file(T_MOD "/strings.txt", "dex.results = MATCHES\ndex.island.name = ISLE\ndex.island.title = ISLE DEX\n");
     write_file(T_MOD "/kanto.dex", "FIRST\nLOCAL DEX\n10 25 61\n");
     write_file(T_MOD "/island.dex", "ISLAND\nISLAND DEX\n25 7 1\n");
     write_file(T_MOD "/invalid.dex", "INVALID\nINVALID DEX\n7 7\n");
@@ -167,7 +167,8 @@ int main(void)
     BW_CHECK_EQ("campaign order", bw_dex_regional(25), 2);
     BW_CHECK_EQ("campaign excludes absent species", bw_dex_regional(1), -1);
     bw_dex_cycle();
-    BW_CHECK_EQ("modded catalog label", strcmp(bw_dex_region_name(), "ISLAND"), 0);
+    BW_CHECK_EQ("modded catalog label", strcmp(bw_dex_region_name(), "ISLE"), 0);
+    BW_CHECK_EQ("modded catalog title", strcmp(bw_dex_region_title(), "ISLE DEX"), 0);
     BW_CHECK_EQ("regional order", bw_dex_regional(25), 1);
     BW_CHECK_EQ("missing species", bw_dex_regional(2), -1);
     BW_CHECK_EQ("duplicate species rejected", bw_dex_set_regions("invalid", 8), 0);

@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 -- Follow the north wind from Vermilion to Cerulean Cape.
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, patrol = require("actors"), require("mods.actors.patrol")
@@ -135,15 +136,15 @@ end
 
 sighting {
     step=HARBOR, zone=650, id="suicune-port", x=138, z=290, ex=140, ez=289,
-    before="Eusine: Shh! See that mane? I've followed Suicune all the way from Johto. This is the closest I've ever been!",
-    after="Eusine: Did you see it turn? It looked straight at you!",
-    hint="Eusine: A sailor saw it running over the waves off Route 14. Meet me on the grassy bank by the sea!",
+    before=L("suicune.eusine_shh_see_that_mane_ive"),
+    after=L("suicune.eusine_did_you_see_it_turn"),
+    hint=L("suicune.eusine_a_sailor_saw_it_running"),
 }
 sighting {
     step=COAST, zone=530, id="suicune-coast", x=213, z=358, ex=212, ez=363,
-    before="Eusine: Shh... Look at the tall grass by the fence. Something moved!",
-    after="Eusine: It's heading out to sea! Up north, I know a quiet cape where the sea comes right up to a little cottage.",
-    hint="Eusine: Cross Nugget Bridge and follow Route 25 east. I'll meet you past Bill's cottage!",
+    before=L("suicune.eusine_shh_look_at_the_tall"),
+    after=L("suicune.eusine_its_heading_out_to_sea"),
+    hint=L("suicune.eusine_cross_nugget_bridge_and_follow"),
 }
 
 local function atCape()
@@ -151,12 +152,12 @@ local function atCape()
 end
 
 local function welcome()
-    if stage() == CHALLENGE then return Q.say("Eusine: Go on. Suicune is waiting for you.") end
+    if stage() == CHALLENGE then return Q.say(L("suicune.eusine_go_on_suicune_is_waiting")) end
     local mon = patrol.GetNPC("cape-suicune")
     if not mon then return end
-    Q.say("Eusine: For ten years I've chased that north wind. Now, for once, it's perfectly still.")
+    Q.say(L("suicune.eusine_for_ten_years_ive_chased"))
     reveal(mon)
-    Q.say("Eusine: I think I finally understand. It came here to meet you. Go on!")
+    Q.say(L("suicune.eusine_i_think_i_finally_understand"))
     s.suicuneStage = CHALLENGE
 end
 
@@ -164,7 +165,7 @@ actors.place {zone=469, id="cape-eusine", x=238, z=31, dir=3, sprite=0x3124,
     when=function() return atCape() or stage() == CAUGHT end,
     talk=function()
         if stage() == CAUGHT then
-            return Q.say("Eusine: Say hello to Suicune for me. I still smile every time the north wind blows.")
+            return Q.say(L("suicune.eusine_say_hello_to_suicune_for"))
         end
         welcome()
     end}
@@ -172,7 +173,7 @@ actors.place {zone=469, id="cape-eusine", x=238, z=31, dir=3, sprite=0x3124,
 actors.place {zone=469, id="cape-suicune", x=241, z=29, dir=1, sprite=4374,
     when=atCape, talk=function(mon)
         if stage() == CAPE then welcome() end
-        if stage() ~= CHALLENGE or Q.ask("Suicune stands its ground. Challenge Suicune?") ~= 1 then return end
+        if stage() ~= CHALLENGE or Q.ask(L("suicune.suicune_stands_its_ground_challenge_sui")) ~= 1 then return end
         G.PlayCry(245)
         if Q.wildBattle(245, 65, nil, 1143, legacyTraits()) == G.OUTCOME_CAUGHT then
             caught()
