@@ -121,7 +121,7 @@ from a PNG file in the mod, without editing a/0/4/8 or a/0/4/9.
     <code> = <picture.png> [like <code>]
 
     0x1001 = sprites/youngster.png          # replaces code 0x1001's sprite
-    0x3100 = sprites/guard.png like 0x0D    # a new code: 0x0D's row, this sprite
+    0x3200 = sprites/guard.png like 0x0D    # a new code: 0x0D's row, this sprite
 
 A game code keeps its row (size, shadow, footprints, walking animation)
 and gets the new sprite. A new code from `0x3000` to `0x3EFF` needs
@@ -135,7 +135,8 @@ A mod can also add codes in the same range as rows of its own a/0/4/8
 appended after the game's 799 (each row holds its code in its first two
 bytes), with its sprites in a/0/4/9. eidos finds those rows by that code.
 An `overworld.txt` line for such a code replaces its sprite and keeps its
-row. Codes from `0x3F00` are eidos's own, and codes from `0x4000` are read
+row. Before adding a code, check that neither place already uses it: Kanto's
+a/0/4/8 holds `0x3100` to `0x3122`. Codes from `0x3F00` are eidos's own, and codes from `0x4000` are read
 as variables by the game's scripts.
 
 Some zones load their people's sprites ahead from a/0/5/8, which holds a
