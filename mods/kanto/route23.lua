@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local Q = require("mods.scenario-kit.quest")
 local P = require("mods.progression-kit.progression")
@@ -10,9 +11,9 @@ local originZ = 32
 local function checkpoint(badge, center, localZ, name, city, welcome)
     local z = originZ + localZ
     local key = "route23Pass" .. badge
-    local earned = P.badge(badge, name .. " Badge")
+    local earned = P.badge(badge, L("route23.1_badge", name))
     local passed = P.define("route23." .. badge, {
-        P.flag(Q.data, key, "Pass the inspection"),
+        P.flag(Q.data, key, L("route23.pass_the_inspection")),
         earned,
     })
     local function closed() return not passed() end
@@ -22,15 +23,15 @@ local function checkpoint(badge, center, localZ, name, city, welcome)
 
     local function inspect()
         if not earned.test() then
-            Q.say("This post needs the " .. name .. " Badge. Try the Gym in " .. city .. ".")
+            Q.say(L("route23.this_post_needs_the_1_badge", name, city))
             return
         end
         if not retry(open) then
             gate()
-            return Q.say("The gate is stuck. Please try again.")
+            return Q.say(L("route23.the_gate_is_stuck_please_try"))
         end
         if not Q.data[key] then
-            Q.say(name .. " Badge verified. " .. welcome)
+            Q.say(L("route23.1_badge_verified_2", name, welcome))
             Q.data[key] = true
         else
             Q.say(welcome)
@@ -50,17 +51,17 @@ local function checkpoint(badge, center, localZ, name, city, welcome)
     end)
 end
 
-checkpoint(1, 18, 151, "Cascade", "Cerulean City", "The next arch is to the west.")
-checkpoint(2, 11, 142, "Thunder", "Vermilion City", "Take the paved path east.")
-checkpoint(3, 17, 125, "Rainbow", "Celadon City", "Use Surf beyond this arch.")
-checkpoint(4, 18, 114, "Soul", "Fuchsia City", "Head west around the island.")
-checkpoint(5, 12, 96, "Marsh", "Saffron City", "Land on the north bank.")
-checkpoint(6, 17, 63, "Volcano", "Cinnabar Island", "One more inspection before the cave.")
-checkpoint(7, 9, 37, "Earth", "Viridian City", "All eight! Victory Road is yours to explore.")
+checkpoint(1, 18, 151, L("route23.cascade"), L("route23.cerulean_city"), L("route23.the_next_arch_is_to_the"))
+checkpoint(2, 11, 142, L("route23.thunder"), L("route23.vermilion_city"), L("route23.take_the_paved_path_east"))
+checkpoint(3, 17, 125, L("route23.rainbow"), L("route23.celadon_city"), L("route23.use_surf_beyond_this_arch"))
+checkpoint(4, 18, 114, L("route23.soul"), L("route23.fuchsia_city"), L("route23.head_west_around_the_island"))
+checkpoint(5, 12, 96, L("route23.marsh"), L("route23.saffron_city"), L("route23.land_on_the_north_bank"))
+checkpoint(6, 17, 63, L("route23.volcano"), L("route23.cinnabar_island"), L("route23.one_more_inspection_before_the_cave"))
+checkpoint(7, 9, 37, L("route23.earth"), L("route23.viridian_city"), L("route23.all_eight_victory_road_is_yours"))
 
 route:onInteract(7, originZ + 33, function()
-    Q.say("Victory Road. Bring a partner who can use Strength to move boulders.")
+    Q.say(L("route23.victory_road_bring_a_partner_who"))
 end)
 route:onInteract(21, originZ + 3, function()
-    Q.say("Indigo Plateau. Take the pass on your left to reach the Pokémon League.")
+    Q.say(L("route23.indigo_plateau_take_the_pass_on"))
 end)

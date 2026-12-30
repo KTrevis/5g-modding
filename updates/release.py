@@ -386,23 +386,23 @@ def client_zip(host, dest, public, key, url, cache):
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
             write_runtime(out, host, cache, release["mods"])
             for component, pkg in release["packages"].items():
-                prefix = "Kanto/tools/" if component == "engine" else "Kanto/."
+                prefix = "K5/tools/" if component == "engine" else "K5/."
                 with zipfile.ZipFile(public / (pkg["sha256"] + ".zip")) as archive:
                     for path in pkg["files"]:
                         out.writestr(prefix + path, archive.read(path))
             ui = release["windows_ui"]
             with zipfile.ZipFile(public / (ui["sha256"] + ".zip")) as archive:
                 for path in ui["files"]:
-                    out.writestr("Kanto/" + path, archive.read(path))
+                    out.writestr("K5/" + path, archive.read(path))
             # A fresh Windows ZIP already records this version as installed.
             if maps_pkg := release.get("maps"):
                 patches = [n for n in maps_pkg["files"] if n.startswith((model_patches.PREFIX, generators.PREFIX))]
                 if patches:
                     with zipfile.ZipFile(public / (maps_pkg["sha256"] + ".zip")) as archive:
                         for path in patches:
-                            out.writestr("Kanto/." + path, archive.read(path))
-            out.writestr("Kanto/tools/private-mods-v1", b"1")
-            out.write(bootstrap, "Kanto/eidos.exe")
-            out.writestr("Kanto/tools/channel.json", encode(config))
-            out.writestr("Kanto/" + STATE, raw)
+                            out.writestr("K5/." + path, archive.read(path))
+            out.writestr("K5/tools/private-mods-v1", b"1")
+            out.write(bootstrap, "K5/eidos.exe")
+            out.writestr("K5/tools/channel.json", encode(config))
+            out.writestr("K5/" + STATE, raw)
         tmp.replace(dest)

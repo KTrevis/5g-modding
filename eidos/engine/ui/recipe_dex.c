@@ -26,6 +26,7 @@
  * of presses, one every few frames, while the game's list is idle).
  */
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,6 +44,9 @@
 #include "textbox.h"
 #include "theme.h"
 #include "dex_data.h"
+#include "mod_state.h"
+#include "regions.h"
+#include "region_wild.h"
 #include "bw_limits.h"
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -1155,6 +1159,160 @@ static const UiImage *map_scaled(const u8 *scr, int tw, int th)
 
 static u8 *g_area_px;           /* MAP_SW x MAP_SH, made when the page is first shown */
 
+extern const BwModState *bw_mod_state_table(void) DEX_WEAK;
+
+#define MSG_AREA      0xEA      /* the AREA page's own words */
+#define AREA_UNKNOWN  0x80      /* its line for a Pokemon with no place */
+
+/* The cartridge page's own sprites (zukan_detail_area.c): the shapes that
+ * light its places, a town's disc then a landmark's, and the player's pointer. */
+static const UiSheet AREA_HOMES = { "a/1/5/9", 15, 5, 28, 45 }, AREA_MARKS = { "a/0/8/5", 8, 2, 12, 19 };
+enum { HOME_TOWN = 0, HOME_SPOT = 1, MARK_PLAYER = 6, MARK_FRAMES = 6, MARK_TIME = 8 };
+
+/* The DS's blend, eva sixteenths of the shape. */
+static void area_blend(int x, int y, const u8 *s, int eva)
+{
+    int k;
+    u8 *d;
+
+    if (x < 0 || y < 0 || x >= MAP_SW || y >= MAP_SH) {
+        return;
+    }
+    d = g_area_px + ((size_t)y * MAP_SW + (size_t)x) * 4u;
+    for (k = 0; k < 3; k++) {
+        d[k] = (u8)((s[k] * eva + d[k] * (16 - eva)) >> 4);
+    }
+}
+
+static void area_disc(const UiImage *im, int cx, int cy, int eva)
+{
+    int x, y;
+
+    for (y = 0; im != NULL && y < im->h; y++) {
+        for (x = 0; x < im->w; x++) {
+            const u8 *s = im->rgba + ((size_t)y * (size_t)im->w + (size_t)x) * 4u;
+
+            if (s[3] != 0) {
+                area_blend(cx - im->w / 2 + x, cy - im->h / 2 + y, s, eva);
+            }
+        }
+    }
+}
+
+/* A route's band, as wide as the game's (6 with its edge) and in the disc's
+ * two colours, along the 2-pixel road the points follow. */
+static void area_road(const BwAreaShape *road, const UiImage *disc, int eva)
+{
+    const u8 *fill, *edge;
+    int x, y, i, x0 = MAP_SW, y0 = MAP_SH, x1 = 0, y1 = 0;
+
+    if (disc == NULL) {
+        return;
+    }
+    for (i = 0; i < road->points; i++) {
+        x0 = ui_min(x0, road->at[i][0] - 4);
+        y0 = ui_min(y0, road->at[i][1] - 4);
+        x1 = ui_max(x1, road->at[i][0] + 4);
+        y1 = ui_max(y1, road->at[i][1] + 4);
+    }
+    fill = disc->rgba + ((size_t)(disc->h / 2) * (size_t)disc->w + (size_t)(disc->w / 2)) * 4u;
+    edge = disc->rgba + (size_t)(disc->h / 2) * (size_t)disc->w * 4u;
+    for (y = y0; y < y1; y++) {
+        for (x = x0; x < x1; x++) {
+            float best = 100.0f;
+
+            for (i = 0; i + 1 < road->points; i++) {
+                float ax = (float)road->at[i][0] - 0.5f, ay = (float)road->at[i][1] - 0.5f;
+                float dx = (float)road->at[i + 1][0] - 0.5f - ax, dy = (float)road->at[i + 1][1] - 0.5f - ay;
+                float len = dx * dx + dy * dy, px = (float)x - ax, py = (float)y - ay;
+                float t = len > 0.0f ? (px * dx + py * dy) / len : 0.0f, d;
+
+                t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+                px -= t * dx;
+                py -= t * dy;
+                d = px * px + py * py;
+                best = d < best ? d : best;
+            }
+            if (best <= 2.6f * 2.6f) {
+                area_blend(x, y, best <= 1.6f * 1.6f ? fill : edge, eva);
+            }
+        }
+    }
+}
+
+/*
+ * The same page in a region a mod adds: that region's own map, the places
+ * where the encounter tables hold the Pokemon (sdk/region_wild.c) lit as the
+ * cartridge lights Unova's, the player, and the game's own words when there
+ * is no place.
+ */
+static const u8 *area_region(const BwMapRegion *region, int species, int zone)
+{
+    const UiImage *map = ui_region_load(region);
+    const u8 *wild = bw_region_wild(region, (u32)species);
+    const BwAreaShape *shapes = bw_region_shapes();
+    static const u8 order[3] = { BW_AREA_ROAD, BW_AREA_SPOT, BW_AREA_TOWN };     /* towns over their roads */
+    const BwMapLabel *labels;
+    int n = bw_region_labels(region->key, &labels), i, k, pass, here, any = 0;
+    /* ZUKAN_DETAIL_AREA_UpdateBlendPulse: 1 to 15 sixteenths and back in 64 frames */
+    u32 now = bw_input_frame_number();
+    int eva = (int)((1.0f - cosf((float)(now % 64u) * (6.2831853f / 64.0f))) * 7.0f) + 1;
+    EidosUiCanvas canvas = { MAP_SW, MAP_SH, 1, g_area_px, 0 };
+    EidosUiCtx c = { .canvas = &canvas, .clip = { 0, 0, MAP_SW, MAP_SH }, .bar_top = -1 };
+
+    if (map == NULL || wild == NULL) {
+        return NULL;
+    }
+    memcpy(g_area_px, map->rgba, (size_t)MAP_SW * MAP_SH * 4u);
+    for (pass = 0; pass < 3; pass++) {
+        const int kind = order[pass];
+        const UiImage *disc = ui_cell_picture(&AREA_HOMES, kind == BW_AREA_SPOT ? HOME_SPOT : HOME_TOWN, 0, 4096, NULL, NULL);
+
+        for (i = 0; i < n; i++) {
+            if (!(wild[i >> 3] & (1u << (i & 7)))) {
+                continue;
+            }
+            any = 1;
+            if (shapes[i].kind != kind) {
+                continue;
+            }
+            for (k = 0; k < i; k++) {           /* (a cave's floors share one place) */
+                if ((wild[k >> 3] & (1u << (k & 7))) && labels[k].pos.x == labels[i].pos.x && labels[k].pos.y == labels[i].pos.y) {
+                    break;
+                }
+            }
+            if (k < i) {
+                continue;
+            }
+            if (kind == BW_AREA_ROAD) {
+                area_road(&shapes[i], disc, eva);
+            } else {
+                area_disc(disc, labels[i].pos.x, labels[i].pos.y, eva);
+            }
+        }
+    }
+    here = zone >= 0 ? bw_region_marker(labels, n, (u32)zone) : -1;
+    if (here >= 0) {
+        int ox, oy;
+        const UiImage *im = ui_cell_picture(&AREA_MARKS, MARK_PLAYER, (int)(now / MARK_TIME % MARK_FRAMES), 4096, &ox, &oy);
+
+        if (im != NULL) {
+            ui_image(&c, labels[here].pos.x + ox, labels[here].pos.y + oy, im, 1);
+        }
+    }
+    if (!any) {
+        char text[96];
+
+        if (msg_get(MSG_AREA, AREA_UNKNOWN, text, sizeof text) > 0) {
+            int tw = ui_text_w(text, UI_FONT_LARGE), y = MAP_SH / 2 - 12;
+
+            ui_fill(&c, 0, y, MAP_SW, 24, UI_RAW(0x101018), 190);
+            ui_text(&c, (MAP_SW - tw) / 2, y + ui_text_y(24, UI_FONT_LARGE), text, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+        }
+    }
+    return g_area_px;
+}
+
 static const u8 *area_map(const DexNow *v)
 {
     static const UiSheet places = { "a/0/8/5", 8, 2, 12, 19 }, homes = { "a/1/5/9", 15, 5, 28, 45 }, plates = { "a/1/5/9", 16, 6, 29, 46 };
@@ -1162,10 +1320,17 @@ static const u8 *area_map(const DexNow *v)
     const u8 *a = v->area;
     int i, eva, evb;
 
-    if (a == NULL || map == NULL || map->w != MAP_SW || map->h < MAP_SH || !ui_dsmap_ready()) {
+    const BwModState *state = bw_mod_state_table != NULL ? bw_mod_state_table() : NULL;
+    const int zone = state != NULL && state->zone != NULL ? (int)state->zone() : -1;
+    const BwMapRegion *region = ui_region_dex(zone);
+
+    if (g_area_px == NULL && (g_area_px = (u8 *)malloc((size_t)MAP_SW * MAP_SH * 4u)) == NULL) {
         return NULL;
     }
-    if (g_area_px == NULL && (g_area_px = (u8 *)malloc((size_t)MAP_SW * MAP_SH * 4u)) == NULL) {
+    if (region != NULL) {
+        return area_region(region, v->species, zone);
+    }
+    if (a == NULL || map == NULL || map->w != MAP_SW || map->h < MAP_SH || !ui_dsmap_ready()) {
         return NULL;
     }
     memcpy(g_area_px, map->rgba, (size_t)MAP_SW * MAP_SH * 4u);

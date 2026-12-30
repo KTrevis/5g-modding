@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, actors = require("mods.scenario-kit.quest"), require("actors")
 local M = require("mods.actors.patrol").Move
 local config, items = require("eon_config"), require("items")
@@ -20,19 +21,19 @@ end
 actors.place {id="steven-vermilion", zone=545, x=130, z=278, dir=2, sprite=config.steven,
     when=function() return state.leagueChampion and not state.eonIntro end,
     talk=function(actor)
-        Q.say("Steven: I'm Steven Stone, from Hoenn. Look over the harbor!")
+        Q.say(L("eon_intro.steven_im_steven_stone_from_hoenn"))
         flyby()
-        Q.say("Steven: That cry! It's Latias! She's roaming the routes of Kanto.")
-        Q.say("Steven: Watch your Town Map. She's fast!")
-        Q.say("Steven: The Enigma Stone lit up as she flew past! Here, take it.")
+        Q.say(L("eon_intro.steven_that_cry_its_latias_shes"))
+        Q.say(L("eon_intro.steven_watch_your_town_map_shes"))
+        Q.say(L("eon_intro.steven_the_enigma_stone_lit_up"))
         if not player:receiveItem(config.stone) then
-            return Q.say("Steven: Make some room in your Bag. I'll wait here.")
+            return Q.say(L("eon_intro.steven_make_some_room_in_your"))
         end
         state.eonIntro = true
         release()
-        Q.say("You received the Enigma Stone!")
-        Q.reward(config.stone, "Enigma Stone", "Key Items", items.keyItemJingle)
-        Q.say("Steven: Meet me just inside the front doors of the Pewter Museum.")
+        Q.say(L("eon_intro.you_received_the_enigma_stone"))
+        Q.reward(config.stone, L("eon_intro.enigma_stone"), L("eon_intro.key_items"), items.keyItemJingle)
+        Q.say(L("eon_intro.steven_meet_me_just_inside_the"))
         local steps = {M.right(8), M.up(10)}
         if player:position().x == 131 then table.insert(steps, 1, M.down(1)) end
         actors.leave(actor, steps)

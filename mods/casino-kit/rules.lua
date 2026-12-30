@@ -1,4 +1,5 @@
-local function build(strips, starters)
+local function build(strips, starters, words)
+    words = words or {}
     assert(#starters == 3, "expected three picture names")
     for _, mode in ipairs({"normal", "bonus"}) do
         local strip = assert(strips[mode], "missing " .. mode .. " reels")
@@ -93,8 +94,8 @@ local function build(strips, starters)
             b.left = b.left-1
             if b.left==0 then
                 s.paint,s.mood,s.extra,s.bonus = 1,-b.successes,0,nil
-                s.notice = "Bonus: "..b.successes.." matched"
-            else s.notice = s.win>0 and "Picture complete!" or "Try again!" end
+                s.notice = (words.bonus and words.bonus(b.successes) or "Bonus: "..b.successes.." matched")
+            else s.notice = s.win>0 and (words.complete or "Picture complete!") or (words.retry or "Try again!") end
             return
         end
         local jackpot
@@ -102,15 +103,15 @@ local function build(strips, starters)
         if jackpot then
             s.pending = {left=jackpot==5 and 15 or 8,successes=0,speed=math.min(3,s.chain+1)}
             s.replay = false
-            s.notice = "Jackpot! "..s.pending.left.." rounds"
+            s.notice = (words.jackpot and words.jackpot(s.pending.left) or "Jackpot! "..s.pending.left.." rounds")
             return
         end
         s.notes = next(s.wins) and math.random(0,3) or 0
         s.extra = math.min(99,s.extra+2*s.notes)
         if s.win>0 then
-            s.notice = "Won "..s.win.." coins!"
-        else s.notice = s.replay and "Replay!" or "Try again!" end
-        if s.replay then s.notice = "Free replay!" end
+            s.notice = (words.won and words.won(s.win) or "Won "..s.win.." coins!")
+        else s.notice = s.replay and (words.replay or "Replay!") or (words.retry or "Try again!") end
+        if s.replay then s.notice = (words.freeReplay or "Free replay!") end
         if s.mood<=0 and not next(s.wins) then
             s.mood = s.mood+1
         elseif s.mood>0 then

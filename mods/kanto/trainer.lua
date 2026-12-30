@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local classes = require("classes")
 local copy = require("trainer_rows")
 -- Narrative duels select a profile for their VS introductions.
@@ -20,11 +21,11 @@ local leaderRows = {
 local function resolve(name, class, party)
     local leader = leaderRows[class]
     local row
-    if class == classes.red and name == "Red" then
+    if class == classes.red and name == L("character.red") then
         row = #party == 6 and 594 or #party == 4 and 491 or rowsBySize[#party]
-    elseif class == classes.blue and name == "Blue" and #party == 4 then
+    elseif class == classes.blue and name == L("character.blue") and #party == 4 then
         row = 90 -- Same VS portrait as the lab duel, with four party slots.
-    elseif class == classes.blue and name == "Blue" and #party == 5 then
+    elseif class == classes.blue and name == L("character.blue") and #party == 5 then
         row = 91 -- Dedicated Tower duel with one extra party slot.
     elseif class == classes.giovanni and #party == 5 then
         row = rowsBySize[5] -- Viridian Gym
@@ -43,7 +44,9 @@ local trainer = require("mods.trainer-kit.trainer")({
     onSight = require("encounter_music"),
     looks = require("trainer_looks"),
     classes = require("trainer_profile"),
-    defeat = "You got the better of me!",
+    empty = L("trainer.empty"),
+    needTwo = L("trainer.need_two"),
+    defeat = L("trainer.you_got_the_better_of_me"),
     resolve = resolve,
     onTalk = function(...) return require("actors").onTalk(...) end,
     place = function(spec) return require("actors").place(spec) end,

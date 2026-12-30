@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local speak = require("mods.actors.speaker")
 local releaseRoamer = require("sevii_roamer")
 local keys = require("sevii_items")
@@ -16,7 +17,7 @@ local Seeker = require("vs_seeker")
 local s, retry = Q.data, require("scene_retry")(16)
 local function trip() return s.seviiTrip or 0 end
 local function network() return s.seviiNetwork or 0 end
-local function name() return G.GetPlayer().name or "Trainer" end
+local function name() return G.GetPlayer().name or L("sevii_network.trainer") end
 local function waiting() return s.beatBlaine and trip() == 0 and not s.seviiArrival and not s.seviiSailing end
 local function face(id, dir)
     local actor = Patrol.GetNPC(id)
@@ -118,11 +119,11 @@ cabin.when = function()
     return sailing()
 end
 local function voyage()
-    Q.say(s.seviiSailing == 1 and "Bill: All aboard! Next stop, One Island!"
-        or "Bill: All aboard! Next stop, Cinnabar Island!")
+    Q.say(s.seviiSailing == 1 and L("sevii_network.bill_all_aboard_next_stop_one")
+        or L("sevii_network.bill_all_aboard_next_stop_cinnabar"))
     for _ = 1, 3 do
         if crossing(legs[s.seviiSailing]) then return end
-        Q.say("Bill: We can't dock yet. Hold on a moment.")
+        Q.say(L("sevii_network.bill_we_cant_dock_yet_hold"))
     end
 end
 cabin.talk = voyage
@@ -131,11 +132,11 @@ stage(828, "sevii-voyage", cabin.id, sailing, voyage)
 
 local function invite()
     s.seviiInvited = true
-    if Q.ask("Bill: Hey, " .. name() .. "! I'm visiting a friend on One Island. Ready to set sail with me?") ~= 1 then
-        Q.say("Bill: Still busy? I'll wait in the Cinnabar Pokémon Center.")
+    if Q.ask(L("sevii_network.bill_hey_1_im_visiting_a", name())) ~= 1 then
+        Q.say(L("sevii_network.bill_still_busy_ill_wait_in"))
         return false
     end
-    Q.say("Bill: All right, then. Let's go!")
+    Q.say(L("sevii_network.bill_all_right_then_lets_go"))
     s.seviiSailing = 1
     return true
 end
@@ -156,7 +157,7 @@ local function toFerry(bill, steps, waypoints, headStart)
         Movement.escort {actor=bill, optional=true, steps=steps, waypoints=waypoints,
             headStart=headStart, timeout=900}
     end
-    speak(bill, Q.say, "Bill: Looks like my pal's boat arrived, too. He sent it specially to pick me up!")
+    speak(bill, Q.say, L("sevii_network.bill_looks_like_my_pals_boat"))
     aboard(bill, cinnabar, -1)
 end
 -- From the Gym, around the Pokémon Center and down to the harbor.
@@ -194,9 +195,9 @@ local function farewell()
             steps={M.up(at.z-408)}, waypoints={{48,410}}}
         bill:Face(1)
     end
-    Q.say("Bill: Hey, wasn't that a long cruise? My buddy Celio really enjoyed your company.")
-    Q.say("Bill: Use your Tri-Pass at Vermilion Harbor to see him again!")
-    if not s.beatGiovanniGym then Q.say("Bill: One Badge left? Try the Gym in Viridian City!") end
+    Q.say(L("sevii_network.bill_hey_wasnt_that_a_long"))
+    Q.say(L("sevii_network.bill_use_your_tri_pass_at"))
+    if not s.beatGiovanniGym then Q.say(L("sevii_network.bill_one_badge_left_try_the")) end
     s.seviiFarewell = nil
     if bill then actors.leave(bill, {M.up(1), M.left(14)}) end
 end
@@ -252,7 +253,7 @@ actors.place(outside)
 local function landing()
     local bill = Patrol.GetNPC("sevii-bill-pier")
     local at = bill and bill:Inspect()
-    Q.say("Bill: Here we are! This is One Island. Come meet my friend Celio. He looks after all the PCs here.")
+    Q.say(L("sevii_network.bill_here_we_are_this_is"))
     Movement.escort {actor=bill, optional=true, timeout=900, headStart=8,
         steps={M.up(at and at.z-139 or 1), M.right(2), M.up(4)}, waypoints={{20,139},{22,139},{22,137}}}
     if bill then
@@ -298,23 +299,24 @@ stage(810, "sevii-return", "sevii-bill-return", function() return s.seviiSailing
 local function mapPage()
     if s.seviiMap then return end
     if s.townMapReceived or Q.player:hasItem(items.townMap) then
-        Q.say("Celio: Here, let me add a page to your Town Map for the islands.")
+        Q.say(L("sevii_network.celio_here_let_me_add_a"))
     elseif Q.player:receiveItem(items.townMap) then
         s.townMapReceived = true
-        Q.reward(items.townMap,"Town Map","Celio",items.keyItemJingle)
+        Q.reward(items.townMap,L("sevii_network.town_map"),L("sevii_network.celio"),items.keyItemJingle)
     else
-        return Q.say("Celio: Make room in your Bag and come back for your Town Map.")
+        return Q.say(L("sevii_network.celio_make_room_in_your_bag"))
     end
     s.seviiMap = true
 end
 local function commission()
     face("sevii-bill",0)
     face("sevii-celio",1)
-    Q.say("Bill: Hey, there! Celio!")
-    Q.say("Celio: Bill! I can't believe you came out here.")
-    Q.say("Bill: Celio, this is " .. name() .. (s.leagueChampion and ", the reigning Pokémon Champ!" or ", a rising contender for the Pokémon League!"))
-    Q.say("Celio: Our PCs still can't link with yours in Kanto.")
-    speak("sevii-bill", Q.say, "Bill: Let me take a look. " .. name() .. ", could you deliver this Meteorite to the owner of the Game Corner on Two Island?")
+    Q.say(L("sevii_network.bill_hey_there_celio"))
+    Q.say(L("sevii_network.celio_bill_i_cant_believe_you"))
+    Q.say(s.leagueChampion and L("sevii_network.champion", name())
+        or L("sevii_network.contender", name()))
+    Q.say(L("sevii_network.celio_our_pcs_still_cant_link"))
+    speak("sevii-bill", Q.say, L("sevii_network.bill_let_me_take_a_look", name()))
     if not Q.player:hasItem(items.meteorite) then
         if not keys.give(items.meteorite) then return end
         keys.show(items.meteorite)
@@ -322,13 +324,13 @@ local function commission()
     if not keys.give(items.triPass) then return end
     s.seviiTrip, s.seviiArrival = 1, nil
     keys.show(items.triPass)
-    speak("sevii-celio", Q.say, "Celio: Take this Tri-Pass. It lets you travel by ferry between One, Two and Three Island.")
+    speak("sevii-celio", Q.say, L("sevii_network.celio_take_this_tri_pass_it"))
     mapPage()
-    speak("sevii-bill", Q.say, "Bill: I'll catch you later! Say hi to the guy for me!")
+    speak("sevii-bill", Q.say, L("sevii_network.bill_ill_catch_you_later_say"))
 end
 local function returnHome()
-    speak("sevii-bill", Q.say, "Bill: We got the PCs working! Ready to head back to Cinnabar?")
-    speak("sevii-celio", Q.say, "Celio: I'm sorry I kept Bill so long. Come visit again when you have time!")
+    speak("sevii-bill", Q.say, L("sevii_network.bill_we_got_the_pcs_working"))
+    speak("sevii-celio", Q.say, L("sevii_network.celio_im_sorry_i_kept_bill"))
     s.seviiSailing = 2
     -- Bill rounds the player to the south, then both leave by the front door.
     local p = Q.player:position()
@@ -339,14 +341,14 @@ end
 local function bill()
     if s.seviiArrival then return commission() end
     if trip() == 2 then return returnHome() end
-    Q.say(s.seviiDetour and "Bill: The PCs are working! How's the delivery coming along?"
-        or "Bill: Hmm... How about we try this? Don't forget the Game Corner on Two Island.")
+    Q.say(s.seviiDetour and L("sevii_network.bill_the_pcs_are_working_hows")
+        or L("sevii_network.bill_hmm_how_about_we_try"))
 end
 local tips = {
-    [1]="Look for the Ruby in a new passage on Mt. Ember, north of Kindle Road.",
-    [3]="Try Four Island. Lorelei knows the caves around here.",
-    [4]="A scientist was looking into the ruins on Six Island.",
-    [5]="Team Rocket has a warehouse in the meadow on Five Island. Do you know both passwords?",
+    [1]=L("sevii_network.look_for_the_ruby_in_a"),
+    [3]=L("sevii_network.try_four_island_lorelei_knows_the"),
+    [4]=L("sevii_network.a_scientist_was_looking_into_the"),
+    [5]=L("sevii_network.team_rocket_has_a_warehouse_in"),
 }
 -- Celio works at the console one tile east of his post. A player waiting
 -- there steps around to the south first.
@@ -380,52 +382,52 @@ local function powerOn()
             glow(0x78e0ff, 4, 36, t*6, 0, 4)
             kit.wait(1)
         end
-        Q.say("Celio: I did it! I linked up with Lanette!")
+        Q.say(L("sevii_network.celio_i_did_it_i_linked"))
     end)
 end
 local function celio(actor)
     if s.seviiArrival then return commission() end
-    if trip() == 0 then return Q.say("Celio: Bill is visiting from Cinnabar. Have you met him there?") end
+    if trip() == 0 then return Q.say(L("sevii_network.celio_bill_is_visiting_from_cinnabar")) end
     if not s.seviiMap then mapPage() end
     if trip() < 3 then return bill() end
-    if not keys.migrate() then return Q.say("Celio: Make room in your Bag and come back.") end
+    if not keys.migrate() then return Q.say(L("sevii_network.celio_make_room_in_your_bag_2")) end
     local stage = network()
     if stage == 0 then
         if not s.leagueChampion or G.NationalDex() ~= 1 then
-            return Q.say("Celio: Once you're Champion, show Professor Oak 60 Kanto species you've caught. Bring your National Pokédex here.")
+            return Q.say(L("sevii_network.celio_once_youre_champion_show_professo"))
         end
-        Q.say("Celio: I want to link my machine to a distant region. There's a special gemstone somewhere on One Island.")
-        if Q.ask("Celio: Would you help me find it?") ~= 1 then return end
+        Q.say(L("sevii_network.celio_i_want_to_link_my"))
+        if Q.ask(L("sevii_network.celio_would_you_help_me_find")) ~= 1 then return end
         s.seviiNetwork = 1
-        return Q.say("Celio: " .. tips[1])
+        return Q.say(L("sevii_network.celio_1", tips[1]))
     elseif stage == 2 then
-        if not Q.player:hasItem(items.ruby) then return Q.say("Celio: Please bring the Ruby from Mt. Ember.") end
-        if not Q.player:hasItem(items.triPass) then return Q.say("Celio: I'll need your Tri-Pass to upgrade it.") end
-        Q.say("Celio: Oh! Th-that's...")
-        Q.say("You handed the Ruby to Celio.")
+        if not Q.player:hasItem(items.ruby) then return Q.say(L("sevii_network.celio_please_bring_the_ruby_from")) end
+        if not Q.player:hasItem(items.triPass) then return Q.say(L("sevii_network.celio_ill_need_your_tri_pass")) end
+        Q.say(L("sevii_network.celio_oh_th_thats"))
+        Q.say(L("sevii_network.you_handed_the_ruby_to_celio"))
         atMachine(actor, setStone)
-        Q.say("Celio: Thank you! " .. name() .. ", you're simply amazing. Um... May I ask one more giant favor of you?")
-        while Q.ask("Celio: Will you help me?") ~= 1 do
-            Q.say("Celio: It... It's not anything weird. Please, I need your help.")
+        Q.say(L("sevii_network.celio_thank_you_1_youre_simply", name()))
+        while Q.ask(L("sevii_network.celio_will_you_help_me")) ~= 1 do
+            Q.say(L("sevii_network.celio_it_its_not_anything_weird"))
         end
-        Q.say("Celio: There's another gem that forms a pair with this Ruby. It should be in the Sevii Islands. Please find it!")
-        Q.say("Celio: May I have your ferry pass and your Town Map?")
+        Q.say(L("sevii_network.celio_theres_another_gem_that_forms"))
+        Q.say(L("sevii_network.celio_may_i_have_your_ferry"))
         if not keys.exchange({items.ruby,items.triPass},items.rainbowPass) then return end
         s.seviiNetwork = 3
         keys.show(items.rainbowPass)
-        Q.say("You returned the Tri-Pass and received the Rainbow Pass!")
-        return Q.say("Celio: I've added the other four islands to your map. You can visit all seven now.")
+        Q.say(L("sevii_network.you_returned_the_tri_pass_and"))
+        return Q.say(L("sevii_network.celio_ive_added_the_other_four"))
     elseif stage == 6 then
         if not keys.exchange({items.sapphire}) then return end
         -- Commit with the hand-over: an interrupted scene leaves the link made.
         s.seviiNetwork, s.seviiComplete, s.seviiLinkedNow = 7, true, true
         releaseRoamer()
-        Q.say("You handed the Sapphire to Celio.")
-        Q.say("Celio: So this is the gem that forms a pair with the Ruby... " .. name() .. ", I know it wasn't easy to get. Thank you so much!")
-        Q.say("Celio: Now it's my turn to work for you! Please give me a little time.")
+        Q.say(L("sevii_network.you_handed_the_sapphire_to_celio"))
+        Q.say(L("sevii_network.celio_so_this_is_the_gem", name()))
+        Q.say(L("sevii_network.celio_now_its_my_turn_to"))
         atMachine(actor, function()
             setStone()
-            Q.say("Celio: Okay, this is good...")
+            Q.say(L("sevii_network.celio_okay_this_is_good"))
             kit.wait(60)
             checkMachine(actor)
             kit.wait(30)
@@ -433,15 +435,15 @@ local function celio(actor)
             kit.wait(40)
             powerOn()
         end)
-        Q.say("Celio: " .. name() .. ", I did it! I've managed to link up with Trainers in the Hoenn region! Finally, the Network Machine is fully operational!")
-        Q.say("Celio: I owe it all to you! Thanks to you, my dream came true...")
+        Q.say(L("sevii_network.celio_1_i_did_it_ive", name()))
+        Q.say(L("sevii_network.celio_i_owe_it_all_to"))
         return Seeker.fromCelio()
     elseif stage == 7 then
         if Seeker.fromCelio() then return end
-        if s.seviiLinkedNow then return Q.say("Celio: I... I'm not crying. Thank you for everything!") end
-        return Q.say("Celio: Did you know Bill's first Pokémon was an Abra? He's loved every kind of Pokémon ever since.")
+        if s.seviiLinkedNow then return Q.say(L("sevii_network.celio_i_im_not_crying_thank")) end
+        return Q.say(L("sevii_network.celio_did_you_know_bills_first"))
     end
-    Q.say("Celio: " .. tips[stage])
+    Q.say(L("sevii_network.celio_1", tips[stage]))
 end
 actors.place {zone=829,id="sevii-celio",sprite=73,x=3,z=12,dir=3,talk=celio}
 -- On the first visit Bill has just walked in ahead of the player.
@@ -475,12 +477,12 @@ end)
 -- The PC itself resumes native storage after the player's visit to port 3.
 local function machine()
     if network()==7 then
-        Q.say("Network Machine — Link Level 2. Connected to Kanto and Hoenn.")
+        Q.say(L("sevii_network.network_machine_link_level_2_connected"))
     elseif s.seviiDetour or trip()>=2 then
-        Q.say("Network Machine — Link Level 1. Connected to Kanto.")
-        if network()>=3 then Q.say("The Ruby is glowing. The second socket is empty.") end
+        Q.say(L("sevii_network.network_machine_link_level_1_connected"))
+        if network()>=3 then Q.say(L("sevii_network.the_ruby_is_glowing_the_second")) end
     else
-        Q.say("Network Machine — Link Level 0. Pokémon storage is under adjustment.")
+        Q.say(L("sevii_network.network_machine_link_level_0_pok"))
     end
 end
 net:onInteract(5,11,machine)
@@ -491,7 +493,7 @@ net:onInteract(1,16,machine)
 -- storage script handle it again as soon as the party reaches port 3.
 for _,zone in ipairs({829,833,838}) do
     Q.map(zone):onInteract(4,11,function()
-        Q.say("The storage link to Kanto is down. Bill and Celio are working on it.")
+        Q.say(L("sevii_network.the_storage_link_to_kanto_is"))
     end,function() return trip() == 1 and not s.seviiDetour end)
 end
 

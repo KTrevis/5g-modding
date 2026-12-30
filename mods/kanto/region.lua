@@ -1,12 +1,18 @@
+local L = require("kanto_text")
 local prepare = require("mods.regions.region")
 local geo = require("geography")
 local items = require("items")
+for _, town in ipairs(geo.towns) do
+    local key = "town." .. town.zone
+    local text = L(key)
+    if text ~= key then town.name = text end
+end
 local region = {
-    id = "kanto", name = "Kanto", dex = "kanto",
+    id = "kanto", name = L("region.kanto"), dex = "kanto",
     seasons = false,
     zones = geo.zones, outdoor = geo.outdoor, towns = geo.towns,
     visits = "flyTowns", startZone = assert(geo.startZone, "Missing starting zone"), badges = "kantoBadges",
-    badgeNames = {"Boulder", "Cascade", "Thunder", "Rainbow", "Soul", "Marsh", "Volcano", "Earth"},
+    badgeNames = {L("region.boulder"), L("region.cascade"), L("region.thunder"), L("region.rainbow"), L("region.soul"), L("region.marsh"), L("region.volcano"), L("region.earth")},
 }
 -- badge: zero-based index, omitted when the move needs none.
 -- item: machine that lets a compatible Pokémon use the move without learning it.

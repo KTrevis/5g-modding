@@ -13,7 +13,7 @@ print("Starting Fly destination follows Pallet Town")
 -- The campaign owns numbering and labels. Test the shipped catalog against
 -- its save-time index range and the map symbols against the current map.
 local catalog = assert(io.open("mods/kanto/kanto.dex"))
-assert(catalog:read("l") == "KANTO" and catalog:read("l") == "POKÉDEX DE KANTO")
+assert(catalog:read("l") == "KANTO" and catalog:read("l") == "KANTO POKÉDEX")
 for i = 1, 151 do assert(catalog:read("n") == i) end
 assert(not catalog:read("n"))
 catalog:close()

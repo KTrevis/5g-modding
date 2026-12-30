@@ -71,6 +71,7 @@ function actors.place(spec, fixed)
         if source then npc.source=source end
         if npc.talk then bound[npc] = npc.talk end
     end
+    if Patrol.Watch then Patrol.Watch(spec) end
     actors.onEnter(spec.zone, refresh)
     return refresh
 end

@@ -60,7 +60,6 @@
     "#define SUN u_k[4].xyz\n" \
     "#define SUNCOL u_k[5].xyz\n" \
     "#define FOCUS u_k[11].z\n" \
-    "#define BATTLE (u_k[22].w > 1.5)\n" \
     "#define GROUND u_k[13].x\n" \
     "vec3 lin(vec3 c) { return pow(max(c, vec3(0.0)), vec3(2.2)); }\n" \
     "vec3 enc(vec3 c) { return pow(max(c, vec3(0.0)), vec3(1.0 / 2.2)); }\n" \
@@ -364,7 +363,7 @@ static const char k_vs_quad[] =
     "float depth(vec2 at) {\n"          /* the distance along the view; 0: nothing drawn */ \
     "    float d = texture(u_dep, at).r;\n" \
     "    if (d >= 0.99999) { return 0.0; }\n" \
-    "    if (mod(u_k[22].w, 2.0) > 0.5 && d > 0.9995) { return 0.0625 / (1.0 - d); }\n" \
+    "    if (u_k[22].w > 0.0 && d > 0.9995) { return 0.0625 / (1.0 - d); }\n" \
     "    float n = u_k[20].w, f = u_k[21].w;\n" \
     "    return 2.0 * f * n / ((f + n) - (2.0 * d - 1.0) * (f - n));\n" \
     "}\n"
@@ -450,16 +449,18 @@ static const char k_fs_smooth[] =
     "}\n";
 
 /* The picture with its air, light linear, and how far out of focus each pixel is. */
+/* Keep battle sprites sharp in both passes. The field uses the same ID bit
+ * for ordinary geometry. */
 #define GLSL_FOCUS \
+    "uniform usampler2D u_pid;\n" \
+    "bool battleSprite(vec2 pos) {\n" \
+    "    if (u_k[13].w == 0.0) return false;\n" \
+    "    ivec2 size = textureSize(u_pid, 0);\n" \
+    "    return texelFetch(u_pid, clamp(ivec2(pos * vec2(size)), ivec2(0), size - 1), 0).r >= 128u;\n" \
+    "}\n" \
     "float blurOf(float w) {\n"         /* -1 before the player .. 1 behind */ \
     "    float d = ((w > 0.0 ? w : FOCUS + 400.0) - FOCUS) / 16.0;\n" \
     "    return smoothstep(u_k[19].y, u_k[19].y + 12.0, d) - smoothstep(u_k[19].x, u_k[19].x + 7.0, -d);\n" \
-    "}\n" \
-    /* a battle's own pixels (Pokemon, trainers, balls), not its map's: always in focus, however near the camera */ \
-    "uniform usampler2D u_pid;\n" \
-    "bool actor(vec2 at) {\n" \
-    "    ivec2 n = textureSize(u_pid, 0);\n" \
-    "    return BATTLE && texelFetch(u_pid, clamp(ivec2(at * vec2(n)), ivec2(0), n - 1), 0).r >= 128u;\n" \
     "}\n"
 
 static const char k_fs_half[] =
@@ -476,7 +477,7 @@ static const char k_fs_half[] =
     /* (a sign is in focus, so it does not spread over what is round it, and is too dark to bloom) */
     "    float sign_ = texture(u_sign, uv).r;\n"
     "    c = mix(c, min(c, vec3(max(u_k[18].y - 0.15, 0.0))), sign_);\n"
-    "    o = vec4(c, actor(uv) ? 0.0 : blurOf(depth(uv)) * (1.0 - sign_));\n"
+    "    o = vec4(c, battleSprite(uv) ? 0.0 : blurOf(depth(uv)) * (1.0 - sign_));\n"
     "}\n";
 
 static const char k_fs_blur[] =
@@ -559,7 +560,7 @@ static const char k_fs_final[] =
     "    if (u_plain == 0) {\n"
     "        vec4 air = texture(u_air, uv);\n"
     "        c = c * air.a + air.rgb;\n"
-    "        if (u_k[18].z > 0.0 && !actor(uv)) {\n"
+    "        if (u_k[18].z > 0.0 && !battleSprite(uv)) {\n"
     "            vec4 b = texture(u_blur, uv);\n"
     "            c = mix(c, b.rgb, smoothstep(0.03, 0.28, max(b.a, abs(blurOf(depth(uv))))));\n"
     "        }\n"
@@ -1066,15 +1067,14 @@ static void pack(const G3dSnapshot *s)
     }
     F(11, p->mist[0], p->mistHeight[0] > 1.0f ? p->mistHeight[0] : 1.0f, dot3(off, l->fwd), (float)l->n_lights);
     V(12, l->light, p->shadowSoft[0]);
-    F(13, l->target[1], p->shadow[0] > 0.0f && l->p.sunDir[1] > 0.05f ? 1.0f : 0.0f, 0.5f / SHADOW_REACH, 0.0f);
+    F(13, l->target[1], p->shadow[0] > 0.0f && l->p.sunDir[1] > 0.05f ? 1.0f : 0.0f, 0.5f / SHADOW_REACH, (float)l->battle);
     F(18, p->bloom[0], p->bloomThreshold[0], p->focusBlur[0], p->shafts[0]);
     F(19, p->focusNear[0], p->focusFar[0], p->occlusion[0], p->exposure[0]);
     F(20, p->contrast[0], p->saturation[0], p->vignette[0], l->znear);
     V(21, p->gain, l->zfar);
-    /* 1: a panorama closes the scene, 2: a battle */
-    V(22, p->lift, l->battle ? 2.0f : 0.0f);
+    V(22, p->lift, 0.0f);
     if (s->n_tex && backdrop(&s->tex[s->n_tex - 1]))
-        k[22][3] += 1.0f;
+        k[22][3] = 1.0f;
     /* the sun's own view: across, up, and towards it; moved by whole texels, so the edges do not crawl */
     u[0] = p->sunDir[2];
     u[1] = 0.0f;

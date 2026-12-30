@@ -126,6 +126,8 @@ pub struct Worlds {
 /// A joined player: the world and the player number.
 #[derive(Clone)]
 pub struct Joined {
+    conn: u64,
+    ip: IpAddr,
     pub entry: Arc<Entry>,
     pub player: u8,
     /// This join made a new claim, not confirmed yet.
@@ -134,7 +136,7 @@ pub struct Joined {
 
 fn send(out: &Outbox, cap: usize, frame: Vec<u8>) {
     if let Sent::TooSlow(detail) = out.send(frame, cap) {
-        info!(reason = "too-slow", detail = detail.as_str(), "E sent");
+        info!(conn = out.conn, addr = %out.ip, reason = "too-slow", detail = detail.as_str(), "E sent");
     }
 }
 
@@ -519,6 +521,7 @@ impl Worlds {
             .insert(code.clone());
         info!(
             code = %code,
+            conn = out.conn,
             players = n,
             gen_ms = started.elapsed().as_millis() as u64,
             addr = %ip,
@@ -536,7 +539,7 @@ impl Worlds {
     }
 
     /// `O`: start, close or delete (blocking: writes to disk).
-    pub fn owner(&self, code: &str, key: &str, action: Action) -> Result<Vec<u8>, Fail> {
+    pub fn owner(&self, conn: u64, ip: IpAddr, code: &str, key: &str, action: Action) -> Result<Vec<u8>, Fail> {
         let entry = self.get(code)?;
         if key_hash(key) != entry.meta.owner_key {
             return Err(Fail::new("not-owner", "the owner key is wrong"));
@@ -572,7 +575,7 @@ impl Worlds {
                 drop(g);
             }
         }
-        info!(code, action = action.done(), "world owner action");
+        info!(conn, addr = %ip, code, action = action.done(), "world owner action");
         Ok(encode(b'O', format!("{code} {}", action.done()).as_bytes()))
     }
 
@@ -741,6 +744,8 @@ impl Worlds {
         *next_id = r.1;
         let (player, claimed) = r.0?;
         Ok(Joined {
+            conn,
+            ip,
             entry,
             player,
             claimed,
@@ -877,7 +882,7 @@ impl Worlds {
             conn,
             world = %entry.code,
             player,
-            name = ?name,
+            name = name.as_str(),
             addr = %ip,
             kind = if first { "new" } else { "rejoin" },
             items = items.len(),
@@ -909,6 +914,7 @@ impl Worlds {
             .append(&j.entry.code, std::slice::from_ref(&l))
             .map_err(|e| store_err(&j.entry.code, e))?;
         g.state.apply(&l);
+        info!(conn, addr = %j.ip, world = %j.entry.code, player = j.player, "world claim confirmed");
         Ok(())
     }
 
@@ -931,7 +937,7 @@ impl Worlds {
                         .append(code, std::slice::from_ref(&l))
                         .map_err(|e| store_err(code, e))?;
                     g.state.apply(&l);
-                    info!(world = %code, player = j.player, done = g.state.done_at.is_some(), "world goal");
+                    info!(conn = j.conn, addr = %j.ip, world = %code, player = j.player, done = g.state.done_at.is_some(), "world goal");
                 }
                 return Ok(());
             }
@@ -988,6 +994,15 @@ impl Worlds {
                 }
             }
         }
+        info!(
+            world = %code,
+            player = j.player,
+            conn = j.conn,
+            addr = %j.ip,
+            checks = lines.len(),
+            shared_items = out.values().map(Vec::len).sum::<usize>(),
+            "world checks recorded"
+        );
         for (to, items) in out {
             if let Some(s) = &g.seats[usize::from(to - 1)] {
                 send(
@@ -1012,7 +1027,9 @@ impl Worlds {
             return;
         };
         let zone_change = seat.pos.is_none_or(|old| old.zone != p.zone);
-        if !zone_change {
+        if zone_change {
+            info!(conn, addr = %j.ip, world = %j.entry.code, player = j.player, "world zone changed");
+        } else {
             let now = Instant::now();
             seat.tokens =
                 (seat.tokens + now.duration_since(seat.last).as_secs_f64() * rate).min(burst);
@@ -1056,7 +1073,7 @@ impl Worlds {
             match self.store.append(&j.entry.code, std::slice::from_ref(&l)) {
                 Ok(()) => {
                     g.state.apply(&l);
-                    info!(world = %j.entry.code, player = j.player, "unconfirmed claim released");
+                    info!(conn = j.conn, addr = %j.ip, world = %j.entry.code, player = j.player, "unconfirmed claim released");
                 }
                 Err(e) => {
                     error!(world = %j.entry.code, error = %e, "claim not released");
@@ -1070,7 +1087,7 @@ impl Worlds {
         if g.nobody() {
             g.empty_since = Instant::now();
         }
-        info!(conn, world = %j.entry.code, player = j.player, cause, "world leave");
+        info!(conn, addr = %j.ip, world = %j.entry.code, player = j.player, cause, "world leave");
     }
 
     /// Drop made worlds nobody played for a while; delete expired worlds

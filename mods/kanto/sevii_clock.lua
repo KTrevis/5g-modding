@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 -- Elapsed time and records are stored in centiseconds, including battles.
 local G = Mod.Game
 local function clock(t)
@@ -26,21 +27,21 @@ local function board(formats,best,prizes,state,limits)
         rows[i] = {
             label=name, value=time and clock(time) or "--:--.--", item=prizes[i][1],
             status=prizes[i][2], claimed=state["towerAward"..i],
-            bonusItem=50, bonus="Under "..limits[i]..":00", bonusClaimed=state["towerCandy"..i],
+            bonusItem=50, bonus=L("sevii_clock.under_1_00", limits[i]), bonusClaimed=state["towerCandy"..i],
         }
     end
-    return show("Trainer Tower","One-time rewards",rows,
-        {"Course","Best time","First clear","Rare Candy"})
+    return show(L("sevii_clock.trainer_tower"),L("sevii_clock.one_time_rewards"),rows,
+        {L("sevii_clock.course"),L("sevii_clock.best_time"),L("sevii_clock.first_clear"),L("sevii_clock.rare_candy")})
 end
 
 local function rewards(mode,name,prize,state,minutes)
-    local title=state["towerCandy"..mode] and "All rewards claimed" or
-        (state["towerAward"..mode] and "1 reward left" or "One-time rewards")
+    local title=state["towerCandy"..mode] and L("sevii_clock.all_rewards_claimed") or
+        (state["towerAward"..mode] and L("sevii_clock.1_reward_left") or L("sevii_clock.one_time_rewards"))
     return show(name,title,{
-        {item=prize[1],label="Clear",value="Any time",
-         status=state["towerAward"..mode] and "Claimed" or prize[2]},
-        {item=50,label="Under",value=minutes..":00.00",
-         status=state["towerCandy"..mode] and "Claimed" or "Rare Candy"},
+        {item=prize[1],label=L("sevii_clock.clear"),value=L("sevii_clock.any_time"),
+         status=state["towerAward"..mode] and L("sevii_clock.claimed") or prize[2]},
+        {item=50,label=L("sevii_clock.under"),value=minutes..":00.00",
+         status=state["towerCandy"..mode] and L("sevii_clock.claimed") or L("sevii_clock.rare_candy")},
     })
 end
 

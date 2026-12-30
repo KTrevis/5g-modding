@@ -86,6 +86,9 @@ void bw_mod_avatar_set_game_data(void *game_data);
  */
 void bw_mod_avatar_reset(void);
 
+/* The next field comes from a save, so the follower is there at once. */
+void bw_mod_avatar_loaded(void);
+
 /*
  * The avatars a save brought back: the game saves its entity pool whole,
  * the port's avatars with it, and a load puts them in the pool again as

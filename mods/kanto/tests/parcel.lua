@@ -236,7 +236,7 @@ Mod = {
         SpawnNPC = function(spec)
             assert(spec.zone == zone)
             if spec.id == "starterRed" then
-                assert(zone == 433 and spec.sprite == 0x3100 and spec.x == 7 and spec.z == 11)
+                assert(zone == 433 and spec.sprite == 0x3125 and spec.x == 7 and spec.z == 11)
                 assert(not red and #starterBalls == 2)
                 red = labActor(spec.x, spec.z)
                 return red

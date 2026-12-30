@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local items, caught = require("items"), require("kanto_caught")
 
@@ -15,21 +16,21 @@ require("actors").place {zone = 593, id = "celadon-designer", x = 4, z = 12, dir
     talk = function()
         local count = caught()
         if not count then
-            Q.say("I can't read your Pokédex. Let me try again in a minute.")
+            Q.say(L("diploma.i_cant_read_your_pok_dex"))
         elseif count < 150 then
-            Q.say("I'm the game designer. I left room on this diploma for one more name. Yours!")
-            Q.say("You've caught " .. count .. " different Kanto species. Come show me your Pokédex when you reach 150.")
+            Q.say(L("diploma.im_the_game_designer_i_left"))
+            Q.say(L("diploma.youve_caught_1_different_kanto_species", count))
         else
             local name = G.GetPlayer().name
-            if not name or name == "" then name = "Trainer" end
-            Q.say("You caught " .. count .. " different Kanto species! When I designed this game, I wondered who'd make it this far.")
-            Q.say("Congratulations, " .. name .. "! Here's your diploma.")
-            local title = "Kanto Pokédex Diploma"
+            if not name or name == "" then name = L("diploma.trainer") end
+            Q.say(L("diploma.you_caught_1_different_kanto_species", count))
+            Q.say(L("diploma.congratulations_1_heres_your_diploma", name))
+            local title = L("diploma.kanto_pok_dex_diploma")
             if art.colors then
-                Q.reward(diploma(), title, name .. "  -  " .. count .. " species", items.keyItemJingle)
-                if G.PixelScreen and certificate.show({title = title, name = name, lines = {"For completing the Kanto Pokédex",
-                    count .. " species caught"}, signature = "Celadon Design Team"}, Q.data.oakBeaten) then return end
+                Q.reward(diploma(), title, L("diploma.1_2_species", name, count), items.keyItemJingle)
+                if G.PixelScreen and certificate.show({title = title, name = name, lines = {L("diploma.for_completing_the_kanto_pok_dex"),
+                    L("diploma.1_species_caught", count)}, signature = L("diploma.celadon_design_team")}, Q.data.oakBeaten) then return end
             end
-            Q.say(title .. "\nAwarded to " .. name .. " for collecting " .. count .. " species. Signed by the Celadon design team.")
+            Q.say(L("diploma.1_nawarded_to_2_for_collecting", title, name, count))
         end
     end}

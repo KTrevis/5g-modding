@@ -27,7 +27,7 @@ in [its README](../../mods/visual-effects/README.md).
   depth, so the map's own program works out the light of the water and of the glowing textures (`k_map_glsl`) into
   `GlFb.sign`, which that pass adds. The texture rules find a battle map's pictures by the same keys, and its lamps are
   added to those the field found (`battle_rules`, `battle_lamps`). The depth of field blurs the map only: the Pokemon,
-  the trainers and the balls stay sharp (`actor`), as the player's trainer stands near the camera.
+  the trainers and the balls stay sharp (`battleSprite`), as the player's trainer stands near the camera.
   A picture the engine makes for a remade model, such as a Pokemon Center's sides, has a key of its own and needs its own rule. Three things differ: a Pokemon's
   light is held just over the bloom's threshold, as a large white one would shine like a lamp; the water takes
   the sky's colour as seen from the field's height, as the battle's low camera would wash it out; and the mist and

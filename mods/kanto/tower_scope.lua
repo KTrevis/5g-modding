@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local battles = require("battles")
@@ -26,7 +27,7 @@ local function ghost()
 end
 
 local function spirit()
-    Q.say("A voice echoes through the stairwell. Stay away from my child!")
+    Q.say(L("tower_scope.a_voice_echoes_through_the_stairwell"))
     if not canSee() then
         ghost()
     else
@@ -35,8 +36,8 @@ local function spirit()
             state.beatGhostMarowak = true
             stairs()
             G.PlayCry(105)
-            Q.say("The ghost was the restless spirit of Cubone's mother!")
-            Q.say("The mother's spirit was calmed. It departed to the afterlife…")
+            Q.say(L("tower_scope.the_ghost_was_the_restless_spirit"))
+            Q.say(L("tower_scope.the_mothers_spirit_was_calmed_it"))
             return
         end
         if outcome == G.OUTCOME_LOSS or G.Zone() ~= SIXTH then return end
@@ -66,9 +67,9 @@ for _, offset in ipairs({0, 1}) do
         when = function() return not state.beatSilphBoss and (state.rescuedFuji and 1 or 0) == offset end,
         talk = function()
             if state.rescuedFuji then
-                Q.say("What happened to the squad in Lavender? I need to call the boss!")
+                Q.say(L("tower_scope.what_happened_to_the_squad_in"))
             else
-                Q.say("Silph Co. is closed. Our squad in Lavender Tower has orders to keep it that way.")
+                Q.say(L("tower_scope.silph_co_is_closed_our_squad"))
             end
         end}
 end

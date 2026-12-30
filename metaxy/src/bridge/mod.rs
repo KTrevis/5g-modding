@@ -227,6 +227,7 @@ async fn to_player(out: &Outbox, cfg: &Config, text: &str, next_id: &mut u32) ->
             return false;
         }
     }
+    out.stats.bridge_messages.fetch_add(1, Ordering::Relaxed);
     true
 }
 
@@ -287,6 +288,7 @@ pub async fn open(
         let f = Fail::new("ap-closed", why);
         info!(
             conn,
+            addr = %out.ip,
             reason = f.reason,
             detail = f.detail.as_str(),
             "E sent"

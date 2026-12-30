@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local classes = require("classes")
 local Movement = require("mods.actors.movement")
@@ -13,11 +14,11 @@ local seventh, office = Q.map(SEVENTH), Q.map(OFFICE)
 -- The original rival victory still unlocks the panel and Lapras on old saves.
 local P = require("mods.progression-kit.progression")
 local waiting = P.define("silph.rival", {
-    P.flag(state, "beatSilphRival", "Panel still guarded by Team Rocket", false),
-    P.flag(state, "beatSilphBoss", "Before defeating Giovanni", false),
+    P.flag(state, "beatSilphRival", L("silph_office.panel_still_guarded_by_team_rocket"), false),
+    P.flag(state, "beatSilphBoss", L("silph_office.before_defeating_giovanni"), false),
 })
 local function panel() return World.block(22, 7, (waiting())) end
-seventh:onInteract(22, 7, function() Q.say("Team Rocket is guarding the warp panel.") end, waiting)
+seventh:onInteract(22, 7, function() Q.say(L("silph_office.team_rocket_is_guarding_the_warp")) end, waiting)
 actors.onEnter(SEVENTH, panel)
 
 -- Red took the remaining starter. Each ally brings one fully evolved partner.
@@ -45,55 +46,55 @@ local function defend()
     local ariana, petrel = Patrol.GetNPC("silph-ariana"), Patrol.GetNPC("silph-petrel")
     local info = guard and guard:Inspect()
     if not blue or not red or not ariana or not petrel or not info then return end
-    local name = state.rivalName or "Blue"
+    local name = state.rivalName or L("character.blue")
     if not hasBattler() then
-        Q.say(name .. ": You need a Pokémon that can battle!")
+        Q.say(L("silph_office.1_you_need_a_pok_mon", name))
         return
     end
     local restore = startRivalMusic()
     blue:Face(0)
-    Q.say(name .. ": Over here! That panel leads straight to the president.")
+    Q.say(L("silph_office.1_over_here_that_panel_leads", name))
     blue:Face(1)
     guard:Face(0)
     ariana:Face(0)
     petrel:Face(0)
-    Q.say("Archer: Giovanni gave us one order. Nobody gets through.")
-    Q.say("Ariana: I'll take the one in red.")
-    Q.say("Petrel: Then the loud one's mine!")
+    Q.say(L("silph_office.archer_giovanni_gave_us_one_order"))
+    Q.say(L("silph_office.ariana_ill_take_the_one_in"))
+    Q.say(L("silph_office.petrel_then_the_loud_ones_mine"))
     red:Face(3)
-    Q.say("Red: ...")
+    Q.say(L("silph_office.red"))
     blue:Face(2)
-    Q.say(name .. ": Oh, I get it! Three of us. Three Poké Balls on Gramps' table...")
+    Q.say(L("silph_office.1_oh_i_get_it_three", name))
     local p = Q.player:position()
     if p.z == 5 then
         Q.player:walkTo(18, 5)
         Q.player:walkTo(18, 6)
     end
-    Q.say(name .. ": Take the middle! Red and I have your back!")
+    Q.say(L("silph_office.1_take_the_middle_red_and", name))
     blue:Face(1)
     red:Face(1)
     while not partners[state.starterChoice1g] do
-        state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
-            {"Bulbasaur", "Charmander", "Squirtle"})
+        state.starterChoice1g = Q.choose(L("silph_office.which_pok_mon_did_you_choose"),
+            {L("silph_office.bulbasaur"), L("silph_office.charmander"), L("silph_office.squirtle")})
     end
     local pair = partners[state.starterChoice1g]
-    local won = Trainer.fight(seventh:npc(info.object), "Executives", classes.executives, squad,
-        {id = "silph-executives", ai = 7, moneyRate = 12, defeat = "All three of us... defeated?",
-         rivals = {pair[1], pair[2], names = {"Red", name, "Ariana", "Archer", "Petrel"}}})
+    local won = Trainer.fight(seventh:npc(info.object), L("silph_office.executives"), classes.executives, squad,
+        {id = "silph-executives", ai = 7, moneyRate = 12, defeat = L("silph_office.all_three_of_us_defeated"),
+         rivals = {pair[1], pair[2], names = {L("character.red"), name, L("silph_office.ariana"), L("silph_office.archer"), L("silph_office.petrel")}}})
     restore()
     if not won then return end
     state.beatSilphRival = true
     panel()
     local M = Patrol.Move
-    Q.say("Archer: Ariana! Petrel! Fall back!")
+    Q.say(L("silph_office.archer_ariana_petrel_fall_back"))
     actors.leave(petrel, {M.right(2)}, "warp")
     actors.leave(guard, {M.right(3)}, "warp")
     actors.leave(ariana, {M.right(4)}, "warp")
     blue:Face(2)
     red:Face(3)
-    Q.say(name .. ": Heh. You two almost kept up with me! Go on. We'll get everyone out.")
+    Q.say(L("silph_office.1_heh_you_two_almost_kept", name))
     actors.leave(blue, {M.up(2), M.right(2)}, "warp")
-    Q.say("Red: ...!")
+    Q.say(L("silph_office.red_2"))
     actors.leave(red, {M.up(2), M.right(4)}, "warp")
     -- The allies can finish the battle after the player's last Pokemon faints.
     -- Keep their win, but never leave a party with no usable member on the field.
@@ -103,36 +104,36 @@ actors.place {zone = SEVENTH, id = "silph-rival", x = 19, z = 6, dir = 1, sprite
     when = waiting, talk = defend}
 actors.place {zone = SEVENTH, id = "silph-red", x = 17, z = 6, dir = 1, sprite = looks.red.sprite,
     when = waiting, talk = defend}
-actors.place {zone = SEVENTH, id = "silph-ariana", x = 17, z = 8, dir = 0, sprite = 0x3101,
+actors.place {zone = SEVENTH, id = "silph-ariana", x = 17, z = 8, dir = 0, sprite = 0x3126,
     when = waiting, talk = defend}
-actors.place {zone = SEVENTH, id = "silph-archer", x = 18, z = 8, dir = 0, sprite = 0x3102,
+actors.place {zone = SEVENTH, id = "silph-archer", x = 18, z = 8, dir = 0, sprite = 0x3127,
     when = waiting, talk = defend}
-actors.place {zone = SEVENTH, id = "silph-petrel", x = 19, z = 8, dir = 0, sprite = 0x3103,
+actors.place {zone = SEVENTH, id = "silph-petrel", x = 19, z = 8, dir = 0, sprite = 0x3128,
     when = waiting, talk = defend}
 seventh:onStep(function(e)
     if waiting() and e.z == 5 and e.x >= 17 and e.x <= 19 then Q.run("silph-rival", defend) end
 end)
 
 actors.onTalk(seventh:npc(0), function()
-    if waiting() then Q.say("Please stop those three!") return end
-    if state.gotLapras then Q.say("Lapras loves to carry people across the sea. Take good care of it!") return end
-    if Q.ask("I've kept Lapras safe here. Will you take it somewhere it can swim freely?") ~= 1 then return end
+    if waiting() then Q.say(L("silph_office.please_stop_those_three")) return end
+    if state.gotLapras then Q.say(L("silph_office.lapras_loves_to_carry_people_across")) return end
+    if Q.ask(L("silph_office.ive_kept_lapras_safe_here_will")) ~= 1 then return end
     local destination = G.GivePokemon(131, 25)
-    if not destination then Q.say("Make some room first. Lapras can wait here with me.") return end
+    if not destination then Q.say(L("silph_office.make_some_room_first_lapras_can")) return end
     state.gotLapras = true
-    partnerReward(131, "Lapras", 25)
-    Q.say(destination == "box" and "Lapras was sent to your PC!" or "Lapras joined your team!")
+    partnerReward(131, L("silph_office.lapras"), 25)
+    Q.say(destination == "box" and L("silph_office.lapras_was_sent_to_your_pc") or L("silph_office.lapras_joined_your_team"))
 end)
 
 local function occupied() return not state.beatSilphBoss end
 local function boss(actor)
     local info = actor:Inspect()
     if not info or not occupied() then return end
-    Q.say("Giovanni: You again! I was just explaining to the president how useful his new Poké Ball could be.")
-    Q.say("Giovanni: I won't let you ruin another deal!")
-    if not Trainer.fight(office:npc(info.object), "Giovanni", classes.giovanni, {{33,37,38,40,30,270,31}, {115,35,48,39,252,5,99}, {111,37,69,23,31,184,350}, {31,41,38,39,24,40,34}}) then return end
+    Q.say(L("silph_office.giovanni_you_again_i_was_just"))
+    Q.say(L("silph_office.giovanni_i_wont_let_you_ruin"))
+    if not Trainer.fight(office:npc(info.object), L("silph_office.giovanni"), classes.giovanni, {{33,37,38,40,30,270,31}, {115,35,48,39,252,5,99}, {111,37,69,23,31,184,350}, {31,41,38,39,24,40,34}}) then return end
     state.beatSilphBoss = true
-    Q.say("Giovanni: The deal is off. All units, leave Silph Co.! We still have business elsewhere.")
+    Q.say(L("silph_office.giovanni_the_deal_is_off_all"))
     local M, p = Patrol.Move, Q.player:position()
     -- Both corridors can be visible. Send the east guard to the lift while
     -- the west guard walks back to the warp panel.
@@ -155,7 +156,7 @@ local function boss(actor)
         boss:Despawn()
         silph.liberate()
     end)
-    Q.say("The building is quiet again. The president is waiting by his desk.")
+    Q.say(L("silph_office.the_building_is_quiet_again_the"))
 end
 actors.place {zone = OFFICE, id = "silph-boss", x = 13, z = 11, dir = 1, sprite = 12556,
     when = occupied, talk = boss}
@@ -166,17 +167,17 @@ office:onStep(function(e)
 end)
 
 actors.onTalk(office:npc(0), function()
-    if occupied() then Q.say("Please help us! Giovanni wants our prototype!") return end
-    if state.gotMasterBall then Q.say("Thank you for saving everyone at Silph Co.!") return end
-    Q.say("President: You saved our company. I'd like you to have our only working prototype.")
-    if not Q.player:receiveItem(1) then Q.say("Your Bag is full. Come back when you have room.") return end
+    if occupied() then Q.say(L("silph_office.please_help_us_giovanni_wants_our")) return end
+    if state.gotMasterBall then Q.say(L("silph_office.thank_you_for_saving_everyone_at")) return end
+    Q.say(L("silph_office.president_you_saved_our_company_id"))
+    if not Q.player:receiveItem(1) then Q.say(L("silph_office.your_bag_is_full_come_back")) return end
     state.gotMasterBall = true
-    Q.reward(1, "Master Ball", "Silph Co.", items.keyItemJingle)
-    Q.say("President: The Master Ball will catch any wild Pokémon without fail. Choose carefully!")
+    Q.reward(1, L("silph_office.master_ball"), L("silph_office.silph_co"), items.keyItemJingle)
+    Q.say(L("silph_office.president_the_master_ball_will_catch"))
 end)
 
 actors.place {zone = OFFICE, id = "silph-secretary", x = 14, z = 12, dir = 1, sprite = 53,
     talk = function()
-        Q.say(occupied() and "The president won't give Giovanni the Master Ball. Please help him!"
-            or "You rescued everyone at Silph Co.! We all admire your courage.")
+        Q.say(occupied() and L("silph_office.the_president_wont_give_giovanni_the")
+            or L("silph_office.you_rescued_everyone_at_silph_co"))
     end}

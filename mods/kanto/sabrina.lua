@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Gym = require("mods.gym-kit.gym")
 local classes = require("classes")
 local region = require("region")
@@ -9,16 +10,16 @@ local actors, Trainer, items = require("actors"), require("trainer"), require("i
 -- Green pads are reciprocal. The red pad returns to the entrance. Keep all landing tiles clear.
 actors.onTalk(gym:npc(8), function()
     if state.beatSabrina then
-        Q.say("You beat Sabrina! And here I was, ready to draw you a map.")
+        Q.say(L("sabrina.you_beat_sabrina_and_here_i"))
     else
-        Q.say("Green pads come in pairs. The red pad in the middle room brings you back here.")
-        Q.say("Sabrina is in the middle room. Try a Bug or Dark move against her Psychic types!")
+        Q.say(L("sabrina.green_pads_come_in_pairs_the"))
+        Q.say(L("sabrina.sabrina_is_in_the_middle_room"))
     end
 end)
 
 local function plaque()
-    Q.say("Saffron City Pokémon Gym. Leader: Sabrina. Specialty: Psychic Pokémon.")
-    if state.beatSabrina then Q.say("Your name has been added to the list of winning Trainers!") end
+    Q.say(L("sabrina.saffron_city_pok_mon_gym_leader"))
+    if state.beatSabrina then Q.say(L("sabrina.your_name_has_been_added_to")) end
 end
 gym:onInteract(13, 24, plaque)
 gym:onInteract(17, 24, plaque)
@@ -30,42 +31,42 @@ local function trainer(index, npcId, column, name, class, party, before, after)
         fieldText = true, before = name .. ": " .. before, after = name .. ": " .. after}
 end
 
-trainer(1, 1, 15, "Amanda", 36, {{92,34,26,101,109,138,194}, {93,34,26,101,109,325,138}},
-    "I can hear a voice behind that wall. Can you?", "It was Haunter practicing my laugh!")
-trainer(2, 2, 25, "Johan", 35, {{64,31,28,60,115,105,248}, {79,31,12,55,93,50,29}, {122,31,43,115,345,227,60}, {64,31,28,60,115,105,248}},
-    "I've seen your first move in a dream.", "I woke up before the end of the battle.")
-trainer(3, 3, 5, "Stacy", 36, {{93,38,26,101,109,325,138}},
-    "Something followed you through the pad.", "Haunter slips straight through the walls. Lucky thing!")
-trainer(4, 5, 25, "Tyron", 35, {{122,34,43,345,227,60,278}, {64,34,28,115,105,248,272}},
-    "Can you find the edge of Mr. Mime's barrier?", "Watch its hands. They trace the edges.")
-trainer(5, 6, 5, "Tasha", 36, {{92,33,26,101,109,138,194}, {92,33,26,101,109,138,194}, {93,33,26,101,109,325,138}},
-    "It took three ghosts to teach me how to float.", "I still need the pads to get around.")
-trainer(6, 7, 25, "Cameron", 35, {{79,33,12,55,93,50,29}, {79,33,12,55,93,50,29}, {80,33,12,55,93,50,29}},
-    "My Slowpoke knew you were coming an hour ago.", "It only just told me.")
-trainer(7, 0, 5, "Preston", 35, {{80,38,12,50,29,133,110}},
-    "Slowbro and I can battle without saying a word.", "We have a lot to talk about now.")
+trainer(1, 1, 15, L("sabrina.amanda"), 36, {{92,34,26,101,109,138,194}, {93,34,26,101,109,325,138}},
+    L("sabrina.i_can_hear_a_voice_behind"), L("sabrina.it_was_haunter_practicing_my_laugh"))
+trainer(2, 2, 25, L("sabrina.johan"), 35, {{64,31,28,60,115,105,248}, {79,31,12,55,93,50,29}, {122,31,43,115,345,227,60}, {64,31,28,60,115,105,248}},
+    L("sabrina.ive_seen_your_first_move_in"), L("sabrina.i_woke_up_before_the_end"))
+trainer(3, 3, 5, L("sabrina.stacy"), 36, {{93,38,26,101,109,325,138}},
+    L("sabrina.something_followed_you_through_the_pad"), L("sabrina.haunter_slips_straight_through_the_wall"))
+trainer(4, 5, 25, L("sabrina.tyron"), 35, {{122,34,43,345,227,60,278}, {64,34,28,115,105,248,272}},
+    L("sabrina.can_you_find_the_edge_of"), L("sabrina.watch_its_hands_they_trace_the"))
+trainer(5, 6, 5, L("sabrina.tasha"), 36, {{92,33,26,101,109,138,194}, {92,33,26,101,109,138,194}, {93,33,26,101,109,325,138}},
+    L("sabrina.it_took_three_ghosts_to_teach"), L("sabrina.i_still_need_the_pads_to"))
+trainer(6, 7, 25, L("sabrina.cameron"), 35, {{79,33,12,55,93,50,29}, {79,33,12,55,93,50,29}, {80,33,12,55,93,50,29}},
+    L("sabrina.my_slowpoke_knew_you_were_coming"), L("sabrina.it_only_just_told_me"))
+trainer(7, 0, 5, L("sabrina.preston"), 35, {{80,38,12,50,29,133,110}},
+    L("sabrina.slowbro_and_i_can_battle_without"), L("sabrina.we_have_a_lot_to_talk"))
 
 local leader = gym:npc(4)
 leader:visibleWhen(require("vs_seeker").home(6))
 actors.onTalk(leader, Gym.leader {
     id = "beatSabrina", badge = MARSH, region = region, receiveBadge = registry.receiveBadge,
     challenge = function()
-        Q.say("Sabrina: I saw you arrive in this room before you even stepped on the first pad.")
-        Q.say("Sabrina: But when I tried to see who would win, the vision went dark. Show me why.")
-        return Trainer.fight(leader, "Sabrina", classes.sabrina, {{64,38,28,60,115,248,347}, {122,37,43,112,60,226,347}, {49,38,19,60,16,141,48}, {65,43,28,94,105,248,347}})
+        Q.say(L("sabrina.sabrina_i_saw_you_arrive_in"))
+        Q.say(L("sabrina.sabrina_but_when_i_tried_to"))
+        return Trainer.fight(leader, L("sabrina.sabrina"), classes.sabrina, {{64,38,28,60,115,248,347}, {122,37,43,112,60,226,347}, {49,38,19,60,16,141,48}, {65,43,28,94,105,248,347}})
     end,
     victory = function()
-        Q.say("Sabrina: I could see your thoughts, but your Pokémon made their own choices. You earned this.")
+        Q.say(L("sabrina.sabrina_i_could_see_your_thoughts"))
     end,
-    retry = "Sabrina: Speak to me again to collect your Badge.",
-    earned = function() Q.say("You received the Marsh Badge!") end,
+    retry = L("sabrina.sabrina_speak_to_me_again_to"),
+    earned = function() Q.say(L("sabrina.you_received_the_marsh_badge")) end,
     prize = {
-        flag = "gotTM46", item = items.tm46, title = "TM46", caption = "Calm Mind", jingle = items.keyItemJingle,
-        full = "Sabrina: Make some room in your Bag. I'll hold on to your TM.",
+        flag = "gotTM46", item = items.tm46, title = L("sabrina.tm46"), caption = L("sabrina.calm_mind"), jingle = items.keyItemJingle,
+        full = L("sabrina.sabrina_make_some_room_in_your"),
         received = function()
-            Q.say("You received TM46, Calm Mind!")
-            Q.say("Sabrina: A quiet mind strengthens both Sp. Atk and Sp. Def.")
+            Q.say(L("sabrina.you_received_tm46_calm_mind"))
+            Q.say(L("sabrina.sabrina_a_quiet_mind_strengthens_both"))
         end,
     },
-    after = function() Q.say("Sabrina: When I close my eyes now, I see you heading for another Gym.") end,
+    after = function() Q.say(L("sabrina.sabrina_when_i_close_my_eyes")) end,
 })

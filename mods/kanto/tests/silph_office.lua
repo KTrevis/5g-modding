@@ -36,7 +36,7 @@ local function spawn(spec)
             end
         end
         if spec.id == "silph-rival" or spec.id == "silph-red" then assert(self.x == 21 and self.z == 4)
-        elseif spec.sprite and spec.sprite >= 0x3101 and spec.sprite <= 0x3103 then assert(self.x == 21 and self.z == 8)
+        elseif spec.sprite and spec.sprite >= 0x3126 and spec.sprite <= 0x3128 then assert(self.x == 21 and self.z == 8)
         elseif spec.id == "silphTrainer29" then assert(self.x == 20 and self.z == 4)
         else assert(self.x == 9 and self.z == 6) end
         self.state = "done"
@@ -185,7 +185,7 @@ for i, group in ipairs({{9,6}, {3,9}, {6,3}}) do
     enter(487)
     for n, id in ipairs({"silph-ariana", "silph-archer", "silph-petrel"}) do
         local a = actors[id]
-        assert(a.x == 16+n and a.z == 8 and a.sprite == 0x3100+n)
+        assert(a.x == 16+n and a.z == 8 and a.sprite == 0x3125+n)
     end
     talk(0)
     assert(blocked and gifts == 0)

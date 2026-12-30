@@ -76,10 +76,12 @@ end
 
 local SPAWN, NATIVE, NEXT, READ, STEP = "spawn", "native", "next", "read", "step"
 local FACE, TELEPORT, STOP, DESPAWN = "face", "teleport", "stop", "despawn"
+local GUEST, STAYS, ROAMS = "guest", 0x20000, 0x40000
 local DESPAWN_NATIVE, OPEN_DOOR, LEASE_SIGHT, ALERT = "despawnNative", "openDoor", "sight", "alert"
 local OK, STALE, MOVING = 0, 3, 5
 local reasons = {"blocked", "busy", "stale", "full", "moving"}
 local actors = {}
+local watched, watchlist = {}, {}
 
 local function request(a, op, dir, run, x, z)
     if actors[a.id] ~= a then return "stale" end
@@ -122,10 +124,10 @@ local function hold(frames)
     end
 end
 
-local function attach(id, op, key, dir, x, z, nextZone)
+local function attach(id, op, key, dir, x, z, nextZone, flags)
     assert(type(id) == "string" and #id > 0 and #id <= 64, "expected NPC id (1..64 bytes)")
     if Patrol.GetNPC(id) then return nil, "duplicate" end
-    local status, token, object, facing, gx, gy, gz = game.Actor(op, key, dir, nextZone and nextZone + 1 or 0, x, z)
+    local status, token, object, facing, gx, gy, gz = game.Actor(op, key, dir, (nextZone and nextZone + 1 or 0) + (flags or 0), x, z)
     if status ~= OK then return nil, reasons[status] end
     local a = {id=id, token=token, object=object, x=gx, y=gy, z=gz, dir=facing,
                kind=op == "decoration" and "decoration" or op == SPAWN and "avatar" or "native", zone=game.Zone(), sprite=key, nextZone=nextZone}
@@ -258,7 +260,40 @@ function Patrol.SpawnNPC(spec)
     if zone ~= game.Zone() then return nil, "zone" end
     if spec.decoration and not game.PoseDecoration then return nil, "unavailable" end
     if spec.nextZone ~= nil then integer(spec.nextZone, 0, 65535, "nextZone") end
-    return attach(spec.id, spec.decoration and "decoration" or SPAWN, sprite, integer(spec.dir or 1, 0, 3, "direction"), x, z, spec.nextZone)
+    return attach(spec.id, spec.decoration and "decoration" or SPAWN, sprite, integer(spec.dir or 1, 0, 3, "direction"), x, z, spec.nextZone,
+        watched[spec] and STAYS + (spec.behavior and spec.behavior ~= "still" and ROAMS or 0))
+end
+
+-- Show a placed NPC from the zones next to the player's, and keep it in view
+-- after its zone is left. The engine checks that both are on one map.
+function Patrol.Watch(spec)
+    -- SpawnNPC reports an invalid entry when its zone opens.
+    -- Wildlife scripts move their decorations themselves.
+    if watched[spec] or spec.decoration or math.type(spec.sprite) ~= "integer" or not validSprite(spec.sprite)
+        or math.type(spec.x) ~= "integer" or math.type(spec.z) ~= "integer" then return end
+    watched[spec] = true
+    watchlist[#watchlist+1] = spec
+end
+
+local GUEST_TICKS, GUEST_X, GUEST_Z, LEAVES = 8, 34, 24, 0x10000
+local shown = {}
+local guestTicks = 0
+local function showGuests()
+    guestTicks = guestTicks - 1
+    if guestTicks > 0 or #watchlist == 0 then return end
+    guestTicks = GUEST_TICKS
+    local player, zone = game.GetPlayer().position, game.Zone()
+    if not player then return end
+    for _, spec in ipairs(watchlist) do
+        if spec.zone ~= zone and math.abs(spec.x - player.x) <= GUEST_X
+            and math.abs(spec.z - player.z) <= GUEST_Z then
+            local here = not spec.when or spec.when()
+            if here or shown[spec] then
+                game.Actor(GUEST, spec.sprite, spec.dir or 1, spec.zone + (here and 0 or LEAVES), spec.x, spec.z)
+            end
+            shown[spec] = here or nil
+        end
+    end
 end
 
 function Patrol.RestoreNPC(bytes)
@@ -350,6 +385,7 @@ Mod.Field.OnActorUpdate(function()
     for _, a in pairs(actors) do batch[#batch+1] = a end
     table.sort(batch, function(a,b) return a.token < b.token end)
     for _, a in ipairs(batch) do advance(a) end
+    showGuests()
 end)
 
 return Patrol --[[@as Actors]]

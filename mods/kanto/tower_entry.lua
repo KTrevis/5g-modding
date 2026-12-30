@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Patrol = require("mods.actors.patrol")
 local classes = require("classes")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
@@ -13,46 +14,46 @@ local function visitor(zone, id, x, z, dir, sprite, text)
 end
 
 visitor(LOBBY, "tower-host", 21, 14, 0, 80,
-    "Welcome to Pokémon Tower. People come here to remember the Pokémon they've lost.")
+    L("tower_entry.welcome_to_pok_mon_tower_people"))
 actors.place {zone=LOBBY, id="tower-woman", x=18, z=9, dir=0, sprite=26,
     talk=function()
         local player = G.GetPlayer()
         local name = player.name
-        if not name or name == "" then return Q.say("Are you here to pay your respects, too? That's kind of you.") end
-        local partner = ({"Bulbasaur", "Charmander", "Squirtle"})[state.starterChoice1g]
-        if not partner then return Q.say("Thank you for visiting, " .. name .. ".") end
-        local memory = player.sex == 1 and "You remind me of my granddaughter." or "You remind me of my grandson."
-        Q.say(memory .. " " .. name .. ", do you remember the day you met " .. partner .. "?")
+        if not name or name == "" then return Q.say(L("tower_entry.are_you_here_to_pay_your")) end
+        local partner = ({L("tower_entry.bulbasaur"), L("tower_entry.charmander"), L("tower_entry.squirtle")})[state.starterChoice1g]
+        if not partner then return Q.say(L("tower_entry.thank_you_for_visiting_1", name)) end
+        local memory = player.sex == 1 and L("tower_entry.you_remind_me_of_my_granddaughter") or L("tower_entry.you_remind_me_of_my_grandson")
+        Q.say(L("tower_entry.1_2_do_you_remember_the", memory, name, partner))
     end}
 visitor(LOBBY, "tower-man", 11, 15, 1, 25,
-    "I came to say a prayer for Clefairy. I thought I was all cried out...")
+    L("tower_entry.i_came_to_say_a_prayer"))
 actors.place {zone = LOBBY, id = "tower-girl", x = 10, z = 11, dir = 3, sprite = 14,
     talk = function()
         if state.redTowerMemorial then
-            Q.say("He left it there? Thank you for telling me.")
-            return Q.say("Growlithe used to bring me that ball whenever he wanted to go for a walk.")
+            Q.say(L("tower_entry.he_left_it_there_thank_you"))
+            return Q.say(L("tower_entry.growlithe_used_to_bring_me_that"))
         end
-        Q.say("Growlithe used to wait for me at the door. I still look for him when I come home.")
+        Q.say(L("tower_entry.growlithe_used_to_wait_for_me"))
         if not state.rescuedFuji then
-            Q.say("I asked the boy in the red cap to take something upstairs for me. I couldn't go up there.")
+            Q.say(L("tower_entry.i_asked_the_boy_in_the"))
         end
     end}
 visitor(LOBBY, "tower-channeler", 21, 10, 2, 12570,
-    "I'm a Channeler. Some of the spirits upstairs are stirring up trouble.")
+    L("tower_entry.im_a_channeler_some_of_the"))
 visitor(UPPER, "tower-scope-hint", 7, 10, 3, 12570,
-    "Even we Channelers can't tell who's haunting this tower. A Silph Scope could reveal their true forms.")
+    L("tower_entry.even_we_channelers_cant_tell_whos"))
 
 -- The girl downstairs entrusted Red with Growlithe's ball. It stays here
 -- after Fuji returns home and can never be taken as a field item.
 local function inscription()
-    Q.say("The Poké Ball is covered in tiny tooth marks.")
-    Q.say("Growlithe's name is on the tag.")
+    Q.say(L("tower_entry.the_pok_ball_is_covered_in"))
+    Q.say(L("tower_entry.growlithes_name_is_on_the_tag"))
 end
 local placeBall = actors.place {zone = UPPER, id = "tower-keepsake", x = 14, z = 11, dir = 1, sprite = 110,
     when = function() return state.redTowerMemorial end, talk = inscription}
 
 local function memorial(red)
-    if state.redTowerMemorial then return Q.say("Red: ...") end
+    if state.redTowerMemorial then return Q.say(L("tower_entry.red")) end
     local p = Q.player:position()
     if not p then return end
     -- A save can resume on the tile where the offering will appear.
@@ -62,7 +63,7 @@ local function memorial(red)
     kit.wait(30)
     if Q.walk(red, {M.right(1)}) then
         red:Face(0)
-        Q.say("Red: ...")
+        Q.say(L("tower_entry.red"))
         if Q.walk(red, {M.left(1)}) then
             red:Face(3)
             state.redTowerMemorial = true
@@ -111,13 +112,13 @@ local function challenge(actor)
         coroutine.yield()
     end
     G.HoldDirections()
-    local name = state.rivalName or "Blue"
+    local name = state.rivalName or L("character.blue")
     local restoreMusic = startRivalMusic()
-    Q.say(name .. ": " .. G.GetPlayer().name .. "? What are you doing here? Your Pokémon look alive and kicking!")
-    Q.say(name .. ": Let's see if they're still standing after a battle!")
+    Q.say(L("tower_entry.1_2_what_are_you_doing", name, G.GetPlayer().name))
+    Q.say(L("tower_entry.1_lets_see_if_theyre_still", name))
     while not teams[state.starterChoice1g] do
-        state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
-            {"Bulbasaur", "Charmander", "Squirtle"})
+        state.starterChoice1g = Q.choose(L("tower_entry.which_pok_mon_did_you_choose"),
+            {L("tower_entry.bulbasaur"), L("tower_entry.charmander"), L("tower_entry.squirtle")})
     end
     local team = teams[state.starterChoice1g]
     local won = Trainer.fight(Q.map(UPPER):npc(info.object), name, classes.blue, {
@@ -126,9 +127,9 @@ local function challenge(actor)
     restoreMusic()
     if not won then return end
     state.beatTowerRival = true
-    Q.say(name .. ": I should've gone all out from the start!")
-    Q.say(name .. ": How's your Pokédex? I caught a Cubone, but I haven't seen a single Marowak.")
-    Q.say(name .. ": Maybe they're all gone. Anyway, I've got places to be. See you around!")
+    Q.say(L("tower_entry.1_i_shouldve_gone_all_out", name))
+    Q.say(L("tower_entry.1_hows_your_pok_dex_i", name))
+    Q.say(L("tower_entry.1_maybe_theyre_all_gone_anyway", name))
     leave(actor, east)
 end
 

@@ -225,7 +225,15 @@ function S.hidden(e)
     local npc = target(e)
     return npc and npc.visible and not npc.visible() or false
 end
+-- An actor of the next zone is only shown. The tile it stands on answers.
+local SPAWNED, STEP = 0x8000, {[0] = {0, -1}, {0, 1}, {-1, 0}, {1, 0}}
+local function neighbor(e)
+    if not e.object_id or e.object_id < SPAWNED or target(e) then return e end
+    local pos, step = G.GetPlayer().position, STEP[G.GetPlayerFacing()]
+    return pos and step and {zone = e.zone, x = pos.x + step[1], z = pos.z + step[2]} or e
+end
 function S.interact(e)
+    e = neighbor(e)
     if e.object_id == nil then
         local map = maps[e.zone]
         if not map or not map.tiles or e.x < 0 or e.z < 0 then return false end

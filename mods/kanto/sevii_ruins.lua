@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, Trainer, moves = require("actors"), require("trainer"), require("field_moves")
 local fx, M = require("mods.visual-effects.field"), require("mods.actors.patrol").Move
@@ -18,7 +19,7 @@ local function quake()
     fx.run(42, strike)
     G.FollowPlayer()
     G.PlaySound(1369)
-    Q.say("A deep rumble rolls out to sea. Something stirred in the seven chambers of Tanoby Ruins!")
+    Q.say(L("sevii_ruins.a_deep_rumble_rolls_out_to"))
 end
 -- The original seven starting positions and pressure plates, translated by (+8,+8).
 -- Keep each boulder where it was pushed across saves within this visit.
@@ -65,20 +66,20 @@ actors.onEnter(948,function()
     remember()
 end)
 local function push(rock,actor)
-    if plate(rock.x,rock.z) then return Q.say("The stone fits snugly into its socket.") end
+    if plate(rock.x,rock.z) then return Q.say(L("sevii_ruins.the_stone_fits_snugly_into_its")) end
     local p = Q.player:position()
     local dx,dz = rock.x-p.x,rock.z-p.z
     if math.abs(dx)+math.abs(dz)~=1 then return end
     local x,z = rock.x+dx,rock.z+dz
-    if z>21 then return Q.say("Keep the way out clear.") end
+    if z>21 then return Q.say(L("sevii_ruins.keep_the_way_out_clear")) end
     if not strength then
-        if not moves.strength("Use Strength to move boulders until you leave the cave?") then return end
+        if not moves.strength(L("sevii_ruins.use_strength_to_move_boulders_until")) then return end
         strength=true
     end
     local step = dx==-1 and M.left or dx==1 and M.right or dz==-1 and M.up or M.down
     local ok,_,info = Q.walk(actor,{step(1)},120)
     if not ok or info.x~=x or info.z~=z then
-        return Q.say("It won't budge that way. Leave and reenter the cave to reset the stones.")
+        return Q.say(L("sevii_ruins.it_wont_budge_that_way_leave"))
     end
     rock.x,rock.z=x,z
     remember()
@@ -88,7 +89,7 @@ local function push(rock,actor)
     if s.tanobyStones==127 then return quake() end
     if flag then
         G.PlaySound(1370)
-        Q.say("Click! The switch sank into the floor.")
+        Q.say(L("sevii_ruins.click_the_switch_sank_into_the"))
     end
 end
 for i,cell in ipairs(initial) do
@@ -106,27 +107,27 @@ local function bug(i, name, x, z, sprite, class, party, hello, after)
     Trainer.place {zone=888, id="patternTrainer"..i, x=x, z=z, dir=1, sight=2,
         sprite=sprite, class=class, name=name, party=party, before=hello, after=after}
 end
-bug(1,"Bethany",48,15,35,18,{{113,50,30,47,121,111,113}},
-    "I packed a whole basket of eggs for this hike.", "Chansey likes to share hers with tired travelers.")
-bug(2,"Allison",10,5,35,18,{{35,48,56,322,236,113,309}, {35,48,56,322,236,113,309}, {36,48,56,47,3,107,118}},
-    "Watch the pattern of their steps.", "The biggest one leads the dance.")
-bug(3,"Garret",51,6,11,2,{{214,49,62,280,68,36,179}},
-    "I found a champion on this very tree!", "That horn can lift a whole log!")
-bug(4,"Jonah",12,13,11,2,{{193,45,3,197,253,17,48}, {15,45,68,228,42,97,283}, {193,46,3,197,253,17,48}, {15,47,68,228,42,97,283}},
-    "Get ready for a whole swarm!", "I can tell them apart by the pitch of their buzz.")
-bug(5,"Vance",37,23,11,2,{{48,48,14,78,60,79,94}, {49,48,19,78,16,60,79}},
-    "I followed a trail of sparkling dust.", "It leads right back to this clearing.")
-bug(6,"Nash",32,5,11,2,{{70,47,34,78,51,230,75}, {70,47,34,78,51,230,75}, {71,49,34,22,79,230,75}},
-    "Those leaves have teeth. Want to see?", "Nobody ever asks for a closer look.")
-bug(7,"Cordell",52,20,11,2,{{83,48,51,14,97,163,206}, {83,48,51,14,97,163,206}},
-    "I sent them out for firewood.", "Both came back with leeks.")
-bug(8,"Dalia",8,21,15,3,{{187,46,34,79,73,178,72}, {187,47,34,79,73,178,72}, {188,47,34,79,73,178,72}, {188,48,34,79,73,178,72}},
-    "One gust and my team will take off!", "I always carry a net on windy days.")
-bug(9,"Joana",39,6,15,3,{{209,49,22,122,46,99,36}},
-    "Don't let that scowl scare you.", "She just wants someone to play with.")
-bug(10,"Riley",6,9,11,2,{{127,49,52,280,12,66,14}, {214,50,62,280,68,36,179}},
-    "Which is stronger, pincers or a horn?", "I think we'll call it a draw.")
-bug(11,"Marcy",19,23,15,3,{{46,48,27,147,163,74,202}, {46,48,27,147,163,74,202}, {47,49,27,141,147,163,74}},
-    "I collect mushrooms in the shade.", "These are already spoken for.")
-bug(12,"Layton",30,19,64,74,{{28,48,8,40,163,129,154}, {95,48,69,225,201,21,231}, {28,48,8,40,163,129,154}},
-    "Look at all these bare patches!", "I wonder what tunnels run beneath them.")
+bug(1,L("sevii_ruins.bethany"),48,15,35,18,{{113,50,30,47,121,111,113}},
+    L("sevii_ruins.i_packed_a_whole_basket_of"), L("sevii_ruins.chansey_likes_to_share_hers_with"))
+bug(2,L("sevii_ruins.allison"),10,5,35,18,{{35,48,56,322,236,113,309}, {35,48,56,322,236,113,309}, {36,48,56,47,3,107,118}},
+    L("sevii_ruins.watch_the_pattern_of_their_steps"), L("sevii_ruins.the_biggest_one_leads_the_dance"))
+bug(3,L("sevii_ruins.garret"),51,6,11,2,{{214,49,62,280,68,36,179}},
+    L("sevii_ruins.i_found_a_champion_on_this"), L("sevii_ruins.that_horn_can_lift_a_whole"))
+bug(4,L("sevii_ruins.jonah"),12,13,11,2,{{193,45,3,197,253,17,48}, {15,45,68,228,42,97,283}, {193,46,3,197,253,17,48}, {15,47,68,228,42,97,283}},
+    L("sevii_ruins.get_ready_for_a_whole_swarm"), L("sevii_ruins.i_can_tell_them_apart_by"))
+bug(5,L("sevii_ruins.vance"),37,23,11,2,{{48,48,14,78,60,79,94}, {49,48,19,78,16,60,79}},
+    L("sevii_ruins.i_followed_a_trail_of_sparkling"), L("sevii_ruins.it_leads_right_back_to_this"))
+bug(6,L("sevii_ruins.nash"),32,5,11,2,{{70,47,34,78,51,230,75}, {70,47,34,78,51,230,75}, {71,49,34,22,79,230,75}},
+    L("sevii_ruins.those_leaves_have_teeth_want_to"), L("sevii_ruins.nobody_ever_asks_for_a_closer"))
+bug(7,L("sevii_ruins.cordell"),52,20,11,2,{{83,48,51,14,97,163,206}, {83,48,51,14,97,163,206}},
+    L("sevii_ruins.i_sent_them_out_for_firewood"), L("sevii_ruins.both_came_back_with_leeks"))
+bug(8,L("sevii_ruins.dalia"),8,21,15,3,{{187,46,34,79,73,178,72}, {187,47,34,79,73,178,72}, {188,47,34,79,73,178,72}, {188,48,34,79,73,178,72}},
+    L("sevii_ruins.one_gust_and_my_team_will"), L("sevii_ruins.i_always_carry_a_net_on"))
+bug(9,L("sevii_ruins.joana"),39,6,15,3,{{209,49,22,122,46,99,36}},
+    L("sevii_ruins.dont_let_that_scowl_scare_you"), L("sevii_ruins.she_just_wants_someone_to_play"))
+bug(10,L("sevii_ruins.riley"),6,9,11,2,{{127,49,52,280,12,66,14}, {214,50,62,280,68,36,179}},
+    L("sevii_ruins.which_is_stronger_pincers_or_a"), L("sevii_ruins.i_think_well_call_it_a"))
+bug(11,L("sevii_ruins.marcy"),19,23,15,3,{{46,48,27,147,163,74,202}, {46,48,27,147,163,74,202}, {47,49,27,141,147,163,74}},
+    L("sevii_ruins.i_collect_mushrooms_in_the_shade"), L("sevii_ruins.these_are_already_spoken_for"))
+bug(12,L("sevii_ruins.layton"),30,19,64,74,{{28,48,8,40,163,129,154}, {95,48,69,225,201,21,231}, {28,48,8,40,163,129,154}},
+    L("sevii_ruins.look_at_all_these_bare_patches"), L("sevii_ruins.i_wonder_what_tunnels_run_beneath"))

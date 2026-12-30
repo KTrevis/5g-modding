@@ -214,9 +214,7 @@ async fn janitor(shared: Arc<Shared>, mut stop: watch::Receiver<bool>) {
         reg.sweep();
         if last_traffic.elapsed() >= Duration::from_secs(60) {
             last_traffic = std::time::Instant::now();
-            if tracing::enabled!(tracing::Level::DEBUG) {
-                reg.log_traffic();
-            }
+            reg.log_traffic();
         }
     }
 }
@@ -255,14 +253,13 @@ async fn accept_loop(
             }
         };
         let ip = peer.ip().to_canonical();
-        let (out, rx) = Outbox::new();
-        let id = shared
+        let admission = shared
             .reg
             .lock()
             .unwrap()
-            .admit(ip, out.clone(), port, is_tls);
-        let id = match id {
-            Ok(id) => id,
+            .admit(ip, port, is_tls);
+        let (out, rx) = match admission {
+            Ok(pair) => pair,
             Err(r) => {
                 info!(
                     addr = %ip,
@@ -276,6 +273,7 @@ async fn accept_loop(
             }
         };
         let shared = shared.clone();
+        let id = out.conn;
         let tls = tls.clone();
         tokio::spawn(async move {
             let _ = sock.set_nodelay(true);
@@ -387,7 +385,7 @@ async fn run_conn<S>(
                     let world_kind = matches!(frame.kind, b'N' | b'O' | b'I' | b'V' | b'U' | b'F' | b'L' | b'T')
                         || (wc.joined.is_some() && matches!(frame.kind, b'B' | b'D' | b'Q' | b'H' | b'J' | b'A'));
                     if world_kind {
-                        let over = shared.reg.lock().unwrap().account(id, frame.payload.len());
+                        let over = shared.reg.lock().unwrap().account(id, &frame);
                         if let Some(f) = over {
                             break 'conn fail(&out, f).await;
                         }
@@ -403,6 +401,9 @@ async fn run_conn<S>(
                         }
                         continue;
                     }
+                    if matches!(frame.kind, b'G' | b'C') {
+                        shared.reg.lock().unwrap().record_request(id, &frame);
+                    }
                     if frame.kind == b'G' {
                         // a one-shot request: the events up today, then close
                         let reply = if in_session || wc.joined.is_some() {
@@ -412,11 +413,17 @@ async fn run_conn<S>(
                         };
                         match reply {
                             Ok((bytes, n)) => {
+                                info!(conn = id, addr = %ip, events = n, "mystery gift request");
+                                // The final buffer holds one M per event and a Z.
+                                out.stats.frames.fetch_add(n as u64, Ordering::Relaxed);
                                 out.kill(Some(bytes), "events sent");
                                 let _ = timeout(Duration::from_secs(3), out.ctl.closed.notified()).await;
                                 break 'conn (format!("events sent ({n})"), true);
                             }
-                            Err(f) => break 'conn fail(&out, f).await,
+                            Err(f) => {
+                                info!(conn = id, addr = %ip, frame = "G", reason = f.reason, "E sent");
+                                break 'conn fail(&out, f).await;
+                            }
                         }
                     }
                     if frame.kind == b'C' {
@@ -428,11 +435,15 @@ async fn run_conn<S>(
                         };
                         match reply {
                             Ok((bytes, what)) => {
+                                info!(conn = id, addr = %ip, result = what, "code lookup");
                                 out.kill(Some(bytes), "lookup answered");
                                 let _ = timeout(Duration::from_secs(3), out.ctl.closed.notified()).await;
                                 break 'conn (format!("lookup ({what})"), true);
                             }
-                            Err(f) => break 'conn fail(&out, f).await,
+                            Err(f) => {
+                                info!(conn = id, addr = %ip, frame = "C", reason = f.reason, "E sent");
+                                break 'conn fail(&out, f).await;
+                            }
                         }
                     }
                     let outcome = shared.reg.lock().unwrap().on_frame(id, frame);
@@ -648,7 +659,7 @@ async fn world_frame(
             }
             let (code, key, action) = frames::parse_owner(&f.payload)?;
             wc.engaged = true;
-            let r = tokio::task::spawn_blocking(move || w.owner(&code, &key, action))
+            let r = tokio::task::spawn_blocking(move || w.owner(id, ip, &code, &key, action))
                 .await
                 .map_err(|e| Fail::new("unavailable", e.to_string()))??;
             out.send(r, cap);

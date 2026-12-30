@@ -739,3 +739,122 @@ article img {
 article .sl-anchor-link {
   display: none;
 }
+
+.spaces {
+  display: flex;
+  gap: clamp(12px, 2vw, 28px);
+  white-space: nowrap;
+  color: var(--muted);
+}
+.spaces a {
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+}
+.spaces a[aria-current], .spaces a:hover {
+  color: var(--blue);
+  border-color: currentColor;
+}
+.sdk {
+  margin: 8px 12px 14px;
+  color: var(--muted);
+}
+.modding, dialog[data-docs] a {
+  overflow-wrap: anywhere;
+}
+.modding :is(h2, h3) {
+  scroll-margin-top: 85px;
+}
+.modding :is(h2, h3):target {
+  color: var(--blue);
+}
+.modding :is(ul, ol) {
+  padding-left: 1.15em;
+}
+.modding li {
+  margin-block: 0.4em;
+}
+.modding li > p {
+  margin: 0;
+}
+.modding :not(pre) > code {
+  color: #b6e8ff;
+  background: #101418;
+  padding: 2px 5px;
+  border-radius: 4px;
+  font: 0.74em/1.6 ui-monospace, monospace;
+}
+.modding .expressive-code {
+  margin-block: 1em;
+  font-size: 16px;
+}
+@media (max-width: 760px) {
+  .spaces {
+    font-size: 19px;
+  }
+  header .brand {
+    display: none;
+  }
+}
+
+.api-section {
+  position: relative;
+}
+.api-section .sideLink {
+  margin-right: 40px;
+}
+.api-section summary {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 42px;
+  cursor: pointer;
+  color: var(--muted);
+  list-style: none;
+}
+.api-section summary::-webkit-details-marker {
+  display: none;
+}
+.api-section details[open] svg {
+  transform: rotate(90deg);
+}
+.api-children {
+  position: relative;
+  max-height: 34vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-left: 1px solid #44484e;
+  margin: 0 0 8px 12px;
+}
+.api-children a {
+  display: block;
+  padding: 7px 10px;
+  color: #c5cbd3;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+.api-children a[aria-current], .api-children a:hover, .api-index a:hover {
+  background: #303943;
+  color: var(--blue);
+}
+.api-index input {
+  background: #121417;
+  border: 1px solid #494d55;
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin-bottom: 14px;
+}
+.api-index input:focus {
+  border-color: var(--blue);
+}
+.api-index > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  column-gap: 18px;
+}
+.api-index a {
+  padding: 9px 5px;
+  border-bottom: 1px solid #34393e;
+}

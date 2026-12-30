@@ -461,6 +461,12 @@ int bw_fishing_member(u16 rod, u16 zone)
            member >= 0 && member <= 65535 ? member : -1;
 }
 
+int bw_encounter_grace(u16 zone)
+{
+    int steps;
+    return bw_mod_table_export("encounter_grace", zone, &steps) && steps > 0 ? steps : 0;
+}
+
 int bw_fishing_pick_slot(u16 rod, u16 zone, u32 roll)
 {
 #ifdef EIDOS_LUA

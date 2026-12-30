@@ -1,5 +1,6 @@
 -- Load map registrations with inert field APIs. No scene or battle is started.
 local root = "mods/kanto/"
+package.path = root .. "?.lua;" .. package.path
 local classes = dofile(root.."classes.lua")
 package.preload.classes = function() return classes end
 local noop = {}
@@ -27,7 +28,7 @@ local function collect(file, src, record)
         record(spec.id,spec.name,spec.party)
         return noop,noop
     end}
-    local modules = {classes=classes,trainer_rows=function(row) return row end,ferry_boarding=function() return noop,nil,0,0 end,trainer=trainer, ["mods.scenario-kit.quest"]=quest,
+    local modules = {kanto_text=require("kanto_text"),classes=classes,trainer_rows=function(row) return row end,ferry_boarding=function() return noop,nil,0,0 end,trainer=trainer, ["mods.scenario-kit.quest"]=quest,
         rival_sprites=dofile(root.."rival_sprites.lua"), rocket=dofile(root.."rocket.lua"), kenon_npcs=dofile(root.."kenon_npcs.lua"),
         intro={rival=function() return "Blue" end},field_journal={notes={},interview=noop}}
     local env = setmetatable({record=record,require=function(name) return modules[name] or noop end,
@@ -90,8 +91,8 @@ local function collect(file, src, record)
         append("for i,party in ipairs(teams) do record('lostelle'..i,names[i],party) end")
         handled=1
     elseif file=="sevii_sapphire" then
-        for name,id,party in src:gmatch('duel%(actor, "([^"]+)", [^,]+, "(%w+)",%s*(%b{})') do
-            append("record('"..id.."','"..name.."',"..party..")")
+        for name,id,party in src:gmatch('duel%(actor, (L%b()), [^,]+, "(%w+)",%s*(%b{})') do
+            append("record('"..id.."',"..name..","..party..")")
         end
         handled=1
     elseif file=="sevii_ember" then

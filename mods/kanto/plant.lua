@@ -1,19 +1,20 @@
+local L = require("kanto_text")
 local Patrol = require("mods.actors.patrol")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("actors")
 Q.map(509):onInteract(271, 115, function()
-    Q.say("Power Plant - Maintenance notice: If a capsule starts humming, step back!")
+    Q.say(L("plant.power_plant_maintenance_notice_if_a"))
 end)
 
 local groundItem = require("pickup")
 local function pickup(key, x, z, id, label)
     groundItem(511, key, x, z, id, label)
 end
-pickup("plantHeal", 10, 42, 23, "a Full Restore")
-pickup("plantStone", 15, 27, 83, "a Thunder Stone")
-pickup("plantCandy", 32, 34, 50, "a Rare Candy")
-pickup("plantElixir", 49, 21, 40, "an Elixir")
-pickup("plantRope", 23, 21, 78, "an Escape Rope")
+pickup("plantHeal", 10, 42, 23, L("plant.a_full_restore"))
+pickup("plantStone", 15, 27, 83, L("plant.a_thunder_stone"))
+pickup("plantCandy", 32, 34, 50, L("plant.a_rare_candy"))
+pickup("plantElixir", 49, 21, 40, L("plant.an_elixir"))
+pickup("plantRope", 23, 21, 78, L("plant.an_escape_rope"))
 
 local lighting = require("field_lighting")
 local kit = require("mods.cutscene-kit.cutscene")
@@ -98,6 +99,6 @@ end
 require("legendary") {
     zone = 511, id = "plantZapdos", sprite = 4242, x = 12, z = 15,
     species = 145, level = 50, flag = "plantZapdos",
-    prompt = "Lightning runs between its wings. Approach the bird?",
+    prompt = L("plant.lightning_runs_between_its_wings_approa"),
     intro = blackout,
 }

@@ -20,5 +20,11 @@ require("mods.adventure.rods")({
     pick = require("mods.adventure.fishing"),
 })
 
-require("mods.adventure.repel")()
+Mod.ExportTable("encounter_grace", assert(Mod.ReadTable("encounter_grace")))
+
+local L = require("kanto_text")
+require("mods.adventure.repel")(function(same, name)
+    name = name or L("repel.name")
+    return same and L("repel.again", name) or L("repel.instead", name)
+end)
 Mod.Game.SetMoveReminder(true)

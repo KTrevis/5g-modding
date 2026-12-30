@@ -20,7 +20,7 @@ local function choose(peak)
     return stronger or weaker
 end
 
-local function register()
+local function register(prompt)
     local peak = 0
     -- Another save has its own counter. Never carry a Repel across.
     Q.onReady(function() peak = 0 end)
@@ -39,8 +39,10 @@ local function register()
         peak = 0
         if not item then return end
         Q.run("repel", function()
-            local name = G.ItemName(item) or "Repel"
-            if Q.ask(same and "Use another " .. name .. "?" or "Use a " .. name .. " instead?") ~= 1 then return end
+            local name = G.ItemName(item)
+            local question = prompt and prompt(same, name)
+            name = name or "Repel"
+            if Q.ask(question or (same and "Use another " .. name .. "?" or "Use a " .. name .. " instead?")) ~= 1 then return end
             if G.UseRepel(item) then G.PlaySound(USE_SOUND) end
         end)
     end)

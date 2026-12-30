@@ -11,7 +11,7 @@ use std::net::IpAddr;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tracing::{debug, info};
+use tracing::info;
 
 pub const CODE_ALPHABET: &[u8] = b"23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
@@ -191,17 +191,39 @@ impl Rate {
     }
 }
 
-/// Counts of what one client sent, for the debug log.
+/// Counts of what one client sent, for the activity log.
 #[derive(Debug, Default)]
 struct Traffic {
     frames_in: u64,
     bytes_in: u64,
+    data: u64,
+    keepalives: u64,
+    positions: u64,
+    checks: u64,
+    pieces: u64,
+    bridge_messages: u64,
     /// `D` frames dropped by the rate limits, and their payload bytes.
     dropped: u64,
     dropped_bytes: u64,
-    /// Drops since the last debug line about them.
+    /// Drops since the last log line about them.
     pending: u64,
     last_drop_log: Option<Instant>,
+}
+
+impl Traffic {
+    fn record(&mut self, frame: &Frame) {
+        self.frames_in += 1;
+        self.bytes_in += frame.payload.len() as u64;
+        match frame.kind {
+            b'D' => self.data += 1,
+            b'K' => self.keepalives += 1,
+            b'U' => self.positions += 1,
+            b'V' => self.checks += 1,
+            b'F' => self.pieces += 1,
+            b'T' => self.bridge_messages += 1,
+            _ => {}
+        }
+    }
 }
 
 #[derive(Debug)]
@@ -228,7 +250,7 @@ impl Conn {
     fn log_traffic(&self, what: &str) {
         let (code, peer) = self.who();
         let o = &self.out.stats;
-        debug!(
+        info!(
             conn = self.id,
             code = opt(code),
             peer,
@@ -237,6 +259,13 @@ impl Conn {
             bytes_in = self.traffic.bytes_in,
             frames_out = o.frames.load(Ordering::Relaxed),
             bytes_out = o.bytes.load(Ordering::Relaxed),
+            data_in = self.traffic.data,
+            keepalives = self.traffic.keepalives,
+            positions = self.traffic.positions,
+            check_requests = self.traffic.checks,
+            pieces = self.traffic.pieces,
+            bridge_in = self.traffic.bridge_messages,
+            bridge_out = o.bridge_messages.load(Ordering::Relaxed),
             d_dropped = self.traffic.dropped,
             d_dropped_bytes = self.traffic.dropped_bytes,
             queue_high = o.high.load(Ordering::Relaxed),
@@ -290,7 +319,11 @@ impl Registry {
             conns: HashMap::new(),
             sessions: HashMap::new(),
             ip_hist: HashMap::new(),
-            next_id: 1,
+            // Keep connection IDs distinct across deploys and safe for JSON numbers.
+            next_id: std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_micros() as u64,
             taken: None,
         }
     }
@@ -309,10 +342,9 @@ impl Registry {
     pub fn admit(
         &mut self,
         ip: IpAddr,
-        out: Outbox,
         listener_port: u16,
         tls: bool,
-    ) -> Result<u64, Refused> {
+    ) -> Result<(Outbox, tokio::sync::mpsc::UnboundedReceiver<Vec<u8>>), Refused> {
         let now = Instant::now();
         let window = Duration::from_millis(self.cfg.conn_window_ms);
         let hist = self.ip_hist.entry(ip).or_default();
@@ -331,11 +363,12 @@ impl Registry {
         hist.push_back(now);
         let id = self.next_id;
         self.next_id += 1;
+        let (out, rx) = Outbox::new(id, ip);
         self.conns.insert(
             id,
             Conn {
                 id,
-                out,
+                out: out.clone(),
                 ip,
                 listener_port,
                 tls,
@@ -344,7 +377,7 @@ impl Registry {
                 traffic: Traffic::default(),
             },
         );
-        Ok(id)
+        Ok((out, rx))
     }
 
     /// Forget old per-address records and end sessions that expired.
@@ -374,9 +407,9 @@ impl Registry {
         });
     }
 
-    /// Debug lines with every connected peer's frame and byte counts.
+    /// Cumulative counts for all connections, including worlds and bridges.
     pub fn log_traffic(&self) {
-        for c in self.conns.values().filter(|c| c.session.is_some()) {
+        for c in self.conns.values() {
             c.log_traffic("peer traffic");
         }
     }
@@ -411,15 +444,21 @@ impl Registry {
         session
     }
 
+    /// One-shot requests have no session rate window.
+    pub fn record_request(&mut self, id: u64, frame: &Frame) {
+        if let Some(c) = self.conns.get_mut(&id) {
+            c.traffic.record(frame);
+        }
+    }
+
     /// Count a world-session frame (`N O I V U F`, and `B` in a world)
     /// toward the client's rates, which count all roles together. These
     /// frames are never dropped; a sustained excess gets `E rate`.
-    pub fn account(&mut self, id: u64, len: usize) -> Option<Fail> {
+    pub fn account(&mut self, id: u64, frame: &Frame) -> Option<Fail> {
         let cfg = self.cfg.clone();
         let c = self.conns.get_mut(&id)?;
-        c.traffic.frames_in += 1;
-        c.traffic.bytes_in += len as u64;
-        let d = c.rate.window(len, &cfg, Instant::now())?;
+        c.traffic.record(frame);
+        let d = c.rate.window(frame.payload.len(), &cfg, Instant::now())?;
         let f = Fail::new("rate", d);
         log_e(c, f.reason, &f.detail);
         Some(f)
@@ -442,8 +481,7 @@ impl Registry {
     fn handle(&mut self, id: u64, f: Frame) -> Outcome {
         let in_session = match self.conns.get_mut(&id) {
             Some(c) => {
-                c.traffic.frames_in += 1;
-                c.traffic.bytes_in += f.payload.len() as u64;
+                c.traffic.record(&f);
                 c.session.is_some()
             }
             None => return Outcome::Bye,
@@ -603,8 +641,10 @@ impl Registry {
             conn = id,
             code = %code,
             peer = 1,
+            addr = %ip,
             host_addr = %ip,
-            host_name = ?h.name,
+            name = h.name.as_str(),
+            host_name = h.name.as_str(),
             listener_port = c.listener_port,
             mode = if c.tls { "tls" } else { "plain" },
             "session created"
@@ -645,7 +685,7 @@ impl Registry {
                         created: Instant::now(),
                     },
                 );
-                info!(conn = id, code = %code, key = %key, "air room created");
+                info!(conn = id, addr = %self.conns[&id].ip, code = %code, activity = %key, "air room created");
                 code
             }
         };
@@ -733,8 +773,9 @@ impl Registry {
             conn = id,
             code = %h.code,
             peer,
-            name = ?name,
+            name = name.as_str(),
             addr = %ip,
+            activity = sess.air.as_deref(),
             kind = if known.is_some() { "rejoin" } else { "new" },
             "join"
         );
@@ -779,9 +820,9 @@ impl Registry {
             sess.empty_since = Some(Instant::now());
         }
         if keep {
-            info!(conn = id, code = %code, peer, name = ?name, addr = %ip, how = "drop", cause, "leave");
+            info!(conn = id, code = %code, peer, activity = sess.air.as_deref(), name = name.as_str(), addr = %ip, how = "drop", cause, "leave");
         } else {
-            info!(conn = id, code = %code, peer, name = ?name, addr = %ip, how = "B", "leave");
+            info!(conn = id, code = %code, peer, activity = sess.air.as_deref(), name = name.as_str(), addr = %ip, how = cause, "leave");
         }
     }
 
@@ -837,7 +878,7 @@ impl Registry {
             peer = from,
             addr = %ip,
             removed_peer = target,
-            removed_name = ?slot.name,
+            removed_name = slot.name.as_str(),
             "Q removed a player"
         );
         Outcome::Ok
@@ -869,7 +910,7 @@ impl Registry {
                     .is_none_or(|l| now.duration_since(l) >= Duration::from_secs(1))
                 {
                     let (code, peer) = conn.who();
-                    debug!(
+                    info!(
                         conn = id,
                         code = opt(code),
                         peer,

@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, actors = require("mods.scenario-kit.quest"), require("actors")
 local items = require("items")
 local state = Q.data
@@ -13,37 +14,37 @@ local function house(zone, sprite, talk)
 end
 
 local function guidance()
-    if not state.seviiTrip then return Q.say("Bill is arranging a trip from Cinnabar Island.") end
-    if state.seviiTrip == 1 then return Q.say("The Game Corner is on Two Island. Berry Forest lies west of Three Island.") end
-    if state.seviiNetwork == 7 then return Q.say("Celio linked the Network Machine to Hoenn!") end
-    Q.say("Talk to Celio at the Net Center on One Island.")
+    if not state.seviiTrip then return Q.say(L("sevii.bill_is_arranging_a_trip_from")) end
+    if state.seviiTrip == 1 then return Q.say(L("sevii.the_game_corner_is_on_two")) end
+    if state.seviiNetwork == 7 then return Q.say(L("sevii.celio_linked_the_network_machine_to")) end
+    Q.say(L("sevii.talk_to_celio_at_the_net"))
 end
 
 local ferry = require("ferry")(require("sevii_network").access)
 person(828, "purser", 12571, 12, 6, ferry)
 
 local function gift(id, name, key, value)
-    if not Q.player:receiveItem(id) then return Q.say("Make room in your Bag. I'll hold on to your prize.") end
+    if not Q.player:receiveItem(id) then return Q.say(L("sevii.make_room_in_your_bag_ill")) end
     state[key] = value
-    Q.reward(id, name, "Sevii Islands", items.keyItemJingle)
+    Q.reward(id, name, L("sevii.sevii_islands"), items.keyItemJingle)
 end
 
-person(811, "player", 11, 17, 51, "The Game Corner is east of the Pokémon Center. Look for the last door.", nil, 3)
-person(814, "pilot", 63, 63, 56, "I used to have this pier to myself. Now I have to reel in my line every time a ferry docks!")
+person(811, "player", 11, 17, 51, L("sevii.the_game_corner_is_east_of"), nil, 3)
+person(814, "pilot", 63, 63, 56, L("sevii.i_used_to_have_this_pier"))
 require("sevii_daycare")(person, house)
-house(861, 44, "Nothing ever happens here, they say. Have they seen the valley or the pattern in the forest? Our island keeps its history outdoors.")
-house(863, 26, "My neighbor insisted on measuring me before breakfast. Exactly 67 inches! I think she wanted to test her ruler.")
+house(861, 44, L("sevii.nothing_ever_happens_here_they_say"))
+house(863, 26, L("sevii.my_neighbor_insisted_on_measuring_me"))
 
 local Shop = require("mods.shop-kit.shop")(Q)
 for _, zone in ipairs({840, 848, 860, 866}) do
     house(zone, 77, Shop.counter {
-        prompt="What do you need for the crossing?",
+        prompt=L("sevii.what_do_you_need_for_the"),
         offers={
-            {item=2, label="Ultra Ball", price=1200}, {item=25, label="Hyper Potion", price=1200},
-            {item=28, label="Revive", price=1500}, {item=77, label="Max Repel", price=700},
-            {item=78, label="Escape Rope", price=550},
+            {item=2, label=L("sevii.ultra_ball"), price=1200}, {item=25, label=L("sevii.hyper_potion"), price=1200},
+            {item=28, label=L("sevii.revive"), price=1500}, {item=77, label=L("sevii.max_repel"), price=700},
+            {item=78, label=L("sevii.escape_rope"), price=550},
         },
-        success="Safe travels!", funds="You're a little short.", failed="Check the space in your Bag.",
+        success=L("sevii.safe_travels"), funds=L("sevii.youre_a_little_short"), failed=L("sevii.check_the_space_in_your_bag"),
     })
 end
 

@@ -138,6 +138,7 @@ void bw_port_reset(void)
     }
     bw_mod_frame_reset();
     bw_mod_avatar_reset();
+    bw_mod_avatar_loaded();
     bw_mod_handoff_reset();
     bw_mod_panel_reset();
 

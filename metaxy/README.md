@@ -218,9 +218,9 @@ peer number and the client address are there wherever they apply.
 
 At `info` you see connections opening and closing (with the cause and the
 duration), sessions created and forgotten, joins, leaves, `Q` removals, and
-every `E` the relay sends, with its detail text. At `debug` you also get
-per-peer frame and byte counts every 60 seconds and at disconnect, rate
-limit drops, and queue high-water marks.
+errors, code lookups, Mystery Gift requests, world progress and bridge
+links. Traffic counters cover every connection every 60 seconds and at
+disconnect, including rate limit drops and queue high-water marks.
 
 ```
 2026-10-22T12:33:40.611Z  INFO session created conn=1 code=SJA37C peer=1 host_addr=203.0.113.7 host_name="Ann" listener_port=4141 mode="plain"
@@ -228,12 +228,41 @@ limit drops, and queue high-water marks.
 2026-10-22T12:33:41.812Z  INFO E sent conn=3 addr=198.51.100.9 reason="unknown-code" detail="no session has code ZZZZZZ"
 2026-10-22T12:35:02.120Z  INFO leave conn=2 code=SJA37C peer=2 name="Bob" addr=198.51.100.4 how="drop" cause="idle timeout (60 s idle)"
 2026-10-22T12:35:02.121Z  INFO connection closed conn=2 code=SJA37C peer=2 addr=198.51.100.4 duration_s=61.119 cause="idle timeout (60 s idle)"
-2026-10-22T12:36:00.000Z DEBUG peer traffic conn=1 code=SJA37C peer=1 addr=203.0.113.7 frames_in=480 bytes_in=61250 frames_out=455 bytes_out=58120 d_dropped=0 d_dropped_bytes=0 queue_high=4310
+2026-10-22T12:36:00.000Z  INFO peer traffic conn=1 code=SJA37C peer=1 addr=203.0.113.7 frames_in=480 bytes_in=61250 frames_out=455 bytes_out=58120 d_dropped=0 d_dropped_bytes=0 queue_high=4310
 ```
 
 The relay never logs message contents (`D` keys and bytes) or session
-tokens. It does log player names and IP addresses. Keep logs 7 days with
-your log tool (journald, logrotate).
+tokens. It does log player names and IP addresses.
+
+### Reading activity in a dashboard
+
+Compose sets `METAXY_ACTIVITY_DIR=/var/lib/metaxy/activity`. This enables
+JSON Lines on stderr and in the private `activity` volume. The relay appends
+to `activity.YYYY-MM-DD.jsonl` by UTC date and keeps up to seven daily
+files across container replacements. Mount this volume read-only for a
+trusted backend. Do not serve the files or IP addresses publicly.
+
+Each line has a UTC `timestamp`, a `level` and a `fields` object. For example,
+
+```json
+{"timestamp":"2026-10-22T12:33:41.002Z","level":"INFO","fields":{"message":"join","conn":1792672421000001,"code":"SJA37C","peer":2,"name":"Bob","addr":"198.51.100.4","activity":"bw:0.2.0:union","kind":"new"}}
+```
+
+- Use `fields.message` for the event type and `fields.conn` to group one
+  connection. The counter starts at the process start time in microseconds.
+  `addr` is the remote socket IP. Neither IP nor display name uniquely
+  identifies a player. A rate refusal has an address but no connection ID.
+- Use `code` and `peer` for a relay session, `world` and `player` for a world
+  seat. Public rooms include `activity` on join and leave. A leave with
+  `how=A` is a room switch. World creation and owner operations use `code`.
+- `peer traffic` and `peer traffic at disconnect` are cumulative. Take the
+  last sample per connection or compute differences. Incoming byte counts
+  exclude headers. Outgoing counts measure queued frames including headers,
+  not confirmed delivery. `bridge_in` and `bridge_out` count messages from
+  and to the game. `pieces` counts incoming fragments separately.
+- `world checks recorded` reports new checks and shared items. Zone changes
+  omit coordinates. `code lookup` gives the result and `mystery gift request`
+  gives the event count. These requests do not identify a player by name.
 
 `E` frames carry a short text after the reason word, for example
 `E full the session has 16 of 16 players`. The list is in section 7 of the

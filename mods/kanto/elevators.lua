@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 -- Each native doorway brings the player into one cabin. Only its south
 -- threshold can take them back out. Keep the selected floor across saves.
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
@@ -33,11 +34,11 @@ local function cabin(zone, floors, options)
     for i,id in ipairs(floors) do
         labels[i],index[id] = labels[i] or (i.."F"), i
     end
-    labels[#labels+1]="Cancel"
+    labels[#labels+1]=L("elevators.cancel")
     local menu={}
     if departments then
         for i=#floors,1,-1 do menu[#menu+1]=labels[i] end
-        menu[#menu+1]="Cancel"
+        menu[#menu+1]=L("elevators.cancel")
     end
     map:onEnter(function(previous)
         boarding=index[previous]~=nil
@@ -60,25 +61,25 @@ local function cabin(zone, floors, options)
     local function panel()
         local current = index[s.liftFloor]
         if options.key and not Q.player:hasItem(options.key) then
-            return Q.say("The panel is locked. You'll need the Lift Key.")
+            return Q.say(L("elevators.the_panel_is_locked_youll_need"))
         end
         if options.downOnly and current==1 then
-            return Q.say("Down service only. Take the stairs to start your challenge.")
+            return Q.say(L("elevators.down_service_only_take_the_stairs"))
         end
         local dest
         if departments then
-            local pick=Q.choose("Welcome! We're on "..labels[current]..". Which floor, please?",menu,#floors+1-current)
+            local pick=Q.choose(L("elevators.welcome_were_on_1_which_floor", labels[current]),menu,#floors+1-current)
             if not pick or not floors[pick] then return end
             dest=#floors+1-pick
         else
-            dest=Q.choose("Current floor: "..labels[current]..". Where to?",labels,current)
+            dest=Q.choose(L("elevators.current_floor_1_where_to", labels[current]),labels,current)
         end
         if not floors[dest] then return end
-        if current==dest then return Q.say("You're already on this floor.") end
+        if current==dest then return Q.say(L("elevators.youre_already_on_this_floor")) end
         travel(current,dest,options.basement)
         s.liftFloor=floors[dest]
         if departments then
-            Q.say(labels[dest].."! "..departments[dest]..". Thank you for riding with us!")
+            Q.say(L("elevators.1_2_thank_you_for_riding", labels[dest], departments[dest]))
         elseif options.downOnly then
             Q.player:walkTo(3,6)
             scene.pause("step out of the elevator",1)
@@ -106,8 +107,8 @@ local function cabin(zone, floors, options)
 end
 
 cabin(583,{582,581,580,579,578},{
-    departments={"Reception","Trainer supplies","Games","Gifts","Vitamins"},
+    departments={L("elevators.reception"),L("elevators.trainer_supplies"),L("elevators.games"),L("elevators.gifts"),L("elevators.vitamins")},
 })
 cabin(494,{481,482,483,484,485,486,487,488,489,490,491})
-cabin(590,{586,587,589},{labels={"B1F","B2F","B4F"},basement=true,key=items.liftKey})
-cabin(966,{956,965},{labels={"Lobby","Roof"},downOnly=true})
+cabin(590,{586,587,589},{labels={L("elevators.b1f"),L("elevators.b2f"),L("elevators.b4f")},basement=true,key=items.liftKey})
+cabin(966,{956,965},{labels={L("elevators.lobby"),L("elevators.roof")},downOnly=true})

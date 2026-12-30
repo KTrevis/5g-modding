@@ -541,6 +541,7 @@ static const char *public_user_dir(void)
     return dir;
 }
 
+#ifndef EIDOS_KANTO_CHANNEL
 /* A folder and everything in it copied to `to`, which is made.  0 on
  * success. */
 typedef struct CopyTree {
@@ -636,6 +637,7 @@ static void migrate_profiles(const char *old_dir, const char *new_dir)
         }
     }
 }
+#endif /* !EIDOS_KANTO_CHANNEL */
 #endif /* !__SWITCH__ */
 
 /* The game's arguments on a phone: its data in the app's own folder
@@ -657,7 +659,7 @@ static void migrate_profiles(const char *old_dir, const char *new_dir)
 static char **mobile_args(int *argc)
 {
     static char *argv[64];
-    static char data[1024], prof[1024], file[1024], line[1024];
+    static char data[1024], file[1024], line[1024];
     const char *pref = SDL_GetPrefPath("eidos", "eidos");
     int n = 0;
     FILE *f;
@@ -702,8 +704,18 @@ static char **mobile_args(int *argc)
     if (data[0] != '\0' && data[strlen(data) - 1] == '/' && strlen(data) > 1) {
         data[strlen(data) - 1] = '\0';
     }
-    snprintf(prof, sizeof prof, "%sprofile", pref);
     setenv("EIDOS_HOME", data, 1);
+#ifdef EIDOS_KANTO_CHANNEL
+    /* K5 only needs the parent folder. Leave standalone Eidos profiles alone. */
+#if !defined(__SWITCH__)
+    const char *user = public_user_dir();
+    setenv("EIDOS_USER_DIR", user ? user : data, 1);
+#else
+    setenv("EIDOS_USER_DIR", data, 1);
+#endif
+#else
+    char prof[1024];
+    snprintf(prof, sizeof prof, "%sprofile", pref);
     {
 #if defined(__SWITCH__)
         const char *user = NULL;
@@ -724,6 +736,7 @@ static char **mobile_args(int *argc)
         setenv("EIDOS_USER_DIR", user, 1);
     }
     setenv("EIDOS_OLD_PROFILE", prof, 1);
+#endif
     /* the game data is the app folder's: a development build's own data
      * folder (a path of the machine it was built on) is never used here */
     setenv("EIDOS_NO_BUILT_DATA", "1", 1);
