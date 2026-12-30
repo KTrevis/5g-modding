@@ -103,10 +103,16 @@ void bw_ui_field_win_add(const void *bmpWin)
     }
 }
 
+/* The field's open list and its window (bw_ui_field_menu_seen). */
+static const void *volatile g_menu_list, *volatile g_menu_win;
+
 void bw_ui_field_win_remove(const void *bmpWin)
 {
     int i;
 
+    if (bmpWin == g_menu_win) {
+        g_menu_list = g_menu_win = NULL;    /* the list was freed with it */
+    }
     for (i = 0; i < FIELD_WIN_MAX; i++) {
         if (g_field_wins[i] == bmpWin) {
             g_field_wins[i] = NULL;
@@ -396,7 +402,6 @@ int bw_ui_ballbar_of(int side, int kinds[6], u32 *since)
 
 extern u32 bw_input_frame_number(void);
 
-static const void *volatile g_menu_list, *volatile g_menu_win;
 static volatile u32 g_menu_frame;
 
 void bw_ui_field_menu_seen(const void *menuList, const void *bmpWin)

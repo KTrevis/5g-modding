@@ -126,6 +126,9 @@ extern struct GameEvent *ov021_EVENT_MOD_MESSAGE_Create(struct GameSystem *gameS
     BW_PORT_WEAK;
 extern int ov021_EVENT_MOD_MESSAGE_IsPlayerStill(struct GameSystem *gameSystem)
     BW_PORT_WEAK;
+extern int ov021_EVENT_MOD_MESSAGE_WindowKept(void) BW_PORT_WEAK;
+extern void ov021_EVENT_MOD_MESSAGE_DropWindow(int close) BW_PORT_WEAK;
+extern int bw_lua_scene_active(void) BW_PORT_WEAK;
 
 /* ------------------------------------------------------------------ */
 /* The port's own constants                                            */
@@ -167,6 +170,12 @@ extern int ov021_EVENT_MOD_MESSAGE_IsPlayerStill(struct GameSystem *gameSystem)
 #define BW_MOD_TEXT_QUIET_FRAMES 4u
 
 /*
+ * The frames a scene's window stays open for the scene's next text.  The
+ * scene hears of an answer one frame after the window is done with it.
+ */
+#define BW_MOD_TEXT_KEEP_FRAMES  3u
+
+/*
  * The colour the game's own text is drawn in: the letter colour 1, the
  * shadow colour 2 and no background, which is the default the font sets
  * for itself (src/game/arm9/gf_font.c, GF_FONT_InitTextColor).  The
@@ -194,6 +203,8 @@ static struct GfFont *g_take_font;
 
 /* The field's quiet frames in a row, and the battle mark. */
 static u32 g_quiet;
+/* The frames the kept window has waited for the scene's next text. */
+static u32 g_kept;
 static u32 g_battle_mark;
 
 /* The question on the screen: its units and its ticket (0: none). */
@@ -658,10 +669,35 @@ u32 bw_mod_text_battle_mark(void)
     return g_battle_mark;
 }
 
+int bw_mod_text_in_scene(void)
+{
+    return bw_lua_scene_active != NULL && bw_lua_scene_active();
+}
+
+/* Closes the kept window once its scene ends, something else takes the
+ * field or no text follows.  Returns whether it is still open. */
+static int keep_window(void)
+{
+    if (ov021_EVENT_MOD_MESSAGE_WindowKept == NULL ||
+        ov021_EVENT_MOD_MESSAGE_DropWindow == NULL ||
+        !ov021_EVENT_MOD_MESSAGE_WindowKept()) {
+        g_kept = 0u;
+        return 0;
+    }
+    if (!bw_mod_text_in_scene() || bw_mod_state_quiet_field == NULL ||
+        bw_mod_state_quiet_field() == NULL || ++g_kept > BW_MOD_TEXT_KEEP_FRAMES) {
+        ov021_EVENT_MOD_MESSAGE_DropWindow(1);
+        g_kept = 0u;
+        return 0;
+    }
+    return 1;
+}
+
 void bw_mod_text_frame(void)
 {
     struct GameSystem *gs;
     struct GameEvent *ev;
+    int kept = keep_window();
 
     /* The answers the windows recorded go to the callbacks that asked,
      * here on the frame and never inside the game's window code. */
@@ -682,7 +718,8 @@ void bw_mod_text_frame(void)
         g_quiet = 0u;
         return;
     }
-    if (++g_quiet < BW_MOD_TEXT_QUIET_FRAMES) {
+    /* The player has not moved since the scene's last text. */
+    if (++g_quiet < BW_MOD_TEXT_QUIET_FRAMES && !kept) {
         return;
     }
     g_quiet = 0u;
@@ -713,6 +750,10 @@ void bw_mod_text_reset(void)
     sink_follow_draw();
     g_take_font = NULL;
     g_quiet = 0;
+    g_kept = 0;
+    if (ov021_EVENT_MOD_MESSAGE_DropWindow != NULL) {
+        ov021_EVENT_MOD_MESSAGE_DropWindow(0);
+    }
     g_question_count = 0u;
     g_question_ticket = 0u;
 }

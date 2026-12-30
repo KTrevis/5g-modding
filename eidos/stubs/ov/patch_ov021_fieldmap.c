@@ -115,6 +115,8 @@ extern void eidos_map_edges_fill(unsigned matrix, unsigned *grid, unsigned w, un
 /* the most steps one frame runs: a field builds in about 12 */
 #define FIELD_STEPS_PER_FRAME 64
 
+extern void EVENT_MOD_MESSAGE_FieldStep(struct GameSystem *gameSystem);
+
 int FIELDMAP_ProcMain(struct GfProc *proc, int *seq, struct GameSystem *gameSystem, void *workPtr)
 {
     struct FieldMap *fieldMap = *(struct FieldMap **)workPtr;   /* FieldMapProcWork.fieldMap */
@@ -122,6 +124,7 @@ int FIELDMAP_ProcMain(struct GfProc *proc, int *seq, struct GameSystem *gameSyst
 
     (void)proc;
     (void)seq;
+    EVENT_MOD_MESSAGE_FieldStep(gameSystem);   /* (a mod's scene window) */
     for (;;) {
         if (FIELDMAP_Main(gameSystem, fieldMap) == 1) {
             eidos_map_edges_camera(0);      /* (the field ends: a battle's view is not stopped) */

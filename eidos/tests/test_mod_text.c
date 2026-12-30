@@ -52,6 +52,18 @@ static struct Bmp       g_bmp;
 static struct BmpWin    g_bmp_win;
 static struct GfFont    g_font;
 
+/* The field, its message event and the scene's lock. */
+static int g_scene, g_quiet_field, g_window_kept, g_window_closed, g_events;
+struct GameSystem;
+struct GameEvent;
+void *bw_mod_state_quiet_field(void) { return g_quiet_field ? &g_events : NULL; }
+int bw_lua_scene_active(void) { return g_scene; }
+void GAMESYSTEM_SetEvent(struct GameSystem *gs, struct GameEvent *ev) { (void)gs; (void)ev; g_events++; }
+struct GameEvent *ov021_EVENT_MOD_MESSAGE_Create(struct GameSystem *gs) { return (struct GameEvent *)gs; }
+int ov021_EVENT_MOD_MESSAGE_IsPlayerStill(struct GameSystem *gs) { (void)gs; return 1; }
+int ov021_EVENT_MOD_MESSAGE_WindowKept(void) { return g_window_kept; }
+void ov021_EVENT_MOD_MESSAGE_DropWindow(int close) { g_window_closed += close; g_window_kept = 0; }
+
 /* The units the port's text path handed the game's string object. */
 static u16 g_units[BW_MOD_MESSAGE_MAX_UNITS + 1u];
 static u32 g_unit_count;
@@ -442,8 +454,41 @@ int main(void)
         BW_CHECK_EQ("the font lacks it", (long)out[1], (long)BW_MOD_MESSAGE_UNKNOWN);
     }
 
+    printf("a scene keeps its window for the next line\n");
+    {
+        bw_mod_message_reset();
+        g_scene = g_quiet_field = g_window_kept = 1;
+        BW_REQUIRE("the next line is queued", bw_mod_message_queue_text("next") == 0);
+        bw_mod_text_frame();
+        BW_CHECK_EQ("it starts at once", g_events, 1);
+        BW_CHECK_EQ("in the kept window", g_window_closed, 0);
+
+        /* A first line has no window to follow and waits for a quiet field. */
+        g_window_kept = 0;
+        bw_mod_text_frame();
+        BW_CHECK_EQ("a first line waits", g_events, 1);
+        bw_mod_message_reset();
+
+        g_window_kept = 1;
+        for (int i = 0; i < 10; i++) bw_mod_text_frame();
+        BW_CHECK_EQ("with no next line the window closes once", g_window_closed, 1);
+
+        g_window_kept = 1;
+        g_scene = 0;
+        bw_mod_text_frame();
+        BW_CHECK_EQ("it closes with the scene", g_window_closed, 2);
+
+        g_window_kept = g_scene = 1;
+        g_quiet_field = 0;
+        bw_mod_text_frame();
+        BW_CHECK_EQ("it closes for another event", g_window_closed, 3);
+        g_window_kept = 1;
+    }
+
     printf("the reset\n");
     bw_mod_text_reset();
+    BW_CHECK_EQ("a kept window is only forgotten", g_window_kept, 0);
+    BW_CHECK_EQ("its heap is already gone", g_window_closed, 3);
     BW_CHECK_EQ("the window is gone", bw_mod_text_window()->print_que == NULL, 1);
     BW_CHECK_EQ("and the text path shows nothing", bw_mod_text_pump(), 0);
     BW_CHECK_EQ("the font went with it", g_font_deleted, 1);
