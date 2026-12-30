@@ -1,0 +1,45 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov186",
+ "shard": "pkt_ov186_021FFA98",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ov186_func_021FFA98",
+   "address": "0x021FFA98",
+   "kind": "game_unit",
+   "region": "ov186",
+   "source": "src/matched/ov/ov186_func_021FFA98.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BR_NET_StepMarkVideo",
+    "BR_NET_OnUploadEntry",
+    "BR_NET_OnDownloadEntries",
+    "BR_NET_OnUploadVideo",
+    "BR_NET_OnSearchVideos",
+    "BR_NET_OnGetVideo",
+    "BR_NET_OnMarkVideo"
+   ],
+   "addresses": [
+    "0x021FFA98",
+    "0x021FFACC",
+    "0x021FFAD8",
+    "0x021FFAE4",
+    "0x021FFAF0",
+    "0x021FFAFC",
+    "0x021FFB08"
+   ],
+   "evidence": {
+    "sole-ref": [
+     "data:0x02200D98"
+    ]
+   }
+  }
+ ]
+}

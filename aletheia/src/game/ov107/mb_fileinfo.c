@@ -1,0 +1,681 @@
+/*
+ * file:     mb_fileinfo.c
+ * unit:     yes
+ * function: MB_GetSegmentLength, MB_ReadSegment, MBi_ReadSegmentHeader, MB_RegisterFile, MBi_MakeDownloadFileInfo, MBi_SetSegmentInfo, MBi_MakeBlockInfoTable, MBi_get_blockinfo, MBi_IsAbleToRecv, IsAbleToLoad
+ * address:  0x021F2F1C
+ * region:   ov107
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * Merged by tools/restructure.py from the src/matched files of these functions.
+ *
+ * symbols:
+ *   FS_GetFilePosition  0x02078AEC  arm
+ *   FS_ReadFile  0x02078B70  arm
+ *   FS_SeekFile  0x02078B44  arm
+ *   CARD_GetOwnRomHeader             0x02075DF8  arm
+ *   FS_InitFile                      0x020788AC  arm
+ *   FS_FindArchive                   0x02077EB8  arm
+ *   FS_OpenFileDirect                0x02078964  arm
+ *   MI_CpuCopy8                      0x02082D44  arm
+ *   CARDi_GetRomCacheBuffer            0x020773D0  arm
+ *   MBi_InitCache                    0x021F636C  arm
+ *   MBi_AttachCacheBuffer            0x021F6380  arm
+ *   FS_GetFileImageTop               0x0207A7BC  arm
+ *   FS_CloseFile                     0x02078A80  arm
+ *   MBi_ReadSegmentHeader            0x021F34CC  arm
+ *   DC_FlushRange                    0x020862F0  arm
+ *   d_021F6E54                       0x021F6E54  data
+ *   mbi_seg_header_default           0x021F6D10  data
+ *   mbi_seg_header                   0x021F6E50  data
+ *   _ZZ14MB_ReadSegmentP6FSFilePvmE18mbi_seg_header_twl  0x021F6D28  data
+ *   _start_AutoloadDoneCallback      0x02004EA8  arm
+ *   MI_CpuFill8  0x02082BCC  arm
+ *   OS_DisableInterrupts     0x02087988  arm
+ *   MBi_IsStarted            0x021F6314  arm  ov107
+ *   OS_RestoreInterrupts     0x0208799C  arm
+ *   MBi_MakeGameInfo         0x021F3D04  arm  ov107
+ *   MB_AddGameInfo           0x021F3F34  arm  ov107
+ *   MBi_IsTaskAvailable      0x021F6610  arm  ov107
+ *   MBi_InitTaskInfo         0x021F662C  arm  ov107
+ *   MBi_InitTaskThread       0x021F6590  arm  ov107
+ *   mbc                      0x021F6FA0  data
+ *   _ZZ15MB_RegisterFileP14MBGameRegistryPvE6update  0x021F6EF0  data
+ *   MBi_defaultLoadSegList  0x021F6D04  data  a4
+ *   OS_Terminate  0x02088234  arm
+ *   _u32_div_f   0x0209C2B0  arm
+ *   g_021F6D04     0x021F6D04  data
+ */
+#define BUFROM(f) (((RomHeader *)buf)->f)
+#define E(i) ((unsigned char *)mbc + (i) * 0x5D4 + 0x1000)
+#define MB_DL_SEGMENT_NUM 3
+#define MBC_BLOCK_SIZE_MAX (*(u32 *)((u8 *)mbc + 0x1318))
+#define MBi_GetSegmentInfo(mdfi, i) \
+    ((MbSegmentInfo *)((char *)(mdfi) + 0xc + (i) * 16))
+#include "../sdk_fs.h"
+
+struct MbDownloadFileInfoHeader;
+struct MBGameRegistry;
+#include "../types.h"
+
+#include "../sdk_card.h"
+
+#include "../sdk_mb.h"
+
+typedef struct MbSegmentHeaderInfo {
+    u32 target;
+    u8 *src;
+    u8 *dst;
+    u32 size;
+} MbSegmentHeaderInfo;
+
+typedef struct MbSegmentInfo
+{
+    u32 recv_addr;
+    u32 load_addr;
+    u32 size;
+    u32 target : 1;
+}
+MbSegmentInfo;
+
+#include "mb_parent.h"
+
+typedef struct {
+    u32 offset;
+    u32 entry;
+    u32 ram_address;
+    u32 size;
+} RomRegion;
+
+typedef struct {
+    u8 pad0[0x12];
+    u8 machine_code;              /* 0x12 */
+    u8 pad1[0x20 - 0x13];
+    RomRegion main;               /* 0x20 */
+    RomRegion sub;                /* 0x30 */
+    u8 pad2[0x60 - 0x40];
+    u32 flags;                    /* 0x60 */
+    u8 pad3[0x80 - 0x64];
+    u32 own_size;                 /* 0x80 */
+} RomHeader;
+
+
+
+typedef enum {
+    SEG_A = 0,
+    SEG_B = 1,
+    SEG_C = 2
+} SegType;
+
+#include "../arm9/fs_file.h"
+#include "../arm9/card_api.h"
+#include "../arm9/fs_archive.h"
+#include "../arm9/mi_memory.h"
+#include "../arm9/card_rom.h"
+#include "mb_cache.h"
+#include "../arm9/fs_proc_mem.h"
+void MBi_ReadSegmentHeader(MbSegmentHeaderInfo *p, u32 top, u32 bottom, int clean);
+#include "../arm9/os_cache.h"
+extern void _start_AutoloadDoneCallback(void **argv);
+#include "../arm9/os_system.h"
+#include "mb_wm_base.h"
+#include "mb_gameinfo.h"
+#include "mb_task.h"
+#include "../arm9/os_terminate_processor.h"
+extern BOOL IsAbleToLoad(u8 segment_no, u32 address, u32 size);
+u32 MB_GetSegmentLength(void *file);
+int MB_ReadSegment(FSFile *file, void *buf, u32 len);
+int MB_RegisterFile(struct MBGameRegistry *game_reg, void *buf);
+void MBi_MakeDownloadFileInfo(MbDownloadFileInfoHeader *mbdlFileInfop, const void *buf);
+void MBi_SetSegmentInfo(const RomHeader *hdr, SegType *list, MbSegmentInfo *seg, u32 *child_recv);
+BOOL MBi_MakeBlockInfoTable(MB_BlockInfoTable *table, MbDownloadFileInfoHeader *mdfi);
+BOOL MBi_get_blockinfo(MB_BlockInfo *bi, MB_BlockInfoTable *table, u32 block, MbDownloadFileInfoHeader *mdfi);
+int MBi_IsAbleToRecv(u8 segment_no, u32 address, u32 size);
+extern char d_021F6E54[];
+extern CARDRomRegion mbi_seg_header_default[3];
+extern CARDRomRegion *mbi_seg_header;
+extern CARDRomRegion _ZZ14MB_ReadSegmentP6FSFilePvmE18mbi_seg_header_twl[3];
+extern const u32 MBi_defaultLoadSegList[];
+extern SegType g_021F6D04[3];
+
+/*
+ * sdk:      MB_GetSegmentLength (libmb.TWL.HYB.a mb_fileinfo.o)
+ */
+u32 MB_GetSegmentLength(void *file)
+{
+    u8 rom[96];
+    RomHeader *p;
+    u32 ret;
+    u32 bak_pos;
+
+    p = 0;
+    ret = 0;
+    if (file) {
+        bak_pos = FS_GetFilePosition(file);
+        if ((u32)FS_ReadFile(file, rom, 96) >= 96)
+            p = (RomHeader *)rom;
+        FS_SeekFile(file, bak_pos, 0);
+    } else {
+        p = (RomHeader *)0x02FFFE00;
+    }
+    if (p) {
+        ret = p->main.size + 0x268 + p->sub.size;
+        if (ret < 0x10000)
+            ret = 0x10000;
+    }
+    return ret;
+}
+
+int MB_ReadSegment(FSFile *file, void *buf, u32 len)
+{
+    FSFile own_bin[1];
+    MbSegmentHeaderInfo info;
+    int ret;
+    int is_own_binary;
+    u32 bak_pos;
+    RomHeader *p_rom;
+    u32 rest;
+    u8 *dst;
+    MBiCacheList *p_cache;
+    u32 own_size;
+    CARDRomRegion *p_map;
+    u32 *p_header;
+    int i;
+    ret = 0;
+
+    if (file == 0) {
+        p_rom = (RomHeader *)CARD_GetOwnRomHeader();
+        if ((p_rom->machine_code & 2) == 0)
+            mbi_seg_header = mbi_seg_header_default;
+        else
+            mbi_seg_header = _ZZ14MB_ReadSegmentP6FSFilePvmE18mbi_seg_header_twl;
+    }
+
+    if (len >= 0x164) {
+        p_cache = 0;
+        is_own_binary = 0;
+        p_header = 0;
+        dst = (u8 *)buf + 0x160;
+        rest = len - 0x160;
+
+        if (file != 0) {
+            bak_pos = FS_GetFilePosition(file);
+            if ((long)FS_ReadFile(file, buf, 0x160) < 0x160)
+                rest = 0;
+            own_size = BUFROM(own_size);
+            if (own_size == 0)
+                own_size = 0x1000000;
+        } else {
+            p_rom = (RomHeader *)0x02FFFE00;
+            own_size = p_rom->own_size;
+            is_own_binary = 1;
+            if (own_size == 0)
+                own_size = 0x1000000;
+            file = own_bin;
+            FS_InitFile(file);
+            if (FS_OpenFileDirect(file, FS_FindArchive(d_021F6E54, 3), 0, own_size + 0x88, (u32)-1) == 0)
+                return 0;
+            bak_pos = FS_GetFilePosition(file);
+            MI_CpuCopy8((void *)0x02FFFE00, buf, 0x160);
+            BUFROM(flags) |= 0x6000;
+            BUFROM(flags) |= 0x400000;
+        }
+
+        if (rest >= 0x88) {
+            if (is_own_binary) {
+                MI_CpuCopy8(CARDi_GetRomCacheBuffer(), dst, 0x88);
+            } else {
+                FS_SeekFile(file, bak_pos + own_size, 0);
+                FS_ReadFile(file, dst, 0x88);
+            }
+            dst += 0x88;
+            rest -= 0x88;
+        } else {
+            rest = 0;
+        }
+
+        if (rest >= 0x70) {
+            char *arc;
+
+            p_cache = (MBiCacheList *)dst;
+            MBi_InitCache(p_cache);
+            dst += 0x70;
+            rest -= 0x70;
+            MBi_AttachCacheBuffer(p_cache, 0, 0x160, buf, 3);
+            arc = (char *)file->arc;
+            i = 0;
+            while (i < 3 && arc[i] != 0)
+                i++;
+            MI_CpuCopy8(arc, (u8 *)p_cache + 0x10, (u32)i);
+            *(u32 *)((u8 *)p_cache + 0x14) = (u32)i;
+            *(void **)((u8 *)p_cache + 0x18) = arc;
+        } else {
+            rest = 0;
+        }
+
+        if (rest >= 0x10) {
+            p_header = (u32 *)dst;
+            p_header[0] = 0;
+            p_header[1] = BUFROM(main.offset) + (bak_pos + FS_GetFileImageTop(file));
+            p_header[2] = BUFROM(sub.offset) + (bak_pos + FS_GetFileImageTop(file));
+            dst += 0x10;
+            rest -= 0x10;
+        } else {
+            rest = 0;
+        }
+
+        if (rest >= BUFROM(main.size) + BUFROM(sub.size)) {
+            u8 *mainBuf;
+            u32 mainTop;
+            u32 base;
+            u32 mainSize;
+
+            base = FS_GetFileImageTop(file);
+            mainTop = p_header[1] - base;
+            mainBuf = dst;
+            mainSize = BUFROM(main.size);
+            if (is_own_binary) {
+                if (mainTop < 0x8000) {
+                    u32 skip = 0x8000 - mainTop;
+
+                    mainSize -= skip;
+                    mainBuf += skip;
+                    mainTop = 0x8000;
+                }
+            }
+            FS_SeekFile(file, mainTop, 0);
+            FS_ReadFile(file, mainBuf, mainSize);
+            MBi_AttachCacheBuffer(p_cache, p_header[1], BUFROM(main.size), dst, 3);
+            mainSize = BUFROM(main.size);
+            FS_SeekFile(file, p_header[2] - base, 0);
+            FS_ReadFile(file, dst + mainSize, BUFROM(sub.size));
+            MBi_AttachCacheBuffer(p_cache, p_header[2], BUFROM(sub.size), dst + mainSize, 3);
+            ret = 1;
+        } else if (rest >= 0xcc00) {
+            u8 *mainBuf;
+            u32 mainTop;
+            u32 base;
+            u32 mainSize;
+            u32 p1;
+
+            base = FS_GetFileImageTop(file);
+            p1 = p_header[1];
+            mainBuf = dst;
+            mainTop = p1 - base;
+            mainSize = 0x4400;
+            if (is_own_binary) {
+                if (mainTop < 0x8000) {
+                    u32 skip = 0x8000 - mainTop;
+
+                    mainSize -= skip;
+                    mainBuf += skip;
+                    mainTop = 0x8000;
+                }
+            }
+            FS_SeekFile(file, mainTop, 0);
+            FS_ReadFile(file, mainBuf, mainSize);
+            mainSize = 0x4400;
+            MBi_AttachCacheBuffer(p_cache, p1, mainSize, dst, 3);
+            FS_SeekFile(file, p1 + 0x4400 - base, 0);
+            FS_ReadFile(file, dst + 0x4400, mainSize);
+            MBi_AttachCacheBuffer(p_cache, p1 + 0x4400, mainSize, dst + 0x4400, 2);
+            FS_SeekFile(file, p1 + 0x8800 - base, 0);
+            FS_ReadFile(file, dst + 0x8800, mainSize);
+            MBi_AttachCacheBuffer(p_cache, p1 + 0x8800, mainSize, dst + 0x8800, 2);
+            ret = 1;
+        }
+
+        FS_SeekFile(file, bak_pos, 0);
+        if (is_own_binary) {
+            FS_CloseFile(own_bin);
+            if (ret) {
+                u8 *dst2;
+
+                info.target = BUFROM(main.offset);
+                info.src = (u8 *)(BUFROM(main.ram_address) - info.target);
+                info.dst = (u8 *)((uptr)p_cache->list[1].ptr - info.target);
+                info.size = len;
+                p_map = mbi_seg_header;
+                MBi_ReadSegmentHeader((MbSegmentHeaderInfo *)&info, 0x4000, 0x8000, 1);
+                while (p_map->length != 0) {
+                    u32 *w = (u32 *)p_map;
+
+                    MBi_ReadSegmentHeader((MbSegmentHeaderInfo *)&info, w[0], w[0] + w[1], 0);
+                    p_map++;
+                }
+                dst2 = (u8 *)p_cache->list[1].ptr;
+                dst2 += ((uptr)&_start_AutoloadDoneCallback - BUFROM(main.ram_address));
+                *(u32 *)dst2 = 0xE12FFF1E;
+            }
+        }
+
+        if (ret)
+            DC_FlushRange(buf, len);
+    }
+    return ret;
+}
+
+/*
+ * sdk:      MBi_ReadSegmentHeader (libmb.TWL.HYB.a mb_fileinfo.o)
+ */
+void MBi_ReadSegmentHeader(MbSegmentHeaderInfo *p, u32 top, u32 bottom, int clean)
+{
+    if (top < 0x4000)
+        top = 0x4000;
+    if (bottom > 0x8000)
+        bottom = 0x8000;
+    if (top < p->target)
+        top = p->target;
+    if (bottom > p->target + p->size)
+        bottom = p->target + p->size;
+    if (top >= bottom)
+        return;
+    if (clean) {
+        MI_CpuFill8(p->dst + top, 0, bottom - top);
+        return;
+    }
+    MI_CpuCopy8(p->src + top, p->dst + top, bottom - top);
+}
+
+int MB_RegisterFile(struct MBGameRegistry *game_reg, void *buf)
+{
+    struct MbDownloadFileInfoHeader *mdfi;
+    static unsigned char update = 0;
+    unsigned char i;
+    unsigned char fileID = 0xff;
+    unsigned long enabled;
+
+    enabled = OS_DisableInterrupts();
+    if (!MBi_IsStarted())
+    {
+        OS_RestoreInterrupts(enabled);
+        return 0;
+    }
+    if (*(unsigned char *)((unsigned char *)mbc + 0x1524) + 1 > 0x10)
+    {
+        OS_RestoreInterrupts(enabled);
+        return 0;
+    }
+
+    for (i = 0; i < 0x10; i++)
+    {
+        if (*(struct MBGameRegistry **)(E(i) + 0xd40) == game_reg)
+        {
+            OS_RestoreInterrupts(enabled);
+            return 0;
+        }
+        if (*(u8 *)(E(i) + 0xd52) == 0)
+        {
+            fileID = i;
+            break;
+        }
+    }
+    if (i == 0x10)
+    {
+        OS_RestoreInterrupts(enabled);
+        return 0;
+    }
+
+    *(u32 *)(E(fileID) + 0xd40) = (uptr)game_reg;
+    mdfi = (struct MbDownloadFileInfoHeader *)((unsigned char *)mbc + 0x1788 + fileID * 0x5D4);
+    MBi_MakeDownloadFileInfo(mdfi, buf);
+    MI_CpuCopy8((unsigned char *)game_reg + 0x1c, (unsigned char *)mdfi + 0xc4, 0x20);
+    if (!MBi_MakeBlockInfoTable((MB_BlockInfoTable *)((unsigned char *)mbc + 0x1d2c + fileID * 0x5D4), mdfi))
+    {
+        OS_RestoreInterrupts(enabled);
+        return 0;
+    }
+    MBi_MakeGameInfo((u8 *)mbc + 0x186c + fileID * 0x5D4, (u8 *)game_reg,
+                     (unsigned char *)mbc + 0x1300);
+    *(u8 *)(E(fileID) + 0xd21) = fileID;
+    MB_AddGameInfo((MbGameInfo *)((unsigned char *)mbc + 0x186c + fileID * 0x5D4));
+    *(u8 *)(E(fileID) + 0xd1f) = update++;
+    *(u16 *)(E(fileID) + 0xd4e) = 1;
+    *(u32 *)(E(fileID) + 0xd44) = (uptr)buf;
+    *(u32 *)(E(fileID) + 0xd54) = (uptr)buf + 0x1e8;
+    *(u32 *)(E(fileID) + 0xd58) = (uptr)buf + 0x258;
+    if (*(u32 *)(*(u32 *)(E(fileID) + 0xd54) + 0x6c) != 0 && !MBi_IsTaskAvailable())
+    {
+        MBi_InitTaskInfo((unsigned char *)mbc + 0x7ce0);
+        MBi_InitTaskThread((unsigned char *)mbc + 0x74e0, 0x800);
+    }
+    *(u8 *)(E(fileID) + 0xd52) = 1;
+    *(unsigned char *)((unsigned char *)mbc + 0x1524) += 1;
+    OS_RestoreInterrupts(enabled);
+    return 1;
+}
+
+void MBi_MakeDownloadFileInfo(MbDownloadFileInfoHeader *mbdlFileInfop, const void *buf)
+{
+    const u32 *loadSegListp;
+    MbSegmentInfo *seg_infop;
+    int seg_num;
+    u32 child_recv_buff_addr = 0x022c0000;
+
+    mbdlFileInfop->arm9EntryAddr = *(const u32 *)((const char *)buf + 0x24);
+    mbdlFileInfop->arm7EntryAddr = *(const u32 *)((const char *)buf + 0x34);
+
+    seg_infop = (MbSegmentInfo *)(mbdlFileInfop + 1);
+    loadSegListp = MBi_defaultLoadSegList;
+
+    for (seg_num = 0; seg_num < 3; seg_num++)
+    {
+        MBi_SetSegmentInfo((const RomHeader *)buf, (SegType *)loadSegListp, seg_infop, &child_recv_buff_addr);
+        seg_infop++;
+        loadSegListp++;
+    }
+
+    MI_CpuCopy8((const char *)buf + 0x160, (char *)mbdlFileInfop + 0x3c, 0x88);
+}
+
+void MBi_SetSegmentInfo(const RomHeader *hdr, SegType *list, MbSegmentInfo *seg, u32 *child_recv)
+{
+    const RomRegion *romRegp;
+
+    switch (*list) {
+    case SEG_A:
+        romRegp = &hdr->main;
+        if (romRegp->ram_address >= 0x2000000 && romRegp->ram_address < 0x22C0000
+            && (romRegp->ram_address + romRegp->size) <= 0x22C0000) {
+            seg->size = romRegp->size;
+            seg->load_addr = romRegp->ram_address;
+            seg->recv_addr = seg->load_addr;
+            seg->target = 0;
+        } else {
+            OS_Terminate();
+        }
+        break;
+    case SEG_B: {
+        int reload_flag;
+        int error_flag;
+        u32 load_last_addr;
+
+        reload_flag = error_flag = 0;
+        romRegp = &hdr->sub;
+        load_last_addr = romRegp->ram_address + romRegp->size;
+        if (romRegp->ram_address >= 0x2000000 && romRegp->ram_address < 0x23FE800) {
+            if (load_last_addr <= 0x2300000) {
+            } else if (load_last_addr < 0x23FE800 && romRegp->size <= 0x40000) {
+                reload_flag = 1;
+            } else {
+                error_flag = 1;
+            }
+        } else if (romRegp->ram_address >= 0x3040000 && romRegp->ram_address < 0x3057000) {
+            if (load_last_addr <= 0x3057000)
+                reload_flag = 1;
+            else
+                error_flag = 1;
+        } else {
+            error_flag = 1;
+        }
+        if (error_flag == 1)
+            OS_Terminate();
+        seg->size = romRegp->size;
+        seg->load_addr = romRegp->ram_address;
+        if (!reload_flag) {
+            seg->recv_addr = seg->load_addr;
+        } else {
+            seg->recv_addr = *child_recv;
+            *child_recv += seg->size;
+        }
+        seg->target = 1;
+        break;
+    }
+    case SEG_C:
+        seg->size = 0x160;
+        seg->load_addr = 0x27FFE00;
+        seg->recv_addr = seg->load_addr;
+        seg->target = 0;
+        break;
+    }
+}
+
+BOOL MBi_MakeBlockInfoTable(MB_BlockInfoTable *table, MbDownloadFileInfoHeader *mdfi)
+{
+    u16 *seg_headB = table->seg_head_blockno;
+    u32 *seg_src = table->seg_src_offset;
+    u8 i;
+    u32 src_ofs = 0;
+
+    if (!mdfi)
+        return 0;
+
+    for (i = 0; i < MB_DL_SEGMENT_NUM; ++i)
+    {
+        MbSegmentInfo *si = MBi_GetSegmentInfo(mdfi, i);
+        seg_src[i] = src_ofs;
+        src_ofs += si->size;
+    }
+
+    seg_headB[0] = 0;
+
+    for (i = 0; i < MB_DL_SEGMENT_NUM; ++i)
+    {
+        MbSegmentInfo *si = MBi_GetSegmentInfo(mdfi, i);
+        u16 next_block_head =
+            (u16)(seg_headB[i] + (u16)((si->size + MBC_BLOCK_SIZE_MAX - 1) / MBC_BLOCK_SIZE_MAX));
+
+        if (!IsAbleToLoad(i, si->load_addr, si->size))
+        {
+            return 0;
+        }
+
+        if (i < MB_DL_SEGMENT_NUM - 1)
+        {
+            seg_headB[i + 1] = next_block_head;
+        }
+        else
+        {
+            table->block_num = next_block_head;
+        }
+    }
+
+    return 1;
+}
+
+BOOL MBi_get_blockinfo(MB_BlockInfo *bi, MB_BlockInfoTable *table,
+                       u32 block, MbDownloadFileInfoHeader *mdfi)
+{
+    s8 i;
+    u32 seg_block, block_adr_offset;
+
+    if (block >= table->block_num)
+    {
+        return 0;
+    }
+
+    for (i = MB_DL_SEGMENT_NUM - 1; i >= 0; i--)
+    {
+        if (block >= table->seg_head_blockno[i])
+        {
+            break;
+        }
+    }
+
+    if (i < 0)
+        return 0;
+
+    seg_block = block - table->seg_head_blockno[i];
+    block_adr_offset = seg_block * MBC_BLOCK_SIZE_MAX;
+
+    {
+        MbSegmentInfo *si = MBi_GetSegmentInfo(mdfi, i);
+        bi->size = si->size - block_adr_offset;
+        if (bi->size > MBC_BLOCK_SIZE_MAX)
+            bi->size = MBC_BLOCK_SIZE_MAX;
+        bi->offset = block_adr_offset + table->seg_src_offset[i];
+        bi->child_address = block_adr_offset + si->recv_addr;
+        bi->segment_no = (u8)i;
+    }
+
+    return 1;
+}
+
+/*
+ * sdk:      MBi_IsAbleToRecv (libmb.TWL.HYB.a mb_fileinfo.o)
+ */
+int MBi_IsAbleToRecv(u8 segment_no, u32 address, u32 size)
+{
+    SegType seg_type = g_021F6D04[segment_no];
+
+    switch (seg_type) {
+    case SEG_C:
+        if (address >= 0x027FFE00 && address + size <= 0x027FFE00 + 0x160)
+            return 1;
+        break;
+    case SEG_A:
+        if (address >= 0x02000000 && address + size <= 0x022C0000)
+            return 1;
+        break;
+    case SEG_B:
+        if (address >= 0x022C0000 && address + size <= 0x02300000)
+            return 1;
+        if (address >= 0x02000000 && address + size <= 0x02300000)
+            return 1;
+        break;
+    default:
+        return 0;
+    }
+    return 0;
+}
+
+/*
+ * sdk:      IsAbleToLoad (libmb.TWL.HYB.a mb_fileinfo.o)
+ */
+int IsAbleToLoad(u8 segment_no, u32 address, u32 size)
+{
+    SegType seg_type = g_021F6D04[segment_no];
+    u32 end_adr;
+
+    switch (seg_type) {
+    case SEG_A:
+    case SEG_C:
+        return MBi_IsAbleToRecv(segment_no, address, size);
+    case SEG_B:
+        if (address >= 0x02000000 && address < 0x023FE800) {
+            end_adr = address + size;
+            if (address < 0x02300000) {
+                if (end_adr > 0x02300000)
+                    return 0;
+            }
+            if (end_adr <= 0x02300000)
+                return 1;
+            if (end_adr < 0x023FE800 && size <= 0x40000)
+                return 1;
+            return 0;
+        }
+        if (address >= 0x03040000 && address < 0x03057000) {
+            end_adr = address + size;
+            if (end_adr <= 0x03057000)
+                return 1;
+            return 0;
+        }
+        break;
+    default:
+        return 0;
+    }
+    return 0;
+}

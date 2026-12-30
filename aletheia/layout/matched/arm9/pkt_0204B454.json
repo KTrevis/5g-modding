@@ -1,0 +1,224 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0204B454",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "CLACT_GetActorSurfacePos",
+   "address": "0x0204B454",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B454.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_SetActorSurfacePosAxis",
+   "address": "0x0204B49C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B49C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_GetActorSurfacePosAxis",
+   "address": "0x0204B4EC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B4EC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_SetActorPos",
+   "address": "0x0204B528",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B528.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_GetActorPos",
+   "address": "0x0204B53C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B53C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_SetActorPosAxis",
+   "address": "0x0204B550",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B550.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_GetActorPosAxis",
+   "address": "0x0204B560",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B560.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0204B570",
+   "address": "0x0204B570",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0204B570.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "CLACT_SetActorAffineMode",
+    "CLACT_SetActorAffineOrigin"
+   ],
+   "addresses": [
+    "0x0204B570",
+    "0x0204B588"
+   ]
+  },
+  {
+   "name": "unit_0204B59C",
+   "address": "0x0204B59C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0204B59C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "CLACT_SetActorAffineOriginAxis",
+    "CLACT_SetActorScale",
+    "CLACT_GetActorScale"
+   ],
+   "addresses": [
+    "0x0204B59C",
+    "0x0204B5AC",
+    "0x0204B5C0"
+   ]
+  },
+  {
+   "name": "unit_0204B6F4",
+   "address": "0x0204B6F4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0204B6F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "CLACT_SetActorPaletteOffset",
+    "CLACT_GetActorPaletteOffset"
+   ],
+   "addresses": [
+    "0x0204B6F4",
+    "0x0204B714"
+   ]
+  },
+  {
+   "name": "unit_0204B898",
+   "address": "0x0204B898",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0204B898.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "CLACT_GetActorAnimSeq",
+    "CLACT_ChangeActorAnimSeq"
+   ],
+   "addresses": [
+    "0x0204B898",
+    "0x0204B8A0"
+   ]
+  },
+  {
+   "name": "CLACT_SetActorAnimFrame",
+   "address": "0x0204B8C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B8C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_AddActorAnimFrame",
+   "address": "0x0204B8D4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B8D4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_GetActorAnimFrame",
+   "address": "0x0204B8F4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B8F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "CLACT_GetActorAnimIndex",
+   "address": "0x0204B918",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0204B918.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

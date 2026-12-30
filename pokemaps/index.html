@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Region atlas</title>
+<link rel="stylesheet" href="style.css">
+<body>
+<header>
+  <button id="menu" aria-controls="regions" aria-expanded="true" aria-label="Regions">☰</button>
+  <strong>Region atlas</strong>
+  <span id="current"></span>
+  <small>Offline</small>
+</header>
+<nav id="regions" aria-label="Maps by generation"></nav>
+<main tabindex="0" aria-label="Interactive map">
+  <div id="world"><img id="preview" alt=""><div id="details"></div></div>
+  <dialog id="choices" aria-label="Entrances at this location">
+    <form method="dialog"><button>Close ×</button></form>
+    <div></div>
+  </dialog>
+  <div id="markers"></div>
+  <div id="places" hidden>
+    <button id="outside" hidden>← Map</button>
+    <select id="building" aria-label="Interiors"></select>
+    <select id="floor" aria-label="Floor or room" hidden></select>
+    <label><input id="pins" type="checkbox" checked> Entrances</label>
+  </div>
+  <div id="controls">
+    <button id="minus" aria-label="Zoom out">−</button>
+    <output></output>
+    <button id="plus" aria-label="Zoom in">+</button>
+    <button id="fit">Fit map</button>
+  </div>
+  <p id="error" hidden>Incomplete atlas. Import the maps again.</p>
+  <footer>Maps from PokéMaps.net</footer>
+</main>
+<script src="atlas/catalog.js"></script>
+<script src="atlas/interiors.js"></script>
+<script src="regions.js"></script>
+<script src="viewer.js"></script>
+</body>
+</html>

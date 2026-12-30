@@ -1,0 +1,90 @@
+/*
+ * function: func_02094A60
+ * address:  0x02094A60
+ * packet:   pkt_02094798
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * strcspn implementation in standard string utility module.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02094A60.c \
+ *       --func func_02094A60 --addr 0x02094A60 --cc 1.1p1 --arm
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+u32 func_02094A60(const u8 *s, const u8 *reject)
+{
+    u8 map[32];
+    u8 *p = map;
+    int i = 8;
+    u8 c;
+    const u8 *p_reject;
+    const u8 *p_s;
+
+    do {
+        p[0] = 0;
+        p[1] = 0;
+        p[2] = 0;
+        p[3] = 0;
+        p += 4;
+    } while (--i);
+
+    c = *reject;
+    p_reject = reject + 1;
+
+    if (c != 0) {
+        do {
+            u8 bit = (u8)(1 << (c & 7));
+            map[(u8)c >> 3] |= bit;
+            c = *p_reject++;
+        } while (c != 0);
+    }
+
+    c = *s;
+    p_s = s + 1;
+
+    if (c != 0) {
+        do {
+            u8 bit = (u8)(1 << (c & 7));
+            if (map[(u8)c >> 3] & bit) {
+                break;
+            }
+            c = *p_s++;
+        } while (c != 0);
+    }
+
+    return (u32)(p_s - s) - 1;
+}
+re-verified 2026-09-21 by tools/match.py: DIFF, 188 bytes against 192, 124 concrete bytes out, 1.1p1
+
+==============================================================================
+2026-09-22, wave 7 pseudo-family lane (pkt_020949F4): CLOSED, EXACT
+==============================================================================
+SUPERSEDED.  The C above is NOT the answer and its `status: EXACT` was never
+reproducible -- see docs/notes/pkt_02094A60.c.txt, which re-ran it verbatim and
+got 188 bytes against 192 with 124 concrete bytes out, and the re-verification
+line above, which agrees.
+
+The real source is now filed at src/matched/func_02094A60.c, verified EXACT,
+192 bytes, no relocation sites.  Two changes from the C above, both explained
+in that file's header:
+
+  1.  `int c`, not `u8 c`.  The image's standalone `and ip, r4, #0xff` feeding
+      an ARITHMETIC-shifted index (`ldrb r3, [lr, ip, asr #3]`) is an `int`
+      being narrowed at the use.  With `u8 c` the cast is a no-op and the whole
+      mask disappears.  This one change: 124 concrete bytes out -> 10, and
+      size-exact.
+  2.  the clear loop's counter declared BEFORE the cursor (`u32 i = 8;` then
+      `u8 *p = map;`), which is the residual ten bytes -- the cursor belongs in
+      ip and the counter in r3, and the reverse order swaps them.
+
+Nothing else in the C above changed.  Both loops, the `ldrb [lr, ip, asr #3]`
+indexed addressing and the `sub r0, r4, r0 / sub r0, r0, #1` tail were already
+right, exactly as the earlier notes said.

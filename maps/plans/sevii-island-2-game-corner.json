@@ -1,0 +1,31 @@
+{
+  "zone": 835,
+  "music": 2102,
+  "chunks": [1816],
+  "name": "Two Island - Game Corner",
+  "spawn": [7, 9],
+  "warps": [
+    {"at": [6, 10], "kind": "exit", "to": [811, 2], "width": 3}
+  ],
+  "props": [
+    {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
+    {"model": 32797, "at": [12.5, 3.5], "bounds": [12, 3, 1, 1]},
+    {"model": 32782, "at": [13.5, 3.5], "bounds": [13, 3, 1, 1]},
+    {"model": 32782, "at": [2.5, 9.5], "bounds": [2, 9, 1, 1]},
+    {"model": 32788, "at": [13.5, 9.5], "bounds": [13, 9, 1, 1]},
+    {"model": 32787, "at": [5.5, 5.5], "bounds": [4, 5, 3, 1], "rotation": 90},
+    {"model": 32787, "at": [9.5, 5.5], "bounds": [8, 5, 3, 1], "rotation": 90},
+    {"model": 32789, "at": [4.5, 5.5], "bounds": [4, 5, 1, 1], "passable": true, "elevation": 0.59375},
+    {"model": 32773, "at": [10.5, 8.5], "bounds": [9, 7, 3, 3]},
+    {"model": 32774, "at": [12.5, 8.5], "bounds": [12, 8, 1, 1], "rotation": 270},
+    {"model": 32785, "at": [5.0, 2.58], "bounds": [4, 3, 2, 1], "passable": true, "elevation": 0.72}
+  ],
+  "room": {
+    "bounds": [2, 3, 12, 8],
+    "floor": "km233_036",
+    "wall": "km214_065",
+    "rug": [8, 6, 5, 4],
+    "carpet": "km239_026",
+    "full_carpet": true
+  }
+}

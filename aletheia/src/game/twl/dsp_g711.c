@@ -1,0 +1,65 @@
+/*
+ * file:     dsp_g711.c
+ * unit:     yes
+ * function: DSPi_OpenStaticComponentG711Core, DSPi_LoadG711Core, DSPi_UnloadG711Core
+ * address:  0x0270723C
+ * region:   twl
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ * sdk:      libdsp_g711.TWL.HYB.a dsp_g711.o
+ *
+ * symbols:
+ *   DSPi_StaticComponentG711  0x02707CB4  data twl a4
+ *   data_02735940  0x02735940  data twl a4
+ *   data_0273594C  0x0273594C  data twl a4
+ *   DSP_InitProcessContext  0x027058D8  arm
+ *   DSP_QuitProcess  0x02705E04  arm
+ *   @38  0x02732D7C  data twl a1
+ */
+#include "../types.h"
+
+typedef struct {
+    u32 pad0;
+    u32 pad1;
+    u32 ready;
+} Fs;
+
+extern u32 DSPi_StaticComponentG711[];
+extern Fs data_02735940;
+extern u32 data_0273594C[];
+#include "../arm9/fs_api.h"
+#include "../arm9/fs_file.h"
+#include "../arm9/fs_proc_mem.h"
+#include "dsp_process.h"
+
+void DSPi_OpenStaticComponentG711Core(FSFile *file);
+u32 DSPi_LoadG711Core(FSFile *file, u16 bankMaskA, u16 bankMaskB);
+void DSPi_UnloadG711Core(void);
+
+void DSPi_OpenStaticComponentG711Core(FSFile *file) {
+    if (FS_IsAvailable() == 0) {
+        FS_Init(-1);
+    }
+    FS_InitFile(file);
+    FS_CreateFileFromMemory(file, DSPi_StaticComponentG711 /* start of the embedded data blob 0x02707CB4..0x0272E9E8 */, 0x1000000);
+}
+
+u32 DSPi_LoadG711Core(FSFile *file, u16 bankMaskA, u16 bankMaskB) {
+    if (data_02735940.ready == 0) {
+        DSP_InitProcessContext((DspProc *)data_0273594C, "g711");
+        if (DSP_ExecuteProcess((DspProc *)data_0273594C, file, bankMaskA, bankMaskB) != 0) {
+            data_02735940.ready = 1;
+        }
+    }
+    return data_02735940.ready;
+}
+
+void DSPi_UnloadG711Core(void) {
+    if (data_02735940.ready != 0) {
+        DSP_QuitProcess((DspProc *)data_0273594C);
+        data_02735940.ready = 0;
+    }
+}

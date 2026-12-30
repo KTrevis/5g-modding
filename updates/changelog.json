@@ -1,0 +1,35 @@
+[
+  {
+    "date": "2026-12-29",
+    "changes": [
+      "Install K5 separately on Android to keep Eidos.",
+      "Back up old saves before removing the previous app."
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "changes": [
+      "HD-2D is back on Android under Display > Lighting."
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "changes": [
+      "Android now resets the display after you tap Play."
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "changes": [
+      "Android uses original lighting with no HD-2D option.",
+      "Android now accepts Black or White in five languages.",
+      "Explore the redesigned Champion's room."
+    ]
+  },
+  {
+    "date": "2026-12-28",
+    "changes": [
+      "Android can now import Black and HeartGold ROMs."
+    ]
+  }
+]

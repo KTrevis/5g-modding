@@ -1,0 +1,190 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201CEE0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "PRINTSYS_Task",
+   "address": "0x0201CEE0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0201CEE0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PRINTSYS_Apply",
+   "address": "0x0201D110",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201D110.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PRINTSYS_MeasureTextWidth",
+   "address": "0x0201D26C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201D26C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PRINTSYS_CountLine",
+   "address": "0x0201D2C8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201D2C8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PRINTSYS_MeasureWidestLine",
+   "address": "0x0201D304",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201D304.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PRINTSYS_InitCallerSuppliedArray",
+   "address": "0x0201D33C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201D33C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PRINTSYS_CopyLine",
+   "address": "0x0201D37C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201D37C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "PRINTSYS_CountLines",
+   "address": "0x0201D42C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201D42C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0201D478",
+   "address": "0x0201D478",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201D478.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_CountControlTag"
+   ],
+   "addresses": [
+    "0x0201D478"
+   ]
+  },
+  {
+   "name": "unit_0201D4BC",
+   "address": "0x0201D4BC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201D4BC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_SearchIndex"
+   ],
+   "addresses": [
+    "0x0201D4BC"
+   ]
+  },
+  {
+   "name": "unit_0201D528",
+   "address": "0x0201D528",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201D528.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_MeasureText"
+   ],
+   "addresses": [
+    "0x0201D528"
+   ]
+  },
+  {
+   "name": "unit_0201D5C4",
+   "address": "0x0201D5C4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201D5C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_GetTagChar",
+    "PRINTSYS_IsWordSlotTag",
+    "PRINTSYS_GetTagGroup",
+    "PRINTSYS_AppendTag",
+    "PRINTSYS_GetTagKind",
+    "PRINTSYS_GetTagParam",
+    "PRINTSYS_SkipTag"
+   ],
+   "addresses": [
+    "0x0201D5C4",
+    "0x0201D5CC",
+    "0x0201D5F4",
+    "0x0201D60C",
+    "0x0201D658",
+    "0x0201D670",
+    "0x0201D688"
+   ]
+  }
+ ]
+}

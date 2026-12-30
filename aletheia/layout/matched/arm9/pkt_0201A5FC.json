@@ -1,0 +1,160 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201A5FC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "POKE_REGULATION_CheckOrder",
+   "address": "0x0201A5FC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0201A5FC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0201A920",
+   "address": "0x0201A920",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201A920.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKEPARTY_Create",
+    "POKEPARTY_Init",
+    "POKEPARTY_InitEx",
+    "POKEPARTY_Add",
+    "POKEPARTY_RemoveMember"
+   ],
+   "addresses": [
+    "0x0201A920",
+    "0x0201A948",
+    "0x0201A954",
+    "0x0201A98C",
+    "0x0201A9C8"
+   ]
+  },
+  {
+   "name": "unit_0201AA14",
+   "address": "0x0201AA14",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201AA14.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKEPARTY_GetCapacity",
+    "POKEPARTY_GetCount"
+   ],
+   "addresses": [
+    "0x0201AA14",
+    "0x0201AA18"
+   ]
+  },
+  {
+   "name": "unit_0201AB28",
+   "address": "0x0201AB28",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201AB28.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKEPARTY_GetMember",
+    "POKEPARTY_IsMemberBattleReady"
+   ],
+   "addresses": [
+    "0x0201AB28",
+    "0x0201AB34"
+   ]
+  },
+  {
+   "name": "unit_0201AC2C",
+   "address": "0x0201AC2C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201AC2C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKEPARTY_Copy",
+    "POKEPARTY_HasSpecies",
+    "POKEPARTY_GetAliveNonEggCount",
+    "POKEPARTY_GetSlotFlag",
+    "POKEPARTY_SetSlotFlag",
+    "POKEPARTY_GetSaveData",
+    "POKEPARTY_IsBattleReady",
+    "POKEPARTY_IsNotEgg",
+    "POKEPARTY_FindFirst"
+   ],
+   "addresses": [
+    "0x0201AC2C",
+    "0x0201AC44",
+    "0x0201AC80",
+    "0x0201ACC4",
+    "0x0201ACDC",
+    "0x0201AD0C",
+    "0x0201AD18",
+    "0x0201AD40",
+    "0x0201AD58"
+   ]
+  },
+  {
+   "name": "unit_0201ADA4",
+   "address": "0x0201ADA4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201ADA4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_PERSONAL_LoadData"
+   ],
+   "addresses": [
+    "0x0201ADA4"
+   ]
+  },
+  {
+   "name": "unit_0201ADD0",
+   "address": "0x0201ADD0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201ADD0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_PERSONAL_LoadDataDirect",
+    "POKE_PERSONAL_Create"
+   ],
+   "addresses": [
+    "0x0201ADD0",
+    "0x0201ADE4"
+   ]
+  }
+ ]
+}

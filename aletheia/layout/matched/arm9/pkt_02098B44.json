@@ -1,0 +1,76 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02098B44",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02098B44",
+   "address": "0x02098B44",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02098B44.c",
+   "compiler": "dsi/1.2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "__ieee754_rem_pio2"
+   ],
+   "addresses": [
+    "0x02098B44"
+   ],
+   "evidence": {
+    "sole-ref": [
+     "self:0x020A6320",
+     "self:0x020A63A0"
+    ]
+   }
+  },
+  {
+   "name": "__kernel_rem_pio2",
+   "address": "0x0209953C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0209953C.c",
+   "compiler": "dsi/1.2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x020A64A8",
+     "self:0x020A64B8"
+    ]
+   }
+  },
+  {
+   "name": "floor",
+   "address": "0x0209A524",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0209A524.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ldexp",
+   "address": "0x0209A7A8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0209A7A8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

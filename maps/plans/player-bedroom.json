@@ -1,0 +1,29 @@
+{
+  "zone": 431,
+  "music": 2120,
+  "chunks": [653],
+  "name": "Player's Bedroom",
+  "spawn": [4, 7],
+  "room": {
+    "bounds": [2, 3, 11, 7],
+    "rug": [4, 5, 7, 4],
+    "floor": "km213_045",
+    "wall": "km212_034",
+    "carpet": "km212_047",
+    "tiled_carpet": true,
+    "floor_regions": [{"bounds": [2, 7, 2, 2], "texture": "km212_047"}]
+  },
+  "warps": [
+    {"at": [10, 3], "kind": "down", "to": [430, 1]}
+  ],
+  "props": [
+    {"model": 32772, "at": [10, 3.5], "bounds": [9, 3, 2, 1], "rotation": 180},
+    {"model": 32786, "at": [3.5, 3.5], "bounds": [2, 3, 3, 1], "rotation": 270},
+    {"model": 32774, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]},
+    {"model": 32782, "at": [5.5, 3.5], "bounds": [5, 3, 1, 1]},
+    {"model": 32784, "at": [12, 2.57], "bounds": [11, 3, 2, 1], "elevation": 0.45, "passable": true},
+    {"model": 53265, "at": [3.0, 8.0], "bounds": [2, 7, 2, 2]},
+    {"model": 53267, "at": [7.5, 3.5], "bounds": [6, 3, 3, 1]},
+    {"model": 33062, "at": [7.5, 4.5], "bounds": [7, 4, 1, 1]}
+  ]
+}

@@ -1,0 +1,188 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200E684",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0200E684",
+   "address": "0x0200E684",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200E684.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BATTLE_EXAMINATION_RefreshMarker",
+    "GREETING_SAVEDATA_GetSize"
+   ],
+   "addresses": [
+    "0x0200E684",
+    "0x0200E6B0"
+   ]
+  },
+  {
+   "name": "unit_0200E6E8",
+   "address": "0x0200E6E8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200E6E8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GREETING_SAVEDATA_GetFromSaveThunk",
+    "GREETING_SAVEDATA_GetFromSave"
+   ],
+   "addresses": [
+    "0x0200E6E8",
+    "0x0200E6F0"
+   ]
+  },
+  {
+   "name": "unit_0200E730",
+   "address": "0x0200E730",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200E730.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MON_SNAPSHOT_GetSize",
+    "MON_SNAPSHOT_Clear",
+    "MON_SNAPSHOT_IsFilled",
+    "MON_SNAPSHOT_GetLevel",
+    "MON_SNAPSHOT_HasAbility",
+    "MON_SNAPSHOT_GetAbility",
+    "MON_SNAPSHOT_GetSpeciesForSlot",
+    "MON_SNAPSHOT_GetPersonalRnd",
+    "MON_SNAPSHOT_GetNickname",
+    "MON_SNAPSHOT_GetOtId"
+   ],
+   "addresses": [
+    "0x0200E730",
+    "0x0200E734",
+    "0x0200E740",
+    "0x0200E74C",
+    "0x0200E76C",
+    "0x0200E780",
+    "0x0200E788",
+    "0x0200E7A4",
+    "0x0200E7AC",
+    "0x0200E7B4"
+   ]
+  },
+  {
+   "name": "unit_0200E884",
+   "address": "0x0200E884",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200E884.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SAVE_SYNC_Store",
+    "SAVE_SYNC_Load",
+    "ZUKAN_SKIN_SAVE_GetSize",
+    "ZUKAN_SKIN_SAVE_Clear",
+    "ZUKAN_SKIN_SAVE_GetTiles",
+    "ZUKAN_SKIN_SAVE_GetPalette",
+    "ZUKAN_SKIN_SAVE_GetValidFlag",
+    "ZUKAN_SKIN_SAVE_SetValidFlag",
+    "TRIAL_HOUSE_SAVE_GetSize",
+    "TRIAL_HOUSE_SAVE_Clear",
+    "TRIAL_HOUSE_SAVE_GetFromSave",
+    "LIVEBATTLEMATCH_SAVE_InitRecord"
+   ],
+   "addresses": [
+    "0x0200E884",
+    "0x0200E89C",
+    "0x0200E8B0",
+    "0x0200E8B8",
+    "0x0200E8CC",
+    "0x0200E8D0",
+    "0x0200E8D8",
+    "0x0200E8E0",
+    "0x0200E8E8",
+    "0x0200E8EC",
+    "0x0200E8F8",
+    "0x0200E904"
+   ]
+  },
+  {
+   "name": "unit_0200E918",
+   "address": "0x0200E918",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200E918.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "LIVEBATTLEMATCH_SAVE_GetCounter",
+    "LIVEBATTLEMATCH_SAVE_AddCounter"
+   ],
+   "addresses": [
+    "0x0200E918",
+    "0x0200E920"
+   ]
+  },
+  {
+   "name": "unit_0200E938",
+   "address": "0x0200E938",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200E938.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "LIVEBATTLEMATCH_SAVE_GetOpponentMac",
+    "LIVEBATTLEMATCH_SAVE_SetOpponentMac",
+    "LIVEBATTLEMATCH_SAVE_SetOpponentResultByte"
+   ],
+   "addresses": [
+    "0x0200E938",
+    "0x0200E958",
+    "0x0200E978"
+   ]
+  },
+  {
+   "name": "unit_0200EE48",
+   "address": "0x0200EE48",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200EE48.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FLDMMDL_GetSaveTableSize",
+    "FLDMMDL_ClearSaveTable"
+   ],
+   "addresses": [
+    "0x0200EE48",
+    "0x0200EE50"
+   ]
+  }
+ ]
+}

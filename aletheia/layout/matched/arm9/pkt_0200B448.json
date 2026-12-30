@@ -1,0 +1,252 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200B448",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0200B448",
+   "address": "0x0200B448",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200B448.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BATTLE_REC_Clear",
+    "BATTLE_REC_IsDataExist",
+    "BATTLE_REC_ClearWork",
+    "BATTLE_REC_DecodeWork",
+    "BATTLE_REC_EncodeWork"
+   ],
+   "addresses": [
+    "0x0200B448",
+    "0x0200B45C",
+    "0x0200B480",
+    "0x0200B490",
+    "0x0200B4B8"
+   ]
+  },
+  {
+   "name": "unit_0200B4E0",
+   "address": "0x0200B4E0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200B4E0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BATTLE_REC_LoadToWork",
+    "BATTLE_REC_Load",
+    "BATTLE_REC_LoadAlloc"
+   ],
+   "addresses": [
+    "0x0200B4E0",
+    "0x0200B570",
+    "0x0200B5A4"
+   ]
+  },
+  {
+   "name": "unit_0200B5CC",
+   "address": "0x0200B5CC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200B5CC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BATTLE_REC_VerifyAndCloseSave"
+   ],
+   "addresses": [
+    "0x0200B5CC"
+   ]
+  },
+  {
+   "name": "unit_0200B900",
+   "address": "0x0200B900",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200B900.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BATTLE_REC_Decode",
+    "BATTLE_REC_Encode",
+    "BATTLE_REC_GetWork",
+    "BATTLE_REC_GetBody",
+    "BATTLE_REC_GetHeader",
+    "BATTLE_REC_GetHeaderOf"
+   ],
+   "addresses": [
+    "0x0200B900",
+    "0x0200B908",
+    "0x0200B910",
+    "0x0200B91C",
+    "0x0200B928",
+    "0x0200B934"
+   ]
+  },
+  {
+   "name": "unit_0200BBC8",
+   "address": "0x0200BBC8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200BBC8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BATTLE_BOX_SetLockFlags",
+    "BATTLE_BOX_ClearLockFlags",
+    "BATTLE_BOX_GetMon",
+    "BATTLE_BOX_IsLocked",
+    "DAYCARE_SetEggReady",
+    "DAYCARE_ClearEggReady",
+    "DAYCARE_GetSlotMon",
+    "DAYCARE_SetSlotMon",
+    "DAYCARE_ClearSlot",
+    "DAYCARE_GetEggReady",
+    "DAYCARE_IsSlotInUse",
+    "DAYCARE_GetInUseCount",
+    "DAYCARE_GetSlotSteps",
+    "DAYCARE_SwapSlots"
+   ],
+   "addresses": [
+    "0x0200BBC8",
+    "0x0200BBD8",
+    "0x0200BBEC",
+    "0x0200BBFC",
+    "0x0200BC10",
+    "0x0200BC20",
+    "0x0200BC2C",
+    "0x0200BC4C",
+    "0x0200BC88",
+    "0x0200BCA0",
+    "0x0200BCA8",
+    "0x0200BCB8",
+    "0x0200BCD8",
+    "0x0200BCEC"
+   ]
+  },
+  {
+   "name": "unit_0200BD98",
+   "address": "0x0200BD98",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200BD98.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "DAYCARE_GetSize",
+    "DAYCARE_Init",
+    "DAYCARE_GetFromSave"
+   ],
+   "addresses": [
+    "0x0200BD98",
+    "0x0200BDA0",
+    "0x0200BDB0"
+   ]
+  },
+  {
+   "name": "unit_0200BDBC",
+   "address": "0x0200BDBC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200BDBC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "INTRUDE_GetSize",
+    "INTRUDE_Init",
+    "INTRUDE_InitOccupy",
+    "INTRUDE_GetMissionScore",
+    "INTRUDE_GetMissionBonusScore",
+    "INTRUDE_AddMissionScore",
+    "INTRUDE_AddMissionBonusScore"
+   ],
+   "addresses": [
+    "0x0200BDBC",
+    "0x0200BDC4",
+    "0x0200BDE4",
+    "0x0200BDF8",
+    "0x0200BDFC",
+    "0x0200BE00",
+    "0x0200BE24"
+   ]
+  },
+  {
+   "name": "unit_0200BE48",
+   "address": "0x0200BE48",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200BE48.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "INTRUDE_GetFromSave",
+    "INTRUDE_StoreOccupy",
+    "INTRUDE_LoadOccupy"
+   ],
+   "addresses": [
+    "0x0200BE48",
+    "0x0200BE54",
+    "0x0200BE6C"
+   ]
+  },
+  {
+   "name": "unit_0200BF08",
+   "address": "0x0200BF08",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200BF08.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "INTRUDE_SetMonolithLevel",
+    "INTRUDE_GetMonolithLevel",
+    "INTRUDE_SetObtainedFlag",
+    "INTRUDE_GetObtainedFlags",
+    "INTRUDE_GetMissionClearCount",
+    "INTRUDE_IncrementMissionClearCount",
+    "INTRUDE_GetPlaySeconds"
+   ],
+   "addresses": [
+    "0x0200BF08",
+    "0x0200BF10",
+    "0x0200BF18",
+    "0x0200BF54",
+    "0x0200BF70",
+    "0x0200BF78",
+    "0x0200BF94"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "cutscene-kit",
+  "name": "Cutscene Kit",
+  "version": "1.0.0",
+  "api": 7,
+  "order": -108,
+  "library": "lua"
+}

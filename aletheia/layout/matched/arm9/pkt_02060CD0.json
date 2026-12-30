@@ -1,0 +1,82 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02060CD0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNS_FndFreeToExpHeap",
+   "address": "0x02060E30",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02060E30.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_FndGetListTotalSize",
+   "address": "0x02060E6C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02060E6C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_FndGetMBlockSize",
+   "address": "0x02060F90",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02060F90.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_FndResetFrmHeapState",
+   "address": "0x020610B4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020610B4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_FndAllocFromFrmHeapEx",
+   "address": "0x02061124",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02061124.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_FndFreeToFrmHeap",
+   "address": "0x02061158",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02061158.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

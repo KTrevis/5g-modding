@@ -1,0 +1,485 @@
+pkt_02050340 (0x02050340..0x02051230), wave2-E
+Filed EXACT: func_020507A0, func_02050804, func_0205085C, func_02050920,
+func_02050944, func_020509E8, func_02050BE8, func_02050C04 (8 entries).
+Parked: func_02050894 (MATCH, src/pending/).
+
+Two things worth recording for this packet:
+
+  * The listing's `func_020507A4` is not the function's start.  0x020507A0
+    holds `push {r0,r1,r2,r3}` -- the home-area push for an address-taken
+    register parameter, see
+    docs/idioms/address-of-a-register-parameter-is-a-push-of-all-four.md --
+    and disasm.py only labels a prologue that saves lr, so the four bytes are
+    printed as a stray `.word` and the label lands four bytes late.  The
+    function is 48 bytes, not 44, and only verifies from 0x020507A0.  The
+    third parameter is a scalar whose address is taken (`&x`); written as
+    `u8 *buf` or `u8 buf[16]` it compiles to 32 bytes.
+
+  * func_02050894 calls func_02050738 and nothing outside the compared range
+    reaches it, so it caps at MATCH.  func_02050738 is 88 bytes and inside
+    this same packet: `r = func_0204F2CC(p->f1, *(u16 *)q, &local); if
+    (p->f2 != 0) r = ((int (*)(int,int,int,int))p->f2)(1, local, v, 32);
+    return r;` with `v = func_020473EC(*(u32 *)(q + 4))` -- filing it turns
+    func_02050894 EXACT with no new evidence.
+
+
+==============================================================================
+wave 6 lane, pkt_02050340.  The four untouched functions 0x02050468,
+0x020504D8, 0x02050550, 0x020506B8 were worked; one parked at MATCH, two
+near misses recorded, 0x02050550 not reached.
+==============================================================================
+
+The single most valuable thing in this packet is now func_02050550: it is the
+witness that unblocks func_020504D8 (below), exactly the way func_02050738
+unblocks func_02050894 in the earlier note.  Two parked files in this one
+packet are waiting on their own neighbour.
+
+
+func_020504D8  0x020504D8  120 bytes  MATCH  -> src/pending/func_020504D8.c
+==============================================================================
+
+PARKED, every concrete byte of the 120 correct.  The one relocation site is
+the `bl` to func_02050550 at +0x5C, and func_02050550 is this packet's own
+360-byte function at 0x02050550 with no branch reaching it from outside the
+compared range: no `label`, `matched`, `literal` or `veneer` class attests it.
+Filing func_02050550 as EXACT turns this file EXACT with no new evidence.
+
+What it does: tick every live entry of the 0x28-stride array at o->f18, for
+each index below the live count at o->f1C; skip the entry whose first word is
+the sentinel 0xFFFF (which lives in the pool at 0x0205054C, not as an
+immediate); otherwise call the entry's hook at +0x20 with (owner, index,
+entry->f24) when one is installed, then hand the entry to func_02050550.
+
+Two shapes are load-bearing and both cost a measurable byte:
+
+  * The live count is re-read from o->f1C at the BOTTOM of the loop as well as
+    at the top - the hook and func_02050550 may each change it.  Caching it in
+    a local gives one load and a different loop shape.
+
+  * The guard is SIGNED and spelled as an early-out, not as an `if` wrapping
+    the loop.  `if (o->f1C > 0) { do ... while (i < o->f1C); }` compiles to
+    `popeq`; the original is `pople`, i.e. `<= 0`.  Writing
+
+        int n = o->f1C;
+        if (n <= 0) {
+            return;
+        }
+        do { ... } while (i < o->f1C);
+
+    is the difference between one concrete mismatch and none.  Note the guard
+    reads through the named `n` while the loop test re-reads the field.
+
+
+func_02050468  0x02050468  112 bytes  DIFF, 2 bytes
+==============================================================================
+
+Release a run of `count` entries from the 0x28-stride array at o->f18 starting
+at index `first`, then hand the range back to the allocator at o->f20.  Per
+entry: the entry's first word to func_0204F5A8 with o->f04, then the entry's
+own address to func_020500B8.  All three call sites resolve (`label`).
+
+Size is exact at 112 and the ONLY residue is one commutative operand order:
+
+  ORIGINAL   add r1, r5, r1        (r5 = first * 0x28, r1 = the loaded o->f18)
+  COMPILED   add r1, r1, r5
+
+so the row offset is the left operand and the freshly loaded field the right
+(docs/idioms/commutative-operand-order-names-the-temporary.md says the
+accumulator is the second operand, and here the ACCUMULATOR IS THE FIELD LOAD,
+not the arithmetic).  Ten spellings were measured; the 2-byte floor is reached
+by several and beaten by none:
+
+  *(u32 *)((u8 *)o->f18 + first * 0x28 + i * 0x28)          2 bytes
+  *(u32 *)(i * 0x28 + ((u8 *)o->f18 + first * 0x28))        2
+  *(u32 *)((u8 *)(o->f18 + first) + i * 0x28)               2
+  ((u32 *)((u8 *)o->f18 + first * 0x28))[i * 10]            7
+  binding `row = first * 0x28` to a named local             25-27
+  o->f18 retyped u32 and the sum written either way         64
+
+Front ends measured on the 2-byte form, to rule out a pin: 1.1p1 gives 2,
+../1.2/sp2 gives 82, ../2.0/sp2 gives 54.  1.1p1 is emphatically the right
+compiler here and NO pin is warranted.
+
+One detail worth keeping for whoever finishes it: the 0x28 stride is
+materialised ONCE into r0 and copied into TWO callee-saved registers, sb for
+the `mul r2, r4, sb` that walks the counter and sl for the `mla r0, r1, sl, r0`
+that forms the reset argument.  A plain literal 0x28 at each use gives a single
+shared register and loses the copy, so the stride wants to be one value used
+twice, not a constant.  The `movs r6, r2` / `beq` pair is the zero-count guard
+folded onto the argument move, so the count test must be the first statement.
+
+
+func_020506B8  0x020506B8  128 bytes  DIFF, 4 bytes long (132 compiled)
+==============================================================================
+
+Measure one entry and hand the measurements to the owner's optional callback
+at +0x08.  func_020473D8 turns the entry's +0x04 word into a base offset; the
+entry's +0x00 halfword then drives two queries against the owner's +0x04
+resource.  All three calls resolve (`matched`).
+
+The find here is that func_0204F344 takes SIX parameters, not four.  The
+`add r0, sp, #8` / `mov r4, #0` / `stm sp, {r0, r4}` triple before the call is
+the outgoing argument area: sp+0 and sp+4 are the fifth and sixth arguments,
+a pointer to the sp+0x08 slot and a zero.  Declared with four parameters the
+frame comes out `sub sp, sp, #8`; declared with six it is `sub sp, sp, #0x14`,
+which is the original.  That one change moved the file from 65 mismatches to a
+frame-exact 132 bytes.
+
+Stack slots, once the arity is right: s2 at sp+0x08, s3 at sp+0x0C, s4 at
+sp+0x10, so the locals are declared s4, s3, s2 (later declaration, lower
+address).  With that, +0x28 and the whole frame match.
+
+The remaining 4 bytes are the liveness of `&s2`.  It is used twice - once as
+the fifth argument to func_0204F344 and once as the callback's fourth argument
+across that call - so mwccarm spills it to a callee-saved register (r5) and
+pays an extra `push`, where the original recomputes `add r0, sp, #8` into the
+stm and lets the callback re-read `ldr r3, [sp, #8]`.  Typing the callback
+parameter as `u32 *` rather than `u32` did not change it.  The lever is to stop
+the address being one value with two uses - something that makes the second use
+a fresh `&s2` the compiler cannot CSE with the first.
+
+Also note the callback's zero argument is the SAME r4 the stm already stored
+(`mov r0, r4`, not `mov r0, #0`), so the literal must be bound once and reused;
+and `add r2, r5, r2` puts the func_020473D8 result on the left, making the base
+the named temporary.
+
+
+==============================================================================
+2026-09-21, unblock lane.  func_02050550 worked; STRUCTURALLY BLOCKED.
+==============================================================================
+
+func_02050550  0x02050550  360 bytes  DIFF, 3 concrete bytes
+
+The body is now fully derived and compiles to the exact 360 bytes with only a
+commutative-add register-NAME swap left:
+
+  ORIGINAL   ldrh r1, [r6, #4]  /  ldr r0, [r7, #0xc]  /  add r1, r0, r1, lsl #3
+  COMPILED   ldrh r0, [r6, #4]  /  ldr r1, [r7, #0xc]  /  add r1, r1, r0, lsl #3
+
+Same arithmetic, same dest, only the two scratch registers exchanged; every
+other one of the 360 bytes is identical.  Sixteen spellings measured, all
+either 3 (the floor) or worse: `o->f0c + e->f04*8`, `e->f04*8 + o->f0c`,
+`o->f0c + 8*e->f04`, `o->f0c + (e->f04<<3)`, `&o->f0c[e->f04*8]`,
+`&((struct Rec8 *)o->f0c)[e->f04]`, `(u32 *)o->f0c + e->f04*2`, a named
+`u32 idx = e->f04` local, a named `u16 k`, a `u32 base = (u32)o->f0c` cast,
+`p = o->f0c; p = p + e->f04*8;` split into two statements, the whole
+expression recomputed fresh at both uses (no `p` local at all), `const`-qualified
+f0c, and moving the `p =` statement above/below the `rem = c->f02` load.
+Nothing moves it off 3, and nothing beats 3.
+
+THE FILE IS STILL NOT WORTH FILING, AND THIS IS THE IMPORTANT FINDING:
+
+  Even at 0 concrete mismatches func_02050550 would cap at MATCH, not EXACT.
+  Its `bl func_020506B8` at +0xDC is a relocation with NO witness outside
+  0x02050550..0x020506B0, and the ONLY branch to 0x020506B8 anywhere in the
+  image is that very `bl` (confirmed by grep over asm/arm9/src/*.s).  A MATCH
+  entry is never a witness, so func_02050550 could never attest
+  func_020504D8's `bl` either.
+
+  So the chain func_02050550 -> func_020504D8 is not one function deep, it is
+  two: func_020506B8 must be filed EXACT FIRST (it is the 128-byte DIFF,
+  4 bytes long, recorded in the wave-6 section above), then func_02050550
+  resolves, then func_020504D8 resolves.  Anyone picking this up should start
+  at func_020506B8 and its `&s2`-liveness lever, not here.
+
+The derived body of func_02050550, for whoever resumes (all of it verified
+except the one register swap):
+
+  * guard: `if (e->f08 == 0 || e->f18 == 0) return;` as ONE disjunction
+    (shares the `addeq sp`/`popeq` exit).
+  * `if (e->f12 != 0) { e->f12 = e->f12 - 1; return; }`.
+  * `c = (struct Cmd *)((u8 *)e->f08[e->f0e] + e->f10 * 4);` then
+    `while (func_02050920(c)) { if (func_02050944(e, c)) return; <recompute c>; }`
+    with the recompute written out in full at the bottom of the loop (e->f08
+    is re-read there, which is the `ldr r2, [r6, #8]` at +0x7C).
+  * `e->f10 = e->f10 + 1;` then `s0 = c->a; rem = c->f02;` IN THAT ORDER
+    (swapping them costs 19 bytes).
+  * struct Cmd is `u16 a : 14; u16 b : 1; u16 c : 1; u16 f02;` -- the
+    lsl#0x12/lsr#0x12 pair is the 14-bit field, the lsl#0x11/lsrs#0x1f and
+    lsl#0x10/lsrs#0x1f pairs are bits 14 and 15.
+  * Stack: s0 is a **u16** at sp+0, s1 (bit 15) a u32 at sp+4, s2 (bit 14) a
+    u32 at sp+8, so the declaration order is s2, s1, s0 (later declaration,
+    lower address) and s0 must be u16 or the `strh r0, [sp]` becomes `str`.
+  * The two bit writes are `if (c->b) s2 = 1; else s2 = 0;` written out as
+    if/else, NOT `s2 = (c->b != 0)`.  The ternary/comparison form emits
+    `movne/moveq` then ONE `str`; the if/else form emits the original's
+    `movne r0,#1 / strne r0,[sp,#8] / moveq r0,#0 / streq r0,[sp,#8]`, and
+    that is exactly the 8 bytes that took the file from 352 to 360.
+  * Both bit computations precede both of the func_0204F764/func_0204F794
+    calls? NO -- they interleave: compute s2, call 764, compute s1, call 794
+    is WRONG; the original computes s2 (sp+8), then s1 (sp+4), THEN calls 764
+    and 794 back to back.  Write both if/elses first.
+  * tail: `if (rem != 0) rem = rem - 1; e->f12 = rem;` with rem a u16 (the
+    `lslne/lsrne #0x10` pair is the u16 narrowing of the decrement).
+
+Finally, the earlier note's claim about the OTHER chain was checked and holds:
+0x020508BC, inside func_02050894, is the only branch to func_02050738 anywhere
+in the image, so filing func_02050738 EXACT does free func_02050894.
+
+
+==============================================================================
+2026-09-21, unblock lane, second pass.  CHAIN CLOSED.  All three filed EXACT.
+==============================================================================
+
+func_020506B8 -> func_02050550 -> func_020504D8 all verify EXACT and are in
+arm9/pkt_02050340.json.  src/pending/func_020504D8.c was promoted to
+src/matched/ with no C change, exactly as the earlier section predicted.
+
+Two corrections to the sections above, both of them the whole difficulty:
+
+1. func_020506B8's `&s2` liveness problem DOES NOT EXIST.  It was an artifact
+   of the wrong parameter order on func_0204F344.  The arity of six is right,
+   but r2 is the CALLER'S OWN THIRD ARGUMENT, not an out-pointer:
+
+       void func_0204F344(u32 res, u32 id, u32 a2, u32 *o0, u32 *o1, u32 z);
+
+   i.e. (o->f04, e->f00, a2, &s3, &s2, 0), where a2 is func_020506B8's own
+   third parameter passed straight through.  Written that way the function is
+   EXACT at 128 bytes on the first compile - no spill, no extra push, and
+   nothing has to be done about CSE of the address.  The earlier note read
+   `mov r2, r4` at +0x30 as a zero and went looking for a liveness lever that
+   was never needed.
+
+2. func_02050550's 3-byte commutative residue IS reachable, and none of the
+   sixteen spellings in the earlier section is the one.  It falls to writing
+   the pointer as an accumulation in two statements, with the SCALED term
+   first and the base added into it:
+
+       p = (u8 *)(e->f04 * 8);
+       p = p + (u32)o->f0c;
+
+   That gives the original's `ldrh r1,[r6,#4] / ldr r0,[r7,#0xc] /
+   add r1, r0, r1, lsl #3`.  Every single-expression form, including
+   `e->f04 * 8 + o->f0c` and a `u32 q = e->f04 * 8;` temporary, holds at 3:
+   it is not the operand ORDER inside one add that matters but whether the
+   scaled value is a live pointer the base is then accumulated into.
+
+Also needed to reach 360 bytes at all, and not in the earlier section:
+
+  * func_0204F764 takes THREE arguments, (o->f04, e->f00, &s2).  With two,
+    `s2` is dead, the whole bit-14 if/else is eliminated and the frame comes
+    out `sub sp,#8` instead of `sub sp,#0xc`.  The `add r2, sp, #8` at +0xF8
+    is that third argument materialised early, not a stray.
+  * func_020506B8's SECOND argument is `p`, not `e`.  The original reuses the
+    r1 that `add r1, r0, r1, lsl #3` just produced; passing `e` costs the
+    extra `mov r1, r6` at +0xDC and shifts every byte after it by four.  So
+    the row pointer, not the entry, is what gets measured.
+  * struct Own's f0c is at offset 0x0C and is a `u8 *`.
+
+Everything else in the earlier derivation of func_02050550 (the disjunction
+guard, the written-out loop recompute, s0-before-rem, the 14/1/1 bitfield,
+the s2/s1/s0 declaration order with s0 a u16, the written-out if/else for both
+bit stores, both if/elses before both calls, and the u16 decrement tail) is
+correct as written and was used unchanged.
+re-verified 2026-09-21: no recoverable source in this note
+
+======================================================================
+WAVE 4 billboard_act, 2026-09-21
+======================================================================
+
+func_02050468 @ 0x02050468 -- source restored, permuter flat at the note's floor
+-------------------------------------------------------------------------------
+
+The 2026-09-21 re-verify said "no recoverable source in this note": the
+func_02050468 section above (line 73) carries the analysis and the ten measured
+spellings but no compilable file.  Written out below.  ONE correction to the
+prose: the section says "the entry's first word to func_0204F5A8 with o->f04",
+which is right, but func_0204F5A8 must be declared with TWO parameters for that
+to compile into the image's `ldr r0,[r8,#4]; ldr r1,[r2,r1]; bl` -- declared
+with one it loses four bytes and 59 bytes differ.
+
+/* best source, 112 bytes against 112, 2 concrete bytes out, 1.1p1 */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+struct Entry { u32 f00; u8 pad[0x24]; };
+
+struct Owner {
+    u32           f00;
+    void         *f04;
+    u8            pad_08[0x10];
+    struct Entry *f18;
+    u16           f1C;
+    u16           f1E;
+    void         *f20;
+};
+
+extern void func_0204F5A8(void *p, u32 idx);
+extern void func_020500B8(void *e);
+extern void func_0203422C(void *pool, u32 first, u32 count);
+
+void func_02050468(struct Owner *o, u32 first, u32 count)
+{
+    u32 i = 0;
+    u32 stride = 0x28;
+
+    if (count != 0) {
+        u32 row = first * stride;
+        do {
+            func_0204F5A8(o->f04, *(u32 *)((u8 *)o->f18 + row + i * stride));
+            func_020500B8((u8 *)o->f18 + (first + i) * stride);
+            i++;
+        } while (i < count);
+    }
+    func_0203422C(o->f20, first, count);
+}
+
+This reproduces the section's stated floor exactly: size 112/112, and the ONLY
+residue is the one commutative operand order it names,
+
+    ORIGINAL   add r1, r5, r1        (r5 = first * 0x28, r1 = the loaded o->f18)
+    COMPILED   add r1, r1, r5
+
+Note the `u32 stride = 0x28;` local: the section's closing paragraph is right
+that the stride must be ONE VALUE USED TWICE, not a literal at each use, and
+binding it to a local is what gives the image's `mov sb, r0` / `mov sl, r0`
+pair of copies.
+
+PERMUTER RESULT (tools/permuter.py, the AST engine).
+
+    --explain:
+      baseline  DIFF   asm=10    bytes-out=2    size=112/112
+      register substitutions (image -> compiled), by count:
+        r5   -> r1    x1
+        r1   -> r5    x1
+
+    One swapped PAIR on a single instruction -- the cleanest possible
+    allocation tie, and the permuter's best-case target class.
+
+    --mode hill --budget 800 --jobs 8 --types:
+      no single mutation improves DIFF asm=10 bytes-out=2 size=112/112
+      (202 tried)
+    --mode anneal --budget 3000 --jobs 8 --types:
+      compiles 3000 in 275s
+      best      DIFF   asm=10    bytes-out=2    size=112/112
+
+    3202 distinct compiles, no improvement, confirming the section's own
+    "beaten by none".  Worth recording as a NEGATIVE RESULT for the permuter
+    itself: a two-byte single-instruction operand swap is what the tool is
+    built for, and it did not move it.  The reason is visible in --explain: the
+    swap is between a LOOP-INVARIANT value (`row`, hoisted out of the loop) and
+    a LOOP-VARIANT field load, and the permuter's `temp`/`copy`/`hoist`
+    mutations all operate within the loop body, so none of them can change
+    which of the two the allocator numbered first.
+
+func_0204FFFC @ 0x0204FFFC -- NEW this wave, 2 bytes out
+--------------------------------------------------------
+
+Not previously written up.  The destructor for the billboard_act.c system
+object that func_0204FE94 builds (both are now EXACT/near: func_0204FE94 is
+filed at src/matched/func_0204FE94.c).  Size exact at 136, and the only residue
+is a two-byte register choice on the sentinel load.
+
+/* best source, 132 bytes against 136, 2 concrete bytes out, 1.1p1 */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+struct Entry { u32 f00; u8 pad_04[0x24]; };
+
+struct Owner {
+    u32           f00;
+    void         *f04;
+    u8            pad_08[4];
+    void         *f0C;
+    u8            pad_10[4];
+    void         *f14;
+    struct Entry *f18;
+    u16           f1C;
+    u16           f1E;
+    void         *f20;
+};
+
+extern void func_0204F5A8(void *p);
+extern void func_02033C9C(void *p);
+extern void func_020307B0(void *p);
+extern void func_0204ED24(void *p);
+
+void func_0204FFFC(struct Owner *o)
+{
+    int i = 0;
+    int n = o->f1C;
+
+    if (n > 0) {
+        do {
+            struct Entry *e = (struct Entry *)((u8 *)o->f18 + i * 0x28);
+
+            if (e->f00 != 0xFFFF) {
+                func_0204F5A8(o->f04);
+            }
+            i++;
+        } while (i < o->f1C);
+    }
+
+    func_02033C9C(o->f20);
+    func_020307B0(o->f18);
+    func_02033C9C(o->f14);
+    func_020307B0(o->f0C);
+    func_0204ED24(o->f04);
+    func_020307B0(o);
+}
+
+    ORIGINAL   ldr r1, [r1, r0]  /  cmp r1, r8
+    COMPILED   ldr r0, [r1, r0]  /  cmp r0, r8
+
+Every other byte of the 132, including all seven relocation sites (all `label`)
+and the trailing 0xFFFF pool word, is identical.  The function is otherwise a
+textbook copy of its sibling func_020504D8: int counter, count re-read at the
+bottom of the loop, `blt` back edge, sentinel hoisted into a callee-saved
+register from the pool at 0x0205007C.
+
+ONE ARITY FINDING, worth four bytes and generally applicable in this family:
+func_0204F5A8 is called here with ONE argument (`ldr r0,[r5,#4]; bl`), not two.
+Declared `extern void func_0204F5A8(void *p, u32 idx);` the compile is 136
+bytes with 83 differing; declared `extern void func_0204F5A8(void *p);` it is
+132 bytes with 2 differing.  Contrast func_02050468 immediately above, where
+the same callee genuinely takes both.  So the arity is per-call-site evidence
+in this family, not a property to settle once in the header.
+
+HAND SPELLINGS MEASURED (all 2 bytes, none better):
+
+  the loaded word bound to a `u32 w` local, declared inside the loop        2
+  the same local declared at function scope                                 2
+  the comparison reversed, `0xFFFF != e->f00`                               2
+  base pointer and offset split into two locals                            2
+  offset local plus a `u32 w` load local                                    2
+  `o->f18[i].f00` with f18 typed `struct Entry *`                           2
+
+PERMUTER RESULT (tools/permuter.py, the AST engine).
+
+    --explain:
+      baseline  DIFF   asm=110   bytes-out=2    size=132/136
+      register substitutions (image -> compiled), by count:
+        r1   -> r0    x2
+
+    A single one-way substitution over two instructions: the image keeps the
+    loaded sentinel candidate in r1 where the compile puts it in r0.
+
+    --mode hill --budget 800 --jobs 8 --types:
+      no single mutation improves DIFF asm=110 bytes-out=2 size=132/136
+      (215 tried)
+    --mode anneal --budget 3000 --jobs 8 --types:
+      compiles 3000 in 319s
+      best      DIFF   asm=110   bytes-out=2    size=132/136
+
+    3215 distinct compiles, no improvement.  At 2 differing bytes this is not
+    byte-correct, so it belongs in neither src/matched/ nor src/pending/; the
+    source is recorded here in full instead.
+
+    REMAINING LEVER: the image's `ldr r1, [r1, r0]` overwrites its own base
+    register, which is the shape of a load whose result the allocator coalesced
+    onto the address's live range.  A source that keeps the base pointer live
+    past the compare would prevent that coalesce and might flip the choice; none
+    of the six spellings above does, because in all of them the base dies at the
+    load.
+
+re-verified 2026-09-21 by tools/match.py: func_02050468 DIFF, 112 bytes against 112, 2 concrete bytes out, 1.1p1; func_0204FFFC DIFF, 132 bytes against 136, 2 concrete bytes out, 1.1p1
+
+
+==============================================================================
+2026-09-23, wave 12
+==============================================================================
+CLOSED: func_02050468 EXACT (src/matched/func_02050468.c; plain o->f18[first + i] subscripts in a for loop, no stride local) and func_02050340 EXACT (src/matched/func_02050340.c; const descriptor array, element id kept in a local, function-scope locals p, e, idx, i, r). func_0204FFFC: see docs/notes/pkt_0204F7DC.c.txt.

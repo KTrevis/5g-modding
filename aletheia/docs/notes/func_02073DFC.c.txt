@@ -1,0 +1,344 @@
+/* DIFF evidence note, 2026-09-21, unblock lane.
+ * func_02073DFC @ 0x02073DFC, packet pkt_02073D7C.  Byte-close near miss,
+ * NOT filed as a source: match.py says DIFF (228 of 232 bytes), so this is
+ * evidence only.
+ *
+ * WHY IT MATTERS.  This is the root of a three-deep chain:
+ *   func_02073DFC -> func_02073D7C -> func_02072758
+ * func_02073D7C is byte-correct and parked at src/pending/func_02073D7C.c;
+ * its ONLY unresolved relocation is the `bl` to 0x02073DFC at +0x44, which
+ * is the only branch to that address anywhere in the image.  Filing
+ * func_02073DFC EXACT promotes func_02073D7C with no C change, and
+ * func_02073D7C is one of the two remaining blockers on
+ * src/pending/func_02072758.c (the other is func_02075858, untouched this
+ * pass for budget).
+ *
+ * WHAT IS SETTLED.  The structure, the struct layout, every call's arity and
+ * every branch polarity are right; 228 of the 232 bytes are produced and the
+ * control flow lines up instruction for instruction from +0x2C onward.
+ *
+ * The one non-obvious find, worth 4 of the 8 bytes originally missing:
+ *   func_020894DC TAKES FOUR ARGUMENTS, not three, and the fourth is 0.
+ *   The `mov r3, #0` at +0x18 reads as a dead store but is the outgoing
+ *   fourth argument; declared with three parameters the function compiles to
+ *   224 bytes and that instruction has nowhere to come from.
+ *
+ * WHAT IS LEFT: 4 bytes, one zero.  The original materialises a FRESH
+ * `mov r0, #0` at +0xD4, immediately before `str r0, [r4]`, although a zero
+ * is already live in r5 from the spin loop's two arguments.  mwccarm hoists
+ * one `mov r6, #0` to the top of the function (+0x08, before the first load)
+ * and reuses it for the loop arguments AND the final store, which is both
+ * one instruction short and misplaced.  This is the same shape as
+ * docs/idioms/a-small-constant-is-rematerialised-off-a-zero-register-unless-an-argument-shares-it.md
+ * read in reverse: here the original does NOT share, and the compiler does.
+ *
+ * Measured and rejected, all held at 228 except where noted:
+ *   while (func_02085E50(g_0214E9BC, 0, 0))   literal args, no `z` local  228
+ *   `for (z = 0; func_02085E50(...); )`                                   228
+ *   do { } while (func_02085E50(...));                                    228
+ *   z declared u32 instead of s32                                         228
+ *   the pointer bound to a `u8 *p` local before the loop                  228
+ *   `s->f00 = z;` (store the loop's own zero)         232 bytes, but costs
+ *                                                     a sixth callee-saved
+ *                                                     register: push becomes
+ *                                                     {r4,r5,r6,r7,r8,lr},
+ *                                                     151 bytes differ
+ *   the `on` ternary rewritten as two explicit if/else statements
+ *   with a named `mask`                                                   228
+ *
+ * The lever to try next is whatever stops the zero being one value with
+ * three uses (two loop arguments and the final store) without adding a
+ * register: e.g. making the two loop arguments not both zero at the source
+ * level, or finding that func_02085E50's second and third arguments are not
+ * the same expression in the original at all.
+ *
+ * The best C reached, verbatim, 228/232 bytes, DIFF:
+ */
+
+/*
+ * function: func_02073DFC
+ * address:  0x02073DFC
+ * packet:   pkt_02073D7C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   WIP
+ *
+ * symbols:
+ *   g_0214E9FC     0x0214E9FC  data
+ *   g_0214E9BC     0x0214E9BC  data
+ *   func_020894DC  0x020894DC  arm
+ *   func_02089D40  0x02089D40  arm
+ *   func_02089B38  0x02089B38  arm
+ *   func_02089CD4  0x02089CD4  arm
+ *   func_02085E50  0x02085E50  arm
+ *   func_020729A4  0x020729A4  arm
+ *   func_02072974  0x02072974  arm
+ *   func_02072A08  0x02072A08  arm
+ *   func_0208972C  0x0208972C  arm
+ */
+
+typedef unsigned char  u8;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+typedef struct St {
+    u32 f00;
+    u32 f04;
+    u8  pad08[0x18];
+    u32 f20;
+    u32 f24;
+    u32 f28;
+    s32 f2c;
+} St;
+
+extern St   g_0214E9FC;
+extern u8   g_0214E9BC[];
+extern void func_020894DC(u32 a, u32 b, u32 c, s32 d);
+extern s32  func_02089D40(void);
+extern void func_02089B38(s32 a);
+extern void func_02089CD4(s32 a);
+extern s32  func_02085E50(void *p, s32 b, s32 c);
+extern void func_020729A4(void);
+extern void func_02072974(void);
+extern void func_02072A08(s32 a);
+extern void func_0208972C(s32 a, s32 b, s32 c, s32 d);
+
+void func_02073DFC(void)
+{
+    St  *s;
+    s32  on;
+    s32  h;
+    s32  z;
+
+    s = &g_0214E9FC;
+    if (s->f00 == 0) {
+        return;
+    }
+
+    on = (s->f2c >= 0);
+    func_020894DC(s->f24, s->f28, on ? (u32)(1 << s->f2c) : 0, 0);
+
+    if (on) {
+        h = func_02089D40();
+        func_02089B38(1);
+        func_02089CD4(h);
+        z = 0;
+        while (func_02085E50(g_0214E9BC, z, z) != 0)
+            ;
+    }
+
+    if (s->f28 != 0) {
+        func_020729A4();
+    }
+    if (s->f20 != 0) {
+        func_02072974();
+    }
+    if (on) {
+        func_02072A08(s->f2c);
+    }
+    if (s->f04 == 1) {
+        func_0208972C(0, 0, 0, 0);
+    }
+    s->f00 = 0;
+}
+
+/* ================================================================
+ * 2026-09-21, second pass (unblock lane).  THE PIN IS CORRECT AND IT
+ * WAS MEASURED: `compiler: ../2.0/sp2` takes the residual from 228/232
+ * concrete-correct (8 bytes out, 1.1p1) to 220/232 (12 bytes out) BUT
+ * fixes the one thing the first pass could not reach.
+ *
+ * The one probe licensed for this family was spent on:
+ *     match.py one --src <this C> --func func_02073DFC \
+ *         --addr 0x02073DFC --arm --cc ../2.0/sp2
+ * with the C below UNCHANGED from the first pass except for the
+ * `compiler:` line.
+ *
+ * WHAT THE PIN FIXED, exactly as the first pass predicted it would:
+ * the 4 bytes at +0xD4.  Under 1.1p1 the zero is one value with three
+ * uses (two loop arguments and the final store) and the whole tail is
+ * one instruction short.  Under ../2.0/sp2 the image's FRESH
+ * `mov r0, #0` at +0xD4 immediately before `str r0, [r4]` is emitted,
+ * the function is 232 bytes, and the tail from +0xC0 to +0xDC is
+ * byte-identical.  This is the "kept constants" tell of
+ * docs/FRONTEND-PINS.md, measured on this family for the first time.
+ *
+ * WHAT IS LEFT UNDER THE PIN: 12 concrete bytes, and all 12 are THREE
+ * REGISTER NAMES, nothing else.  The opcodes, the operand shapes, the
+ * control flow and every branch target are identical instruction for
+ * instruction across all 232 bytes.  The image and the compile disagree
+ * only on which callee-saved register holds which of the three locals:
+ *
+ *     local            image      compiled
+ *     `on`  (bool)     r7         r5
+ *     `h`   (handle)   r5         r6
+ *     ptr   (pool)     r6         r7
+ *
+ * i.e. a cyclic rotation r5 -> r6 -> r7 -> r5.  The six mismatching
+ * slots are +0x20, +0x24, +0x28, +0x44 (`on`), +0x50, +0x5C (`h`),
+ * +0x64 (ptr) and +0x74, +0xA4 -- every one of them a `mov`/`cmp`
+ * naming one of the three.  The image allocates in USE order (h is
+ * touched at +0x50, ptr at +0x64, on last at... no: on is SET first at
+ * +0x20 yet gets the HIGHEST register), which is the reverse of what
+ * 2.0 does here.
+ *
+ * Measured and rejected under the pin, all held at 12 concrete bytes:
+ *   declaration order `h` before `on`                            12
+ *   `h`/`z` both declared before `on`                            12
+ *   a `u8 *p` local for g_0214E9BC, declared last                12
+ *   the same `p` declared between `on` and `h`                   12
+ *   the same `p` declared first, right after `s`                 12
+ *   `p` ASSIGNED before the first call (live across it)          18, worse
+ *   `on` declared u32 instead of s32                             12
+ *   `on` spelled `(s->f2c >= 0) ? 1 : 0`                         12
+ *   `sc = s->f2c` bound to a local and used in both places       12
+ *
+ * So declaration order, local binding and the boolean's spelling all
+ * fail to reach it, exactly as they failed to reach the analogous
+ * rotation in docs/notes/func_02020A58.c.txt before the type tell was
+ * found there.  The lever to try next is a TYPE tell on one of the
+ * three, by analogy: `h` is used only as an opaque token passed
+ * straight back to func_02089CD4, so declaring func_02089D40's return
+ * (and `h`) as a pointer or an unsigned type rather than s32 is the
+ * cheapest untried change, and it is the one that moved the identical
+ * three-way rotation on 0x02020A58.
+ *
+ * NOTE FOR THE CHAIN: this is still DIFF, so src/pending/func_02073D7C.c
+ * is still blocked and src/pending/func_02072758.c behind it.  But the
+ * pin is now measured evidence for this address and belongs in
+ * docs/FRONTEND-PINS.md the moment the three registers fall into place.
+ * The C below is the first pass's C verbatim; only `compiler:` changed.
+ * ================================================================ */
+
+/* ================================================================
+ * 2026-09-21, THIRD pass (closer lane).  Still 12 concrete bytes under
+ * the pin, still the same three-register rotation, ELEVEN further
+ * spellings measured and every one held at 12.
+ *
+ * The second pass's C reproduced verbatim under `--cc ../2.0/sp2`:
+ * 232 bytes, 11 relocation sites, 12 concrete bytes out, and they are
+ * the nine slots the second pass names (+0x20, +0x24, +0x28, +0x44,
+ * +0x50, +0x5C, +0x64, +0x68, +0x6C, +0x70, +0x74, +0xA4).
+ *
+ * The second pass's recommended next lever, a TYPE tell on `h`, was the
+ * first thing tried and it does NOT move it:
+ *   func_02089D40 returning `void *`, `h` a `void *`, func_02089CD4
+ *     taking `void *`                                             12
+ *   func_02089D40 returning `u32`, `h` a `u32`, func_02089CD4
+ *     taking `u32`                                                12
+ *   `on` declared u32 with an explicit (u32) cast on the compare    12
+ *   g_0214E9BC declared `void *` and passed as `&g_0214E9BC`        12
+ *
+ * Further shapes measured this pass, all 232 bytes and all 12 out:
+ *   `h` and `z` collapsed into ONE local (the image DOES reuse r5 for
+ *     both, `mov r5, r0` at +0x50 then `mov r5, #0` at +0x68, so this
+ *     looked like the tell -- it is not, 2.0 reuses its own register
+ *     for both either way)                                        12
+ *   the same collapse with `h` declared before `on`                12
+ *   `on` declared LAST of the three                                12
+ *   the two loop arguments as two DISTINCT locals `z` and `z2 = z`
+ *     (the first pass's own suggested direction, measured here under
+ *     the pin for the first time)                                  12
+ *   a `u8 *p` local for g_0214E9BC assigned inside the `if (on)`
+ *     block, declared last                                         12
+ *   the same `p` declared FIRST, right after `s`                    12
+ *   `on` spelled with the double negation `!!(s->f2c >= 0)` (the
+ *     lever that closed func_0206419C's materialised zero)          12
+ *   `h = s->f2c;` read into a local before the compare, `on` derived
+ *     from the local                                               12
+ *   declaration order z / h / on                                   12
+ *
+ * WHAT THE ALLOCATION ACTUALLY LOOKS LIKE, measured rather than
+ * inferred.  The image's assignment is by DESCENDING live range:
+ * `on` is live from +0x20 to +0xA4 (the whole body) and gets the
+ * HIGHEST callee-saved register r7; the pool pointer is live from
+ * +0x64 to +0x6C and gets r6; `h` is live +0x50..+0x5C and `z`
+ * +0x68..+0x74, non-overlapping, and SHARE r5, the lowest.  2.0 does
+ * the opposite: longest range to the lowest register, r5 for `on`,
+ * r6 for the h/z pair, r7 for the pointer.  Nothing at the source
+ * level reached that ranking across twenty measured spellings between
+ * the second and third passes.
+ *
+ * The pin itself is not in doubt and remains unrecorded in
+ * docs/FRONTEND-PINS.md only because the file is still DIFF: under the
+ * default 1.1p1 this C is 228 bytes (one instruction short, the zero
+ * CSEd three ways), under the pin it is 232 with every opcode, operand
+ * shape and branch target identical.
+ *
+ * src/pending/func_02073D7C.c stays blocked, and
+ * src/pending/func_02072758.c behind it.
+ * ================================================================ */
+re-verified 2026-09-21 by tools/match.py: DIFF, 228 bytes against 232, 86 concrete bytes out, 1.1p1
+
+/* ================================================================
+ * 2026-09-22, FOURTH pass (wave 7, pseudo-family pkt_020737C0).
+ * The first pass with tools/permuter.py available.  Still 12 concrete
+ * bytes under the pin, and the search is now EXHAUSTIVE enough to be
+ * worth recording as a negative result rather than another spelling
+ * list.
+ *
+ * The third pass's C reproduces verbatim: `--cc ../2.0/sp2 --arm`,
+ * 232 bytes, 11 relocation sites, 12 concrete bytes out.
+ *
+ * permuter --explain confirms the third pass's hand analysis EXACTLY,
+ * as a register-substitution map rather than as prose:
+ *
+ *     baseline  DIFF   asm=60   bytes-out=12   size=232/232
+ *     register substitutions (image -> compiled), by count:
+ *       r7 -> r5   x5
+ *       r5 -> r6   x5
+ *       r6 -> r7   x2
+ *
+ * That is the three-way rotation, measured.  `on` (image r7) lands in
+ * r5, the h/z pair (image r5) lands in r6, the pool pointer (image r6)
+ * lands in r7 -- precisely the "longest live range to the LOWEST
+ * register" inversion the third pass described.
+ *
+ * THE SEARCH, and it is the point of this pass:
+ *
+ *   --mode hill   --budget 800  --jobs 8 --types
+ *       215 single mutations tried, NO single mutation improves.
+ *   --mode anneal --budget 2000 --jobs 8 --types
+ *       2000 compiles in 38s, 2000 distinct candidates, entirely flat:
+ *       best never moved off asm=60 / bytes-out=12 / 232 bytes.
+ *
+ * 2215 distinct source shapes, spanning the permuter's whole mutation
+ * table (temp, expand, reorder, hoist, copy, use, selfassign,
+ * decl-order, pad, split-assign, compound, commute, compare, addsub,
+ * cast, block, loop, struct-ref, goto-ret, volatile, addr, and with
+ * --types the integer type of every local and parameter), on top of
+ * the roughly twenty hand spellings of passes two and three.  Not one
+ * of them moved a single byte.
+ *
+ * CONCLUSION.  The lever is NOT in this function's body, and it is not
+ * in the types of its locals.  Everything the permuter can reach has
+ * been reached.  What remains, in the brief's terms, is the reading of
+ * the DECLARATIONS the body depends on but does not itself contain:
+ * the parameter list or return type of one of the nine externs
+ * (func_020894DC, func_02089D40, func_02089B38, func_02089CD4,
+ * func_02085E50, func_020729A4, func_02072974, func_02072A08,
+ * func_0208972C), or the layout of struct St, either of which changes
+ * how many values are live across a call and therefore the ranking
+ * itself.  The third pass tried type changes on func_02089D40 /
+ * func_02089CD4 only; the other seven externs' signatures are
+ * untouched and are the cheapest remaining ground.
+ *
+ * Anyone picking this up should NOT spend another pass on spellings of
+ * the body.  That ground is now measured and closed.
+ *
+ * NOTE FOR THE CHAIN, unchanged: src/matched/func_02073D7C.c's own
+ * PC24 to this address is still unattested, so it stays capped, and
+ * src/pending/func_02072758.c behind it.
+ *
+ * best source, 232 bytes against 232, 12 concrete bytes out, ../2.0/sp2:
+ * The best source is the third pass's C above, VERBATIM -- no mutation
+ * improved on it.
+ *
+ * permuter best result line:
+ *   best      DIFF   asm=60    bytes-out=12   size=232/232
+ * ================================================================ */
+
+re-verified 2026-09-22 (wave 10, pkt_020737C0 second lane): func_02073DFC CLOSED EXACT (src/matched/func_02073DFC.c): func_020729A4(s->f28) and func_02072974(s->f20) take the field their guard tests, as their own matched sources declare; with those two signatures the body above is byte-exact under ../2.0/sp2 unchanged.

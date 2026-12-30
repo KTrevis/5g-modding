@@ -1,0 +1,200 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020064F4",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_020064F4",
+   "address": "0x020064F4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020064F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_StartSeq",
+    "GFL_USE_StopSeqAndUnload",
+    "GFL_USE_ClearPreloadedBgmBuffers"
+   ],
+   "addresses": [
+    "0x020064F4",
+    "0x02006504",
+    "0x02006518"
+   ]
+  },
+  {
+   "name": "unit_020065D8",
+   "address": "0x020065D8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020065D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PM_VOICE_StopAll",
+    "PM_VOICE_StopFinished",
+    "PM_VOICE_IsAnyActive",
+    "PM_VOICE_AllocBuffers"
+   ],
+   "addresses": [
+    "0x020065D8",
+    "0x020065FC",
+    "0x02006650",
+    "0x02006674"
+   ]
+  },
+  {
+   "name": "unit_020066E8",
+   "address": "0x020066E8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020066E8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PM_VOICE_FreeBuffers",
+    "PM_VOICE_SetMasterVolume",
+    "PM_VOICE_ResetMasterVolume",
+    "PM_VOICE_ScaleVolume",
+    "PM_VOICE_NextSlot",
+    "PM_VOICE_ResetParams",
+    "PM_VOICE_ClearSlot"
+   ],
+   "addresses": [
+    "0x020066E8",
+    "0x02006734",
+    "0x02006740",
+    "0x0200674C",
+    "0x02006768",
+    "0x020067A4",
+    "0x020067D0"
+   ]
+  },
+  {
+   "name": "unit_020067E0",
+   "address": "0x020067E0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020067E0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PM_VOICE_LoadWave",
+    "PM_VOICE_StartChannels"
+   ],
+   "addresses": [
+    "0x020067E0",
+    "0x02006868"
+   ]
+  },
+  {
+   "name": "unit_02006B20",
+   "address": "0x02006B20",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02006B20.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PM_VOICE_GetVolume",
+    "PM_VOICE_GetFrequency",
+    "PM_VOICE_GetData",
+    "PM_VOICE_GetDataSize",
+    "PM_VOICE_GetSampleRate",
+    "PM_VOICE_StopSlot",
+    "PM_VOICE_IsSlotActive",
+    "PM_VOICE_ReverseBytes",
+    "PM_VOICE_GetCryIndex"
+   ],
+   "addresses": [
+    "0x02006B20",
+    "0x02006B3C",
+    "0x02006B5C",
+    "0x02006B78",
+    "0x02006B94",
+    "0x02006BB4",
+    "0x02006BD0",
+    "0x02006BE0",
+    "0x02006C00"
+   ]
+  },
+  {
+   "name": "unit_02006CAC",
+   "address": "0x02006CAC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02006CAC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PM_VOICE_GetPerapVoiceSave"
+   ],
+   "addresses": [
+    "0x02006CAC"
+   ]
+  },
+  {
+   "name": "unit_02006D44",
+   "address": "0x02006D44",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02006D44.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SND_MIC_Exit",
+    "SND_MIC_AddElapsed",
+    "SND_MIC_IsLimitReached"
+   ],
+   "addresses": [
+    "0x02006D44",
+    "0x02006D64",
+    "0x02006D94"
+   ]
+  },
+  {
+   "name": "unit_02006DAC",
+   "address": "0x02006DAC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02006DAC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SND_MIC_StartSampling",
+    "SND_MIC_StartRecording"
+   ],
+   "addresses": [
+    "0x02006DAC",
+    "0x02006DD8"
+   ]
+  }
+ ]
+}

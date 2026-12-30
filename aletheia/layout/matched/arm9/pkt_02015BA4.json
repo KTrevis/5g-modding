@@ -1,0 +1,36 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02015BA4",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02015BA4",
+   "address": "0x02015BA4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02015BA4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MCSS_Del",
+    "MCSS_SetOrthoMode",
+    "MCSS_ResetOrthoMode",
+    "MCSS_SetOrthoBillboardFlag",
+    "MCSS_ResetOrthoBillboardFlag"
+   ],
+   "addresses": [
+    "0x02015BA4",
+    "0x02015BF0",
+    "0x02015C00",
+    "0x02015C0C",
+    "0x02015C1C"
+   ]
+  }
+ ]
+}

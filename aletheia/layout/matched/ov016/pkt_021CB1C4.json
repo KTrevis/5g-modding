@@ -1,0 +1,64 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov016",
+ "shard": "pkt_021CB1C4",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "DWCi_SceneSetRakuComplete_procScene",
+   "address": "0x021CB1C4",
+   "kind": "game",
+   "region": "ov016",
+   "source": "src/matched/ov/func_021CB1C4.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021CB294"
+    ]
+   }
+  },
+  {
+   "name": "procScene",
+   "address": "0x021CB960",
+   "kind": "sdk",
+   "region": "ov016",
+   "source": "src/matched/ov_sdk/func_021CB960.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021CB978",
+     "0x021CBAA0",
+     "0x021CBAC8"
+    ]
+   }
+  },
+  {
+   "name": "procScene",
+   "address": "0x021CBFD8",
+   "kind": "game",
+   "region": "ov016",
+   "source": "src/matched/ov/func_021CBFD8.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x021CBFEC",
+     "0x021CC0E8"
+    ]
+   }
+  }
+ ]
+}

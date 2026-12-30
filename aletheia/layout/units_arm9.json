@@ -1,0 +1,314 @@
+{
+ "tool": "disasm.py --split",
+ "version": 1,
+ "note": "ordered translation units for arm9_main; file order, base addresses and sizes only, no game data",
+ "region": "arm9_main",
+ "base": 33570816,
+ "size": 679552,
+ "units": [
+  {
+   "index": 0,
+   "file": "asm/arm9/src/000_02004000.s",
+   "base": 33570816,
+   "size": 11736,
+   "functions": 180,
+   "code_bytes": 8122
+  },
+  {
+   "index": 1,
+   "file": "asm/arm9/src/001_02006DD8.s",
+   "base": 33582552,
+   "size": 6500,
+   "functions": 180,
+   "code_bytes": 5876
+  },
+  {
+   "index": 2,
+   "file": "asm/arm9/src/002_0200873C.s",
+   "base": 33589052,
+   "size": 4572,
+   "functions": 180,
+   "code_bytes": 3986
+  },
+  {
+   "index": 3,
+   "file": "asm/arm9/src/003_02009918.s",
+   "base": 33593624,
+   "size": 8048,
+   "functions": 180,
+   "code_bytes": 7136
+  },
+  {
+   "index": 4,
+   "file": "asm/arm9/src/004_0200B888.s",
+   "base": 33601672,
+   "size": 7488,
+   "functions": 180,
+   "code_bytes": 6768
+  },
+  {
+   "index": 5,
+   "file": "asm/arm9/src/005_0200D5C8.s",
+   "base": 33609160,
+   "size": 8228,
+   "functions": 180,
+   "code_bytes": 7396
+  },
+  {
+   "index": 6,
+   "file": "asm/arm9/src/006_0200F5EC.s",
+   "base": 33617388,
+   "size": 11476,
+   "functions": 180,
+   "code_bytes": 10412
+  },
+  {
+   "index": 7,
+   "file": "asm/arm9/src/007_020122C0.s",
+   "base": 33628864,
+   "size": 5872,
+   "functions": 180,
+   "code_bytes": 5330
+  },
+  {
+   "index": 8,
+   "file": "asm/arm9/src/008_020139B0.s",
+   "base": 33634736,
+   "size": 9548,
+   "functions": 180,
+   "code_bytes": 8880
+  },
+  {
+   "index": 9,
+   "file": "asm/arm9/src/009_02015EFC.s",
+   "base": 33644284,
+   "size": 17880,
+   "functions": 180,
+   "code_bytes": 16338
+  },
+  {
+   "index": 10,
+   "file": "asm/arm9/src/010_0201A4D4.s",
+   "base": 33662164,
+   "size": 18336,
+   "functions": 180,
+   "code_bytes": 17234
+  },
+  {
+   "index": 11,
+   "file": "asm/arm9/src/011_0201EC74.s",
+   "base": 33680500,
+   "size": 13744,
+   "functions": 180,
+   "code_bytes": 12864
+  },
+  {
+   "index": 12,
+   "file": "asm/arm9/src/012_02022224.s",
+   "base": 33694244,
+   "size": 13076,
+   "functions": 180,
+   "code_bytes": 12078
+  },
+  {
+   "index": 13,
+   "file": "asm/arm9/src/013_02025538.s",
+   "base": 33707320,
+   "size": 8724,
+   "functions": 180,
+   "code_bytes": 8026
+  },
+  {
+   "index": 14,
+   "file": "asm/arm9/src/014_0202774C.s",
+   "base": 33716044,
+   "size": 9000,
+   "functions": 180,
+   "code_bytes": 8526
+  },
+  {
+   "index": 15,
+   "file": "asm/arm9/src/015_02029A74.s",
+   "base": 33725044,
+   "size": 7496,
+   "functions": 180,
+   "code_bytes": 6862
+  },
+  {
+   "index": 16,
+   "file": "asm/arm9/src/016_0202B7BC.s",
+   "base": 33732540,
+   "size": 6588,
+   "functions": 180,
+   "code_bytes": 6054
+  },
+  {
+   "index": 17,
+   "file": "asm/arm9/src/017_0202D178.s",
+   "base": 33739128,
+   "size": 13688,
+   "functions": 180,
+   "code_bytes": 12862
+  },
+  {
+   "index": 18,
+   "file": "asm/arm9/src/018_020306F0.s",
+   "base": 33752816,
+   "size": 18540,
+   "functions": 180,
+   "code_bytes": 17920
+  },
+  {
+   "index": 19,
+   "file": "asm/arm9/src/019_02034F5C.s",
+   "base": 33771356,
+   "size": 13284,
+   "functions": 180,
+   "code_bytes": 12712
+  },
+  {
+   "index": 20,
+   "file": "asm/arm9/src/020_02038340.s",
+   "base": 33784640,
+   "size": 19092,
+   "functions": 180,
+   "code_bytes": 17760
+  },
+  {
+   "index": 21,
+   "file": "asm/arm9/src/021_0203CDD4.s",
+   "base": 33803732,
+   "size": 20888,
+   "functions": 180,
+   "code_bytes": 19752
+  },
+  {
+   "index": 22,
+   "file": "asm/arm9/src/022_02041F6C.s",
+   "base": 33824620,
+   "size": 22860,
+   "functions": 180,
+   "code_bytes": 22208
+  },
+  {
+   "index": 23,
+   "file": "asm/arm9/src/023_020478B8.s",
+   "base": 33847480,
+   "size": 16144,
+   "functions": 180,
+   "code_bytes": 15632
+  },
+  {
+   "index": 24,
+   "file": "asm/arm9/src/024_0204B7C8.s",
+   "base": 33863624,
+   "size": 14460,
+   "functions": 180,
+   "code_bytes": 13824
+  },
+  {
+   "index": 25,
+   "file": "asm/arm9/src/025_0204F044.s",
+   "base": 33878084,
+   "size": 21080,
+   "functions": 180,
+   "code_bytes": 20460
+  },
+  {
+   "index": 26,
+   "file": "asm/arm9/src/026_0205429C.s",
+   "base": 33899164,
+   "size": 32840,
+   "functions": 180,
+   "code_bytes": 32088
+  },
+  {
+   "index": 27,
+   "file": "asm/arm9/src/027_0205C2E4.s",
+   "base": 33932004,
+   "size": 21352,
+   "functions": 180,
+   "code_bytes": 20764
+  },
+  {
+   "index": 28,
+   "file": "asm/arm9/src/028_0206164C.s",
+   "base": 33953356,
+   "size": 25716,
+   "functions": 180,
+   "code_bytes": 24388
+  },
+  {
+   "index": 29,
+   "file": "asm/arm9/src/029_02067AC0.s",
+   "base": 33979072,
+   "size": 39176,
+   "functions": 180,
+   "code_bytes": 38332
+  },
+  {
+   "index": 30,
+   "file": "asm/arm9/src/030_020713C8.s",
+   "base": 34018248,
+   "size": 18960,
+   "functions": 180,
+   "code_bytes": 18420
+  },
+  {
+   "index": 31,
+   "file": "asm/arm9/src/031_02075DD8.s",
+   "base": 34037208,
+   "size": 20496,
+   "functions": 180,
+   "code_bytes": 19808
+  },
+  {
+   "index": 32,
+   "file": "asm/arm9/src/032_0207ADE8.s",
+   "base": 34057704,
+   "size": 23384,
+   "functions": 180,
+   "code_bytes": 22300
+  },
+  {
+   "index": 33,
+   "file": "asm/arm9/src/033_02080940.s",
+   "base": 34081088,
+   "size": 19488,
+   "functions": 180,
+   "code_bytes": 18178
+  },
+  {
+   "index": 34,
+   "file": "asm/arm9/src/034_02085560.s",
+   "base": 34100576,
+   "size": 13284,
+   "functions": 180,
+   "code_bytes": 12584
+  },
+  {
+   "index": 35,
+   "file": "asm/arm9/src/035_02088944.s",
+   "base": 34113860,
+   "size": 20124,
+   "functions": 180,
+   "code_bytes": 19408
+  },
+  {
+   "index": 36,
+   "file": "asm/arm9/src/036_0208D7E0.s",
+   "base": 34133984,
+   "size": 36756,
+   "functions": 180,
+   "code_bytes": 35986
+  },
+  {
+   "index": 37,
+   "file": "asm/arm9/src/037_02096774.s",
+   "base": 34170740,
+   "size": 79628,
+   "functions": 72,
+   "code_bytes": 27524
+  }
+ ]
+}

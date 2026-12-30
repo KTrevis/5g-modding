@@ -1,0 +1,242 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020737C0",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNS_SndStrmInit",
+   "address": "0x020737C0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020737C0.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0214E8E4"
+    ]
+   }
+  },
+  {
+   "name": "NNS_SndStrmSetup",
+   "address": "0x020738C0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020738C0.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x02089540"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_SndStrmTimerCallback",
+   "address": "0x02073BE0",
+   "kind": "sdk",
+   "region": "arm9",
+   "source": "src/matched/arm9_sdk/func_02073BE0.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndStrmUpdate",
+   "address": "0x02073BF0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02073BF0.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0214E8F4"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_SndStrmAlarmHandler",
+   "address": "0x02073CA0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02073CA0.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndShutdown",
+   "address": "0x02073DFC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02073DFC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0214E9BC"
+    ],
+    "sdk": [
+     "0x0208972C"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_SndCaptureReset",
+   "address": "0x02073F3C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02073F3C.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndArcInit",
+   "address": "0x02073FB8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02073FB8.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sdk": [
+     "0x020788D8"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_SndArcLoadTables",
+   "address": "0x02074048",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02074048.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndArcInitOnMemory",
+   "address": "0x02074220",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02074220.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndArcDisposeInfo",
+   "address": "0x020746C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020746C4.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndArcDisposeFat",
+   "address": "0x020746D0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020746D0.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_SndArcDisposeSymbol",
+   "address": "0x020746DC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020746DC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndHeapCreate",
+   "address": "0x020746E8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020746E8.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndHeapClear",
+   "address": "0x02074770",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02074770.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndHeapSaveState",
+   "address": "0x02074894",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02074894.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndHeapLoadState",
+   "address": "0x020748E0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020748E0.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

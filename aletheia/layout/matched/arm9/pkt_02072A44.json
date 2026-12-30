@@ -1,0 +1,92 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02072A44",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "NNS_SndWaveOutAllocChannel",
+   "address": "0x02072A44",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02072A44.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0214DECC"
+    ]
+   }
+  },
+  {
+   "name": "NNSi_SndWaveOutUnlockChannel",
+   "address": "0x02072A88",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02072A88.c",
+   "compiler": "dsi/../1.2/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -proc arm946e -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndWaveOutStart",
+   "address": "0x02072AA0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02072AA0.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -proc arm946e -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndWaveOutStop",
+   "address": "0x02072BDC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02072BDC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -proc arm946e -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndWaveOutSetVolume",
+   "address": "0x02072C18",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02072C18.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_SndPlayerSetPlayableSeqCount",
+   "address": "0x02072DB0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02072DB0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x0214E47C"
+    ]
+   }
+  }
+ ]
+}

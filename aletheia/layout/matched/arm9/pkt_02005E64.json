@@ -1,0 +1,194 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02005E64",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GFL_USE_PushBgm",
+   "address": "0x02005E64",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02005E64.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_USE_PopBgm",
+   "address": "0x02005E9C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02005E9C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02005EE0",
+   "address": "0x02005EE0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02005EE0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_SetBgmTrackParams"
+   ],
+   "addresses": [
+    "0x02005EE0"
+   ]
+  },
+  {
+   "name": "unit_02005F38",
+   "address": "0x02005F38",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02005F38.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_IsBgmPlaying",
+    "GFL_USE_CancelChangeDefaultFade",
+    "GFL_USE_BeginBgmChange",
+    "GFL_USE_CancelBgmChange",
+    "GFL_USE_FlushBgmChange"
+   ],
+   "addresses": [
+    "0x02005F38",
+    "0x02005F5C",
+    "0x02005F70",
+    "0x02005F90",
+    "0x02005FBC"
+   ]
+  },
+  {
+   "name": "unit_02005FF4",
+   "address": "0x02005FF4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02005FF4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_UpdateBgmChange",
+    "GFL_USE_InitSeSlots",
+    "GFL_USE_GetSeHandle"
+   ],
+   "addresses": [
+    "0x02005FF4",
+    "0x02006118",
+    "0x02006138"
+   ]
+  },
+  {
+   "name": "unit_0200616C",
+   "address": "0x0200616C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200616C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_PlaySeInSlot",
+    "GFL_USE_PlaySe",
+    "GFL_USE_PlaySeDefaultVolume",
+    "GFL_USE_PlaySeWithVolume",
+    "GFL_USE_StopSeSlot",
+    "GFL_USE_StopAllSe"
+   ],
+   "addresses": [
+    "0x0200616C",
+    "0x020061A4",
+    "0x020061E4",
+    "0x020061F0",
+    "0x020061F8",
+    "0x02006210"
+   ]
+  },
+  {
+   "name": "unit_02006238",
+   "address": "0x02006238",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02006238.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_IsAnySeBusy",
+    "GFL_USE_IsSeqPlaying",
+    "GFL_USE_SetSeSlotParams",
+    "GFL_USE_SetSeSlotVolume",
+    "GFL_USE_LoaderThreadSeqBank",
+    "GFL_USE_LoaderThreadWaves",
+    "GFL_USE_StartLoaderThread"
+   ],
+   "addresses": [
+    "0x02006238",
+    "0x02006254",
+    "0x02006268",
+    "0x020062BC",
+    "0x020062D8",
+    "0x020062EC",
+    "0x02006300"
+   ]
+  },
+  {
+   "name": "unit_02006394",
+   "address": "0x02006394",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02006394.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_IsLoaderDone"
+   ],
+   "addresses": [
+    "0x02006394"
+   ]
+  },
+  {
+   "name": "unit_020064B8",
+   "address": "0x020064B8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020064B8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_USE_ReplaceWaveData"
+   ],
+   "addresses": [
+    "0x020064B8"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,208 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02008A34",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_020089A8",
+   "address": "0x020089A8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020089A8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "TRCARD_SIGN_GetSize",
+    "TRCARD_SIGN_Init",
+    "TRCARD_SIGN_GetFromSave",
+    "TRCARD_SIGN_GetBitmap",
+    "TRCARD_SIGN_HasAnySignature",
+    "TRCARD_SIGN_GetSeenBefore",
+    "TRCARD_SIGN_SetSeenBefore",
+    "TRCARD_SIGN_GetColor",
+    "TRCARD_SIGN_SetColor",
+    "TRCARD_SIGN_SetStyle",
+    "TRCARD_SIGN_GetStyle",
+    "TRCARD_SIGN_SetLastBadgeTime",
+    "TRCARD_SIGN_GetLastBadgeTime"
+   ],
+   "addresses": [
+    "0x020089A8",
+    "0x020089B0",
+    "0x020089C0",
+    "0x020089CC",
+    "0x020089D0",
+    "0x020089F4",
+    "0x02008A00",
+    "0x02008A0C",
+    "0x02008A14",
+    "0x02008A1C",
+    "0x02008A28",
+    "0x02008A34",
+    "0x02008A44"
+   ]
+  },
+  {
+   "name": "unit_02008A7C",
+   "address": "0x02008A7C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02008A7C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "TRCARD_SIGN_SetBadgeDate",
+    "TRCARD_SIGN_GetBadgeTimer",
+    "TRCARD_SIGN_SetBadgeTimer"
+   ],
+   "addresses": [
+    "0x02008A7C",
+    "0x02008ACC",
+    "0x02008ADC"
+   ]
+  },
+  {
+   "name": "CONSOLE_STAMP_GetSize",
+   "address": "0x02008AEC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02008AEC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_02008B08",
+   "address": "0x02008B08",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02008B08.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "CONSOLE_STAMP_GetFromSave",
+    "CONSOLE_STAMP_GetDailyClock",
+    "CONSOLE_STAMP_SetIdentity"
+   ],
+   "addresses": [
+    "0x02008B08",
+    "0x02008B14",
+    "0x02008B20"
+   ]
+  },
+  {
+   "name": "unit_02008B4C",
+   "address": "0x02008B4C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02008B4C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "CONSOLE_STAMP_IsThisConsole",
+    "CONSOLE_STAMP_IsRtcOffsetCurrent",
+    "CONSOLE_STAMP_GetBirthdayMonth",
+    "CONSOLE_STAMP_GetBirthdayDay",
+    "DAILY_CLOCK_Init",
+    "DAILY_CLOCK_HasAllowance",
+    "DAILY_CLOCK_Spend",
+    "DAILY_CLOCK_Refill"
+   ],
+   "addresses": [
+    "0x02008B4C",
+    "0x02008B78",
+    "0x02008B94",
+    "0x02008B98",
+    "0x02008B9C",
+    "0x02008BD0",
+    "0x02008BE0",
+    "0x02008C00"
+   ]
+  },
+  {
+   "name": "RECORD_GetSize",
+   "address": "0x02008C20",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02008C20.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "unit_02008C58",
+   "address": "0x02008C58",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02008C58.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "RECORD_GetFromSave",
+    "RECORD_Seal",
+    "RECORD_Unseal",
+    "RECORD_GetCounter",
+    "RECORD_SetCounter"
+   ],
+   "addresses": [
+    "0x02008C58",
+    "0x02008C64",
+    "0x02008C94",
+    "0x02008CB4",
+    "0x02008CD4"
+   ]
+  },
+  {
+   "name": "unit_02008EF8",
+   "address": "0x02008EF8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02008EF8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MAIL_IsDesignValid"
+   ],
+   "addresses": [
+    "0x02008EF8"
+   ]
+  },
+  {
+   "name": "MAIL_Copy",
+   "address": "0x02008F3C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02008F3C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

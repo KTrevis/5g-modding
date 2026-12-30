@@ -1,0 +1,34 @@
+/*
+ * file:     fx.c
+ * unit:     yes
+ * function: FX_Init, FX_Modf
+ * address:  0x0207D148
+ * region:   arm9
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * Merged by tools/restructure.py from the src/matched files of these functions.
+ *
+ * sdk:      FX_Modf (libfx.TWL.HYB.a fx.o)
+ *   (none)
+ */
+#include "../types.h"
+
+void FX_Init(void);
+fx32 FX_Modf(fx32 x, fx32 *iPtr);
+
+void FX_Init(void){ }
+
+fx32 FX_Modf(fx32 x, fx32 *iPtr)
+{
+    if (x >= 0) {
+        *iPtr = x & 0x7ffff000;
+        return x & 0xfff;
+    } else {
+        *iPtr = -(-x & 0x7ffff000);
+        return -(-x & 0xfff);
+    }
+}

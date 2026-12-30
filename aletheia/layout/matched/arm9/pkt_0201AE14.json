@@ -1,0 +1,84 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201AE14",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0201AE14",
+   "address": "0x0201AE14",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201AE14.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_PERSONAL_Delete"
+   ],
+   "addresses": [
+    "0x0201AE14"
+   ]
+  },
+  {
+   "name": "sub_0201AE1C",
+   "address": "0x0201AE1C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201AE1C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_PERSONAL_GetParam"
+   ],
+   "addresses": [
+    "0x0201AE1C"
+   ]
+  },
+  {
+   "name": "unit_0201AF6C",
+   "address": "0x0201AF6C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201AF6C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_PERSONAL_IsFixedGender",
+    "POKE_PERSONAL_LoadFormTable"
+   ],
+   "addresses": [
+    "0x0201AF6C",
+    "0x0201AF80"
+   ]
+  },
+  {
+   "name": "unit_0201AFD4",
+   "address": "0x0201AFD4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201AFD4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_PERSONAL_GetFormDataId"
+   ],
+   "addresses": [
+    "0x0201AFD4"
+   ]
+  }
+ ]
+}

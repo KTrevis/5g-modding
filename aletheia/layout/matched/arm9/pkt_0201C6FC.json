@@ -1,0 +1,44 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201C6FC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0201C6FC",
+   "address": "0x0201C6FC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C6FC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_PrintQue",
+    "PRINTSYS_PrintQueColor",
+    "PRINTSYS_SubmitJob"
+   ],
+   "addresses": [
+    "0x0201C6FC",
+    "0x0201C724",
+    "0x0201C758"
+   ]
+  },
+  {
+   "name": "PRINTSYS_PrintQueColor",
+   "address": "0x0201C724",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201C724.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

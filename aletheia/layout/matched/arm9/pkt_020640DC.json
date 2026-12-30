@@ -1,0 +1,152 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020640DC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_020640DC",
+   "address": "0x020640DC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020640DC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O1 -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "NNS_G2dSetSRTTranslate",
+    "NNS_G2dSetSRTRotate",
+    "NNS_G2dSetSRTScale"
+   ],
+   "addresses": [
+    "0x020640DC",
+    "0x02064100",
+    "0x02064120"
+   ]
+  },
+  {
+   "name": "NNS_G2dSetSRTRotate",
+   "address": "0x02064100",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02064100.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O1 -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_G2dSrtcInitControl",
+   "address": "0x02064140",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02064140.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_G2dSrtcResetSrtData",
+   "address": "0x02064150",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02064150.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_G2dInitMCNode",
+   "address": "0x02064178",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02064178.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G2dInitCellAnimation",
+   "address": "0x0206428C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206428C.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_G2dSetMCDataToMCInstanceImpl",
+   "address": "0x020643CC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020643CC.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G2dSetAnimSequenceToMCAnimation",
+   "address": "0x0206469C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0206469C.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G2dInitMCAnimation",
+   "address": "0x02064754",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02064754.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNSi_G2dTickMCInstance",
+   "address": "0x02064934",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02064934.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "NNS_G2dTickMCAnimation",
+   "address": "0x020649D4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020649D4.c",
+   "compiler": "dsi/../2.0/sp2",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

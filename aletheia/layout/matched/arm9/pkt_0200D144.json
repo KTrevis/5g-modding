@@ -1,0 +1,70 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200D144",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ZUKAN_SAVE_HasSeenGenderForm",
+   "address": "0x0200D144",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200D144.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "ZUKAN_SAVE_GetSpindaPersonality",
+   "address": "0x0200D288",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200D288.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ZUKAN_SAVE_IsNationalCaughtComplete",
+   "address": "0x0200D298",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200D298.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ZUKAN_SAVE_IsRegionalCaughtComplete",
+   "address": "0x0200D2B0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200D2B0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "ZUKAN_SAVE_IsRegionalSeenComplete",
+   "address": "0x0200D2C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200D2C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  }
+ ]
+}

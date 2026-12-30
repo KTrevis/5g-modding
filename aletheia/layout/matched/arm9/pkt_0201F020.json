@@ -1,0 +1,189 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201F020",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0201F020",
+   "address": "0x0201F020",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201F020.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WORDSET_SetSlotFromMsgC7",
+    "WORDSET_SetSlotMyStatus",
+    "WORDSET_SetSlotFromMsgE7"
+   ],
+   "addresses": [
+    "0x0201F020",
+    "0x0201F02C",
+    "0x0201F048"
+   ]
+  },
+  {
+   "name": "WORDSET_SetSlotFromKeyedMessage",
+   "address": "0x0201F094",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201F094.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "unit_0201F0F8",
+   "address": "0x0201F0F8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201F0F8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WORDSET_SetSlotFromMsgBF",
+    "WORDSET_SetSlotPokeData",
+    "WORDSET_SetSlotFromMsg11B",
+    "WORDSET_SetSlotFromMsgBE",
+    "WORDSET_SetSlotFromMsgB4",
+    "WORDSET_SetSlotFromMsg37",
+    "WORDSET_SetSlotFromMsg59",
+    "WORDSET_SetSlotBoxName",
+    "WORDSET_SetSlotFromMsgA0",
+    "WORDSET_SetSlotFromMsg2B",
+    "WORDSET_SetSlotFromMsg00",
+    "WORDSET_SetSlotFromMsg38",
+    "WORDSET_SetSlotWeekday",
+    "WORDSET_SetSlotMonth"
+   ],
+   "addresses": [
+    "0x0201F0F8",
+    "0x0201F104",
+    "0x0201F124",
+    "0x0201F134",
+    "0x0201F140",
+    "0x0201F14C",
+    "0x0201F158",
+    "0x0201F164",
+    "0x0201F184",
+    "0x0201F198",
+    "0x0201F1B0",
+    "0x0201F1C8",
+    "0x0201F1E0",
+    "0x0201F230"
+   ]
+  },
+  {
+   "name": "unit_0201F31C",
+   "address": "0x0201F31C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201F31C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WORDSET_ClearAllSlots",
+    "WORDSET_LoadSpeciesNameBank"
+   ],
+   "addresses": [
+    "0x0201F31C",
+    "0x0201F344"
+   ]
+  },
+  {
+   "name": "unit_0201F41C",
+   "address": "0x0201F41C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201F41C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WORDSET_CopyString",
+    "WORDSET_IsStringEqual"
+   ],
+   "addresses": [
+    "0x0201F41C",
+    "0x0201F448"
+   ]
+  },
+  {
+   "name": "unit_0201F47C",
+   "address": "0x0201F47C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201F47C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WORDSET_IsPackedString"
+   ],
+   "addresses": [
+    "0x0201F47C"
+   ]
+  },
+  {
+   "name": "sub_0201F4A0",
+   "address": "0x0201F4A0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201F4A0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WORDSET_AppendUnpackedString"
+   ],
+   "addresses": [
+    "0x0201F4A0"
+   ],
+   "evidence": {
+    "sole-ref": [
+     "self:0x0209E864"
+    ]
+   }
+  },
+  {
+   "name": "unit_0201F554",
+   "address": "0x0201F554",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201F554.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BMP_MENUWORK_LoadChar",
+    "BMP_MENUWORK_LoadPltt"
+   ],
+   "addresses": [
+    "0x0201F554",
+    "0x0201F57C"
+   ]
+  }
+ ]
+}

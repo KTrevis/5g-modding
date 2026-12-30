@@ -1,0 +1,110 @@
+/* kenon's shared patterns, on top of morphe's theme. */
+
+/* Entry tabs (Stats | Moves | ...; Data | In battle | ...): underlined
+   text, so they read as places to go, not as values. Filled buttons stay
+   for values (Male / Female, Status / Physical / Special). */
+.sec-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.2rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--rim);
+}
+.sec-tabs button,
+.sec-tabs button.primary {
+  background: none;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0.45rem 0.1rem;
+  margin-bottom: -1px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.sec-tabs button:hover {
+  color: var(--ink);
+}
+.sec-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+}
+
+/* A disabled main button (Save with nothing to save) loses its colour, so
+   it never reads as ready. */
+button.primary:disabled {
+  background: var(--panel-2);
+  border-color: var(--rim);
+  color: var(--muted);
+  box-shadow: none;
+}
+
+/* Every entry editor's header has one height, so the tab row under it
+   sits at the same place on every screen. */
+.entry-head {
+  min-height: 84px;
+  box-sizing: border-box;
+}
+
+/* Tooltips from lib/tip.ts: placed by script, always inside the window. */
+.tip-box {
+  position: fixed;
+  z-index: 1000;
+  max-width: 22rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-s);
+  border: 2px solid var(--outline);
+  background: var(--panel-2);
+  color: var(--ink);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  pointer-events: none;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.4);
+}
+
+/* A list's own actions: search, then New. */
+.list-head {
+  display: flex;
+  gap: 0.5rem;
+}
+.list-head .search {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.list-head .new {
+  flex: none;
+}
+
+/* Every button reads as a button: morphe's text-only "quiet" style gets the
+   normal frame and fill in kenon (the user's call, 2026-11-27). Tabs keep
+   their underline (above). */
+button.quiet {
+  background: linear-gradient(var(--panel-3), var(--panel-2));
+  border-color: var(--outline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+button.quiet:hover {
+  border-color: var(--accent);
+}
+
+/* Colour boxes: the whole box is the colour. The theme's input padding
+   left only a thin strip, which a dark colour turned into a flat line. */
+input[type="color"] {
+  width: 3rem;
+  height: 2rem;
+  padding: 2px;
+  cursor: pointer;
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: 1px solid var(--rim);
+  border-radius: 2px;
+}
+input[type="color"]::-moz-color-swatch {
+  border: 1px solid var(--rim);
+  border-radius: 2px;
+}

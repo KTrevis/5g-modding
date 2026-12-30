@@ -1,0 +1,721 @@
+pkt_0204C060, lane 2 of the 129-256 band
+Open row worked: func_0204C214 (0x0204C214, ARM, 180 bytes, 0 relocations).
+This is the best remaining candidate in the packet: no relocations at all, so
+it is EXACT the moment the register plan lands.  Residue: 37-45 concrete
+bytes, all of them register choice and one extraction.
+
+Closest C:
+
+    typedef unsigned char  u8;
+    typedef unsigned short u16;
+    typedef short          s16;
+    typedef int            s32;
+
+    struct A { u16 f00; u16 f02; u16 f04; u16 f06; s16 f08; s16 f0a; s16 f0c; s16 f0e; };
+    struct B { u8 pad_00[0x10]; s32 f10; s32 f14; };
+    struct C { s32 f00; s32 f04; s32 f08; s32 f0c; };
+
+    int func_0204C214(struct A *a, struct B *b, struct C *c)
+    {
+        s32 dx = b->f14 - c->f04;
+        s32 dy = b->f10 - c->f00;
+        s32 x0, y0, x1, y1;
+
+        if (((a->f02 >> 11) & 1) == 1) {
+            x0 = a->f0a << 12;
+            y0 = a->f0e << 12;
+            x1 = a->f0c << 12;
+            y1 = a->f08 << 12;
+        } else {
+            u8 v = (u8)((a->f02 & 0x3f) << 2);
+
+            x0 = v << 12;
+            y0 = -v << 12;
+            x1 = -v << 12;
+            y1 = v << 12;
+        }
+
+        return (x0 + dx) > 0 && (y0 + dx) < c->f0c
+            && (x1 + dy) > 0 && (y1 + dy) < c->f08;
+    }
+
+What is settled.  The shape is a 4-test conjunction whose last test is
+predicated (`cmp r3, r0` + `movlt r0, #1` + `poplt`), the first three branch to
+a shared `mov r0, #0` exit; the fall-through arm is the `flag == 1` arm, so the
+source order is `if (flag == 1) {a-fields} else {synthetic}`.  The flag is a
+*comparison with 1* (`and r3, r3, #1` + `cmp r3, #1`), not a truth test: with
+`if ((a->f02 >> 11) & 1)` the compiler emits `tst r3, #1` and inverts the arms.
+`f02` is loaded with `ldrh` and shifted with `asr` - an unsigned load with an
+arithmetic shift, which is only equivalent because the result is masked to one
+bit; declaring the field `s16` makes the load `ldrsh` and is worse (it also
+changes the else arm's extraction).
+
+What is left, and what was ruled out.  The original's plan is three
+callee-saved registers (`push {r3, r4, r5, lr}`, dx in r5, dy in r4, four
+bounds through ip/lr/r1/r3) and it computes the else arm *predictated*
+(`rsbne`/`lslne`/`movne` + `bne` over it), while every spelling tried gets
+`push {r4, r5, r6, lr}` and if-converts the then arm instead.  Tried: the flag
+as an `int`/`s32` local before the branch, `== 1` inline, `v` as a `u8` and as
+an `s32` local hoisted above the branch (both orders of the v/flag pair), the
+bounds left as the branch-selected values only, `d = ...` split statements for
+dx/dy.  One concrete tell that is *not* yet reproduced: the original extracts
+the else arm's `v` with three instructions (`and #0x3f`, `lsl #2`,
+`and #0xff`) where mwccarm fuses the same expression into a shift pair
+(`lsl #26` + `lsr #24`); the three-instruction form needs the masked value to
+stay live as an untruncated u32 across the u8 truncation, i.e. two named
+variables, which is the next spelling to try.
+
+==============================================================================
+wave r4-6, lane 6: 0x0204C214 -- the two-variable spelling was tried
+==============================================================================
+
+The spelling this note asks for next (keep the masked value live as an u32
+across the u8 truncation, i.e. two named variables) was written and measured:
+
+    u32 m = (a->f02 & 0x3f) << 2;
+    u8  v = (u8)m;
+
+It does NOT move the allocation: 184 compiled against 180, 148 concrete bytes
+differ - worse than this note's 37-45 baseline, because the two-variable form
+also loses the else arm's predication.  Also measured here: the note's own C
+re-read as the baseline (148 differing), and the arms swapped
+(`if (flag != 1) { synthetic } else { fields }`, 142 differing).  The wall is
+whole-body, not one variable: the image predicates the else arm
+(`rsbne`/`lslne`/`movne` + `bne` over it) and needs only r4/r5 plus a dead r3
+(`push {r3, r4, r5, lr}`), while every spelling gets `push {r4, r5, r6, lr}`
+and either branches both ways or if-converts the then arm.  Do not re-derive
+without a way to change the front end's if-conversion choice.
+
+========================================================================
+wave r11 lane C: 0x0204C2C8 (248 bytes, ARM) -- NOT TRANSCRIBED (budget)
+========================================================================
+
+First attempt on this row, abandoned to the lane budget before a C existed.
+No compiled comparison is claimed.  MAP from `match.py show --addr
+0x0204C2C8` (extent 0x0204C2C8..0x0204C3CC, 260 bytes, ARM):
+
+    push {r4, r5, r6, r7, r8, lr}; sub sp, sp, #0x10
+
+then a chain of field extractions from `a0->f38`.  That field is loaded three
+times (+0x0C, +0x48, +0x58) with statements in between but no call between the
+first two, so the early re-read is a deliberate non-cached read (a `volatile`
+or aliased field) and is a spelling decision to settle before writing the body:
+
+  * `(x << 7) >> 0x17` -> an 8-bit field at bits 16..23, kept as r6, and
+    the SAME value re-extracted as `(r6 << 16) asr 16` -- a signed 16-bit
+    reinterpretation of one 8-bit field.
+  * two clamp idioms against 0xff, both taking the value from the pool word
+    0x00C000C0: `cmp r6, #0xff` / `orrgt r2, r6, r0, asr #22` (that pool
+    word >> 22 == 3) and `cmp r0, #0xff` / `mvngt r3, #0xff` /
+    `orrgt r0, r0, r3`.  The second is `~0xff`, so it is an OR-with-mask,
+    not a saturating store -- spell it as a mask, not as a clamp.
+  * `r5 = x & 0x00C000C0`; `and r6, r5, #0xc000` -> `asr r6, r6, #0xe`;
+    `and r3, r5, #0xc0000000` -> `lsr r5, r3, #0x1e` (a 2-bit field);
+    `(x << 0x18) >> 0x18` for a third 8-bit field.
+  * two pooled tables indexed by the same 2-bit field with stride 8:
+    `ldrh r3, [ip + (idx<<3)]` with ip = pool 0x020A17F0 and
+    `ldrh r5, [ip2 + (idx<<3)]` with ip2 = pool 0x020A17D8.
+  * a 7-field argument build on the stack (`str r0, [sp]`,
+    `stmib sp, {r0, r7}`, `str r1, [sp, #0xc]`, `ldr r7, [sp, #0x28]`
+    reading the CALLER's outgoing argument area, `ldm r1, {r0, r1}`) feeding
+    `bl #0x204c3cc`, then `cmp r0, #0` / `movne r0, #1` / `moveq r0, #0` /
+    `str r0, [r4, #0x30]` -- the result is normalised to 0/1 and stored.
+
+The pool at 0x0204C3C0 is three words: 0x00C000C0, 0x020A17F0, 0x020A17D8,
+so the row has only 3 relocations and the rest is immediate material.
+
+The two flag-driven `orrgt` pairs are the same lever lane C hit on
+0x02091D38 / 0x02047400: an all-conditional expression whose arms differ in
+register, not in value.  Next attempt should write the extraction chain as
+named locals (one per field) before the clamp and see whether the `orrgt`
+pair survives.
+
+========================================================================
+wave r12 lane C: 0x0204C2C8 (248 code bytes, ARM) -- named residue, no body
+========================================================================
+
+Not transcribed this pass: the lane's budget went to 0x02070524 (eight
+variants, still 146 bytes out), 0x02071CDC (EXACT) and 0x02018328 (162
+bytes out), and the rule below this file's own header holds - a named
+residue is worth more than a half-written body that cannot be judged.  What
+follows is the settled part of a fresh read of the whole row (260-byte
+extent, 248 code bytes, pool of three words at 0x0204C3C0), so the next
+attempt starts from facts rather than from the earlier map.
+
+Re-read, instruction by instruction, the body is ONE straight-line block
+with no loop and no shared tail; the only joins are the two `orrgt` pairs,
+and the row has exactly three relocations (the pool words 0x00C000C0,
+0x020A17F0, 0x020A17D8 - so `literal` carries two table pointers and the
+mask word is material, not a relocation at all).
+
+  * `x` is read THREE times (`ldr r3,[r4,#0x38]` at +0x0C, +0x4C, +0x5C) -
+    twice with no call between the first two - so the field is volatile or
+    aliased: settle that spelling first, because it decides the whole
+    register plan (`r4` is the only callee-saved register held across the
+    three reads in the image, and everything else is reloaded).
+  * the field pairs are bitfields of ONE word: `(x << 7) >> 0x17` is the
+    byte at bits 16..23 (kept in r6), `(x << 0x18) >> 0x18` the byte at
+    bits 0..7 (kept in lr), and the two 2-bit fields come out of the base
+    mask `x & 0x00C000C0` as `and #0xc000` + `asr #0xe` and
+    `and #0xc0000000` + `lsr #0x1e` (r5).  The first byte is then re-read
+    signed as `(r6 << 16) asr 16` - a bitfield, not a cast.
+  * the two clamps use the SAME pool word: `cmp r6,#0xff` /
+    `orrgt r2, r6, r0, asr #22` (0x00C000C0 >> 22 == 3) and `cmp r0,#0xff`
+    / `mvngt r3,#0xff` / `orrgt r0, r0, r3`; the second is `r0 |= 0xFFFFFF00`
+    in the original's register, so it is an OR-with-mask on the EXTENDED
+    value, which is why both `orrgt`s survive in one arm.
+  * the two tables are indexed by the same 2-bit field with stride 8 and
+    the low bit of the value picks the halfword: `ldrh r3,[r8, r3]` with
+    r8 = `ch << 1` and r3 = `tblA + idx * 8` (tblA = 0x020A17F0), then the
+    same shape from 0x020A17D8.  Both loads land in the same
+    `ldrh Rd, [Rm, Rn]` encoding, so the C indexes a 2-D table
+    (`u16 (*)[4]` or a struct of four u16), not two flat arrays.
+  * the tail is the call: `lsl r3, r0, #0xc` / `lsl r0, ... #0xc` /
+    `lsl r2, r2, #0xc` build three of the seven arguments, `str r0,[sp]` +
+    `stmib sp,{r0,r7}` + `str r1,[sp,#0xc]` place the four stack arguments,
+    `ldr r7,[sp,#0x28]` reads the CALLER's outgoing area, `ldm r1,{r0,r1}`
+    loads a pair through the second parameter, and `bl 0x0204C3CC` is
+    followed by `cmp r0,#0` / `movne r0,#1` / `moveq r0,#0` /
+    `str r0,[r4,#0x30]` - the result is normalised to 0/1 and stored,
+    which is the same shape as 0x0204C214's `> 0 && ... < f0c` conjunction
+    two rows below in this packet.
+
+Next attempt should write the `x` reads as three separate volatile reads
+FIRST and compile only the first 0x3C bytes (everything up to the second
+`ldr r3,[r4,#0x38]`), so the volatile decision and the field extraction are
+settled before the call's seven-argument stack build is written.
+
+========================================================================
+this wave: 0x0204C2C8 (248 code bytes + 12 pool, ARM) -- FIRST BODY.
+========================================================================
+
+The two waves above named the residue but never wrote a C.  This one does.
+The body below compiles to EXACTLY 260 bytes, the original's full extent,
+under the DEFAULT 1.1p1, with 60 concrete bytes out.  Not filed: a DIFF has
+no home in src/matched.  Start from this C, not from the maps above.
+
+COMPILER: 1.1p1 is right; do NOT pin this row.  Measured on the identical
+source: 1.1p1 -> 60, ../2.0/sp2 -> 60, ../1.2/sp2 -> 65.  The `push {r3,...}`
+frame-padding tell that looked like a 1.2 signal on the FIRST body was my C,
+not the front end: it disappeared once the mask word became a named local
+(see below) and the frame came back to `push {r4, r5, r6, r7, lr}`.
+
+WHAT THE BODY IS, confirmed by compile:
+
+    int func_0204C2C8(struct Obj *o, struct Pair *p, s32, s32, struct Box *box)
+
+o->f38 is read three times; spelling it `volatile u32 *x = &o->f38` and
+dereferencing per use is what reproduces the three loads.  A plain field read
+CSEs them into one and costs the whole register plan.  `ldr r7, [sp, #0x28]`
+is the FIFTH parameter (6 pushed registers = 0x18, plus `sub sp, #0x10`), a
+`struct Box *`, and it is also the seventh argument passed on to the call.
+
+The seven-argument tail is settled and reproduces byte-for-byte in length:
+
+    o->f30 = func_0204C3CC(box->f10 - p->x, box->f14 - p->y,
+                           a2 << 12, ax << 12, bx << 12, b2 << 12, box) ? 1 : 0;
+
+WHAT MOVED THE NEEDLE, 194 -> 60, and is the single most important fact here:
+
+  THE MASK 0x00C000C0 IS ONE NAMED LOCAL USED TWICE.  The image materialises
+  the pool word into r0 at 0x0204C2D8 and then uses it BOTH as the mask
+  (`and r5, r3, r0` at 0x0204C2F0) AND, shifted, as the OR operand of the
+  first clamp (`orrgt r2, r6, r0, asr #22` at 0x0204C2EC; 0x00C000C0 >> 22
+  == 3).  Writing the clamp as `a | 3` makes the two independent, costs the
+  pool word its second use and shifts 134 further bytes.  Write:
+
+      u32 k = 0x00C000C0;
+      s32 m = *x & k;
+      ...
+      a2 = a;
+      if (a > 0xff) a2 = a | ((s32)k >> 22);
+
+  The unconditional `a2 = a` before the guard is what gives the image's
+  `mov r2, r6` at 0x0204C2E4; an if/else gives an extra `movle`.
+
+THE REMAINING 60 BYTES, all in the first 0x90:
+
+ 1. `sub sp, sp, #0x10` (image) vs `sub sp, sp, #0xc`, and the image pushes
+    r8 where the compile does not.  ONE more outgoing stack word and one more
+    callee-saved register: the call is passing SEVEN arguments where this C
+    passes seven but the compiler fits four in the outgoing area.  The image's
+    `stmib sp, {r0, r7}` + `str r0,[sp]` + `str r1,[sp,#0xc]` is FOUR stack
+    words at [sp]..[sp,#0xc]; this C produces three.  The next attempt should
+    add the eighth argument (or widen one to a pair) so the outgoing area is
+    0x10, which should also recover r8.  That is the highest-value single fix
+    left and probably accounts for most of the 60.
+ 2. the field extractions are scheduled in a different order: the image does
+    the first clamp BEFORE computing `m` (`cmp r6,#0xff` / `orrgt` at
+    +0x20/+0x24, then `and r5, r3, r0` at +0x28), while the compile computes
+    `m` and both 2-bit indices first.  Reordering the DECLARATIONS does not
+    move it; reordering the STATEMENTS with all declarations uninitialised
+    was measured and is WORSE (63), because `k` then needs `volatile` to
+    survive and that buys a stack slot.
+ 3. `asr r6, r6, #0xe` (image) vs `asr r5, r5, #0xe`: i1 is `(m & 0xc000)`
+    shifted by 14 and the image keeps the UNSHIFTED masked value live, so the
+    table index is `(m & 0xc000) >> 14` computed late, not early.
+
+THINGS ALREADY RULED OUT, do not re-try:
+  * `volatile u32 kv` for the mask (63, costs a stack slot)
+  * `a | 3` literal in the first clamp (194)
+  * if/else instead of `a2 = a;` + guarded assignment (extra movle)
+  * ../1.2/sp2 (65) and ../2.0/sp2 (60, no better than default)
+
+BLOCKER, independent of codegen: the sole PC24 site at +0x00D8 needs
+func_0204C3CC, whose only branch anywhere in the image is the `bl` at
+0x0204C3A4 INSIDE this function, so `label` refuses it.  0x0204C3CC is the
+next row of this same packet (660 bytes, still OPEN); filing it promotes this
+site.  Even a byte-exact result here caps at MATCH until then.
+
+--- C as measured, 260 bytes, 60 out, --cc 1.1p1 --arm ---
+
+/*
+ * function: func_0204C2C8
+ * address:  0x0204C2C8
+ * packet:   pkt_0204C060
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_0204C3CC  0x0204C3CC  arm
+ *   tbl_020A17D8   0x020A17D8  data
+ *   tbl_020A17F0   0x020A17F0  data
+ */
+
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed int s32;
+
+struct Obj {
+    u32 pad0[12];
+    u32 f30;
+    u32 pad1[1];
+    u32 f38;
+};
+
+struct Pair {
+    s32 x;
+    s32 y;
+};
+
+struct Box {
+    u32 pad[4];
+    s32 f10;
+    s32 f14;
+};
+
+extern u16 tbl_020A17D8[4][4];
+extern u16 tbl_020A17F0[4][4];
+
+extern int func_0204C3CC(s32 a, s32 b, s32 c, s32 d, s32 e, s32 f, struct Box *g);
+
+int func_0204C2C8(struct Obj *o, struct Pair *p, s32 unused2, s32 unused3,
+                  struct Box *box)
+{
+    volatile u32 *x = &o->f38;
+    u32 k = 0x00C000C0;
+    s32 a = (s32)(*x << 7) >> 23;
+    s32 a2;
+    s32 m = *x & k;
+    s32 i1 = (m & 0xc000) >> 14;
+    s32 i2 = (u32)(m & 0xc0000000) >> 30;
+    s32 b = (u32)(*x << 24) >> 24;
+    s32 b2;
+    s32 ax, bx;
+
+    a2 = a;
+    if (a > 0xff)
+        a2 = a | ((s32)k >> 22);
+
+    ax = (s32)(a << 16) >> 16;
+    if (ax > 0xff)
+        ax = ax | ~0xff;
+
+    ax = ax + tbl_020A17F0[i1][i2];
+
+    if (b > 0x7f)
+        b2 = b | ~0xff;
+    else
+        b2 = b;
+
+    bx = (s32)(b << 16) >> 16;
+    if (bx > 0x7f)
+        bx = bx | ~0xff;
+
+    bx = bx + tbl_020A17D8[i1][i2];
+
+    o->f30 = func_0204C3CC(box->f10 - p->x, box->f14 - p->y,
+                           a2 << 12, ax << 12, bx << 12, b2 << 12, box) ? 1 : 0;
+    return 0;
+}
+
+==============================================================================
+FAMILY WAVE (clact.c), 2026-09-21: 0x0204C2C8's stated BLOCKER IS GONE
+==============================================================================
+
+The section above ends with:
+
+  "BLOCKER, independent of codegen: the sole PC24 site at +0x00D8 needs
+   func_0204C3CC, whose only branch anywhere in the image is the `bl` at
+   0x0204C3A4 INSIDE this function, so `label` refuses it. ... Even a
+   byte-exact result here caps at MATCH until then."
+
+That is no longer true.  The sole-ref class was widened on 2026-09-21
+(docs/AGENT-BRIEF.md section 5, sole-ref/code): a code-kind site whose address
+is exactly a traced function start is now attested with no outside branch
+required.  0x0204C3CC is exactly such a start, and match.py now prints
+
+  +00D8 PC24 func_0204C3CC  -> 0204C3CC  [sole-ref x1, e.g. 0204C3CC]
+
+with all three sites resolved.  A byte-exact 0x0204C2C8 is therefore EXACT
+today, without filing 0x0204C3CC first.  This row's value went up accordingly
+and it should be re-prioritised.
+
+CODEGEN STATE, re-measured this wave.  The note above claims its C reaches
+"60 concrete bytes out".  That does NOT reproduce: the source as transcribed
+in this file compiles to 260 bytes (correct size, 3/3 sites resolved) with
+183 concrete bytes differing under dsi/1.1p1 -O4,p.  Either the 60 figure was
+measured on a source that did not survive into the note, or on different
+flags.  Treat 183 as the real baseline.
+
+Best this wave: 175, by moving the mask/index computation BELOW the first
+clamp so the statement order matches the image (`cmp r6,#0xff` / `orrgt` come
+before `and r5, r3, r0` in the original).  Keep the three `*x` volatile reads:
+collapsing them to one named local drops the size to 256 and loses the plan.
+
+TRIED AND WORSE, do not repeat:
+  * the note's own "add an eighth argument to widen the outgoing area to
+    0x10" suggestion -- it overshoots to 268 bytes (200 out).  The image's
+    `ldr r7,[sp,#0x28]` is the FIFTH parameter being re-read, not an eighth
+    argument, so the 0x10 outgoing area has to come from the argument shapes,
+    not from the count.
+  * one named local for `*x` instead of three volatile reads (256 bytes).
+
+REMAINING RESIDUE, one concrete cause: the first clamp.  The image emits
+`orrgt r2, r6, r0, asr #22`, keeping the pool word 0x00C000C0 live in r0 and
+folding its `>> 22` into the OR's shifter operand.  Every spelling tried lets
+1.1p1 constant-fold `(s32)k >> 22` to the literal 3 and emit `orrgt r0, r6, #3`,
+which frees r0, costs the pool word its second use and reallocates the block.
+Closing this row means finding a spelling in which the mask word is provably
+not a compile-time constant while still being materialised once.
+
+------------------------------------------------------------------------------
+2026-09-21, second full attempt on 0x0204C2C8 now that it can file as EXACT.
+------------------------------------------------------------------------------
+
+Ten levers measured against the 175-byte source. Floor is unchanged at 175
+(260 bytes compiled, correct size, 3/3 sites resolved).
+
+DEFEATING THE `(s32)k >> 22` CONSTANT FOLD -- the residue this note named as
+the single remaining cause -- DOES NOT WORK.  1.1p1 folds it to the literal 3
+under every spelling:
+    volatile u32 k                  -> 240 out, 272 bytes (volatile adds a
+                                       stack slot and 12 bytes; much worse)
+    extern const u32 k              -> 221 out, 272 bytes
+    second local  s32 kc = k >> 22  -> 175 (no-op)
+    written as  (s32)k / (1 << 22)  -> 175 (no-op)
+    k declared s32, shift direct    -> 175 (no-op)
+    s32 kk source + u32 k = (u32)kk -> 175 (no-op)
+That four of the six return EXACTLY 175 says the fold happens after every
+source-level distinction available; only the two that add a memory operand
+move the number, and both move it the wrong way.
+
+ALSO RULED OUT this pass -- the extraction's signedness.  The image emits
+`lsr r6, r2, #0x17` (unsigned) at +0x18 where the compile emits `asr`.  That
+looked like the tell, but forcing the unsigned form changes nothing:
+    a extracted unsigned, (s32)((*x << 7) >> 23)   -> 175
+    a and b both extracted unsigned                -> 175
+    a declared u32                                 -> 176
+The `asr`/`lsr` difference is a consequence of the register plan, not a cause.
+
+STATE: 175 concrete bytes out of 260, all three relocations resolved (the
+sole-ref/code widening carries func_0204C3CC).  The row is NOT evidence
+blocked; it is whole-body register allocation.  The next attempt should NOT
+re-run the fold levers or the signedness levers above.
+re-verified 2026-09-21 by tools/match.py: DIFF, 260 bytes against 260, 183 concrete bytes out, 1.1p1
+
+==============================================================================
+SECOND PASS (clact.c), 2026-09-22: func_0204C214 CLOSED -- src/matched/func_0204C214.c
+==============================================================================
+
+This note's func_0204C214 row is EXACT and filed.  The "wall is whole-body, not
+one variable ... do not re-derive without a way to change the front end's
+if-conversion choice" verdict in the wave-r4-6 section above is WRONG, and the
+reason it looked like a whole-body wall is worth recording.
+
+The note's own C was never four independent problems; it was four independent
+levers, each of which is individually invisible because fixing one alone leaves
+the other three dominating the diff.  Measured this pass, in order, starting
+from this note's closest C (148 bytes out, 184 compiled against 180):
+
+  1. COMPUTE THE FOUR SUMS AS NAMED LOCALS BEFORE THE `&&` CHAIN.
+     The image computes all four `add`s at +0x70..+0x80 with only ONE `cmp`
+     between them, i.e. eagerly, before any branch.  Written inline in the
+     conjunction the compiler interleaves each add with its own branch.
+     This alone: 184 -> 180 bytes (correct size) and 148 -> 81 out.  It is
+     also what fixes the size; nothing else does.
+  2. THE ELSE ARM IS THE SYNTHETIC ONE AND THE FIELD ARM FALLS THROUGH, with
+     the 6-bit extraction hoisted ABOVE the `if` -- the same lever
+     src/matched/func_0204C060.c documents.  81 -> 20 out.
+  3. `dy` IS DECLARED BEFORE `dx`.  The image's first `sub` is
+     `b->f10 - c->f00` (+0x40), the second is `b->f14 - c->f04` (+0x34); the
+     note's C has them the other way round.  20 -> 12 out.
+  4. THE ELSE ARM'S FOUR ASSIGNMENTS ARE x0, y0, x1, y1 with the NEGATED value
+     first in each pair (`x0 = -v << 12; y0 = v << 12; x1 = -v << 12;
+     y1 = v << 12;`).  12 -> 6 out.  All 4 orderings were swept; the other
+     three give 10, 10 and 12.
+
+That left exactly the six bytes this note's FIRST section already named as
+"one concrete tell that is not yet reproduced": the three-instruction
+extraction `and #0x3f` / `lsl #2` / `and #0xff` against mwcc's fused
+`lsl #26` + `lsr #24`.  The note's proposed cure -- "two named variables, keep
+the masked value live as an u32 across the u8 truncation" -- is the one that
+does NOT work, and the wave-r4-6 section measured that correctly.
+
+THE ACTUAL CURE was already written down, in a sibling: src/matched/func_0204C060.c
+carries it as its third lever.  The u8 narrowing must be applied to the MASK,
+not to the shifted value:
+
+    s32 m6 = (s32)(u8)(w & 0x3f);
+    s32 v  = (m6 << 2) & 0xff;
+
+Every spelling that narrows the SHIFTED value lets 1.1p1 prove the field
+contiguous and fuse it.  Measured this pass, all exactly 6 out:
+`(u8)((w & 0x3f) << 2)`; `u32 m = w & 0x3f; (u8)(m << 2)`;
+`(u8)((u32)(w & 0x3f) << 2)`; `u32 m = (w & 0x3f) << 2; m & 0xff`;
+`u8 v = (w & 0x3f) << 2`; `(u8)(lo * 4)` with `lo` a separate u32 local.
+`w` declared u32 gives 7 (the `asr #11` becomes `lsr`), `w` declared s32 gives
+6, `((w & 0x3f) << 2) & 0xff` in one expression gives 132.
+
+METHOD NOTE, for the next agent.  tools/permuter.py took this row from 148 to
+115 on its own (`--mode hill --budget 800 --types`: decl-order, commute,
+hoist-up, reorder, down to 116; then `--mode anneal --budget 2000`, 115) and
+then could not move it, and at the final 6-byte point it exhausted 261 single
+mutations with no improvement.  Both of those "cannot move it at all" results
+were correct readings: the first residue was a statement-shape problem the
+mutation table does not cover (lifting four `&&` operands into named locals),
+and the second was in the reading of the extraction.  The permuter is worth
+running first -- it found the size fix's neighbourhood cheaply -- but a flat
+hill on a family row should send you to the already-EXACT siblings' headers
+before it sends you to more mutations.
+
+==============================================================================
+SECOND PASS (clact.c), 2026-09-22: 0x0204C2C8 and 0x0204C3CC, triage only
+==============================================================================
+
+Both were listed as "untouched" for this pass.  Neither was transcribed; the
+budget went to the four rows that closed or moved.  What a `show` establishes,
+so the next attempt does not re-derive it:
+
+0x0204C2C8 (248 code + 12 pool = 260 bytes, ARM)
+------------------------------------------------
+The MAP in the wave-r11 section above is accurate and still holds.  Two things
+to add that make the ORDER of work clear:
+
+  * It calls 0x0204C3CC at +0xDC (`bl #0x204c3cc`), i.e. its immediate
+    successor in the same packet, and the call's argument build is a seven-slot
+    outgoing area (`str r0,[sp]`, `stmib sp,{r0,r7}`, `str r1,[sp,#0xc]`,
+    plus r0-r3).  It also reads `ldr r7, [sp, #0x28]` -- ITS OWN caller's
+    outgoing argument area, so 0x0204C2C8 itself takes a stacked argument
+    beyond the fourth.  Both of those mean its prototype is not settled until
+    0x0204C3CC's is.  0x0204C3CC IS THE PREREQUISITE, not the other way round.
+  * The two pooled tables at +0x104/+0x108 are `tbl_020A17F0` and
+    `tbl_020A17D8`, both already declared in docs/families/clact.h as
+    `u16 [4][4]` with stride 8, both `literal`-attested x20.  They cost
+    nothing to cite and their indexing (`ldrh r3, [r8, r3]` with
+    `r3 = base + (idx << 3)` and `r8 = idx2 << 1`) matches that declaration.
+
+The wave-r11 note's reading of `orrgt r2, r6, r0, asr #22` is worth restating
+because the brief for this pass described it as "1.1p1 folds (s32)mask >> 22 to
+a literal": the pool word 0x00C000C0 shifted right 22 is 3, so the image is
+using the SAME pool word it already has live as a source of the constant 3
+rather than materialising 3.  That is the "kept constants" shape of
+docs/FRONTEND-PINS.md, and it is the first thing to probe (`../2.0/sp2`) if a
+transcription comes out a few bytes short with everything else right.
+
+0x0204C3CC (660 bytes, ARM) -- OVERSIZED, deliberately skipped
+---------------------------------------------------------------
+Judged in one `show` per the brief's "skip oversized functions after a quick
+look" rule and left.  It is `push {r4-r8, sb, sl, lr}` + `sub sp, sp, #0x38`,
+reads FIVE stacked arguments (sp+0x58, +0x5c, +0x60, +0x64 and more after the
+frame adjust), and the body is a long run of `smull`/`umull`/`mla` pairs each
+followed by `adds #0x800` / `adc` / `lsr #0xc` / `orr ..., lsl #20` -- the
+64-bit form of CL_FXMUL from docs/families/clact.h, but spelled out at 20.12
+across a full 3x3 or 4x4 transform rather than through the 2x2 helper
+func_0204C060 uses.  There are at least a dozen of those quartets plus a
+min/max reduction (`cmp`/`movlt`/`movgt` pairs at +0x68..+0x80 and later).
+
+This is the largest open function in the family by a factor of two and it is
+not a mechanical accessor.  It is worth a packet slot of its own, not a share
+of one, and it should be taken AFTER 0x0204C2C8's caller-side argument shape is
+known -- 0x0204C2C8 is its only caller in the image, so the two must be settled
+together and the seven-slot outgoing area at 0x0204C2C8 is the best available
+evidence for its parameter list.
+
+==============================================================================
+WAVE 10 (clact.c family), 2026-09-22: 0x0204C2C8 REREAD -- 183 -> 58 bytes out
+==============================================================================
+
+func_0204C3CC, this row's callee, is now EXACT (src/matched/func_0204C3CC.c),
+so its eight-argument prototype is settled from the definition side:
+(dx, dy, x0, x1, y0, y1, struct M *m, struct C *c).  The call here therefore
+passes EIGHT arguments, the eighth being this function's second parameter
+(the viewport, `str r1, [sp, #0xc]`); that is the fourth stack word the
+earlier sections could not account for.
+
+THE POOL WORD IS 0xC000C000, NOT 0x00C000C0.  Every earlier section misread
+the little-endian bytes `00 c0 00 c0`.  0xC000C000 is
+GX_OAM_ATTR01_SHAPE_MASK | GX_OAM_ATTR01_SIZE_MASK, and 0xC000C000 asr #22 is
+0xFFFFFF00 == ~0xff: the `orrgt r2, r6, r0, asr #22` is 1.1p1 deriving ~0xff
+from the mask it already holds, not a "kept 3".  All the fold-defeating
+levers measured above were chasing a misread constant.
+
+WHAT THE BODY IS: an OAM bounding rectangle.  +0x38 is the GXOamAttr attr01
+word (a union of the u32 with the SDK bitfields y:8 .. shape:2 | x:9 ..
+size:2); x0 = RepeatX(x), x1 = RepeatX(x) + width[shape][size],
+y0 = RepeatY(y), y1 = RepeatY(y) + height[shape][size], each << 12, where
+RepeatX/RepeatY are STATIC INLINE helpers taking s16 (`if (v > 0xff)` /
+`if (v > 0x7f)` then `v |= ~0xff`).  Measured levers, each from the reread:
+  * the inline helper applied twice explains the two different clamps: the
+    first inlined copy drops the s16 conversion (1.1p1 sees the 9-bit field
+    already fits) and the second keeps `lsl #16 / asr #16`.  148 -> 94.
+  * `shape = attr01 & 0xC000C000` computed FIRST puts the mask in r0 before
+    the x clamp (and in the image's pool order).  135 -> 92 with the helper.
+  * the << 12 inside each of the four statements, not at the call:  92 -> 58.
+  * x read with a plain shift of attr01, y read through the bitfield (the
+    second `ldr [r4, #0x38]`); every other combination is worse.
+  * statement order shape, x0, x1, y0, y1 (all 40 legal orders swept).
+Flat under: helper vs macro (worse), ternary helpers (worse), size lookup as
+helper / macro / row pointer / *(row + i) / i[row] (all 58), every local and
+helper return/parameter type (s32/s16/u16/u32, 48 combinations, all 58),
+`* 0x1000` for `<< 12`, dx/dy as named locals, if/else for the flag store,
+and ../2.0/sp2, ../1.2/sp2, ../2.0/base (235-248).
+
+THE 58 BYTES: register choice only, from +0x50 on.  The image loads the
+first table base into ip and the i2*2 temporary into r8 (and the reverse
+for the second table), keeps y1 in lr and Y0 = y0 << 12 in r0; the compile
+gives the first base r8, y1 r0 and Y0 r8.  Same instructions, same
+schedule up to those names.
+
+permuter: --mode hill --budget 800 --types: no single mutation improves
+(141 tried); --mode anneal --budget 2000 --types:
+best      DIFF   asm=655   bytes-out=58   size=260/260
+Flat under both, i.e. the residue is in a declaration or reading not yet
+found, not in statement shape.
+
+/* best source, 260 bytes against 260, 58 concrete bytes out, 1.1p1 */
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int u32;
+typedef signed short s16;
+typedef signed int s32;
+
+typedef union {
+    u32 attr01;
+    struct {
+        u32 y : 8;
+        u32 rsMode : 2;
+        u32 objMode : 2;
+        u32 mosaic : 1;
+        u32 colorMode : 1;
+        u32 shape : 2;
+        u32 x : 9;
+        u32 rsParam : 5;
+        u32 size : 2;
+    };
+} OamAttr;
+
+struct Elem {
+    u8 pad_00[0x30];
+    u32 visible;
+    u8 pad_34[4];
+    OamAttr oam;
+};
+
+struct Pair {
+    s32 x;
+    s32 y;
+};
+
+struct Box {
+    u8 pad[0x10];
+    s32 f10;
+    s32 f14;
+};
+
+extern u16 tbl_020A17D8[4][4];
+extern u16 tbl_020A17F0[4][4];
+
+extern int func_0204C3CC(s32 dx, s32 dy, s32 x0, s32 x1, s32 y0, s32 y1,
+                         struct Box *box, struct Pair *p);
+
+static inline s32 RepeatX(s16 x)
+{
+    if (x > 0xff)
+        x |= ~0xff;
+    return x;
+}
+
+static inline s32 RepeatY(s16 y)
+{
+    if (y > 0x7f)
+        y |= ~0xff;
+    return y;
+}
+static inline u16 SizeX(s32 shape)
+{
+    return tbl_020A17F0[(shape & 0xc000) >> 14][(shape & 0xc0000000) >> 30];
+}
+
+static inline u16 SizeY(s32 shape)
+{
+    return tbl_020A17D8[(shape & 0xc000) >> 14][(shape & 0xc0000000) >> 30];
+}
+
+void func_0204C2C8(struct Elem *e, struct Pair *p, s32 u2, s32 u3, struct Box *box)
+{
+    s32 shape = e->oam.attr01 & 0xC000C000;
+    s32 x0 = RepeatX(e->oam.x) << 12;
+    s32 x1 = (RepeatX(e->oam.x) + SizeX(shape)) << 12;
+    s32 y0 = RepeatY(e->oam.y) << 12;
+    s32 y1 = (RepeatY(e->oam.y) + SizeY(shape)) << 12;
+
+    e->visible = func_0204C3CC(box->f10 - p->x, box->f14 - p->y,
+                               x0, x1, y0, y1, box, p) != 0;
+}
+
+re-verified 2026-09-22 by tools/match.py: DIFF, 260 bytes against 260, 58 concrete bytes out, 1.1p1
+
+
+==============================================================================
+2026-09-23, wave 15 (register-tie lane): 0x0204C2C8 unchanged at 58
+==============================================================================
+
+From the wave-10 source (with a symbols block: tbl_020A17D8, tbl_020A17F0
+data, func_0204C3CC arm).  Measured flat at 58: const on box / pair in the
+callee prototype and on the box parameter (58; const on the pair parameter
+264 bytes); (int)/(u32) casts on each of the four table index expressions
+(80 combinations, all 58); all 120 declaration orders of shape/x0/x1/y0/y1
+with separate assignments (58); `<< 12` moved to the call per coordinate
+(15 combinations, 58-111); table access as flat/byte-offset/row-pointer/
+named index forms (58 or worse); RepeatX/RepeatY narrowing written
+`x = (s16)(x | ~0xff)` and variants (268-292 bytes).
+permuter anneal 2000 --types (seed 1504): best 57 via temp(attr01),
+temp(p->y), a copy: noise, not a lever.
+/* best source, 260 bytes against 260, 58 concrete bytes out, 1.1p1 -- the wave-10 source above, unchanged */
+
+
+==============================================================================
+2026-09-23, wave 16 (declaration-facts lane): 0x0204C2C8 CLOSED EXACT, 58 -> 0
+==============================================================================
+The lever is a declaration of the DATA, not of a parameter: the two OBJ
+size tables are read-only and are declared `extern const u16
+tbl_020A17D8[4][4]` / `tbl_020A17F0`.  With const every register of the
+second half (the table bases in ip/r8, y in lr, y0 in r0, the late
+`lsl r2, r2, #0xc`) lands where the image has it; nothing else changed
+in the wave-10 source.  Filed src/matched/func_0204C2C8.c, shard
+pkt_0204C2C8 (verified twice, 0 rewritten on the second pass).

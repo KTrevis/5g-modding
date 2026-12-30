@@ -1,0 +1,34 @@
+---@class WorldDestination
+---@field zone integer
+---@field x integer
+---@field z integer
+---@field dir? integer Facing 0..3, defaults to 1.
+---@field y? integer Signed elevation. Omit to use the destination map height.
+---@field retry? fun(action:function, ...):boolean, string? Optional retry policy for a temporary refusal.
+---@field accepted? fun() Synchronous receipt after native acceptance, before arrival.
+
+---@class WorldDoor
+---@field zone integer
+---@field x integer
+---@field z integer
+---@field sprite integer
+---@field dir? integer
+---@field width? integer Number of tiles in the opening, 1..16.
+---@field vertical? boolean Extend along z instead of x.
+---@field state table Campaign save data.
+---@field key string Boolean unlock flag.
+---@field id? string Actor name prefix. Defaults to the save key.
+---@field allow fun():boolean? Return true to unlock. May display a refusal message.
+---@field opened? fun() Runs after the lock is saved and all markers have been dismissed.
+
+---@alias WorldTravel fun(heading?:integer):boolean, string?
+---@alias WorldPassage fun(position?:{x:integer,z:integer,dir?:integer}):boolean, boolean?, string?
+---@class WorldKit
+---@field block fun(x:integer, z:integer, closed:boolean, retry?:function):boolean
+---@field barrier fun(tiles:integer[][], closed:fun():boolean):fun():boolean
+---@field line fun(x:integer, z:integer, length:integer, vertical:boolean, closed:fun():boolean):fun():boolean
+---@field warp fun(dest:WorldDestination):WorldTravel
+---@field connection fun(field:table, from:integer, to:integer, arrive:fun(previous:integer))
+---@field group fun(zones:integer[], outside?:fun(event:table)):fun(zone?:integer):boolean
+---@field passage fun(gate:{zone:integer,x:integer,z:integer}, dx:integer, dz:integer, before?:fun()):WorldPassage
+---@field door fun(spec:WorldDoor, place:function, find:function)

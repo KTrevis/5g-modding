@@ -1,0 +1,106 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov021",
+ "shard": "pkt_021A5A00",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "FIELD_PLAYER_SetNogridRailLocation",
+   "address": "0x021A36B0",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021A36B0.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_PLAYER_GetNogridNextRailLocation",
+   "address": "0x021A36BC",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021A36BC.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_PLAYER_GetNogridLocationByDir",
+   "address": "0x021A36C8",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021A36C8.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_PLAYER_GetNogridRailPos",
+   "address": "0x021A36D4",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021A36D4.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_PLAYER_NOGRID_SetRailLocation",
+   "address": "0x021A5A00",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021A5A00.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_PLAYER_NOGRID_GetNextRailLocation",
+   "address": "0x021A5A0C",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021A5A0C.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_PLAYER_NOGRID_GetRailLocationByDir",
+   "address": "0x021A5A18",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021A5A18.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FIELD_PLAYER_NOGRID_GetRailPos",
+   "address": "0x021A5A24",
+   "kind": "game",
+   "region": "ov021",
+   "source": "src/matched/ov/func_021A5A24.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

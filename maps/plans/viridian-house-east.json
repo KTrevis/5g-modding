@@ -1,0 +1,27 @@
+{
+  "zone": 437,
+  "music": 2119,
+  "chunks": [659],
+  "name": "Viridian East House",
+  "spawn": [7, 9],
+  "room": {"bounds": [2, 3, 11, 8], "floor": "km214_034", "wall": "km213_046", "rug": [6, 5, 5, 4], "carpet": "km217_051", "tiled_carpet": true},
+  "warps": [
+    {"at": [6, 10], "width": 3, "kind": "exit", "to": [434, 2]}
+  ],
+  "npcs": [
+    {"sprite": 53, "at": [10, 7]}
+  ],
+  "props": [
+    {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
+    {"model": 32775, "at": [3.0, 3.5], "bounds": [2, 3, 2, 1]},
+    {"model": 32778, "at": [4.5, 3.5], "bounds": [4, 3, 1, 1]},
+    {"model": 53263, "at": [7.0, 2.58], "bounds": [6, 3, 2, 1], "passable": true, "elevation": 0.54},
+    {"model": 53267, "at": [10.5, 3.5], "bounds": [9, 3, 3, 1]},
+    {"model": 32782, "at": [12.5, 3.5], "bounds": [12, 3, 1, 1]},
+    {"model": 53265, "at": [3.0, 7.0], "bounds": [2, 6, 2, 2]},
+    {"model": 32787, "at": [8.5, 6.5], "bounds": [7, 6, 3, 1], "rotation": 90},
+    {"model": 53336, "at": [8.5, 6.5], "bounds": [8, 6, 1, 1], "passable": true, "elevation": 0.6125},
+    {"model": 32774, "at": [8.5, 7.5], "bounds": [8, 7, 1, 1], "rotation": 180},
+    {"model": 32788, "at": [12.5, 9.5], "bounds": [12, 9, 1, 1]}
+  ]
+}

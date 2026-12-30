@@ -1,0 +1,472 @@
+func_0204A7A0 (pkt_0204A6C8) -- DIFF, structure resolved, scheduling unresolved,
+evidence-starved even if byte-perfect
+===============================================================================
+
+Address 0x0204A7A0, arm9, ARM, 308 bytes.  Sibling of func_0204A6C8.c
+(func_0204A6C8.c's own note has the shared table/scan writeup): claims the
+same free slot of the `cell` table at +0x104 of the singleton behind
+g_02146A74, but builds a fresh record instead of loading an archived one.
+
+Verdict from match.py one --cc 1.1p1 --arm (best C reached so far):
+
+  DIFF   compiled 308 bytes (correct size), 6 relocation site(s),
+         5 of 6 resolved, 103 concrete byte(s) differ
+         g_020A1430 (ABS32): unresolved -- 0x020A1430 has NO witness
+         anywhere in the image outside this function's own 0204A7A0..
+         0204A8D4 range (checked layout/*.json, layout/*.txt: nothing
+         references it).  Even a byte-perfect reproduction of this
+         function caps at MATCH, not EXACT, on this site alone.
+
+Shape, decoded from the disassembly (register renames only, no bytes
+invented):
+
+  s32 func_0204A7A0(u32 a1, u32 a2, u32 heapId)
+  {
+      // a1 = incoming r0, a2 = incoming r1, heapId = incoming r2
+      // (the incoming r3 is never read -- its push slot is pure 8-byte
+      // stack alignment padding, same as func_0204A6C8's r3)
+
+      ... same free-slot scan of g_02146A74's +0x104 `cell` table as
+          func_0204A6C8, same -1/-1 sentinel convergence ...
+
+      // g_020A1430: a 6-word (0x18-byte) template struct, memcpy'd onto
+      // the stack (ldm/stm of 4 then 2 words), then two of its six words
+      // patched:
+      //   word[2] (+8)    = *(volatile u32*)0x04000000 & 0x00300010
+      //                     (DISPCNT, masked -- same register/idiom as
+      //                     src/matched/unit_020434DC.c's *(volatile
+      //                     u32*)0x04000000 accesses)
+      //   word[4] (+0x10) = a1
+      //
+      // scratch block of size a1 (NOT sizeof the template -- the
+      // template and the allocation are two unrelated things sharing
+      // register a1's value) is carved with sub_02030734, tag 0x3c8,
+      // clear=1, site=s_clact_c (0x020A7F74), heapId encoded the
+      // same "(heapId & 0x7fff) | 0x8000" way func_0204D9D4.c documents;
+      // sub_02030734's *return value* is stored to [sp,#0x18] and not
+      // touched again until the very last call.
+      //
+      // sub_0204DACC publishes the LOCAL TEMPLATE'S ADDRESS (not the
+      // scratch block) as its "value" argument -- same "temporary must
+      // be a plain local whose address is taken" shape as
+      // src/matched/func_0204E0D0.c.  a4=0, a3=a2 (the incoming second
+      // argument), matching func_0204E0D0.c's own documented (a4,a3)
+      // argument-swap relative to func_0204DACC's parameter order.
+      //
+      // slot->unk_3c bit 31 AND bit 0 both get cleared here (two
+      // separate `bic` ops, `slot->unk_24 = 0` store scheduled between
+      // them) -- NOT just bit 0 the way func_0204A6C8 clears only bit 0.
+      // This is the "claim" side finishing what the scan's `!= 0` check
+      // started: bit 31 is the free/busy flag, bit 0 is a second flag
+      // this function also clears on claim.
+      //
+      // only THEN is the scratch block from sub_02030734 released via
+      // sub_020307B0, reloaded from [sp,#0x18] -- it is allocated,
+      // measured/registered by its side effects, and freed, never
+      // otherwise read.
+  }
+
+Best C reached (308/308 bytes -- correct size and relocation count, 103
+concrete bytes still differ in register allocation/scheduling across the
+template copy, the sub_02030734 argument setup, and the tail; not filed
+because status must equal the tool's own verdict, and this site is
+evidence-starved regardless):
+
+  typedef unsigned short u16;
+  typedef unsigned int   u32;
+  typedef signed int     s32;
+
+  struct RecC {
+      unsigned char pad_00[0x24];
+      void         *unk_24;
+      unsigned char pad_28[0x14];
+      u32           unk_3c_0  : 1;
+      u32           unk_3c_1  : 30;
+      u32           unk_3c_31 : 1;
+  };
+
+  struct CellTbl {
+      unsigned char pad_00[8];
+      struct RecC  *cell;
+      unsigned char pad_0c[8];
+      volatile u16  n_cell;
+  };
+
+  struct Res {
+      unsigned char pad_00[0x104];
+      struct CellTbl tbl;
+  };
+
+  struct Sys {
+      unsigned char pad_000[0x10c];
+      struct RecC  *cell;
+  };
+
+  struct Templ {
+      u32 w0, w1, w2, w3, w4, w5;
+  };
+
+  extern struct Res *g_02146A74;
+  extern const struct Templ g_020A1430;   /* no witness -- MATCH ceiling */
+  extern char s_clact_c[];
+
+  extern void *sub_02030734(u32 heapId, u32 size, int clear, const char *site,
+                            u16 tag);
+  extern void  sub_0204DACC(struct Res *owner, s32 idx, void *value, u32 a4,
+                            u32 a3);
+  extern void  sub_020307B0(void *p);
+
+  s32 func_0204A7A0(u32 a1, u32 a2, u32 heapId)
+  {
+      struct CellTbl *tbl;
+      struct RecC *cell;
+      struct RecC *slot;
+      struct Templ local;
+      void *p;
+      s32 i;
+      u32 busy;
+
+      tbl = &g_02146A74->tbl;
+      i = 0;
+      if ((u32)i < tbl->n_cell) {
+          cell = tbl->cell;
+          do {
+              busy = cell[i].unk_3c_31;
+              if (busy != 0) {
+                  goto found;
+              }
+              i++;
+          } while ((u32)i < tbl->n_cell);
+      }
+      i = -1;
+  found:
+      if (i == -1) {
+          return -1;
+      }
+
+      slot = &((struct Sys *)g_02146A74)->cell[i];
+
+      local = g_020A1430;
+      local.w2 = (*(volatile u32 *)0x04000000) & 0x00300010;
+      local.w4 = a1;
+
+      p = sub_02030734((u16)((heapId & 0x7fff) | 0x8000), a1, 1, s_clact_c,
+                        0x3c8);
+
+      sub_0204DACC((struct Res *)&g_02146A74->tbl, i, &local, 0, a2);
+
+      slot->unk_3c_31 = 0;
+      slot->unk_24 = 0;
+      slot->unk_3c_0 = 0;
+
+      sub_020307B0(p);
+
+      return i;
+  }
+
+Remaining known-wrong spots (for whoever continues this):
+  - the compiler currently keeps `p` (sub_02030734's return value) live in a
+    register across the sub_0204DACC call instead of spilling it to
+    [sp,#0x18] the way the original does; the original's spill-then-reload
+    shape needs reproducing (try the
+    docs/idioms/a-store-that-lands-after-the-next-call-names-a-local-temporary.md
+    idiom explicitly, or increasing register pressure some other way).
+  - the loop/sentinel registers (i/busy -> r6..r7/sb/lr in the original vs
+    r7/lr in this draft) still don't land on the same physical registers as
+    func_0204A6C8's equivalent locals did after reordering; may need the
+    same declaration-order treatment applied more precisely, or may be an
+    effect of the later spill above changing allocation pressure.
+  - g_020A1430 needs an outside witness before this can ever reach EXACT;
+    worth checking whether any other clact.c-adjacent function's pool also
+    loads 0x020A1430 once more of the packet's neighbours are worked.
+
+2026-09-21 CAP RE-CHECKED, LIFTED: this note says 0x020A1430 "has NO witness
+anywhere in the image outside this function" and that the row "caps at MATCH,
+not EXACT, on this site alone". That is no longer true. Probed with an isolated
+extern today: 020A1430 -> [literal x4, e.g. 0204A8C8]. The site resolves on the
+plain `literal` class; sole-ref is not even needed. A byte-exact func_0204A7A0
+is EXACT today. The 103-byte scheduling residue is now the ONLY thing between
+this row and a filing.
+re-verified 2026-09-21: no recoverable source in this note
+
+
+==============================================================================
+2026-09-23, wave 15 (register-tie lane): 0x0204A7A0 103 -> 37
+==============================================================================
+
+Two readings fix most of the 103 bytes:
+  * the [sp,#0x18] "spill" of sub_02030734's result is not a spill: it is
+    the sixth word of the 0x18-byte template on the stack (sp+4..sp+0x1b).
+    The allocation result is stored into t.w5 before sub_0204DACC(&t) and
+    read back from t.w5 for sub_020307B0.  103 -> 47.
+  * the scan written exactly as sub_0204A6C8's (for loop, goto found, u32 i)
+    and the loop counter i declared BEFORE slot (the wave-14 declaration
+    order lever): 47 -> 37.
+All six sites resolve (g_020A1430 by sole-ref).  What is left is a
+general reshuffle of the parameter homes and the -1 (image size r8, a2 r7,
+heap lr, -1 sb, slot r5, &t r4; compile sb, r4, r8, lr, r7, r5) plus one
+schedule difference at +0xD8 (the image moves &t into r2 before the zero
+and the a2 stack store).  Flat at 37: u32 heap, heap reuse and implicit u16
+conversion, const Owner, const template parameter, s32 i (49).
+permuter anneal 2000 --types (seed 1505): best 37.
+/* best source, 308 bytes against 308, 37 concrete bytes out, dsi/1.1p1 */
+/*
+ * function: func_0204A7A0
+ * address:  0x0204A7A0
+ * packet:   pkt_0204A6C8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * symbols:
+ *   g_02146A74     0x02146A74  data
+ *   g_020A1430     0x020A1430  data
+ *   s_clact_c      0x020A7F74  data
+ *   sub_02030734   0x02030734  arm
+ *   sub_0204DACC   0x0204DACC  arm
+ *   sub_020307B0   0x020307B0  arm
+ */
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+struct Slot  { u8 pad_00[0x24]; u32 unk_24; u8 pad_28[0x14]; u32 unk_3c; };
+
+struct Owner {
+    u8            pad_00[8];
+    struct Slot  *slots;
+    void         *slots2;
+    u8            pad_10[4];
+    volatile u16  count;
+    volatile u16  count2;
+};
+
+struct Sys { u8 pad_00[0x104]; struct Owner owner; };
+
+struct Templ { u32 w0, w1, w2, w3, w4; void *w5; };
+
+extern struct Sys *g_02146A74;
+extern const struct Templ g_020A1430;
+extern char s_clact_c[];
+
+extern void *sub_02030734(u32 heapId, u32 size, int clear, const char *file, u32 line);
+extern void  sub_0204DACC(struct Owner *owner, s32 idx, struct Templ *t, u32 a3, u32 a4);
+extern void  sub_020307B0(void *p);
+
+s32 func_0204A7A0(u32 size, u32 a2, u16 heapId)
+{
+    struct Sys   *sys;
+    struct Owner *owner;
+    u32 i;
+    struct Slot  *slot;
+    struct Templ t;
+
+    sys   = g_02146A74;
+    owner = &sys->owner;
+
+    for (i = 0; i < owner->count; i++) {
+        if ((owner->slots[i].unk_3c >> 31) != 0) {
+            goto found;
+        }
+    }
+    i = (u32)-1;
+
+found:
+    if (i == (u32)-1) {
+        return -1;
+    }
+
+    slot = &sys->owner.slots[i];
+    t = g_020A1430;
+    t.w2 = *(volatile u32 *)0x04000000 & 0x00300010;
+    t.w4 = size;
+    t.w5 = sub_02030734((u16)((heapId & 0x7fff) | 0x8000), size, 1, s_clact_c, 0x3c8);
+
+    sub_0204DACC(&g_02146A74->owner, i, &t, 0, a2);
+
+    slot->unk_3c &= ~0x80000000;
+    slot->unk_24 = 0;
+    slot->unk_3c &= ~1;
+    sub_020307B0(t.w5);
+
+    return i;
+}
+
+
+==============================================================================
+2026-09-23, wave 16 (declaration-facts lane): 0x0204A7A0 unchanged at 37
+==============================================================================
+Callee facts checked against the bodies: sub_0204DACC is the EXACT
+src/matched/func_0204DACC.c, five arguments (res, u32 idx, desc, ovr
+pointer, u32 mode); prototype corrected here (idx u32, fourth a pointer)
+and the call is unchanged at 37.  The template at 0x020A1430 reads
+{-1, 3, 0, 0, 0, 0}: an NNSG2dCharacterData (u16 H, W = 0xffff; pixelFmt
+GX_TEXFMT_PLTT16; mapingType from GX_GetOBJVRamModeChar(), the DISPCNT &
+0x00300010 read; characterFmt; szByte = size; pRawData = the allocation).
+Typed that way with the GX inline: 37.  Return type (u32 / s32) 37;
+const on the template parameter of sub_0204DACC 37; the scan as an inline
+helper returning i 47; count without volatile 304 bytes.
+permuter anneal 2000 --types (seed 1602) from the typed source: best 37.
+/* best source, 308 bytes against 308, 37 concrete bytes out, dsi/1.1p1 -- the wave-15 source above, unchanged */
+
+
+==============================================================================
+2026-09-23, wave 17 (clact_ties lane): 0x0204A7A0 unchanged at 37
+==============================================================================
+All 120 orders of the five declarations (sys, owner, i, slot, t): 37.
+The template copy before the slot address: 110; the template copy and
+the t.w4 store before the DISPCNT read: 79.  The residue reads as a
+colouring tie: the image puts the -1 in sb and heapId in lr, this compile
+heapId in r8 and the -1 in lr, and everything else follows.
+/* best source, 308 bytes against 308, 37 concrete bytes out, dsi/1.1p1 -- the wave-15 source above, unchanged */
+
+
+==============================================================================
+2026-09-24, wave 18 (lane ties_a): 0x0204A7A0 37 -> 1
+==============================================================================
+0x0204A7A0 (37 -> 1, 1.1p1): u16 heapId on sub_02030734 37; unsigned long i
+37; dsi/1.2 37; heapId masked by compound statements 316/180; the (u16) cast
+dropped 37; heapId reassigned before the call 37; early return as `return i`
+19; u32 heapId parameter 37; return i with slot declared before i 1 (moveq
+r0, r6 against the image's r0, sb: the image returns the -1 constant); that
+order with return -1 47, with return (u32)-1 47; (s32)i == -1 test 47 / 37;
+permuter anneal 800 seed 2001 from the return -1 order: 37; long return
+type with return -1 47; `return (s32)(u32)-1` 47.
+Two facts together: the early return written `return i;` (i is -1 there)
+and `struct Slot *slot;` declared BEFORE `u32 i;`.  That gives the image's
+whole allocation (size r8, a2 r7, heapId lr, -1 sb, i r6, slot r5, &t r4)
+and its +0xD8 schedule.  The one byte left is the early return itself:
+the image returns the compare's -1 register (`moveq r0, sb`), this source
+returns i (`moveq r0, r6`).  Every `return -1` spelling in this order
+recolours the function (47).  The sibling 0x0204A6C8 returns the literal
+-1 and its twin sub_0204AC18 returns i, so the per-function choice is real.
+/* best source, 308 bytes against 308, 1 concrete byte out, dsi/1.1p1 */
+/*
+ * function: func_0204A7A0
+ * address:  0x0204A7A0
+ * packet:   pkt_0204A6C8
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF (308/308, 1 out)
+ *
+ * symbols:
+ *   g_02146A74     0x02146A74  data
+ *   g_020A1430     0x020A1430  data
+ *   s_clact_c      0x020A7F74  data
+ *   sub_02030734   0x02030734  arm
+ *   sub_0204DACC   0x0204DACC  arm
+ *   sub_020307B0   0x020307B0  arm
+ */
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+typedef signed int     s32;
+
+struct Slot  { u8 pad_00[0x24]; u32 unk_24; u8 pad_28[0x14]; u32 unk_3c; };
+
+struct Owner {
+    u8            pad_00[8];
+    struct Slot  *slots;
+    void         *slots2;
+    u8            pad_10[4];
+    volatile u16  count;
+    volatile u16  count2;
+};
+
+struct Sys { u8 pad_00[0x104]; struct Owner owner; };
+
+struct Templ { u32 w0, w1, w2, w3, w4; void *w5; };
+
+extern struct Sys *g_02146A74;
+extern const struct Templ g_020A1430;
+extern char s_clact_c[];
+
+extern void *sub_02030734(u32 heapId, u32 size, int clear, const char *file, u32 line);
+extern void  sub_0204DACC(struct Owner *owner, s32 idx, struct Templ *t, u32 a3, u32 a4);
+extern void  sub_020307B0(void *p);
+
+s32 func_0204A7A0(u32 size, u32 a2, u16 heapId)
+{
+    struct Sys   *sys;
+    struct Owner *owner;
+    struct Slot  *slot;
+    u32 i;
+    struct Templ t;
+
+    sys   = g_02146A74;
+    owner = &sys->owner;
+
+    for (i = 0; i < owner->count; i++) {
+        if ((owner->slots[i].unk_3c >> 31) != 0) {
+            goto found;
+        }
+    }
+    i = (u32)-1;
+
+found:
+    if (i == (u32)-1) {
+        return i;
+    }
+
+    slot = &sys->owner.slots[i];
+    t = g_020A1430;
+    t.w2 = *(volatile u32 *)0x04000000 & 0x00300010;
+    t.w4 = size;
+    t.w5 = sub_02030734((u16)((heapId & 0x7fff) | 0x8000), size, 1, s_clact_c, 0x3c8);
+
+    sub_0204DACC(&g_02146A74->owner, i, &t, 0, a2);
+
+    slot->unk_3c &= ~0x80000000;
+    slot->unk_24 = 0;
+    slot->unk_3c &= ~1;
+    sub_020307B0(t.w5);
+
+    return i;
+}
+
+
+==============================================================================
+2026-09-24, wave 19 (lane 19B mcss_onebyte): 0x0204A7A0 unchanged, DIFF 1
+==============================================================================
+From the wave-18 best source (1 out, `moveq r0, r6` against `moveq r0, sb`):
+  `u32 none = (u32)-1;` after i, i = none, `return none;` 47; the same with
+  none declared first 47; enum { NONE = -1 } with return NONE 47; a goto to a
+  shared `out: return ret;` with ret = -1 / ret = i 185; none as the scan
+  value but `return i;` kept 1; `if ((u32)-1 == i)` 1; s32 i with (u32)i in
+  the loop test 1; `i = (u32)-1; return i;` inside the guard 47 (folds to
+  the literal); `if (i != -1) goto body; return i; body:` 1.
+Self-assignment sweep on the `return -1` form (47): size, a2, heapId, i, sys,
+owner at eleven points (66 compiles), all 47.
+Every spelling that makes the returned value the constant recolours the
+whole function (-1 in lr, heapId in r8); every spelling that returns i keeps
+the colouring and returns r6.  Unchanged.
+/* best source, 308 bytes against 308, 1 concrete byte out, dsi/1.1p1 -- the wave-18 source above, unchanged */
+
+
+==============================================================================
+2026-09-24, wave 19 (lane 19K mcss_small_3): 0x0204A7A0 1 -> 0, EXACT, filed
+==============================================================================
+Filed as src/matched/func_0204A7A0.c (dsi/1.1p1, 308/308, all six sites
+resolved).  Measured:
+  1. sweep of the five declarations (120 orders) with `unsigned long i`,
+     `return i`: 1 (60 orders) or 19; only slot-before-i matters.
+  2. the same with `return -1`: 37 or 47.
+  3. slot as `unsigned long` (cast at each use), 120 orders, `return i`: 1/19.
+  4. the same with `return -1`: 37/47.
+  5. the scan as a static inline helper returning i or (u32)-1, then
+     `if (i == (u32)-1) return i;`: 1.
+  6. the same with `return -1;`: 47.
+  7. `if (i == 0xFFFFFFFF) return -1;`: 47.
+  8. the missing-return idea does not apply: at the early exit r0 holds the
+     g_02146A74 pointer, and the image sets r0 explicitly on both paths.
+  9. the guard inverted, `if (i != (u32)-1) { body; return i; } return -1;`:
+     EXACT (also with unsigned long i).
+ 10. 9 with i declared before slot: 18.
+Idiom: docs/idioms/an-inverted-guard-returns-the-compare-constant-register.md.

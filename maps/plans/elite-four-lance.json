@@ -1,0 +1,28 @@
+{
+  "zone": 759,
+  "music": 2145,
+  "chunks": [1548],
+  "name": "Elite Four - Lance",
+  "spawn": [6, 19],
+  "warps": [
+    {"at": [6, 20], "kind": "exit", "to": [758, 1], "width": 1},
+    {"at": [6, 3], "kind": "door", "to": [760, 0], "width": 1}
+  ],
+  "props": [
+    {"model": 53466, "at": [16, 16], "bounds": [16, 16, 1, 1], "passable": true}
+  ],
+  "actor_sheets": {"12564": "elite-four-lance.png"},
+  "room": {
+    "league_land": 293,
+    "invisible_walls": [[6, 3]],
+    "bounds": [2, 3, 9, 18],
+    "wall": "gof_3_kabe2",
+    "floor": "gof_3_f01",
+    "cutouts": [
+      [2, 3, 4, 2], [7, 3, 4, 2],
+      [2, 6, 3, 2], [8, 6, 3, 2],
+      [2, 13, 3, 8], [8, 13, 3, 8],
+      [5, 20, 1, 1], [7, 20, 1, 1]
+    ]
+  }
+}

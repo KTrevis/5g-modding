@@ -1,0 +1,95 @@
+<h1><img src="docs/banner.png" alt="kenon"></h1>
+
+The modding suite for the native port of Pokémon Black and White.
+
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&logo=discord&logoColor=white)](https://discord.gg/5s46T9XbZm)
+
+## Download
+
+[![Windows](https://img.shields.io/badge/Windows-Download-0078D6?style=for-the-badge&logo=windows11&logoColor=white)](https://github.com/Project-Holon/kenon/releases/latest/download/kenon-windows-setup.exe)
+[![macOS](https://img.shields.io/badge/macOS-Download-000000?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/Project-Holon/kenon/releases/latest/download/kenon-macos.dmg)
+[![Linux AppImage](https://img.shields.io/badge/Linux-AppImage-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/Project-Holon/kenon/releases/latest/download/kenon-linux.AppImage)
+[![Linux deb](https://img.shields.io/badge/Linux-.deb-A81D33?style=for-the-badge&logo=debian&logoColor=white)](https://github.com/Project-Holon/kenon/releases/latest/download/kenon-linux.deb)
+[![Linux rpm](https://img.shields.io/badge/Linux-.rpm-51A2DA?style=for-the-badge&logo=fedora&logoColor=white)](https://github.com/Project-Holon/kenon/releases/latest/download/kenon-linux.rpm)
+
+Click your system to download. The builds are not signed: on Windows, choose
+"More info" then "Run anyway"; on macOS, right-click the app and choose Open
+the first time.
+
+## Status
+
+kenon opens the user's own ROM (`.nds`) and reads everything from it at run
+time; it ships no game data. Edits are saved as a mod folder that
+[eidos](https://github.com/Project-Holon/eidos) loads.
+
+## Milestones
+
+- [x] **Milestone 1**: App, ROM reading and mod folders
+  - [x] Desktop app (Tauri + Svelte), dark and light themes
+  - [x] ROM check, NitroFS, archives, compression
+  - [x] Mod folders: changes saved as member overrides, list of changes with undo
+- [x] **Milestone 2**: Graphics
+  - [x] Sprites, palettes, screens and animations
+  - [x] Pixel editor (also per animation frame)
+  - [x] Pictures named from the ROM (Pokémon, items, trainers)
+  - [x] Battle sprite, trainer and back sprite animations
+  - [x] Blank battle sprites of any size for new Pokémon
+  - [x] 3D textures (view only)
+- [x] **Milestone 3**: Data and text
+  - [x] Tables: Pokémon, moves, items, trainers and parties, wild encounters, in-game trades, experience curves
+  - [x] Wild encounters by Pokémon
+  - [x] Starters: the three Pokémon and their level
+  - [x] Battle gimmicks: Mega Evolution, Z-Moves, Dynamax and Terastallization tables, trainer Pokémon's Tera type, Dynamax level and Gigantamax, and items that change them
+  - [x] Text banks
+  - [x] Trainer speech
+- [x] **Milestone 4**: Map editor
+  - [x] World map with every place
+  - [x] 3D map view (lighting, time of day, seasons, camera preview)
+  - [x] Tile kinds: paint, fill, select, move, copy
+  - [x] People, trainers, signs, hidden items, warps and triggers
+  - [x] [Kanto Lua residents and trainers](docs/lua-people.md)
+  - [x] What events say and do, editable
+  - [x] Buildings and props: move, turn, add, remove
+  - [x] Music and wild Pokémon per map
+- [x] **Milestone 5**: Mod packages and code
+  - [x] `.bw` package (zip, lossless)
+  - [x] Hook and rule editors (Monaco), checked against eidos
+  - [x] Mod settings, load order, conflict hints
+  - [x] Which game a mod works on: Black, White or both
+  - [x] ROM hack patches (xdelta) turned into projects: changed members become editable changes; code changes are shown next to the game's code, with aletheia's function names
+- [ ] **Milestone 6**: Full map building
+  - [ ] Copy map pieces between places
+  - [ ] Paint the ground itself (new 3D map pieces)
+  - [x] Water and other animated textures in the map view
+  - [x] Items on maps (item balls, hidden items)
+  - [ ] Add new item balls
+- [ ] **Milestone 7**: Remaining editors
+  - [ ] Sound editing
+  - [ ] 3D texture editing
+  - [x] Undo for deleted map events
+- [ ] **Milestone 8**: Releases
+  - [x] Release builds for Windows, Linux and macOS (CI)
+  - [ ] App icons
+  - [ ] First release
+
+## Releases
+
+Pushing a tag `vX.Y.Z` builds the app for Windows, Linux and macOS and
+publishes the builds as a GitHub release. Set the version first with
+`npm run set-version -- X.Y.Z` (it updates `Cargo.toml`, `package.json`
+and `app/tauri.conf.json`), commit, then tag. The builds are not signed.
+
+## Community
+
+Join the [Project Holon Discord](https://discord.gg/5s46T9XbZm) to share custom mods, report editor bugs, request features, or get help with modding.
+
+## Relationship to the other repositories
+
+- [aletheia](https://github.com/Project-Holon/aletheia): the decompilation
+  and the asset format knowledge kenon reuses.
+- [eidos](https://github.com/Project-Holon/eidos): the engine kenon targets.
+
+## License and legal
+
+MIT (`LICENSE`). Kenon contains no game data and no reverse-engineered game
+source; see `LEGAL.md`.

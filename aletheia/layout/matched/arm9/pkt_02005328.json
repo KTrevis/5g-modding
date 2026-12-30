@@ -1,0 +1,46 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02005328",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GFL_USE_InitSdk",
+   "address": "0x02005328",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02005328.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "evidence": {
+    "sole-ref": [
+     "self:0x020A9E84",
+     "self:0x020A9E94"
+    ],
+    "sdk": [
+     "0x0207ACB4",
+     "0x0207D204",
+     "0x0208C030",
+     "0x0208C988"
+    ]
+   }
+  },
+  {
+   "name": "GFL_USE_PollPowerExit",
+   "address": "0x020053EC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020053EC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

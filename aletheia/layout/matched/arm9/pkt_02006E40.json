@@ -1,0 +1,212 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02006E40",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02006E40",
+   "address": "0x02006E40",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02006E40.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BGM_INFO_Create",
+    "BGM_INFO_Free",
+    "BGM_INFO_GetIssMode",
+    "BGM_INFO_Load"
+   ],
+   "addresses": [
+    "0x02006E40",
+    "0x02006E64",
+    "0x02006E7C",
+    "0x02006EA4"
+   ]
+  },
+  {
+   "name": "unit_02007084",
+   "address": "0x02007084",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02007084.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SAVE_CONTROL_Delete",
+    "SAVE_CONTROL_Get"
+   ],
+   "addresses": [
+    "0x02007084",
+    "0x020070A4"
+   ]
+  },
+  {
+   "name": "unit_020071CC",
+   "address": "0x020071CC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020071CC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SAVE_CONTROL_GetBlock"
+   ],
+   "addresses": [
+    "0x020071CC"
+   ]
+  },
+  {
+   "name": "unit_020071E4",
+   "address": "0x020071E4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020071E4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SAVE_CONTROL_IsNewGame",
+    "SAVE_CONTROL_GetLoadFlags",
+    "SAVE_CONTROL_HasFlashSave",
+    "SAVE_CONTROL_WouldOverwriteSave",
+    "SAVE_CONTROL_GetOutsideSaveLoaded",
+    "SAVE_CONTROL_SetOutsideSaveLoaded",
+    "SAVE_CONTROL_GetOutsideSaveBroken",
+    "SAVE_CONTROL_SetOutsideSaveBroken",
+    "SAVE_CONTROL_ResetToNewGame",
+    "SAVE_CONTROL_EraseMainSave",
+    "SAVE_CONTROL_GetDiffSize"
+   ],
+   "addresses": [
+    "0x020071E4",
+    "0x020071E8",
+    "0x020071EC",
+    "0x020071F0",
+    "0x02007210",
+    "0x02007214",
+    "0x02007218",
+    "0x0200721C",
+    "0x02007220",
+    "0x02007230",
+    "0x0200723C"
+   ]
+  },
+  {
+   "name": "unit_020072A4",
+   "address": "0x020072A4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020072A4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SAVE_CONTROL_DeleteExtraSave"
+   ],
+   "addresses": [
+    "0x020072A4"
+   ]
+  },
+  {
+   "name": "unit_02007324",
+   "address": "0x02007324",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02007324.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SAVE_CONTROL_CreateExtraSaveWithBuffer",
+    "SAVE_CONTROL_DeleteExtraSaveBuffered"
+   ],
+   "addresses": [
+    "0x02007324",
+    "0x0200734C"
+   ]
+  },
+  {
+   "name": "unit_020073D8",
+   "address": "0x020073D8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020073D8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SAVE_CONTROL_GetExtraSaveRecord"
+   ],
+   "addresses": [
+    "0x020073D8"
+   ]
+  },
+  {
+   "name": "unit_02007428",
+   "address": "0x02007428",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02007428.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "SAVE_CONTROL_EraseOutsideSave"
+   ],
+   "addresses": [
+    "0x02007428"
+   ]
+  },
+  {
+   "name": "unit_02007454",
+   "address": "0x02007454",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02007454.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "BOX_SAVEDATA_Init",
+    "BOX_SAVEDATA_GetSize",
+    "BOX_SAVEDATA_InitHeader",
+    "BOX_SAVEDATA_GetHeader",
+    "BOX_SAVEDATA_AddPokemon",
+    "BOX_SAVEDATA_AddPokemonToBox"
+   ],
+   "addresses": [
+    "0x02007454",
+    "0x0200745C",
+    "0x02007464",
+    "0x020074CC",
+    "0x020074D8",
+    "0x0200752C"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,110 @@
+---@class AdventureFieldMoves
+---@field usedText? fun(user:string?, move:string):string
+---@field canUseFieldMove fun(move: integer): boolean, string? Check regional permissions.
+---@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string Select a member that learned the move, else a compatible one if the machine is in the Bag. Return the member and its one-based slot, or nil and a reason.
+---@field use fun(mon: EidosPokemon, slot: integer, name: string, prompt: string, onStart?: fun(): boolean): boolean Confirm and play the field move.
+
+---@class SafariState
+---@field speed integer
+---@field base integer
+---@field rate integer
+---@field factor integer
+---@field turns integer
+---@field mood 'watching'|'eating'|'angry'
+
+---@alias SafariBattle fun(species: integer, level: integer, onReturn?: fun(outcome: integer?), traits?: EidosWildTraits): integer|boolean|nil
+
+---Roll once against cumulative encounter thresholds. Return species and level.
+---@alias RollEncounter fun(slots: integer[][], limits: integer[]): integer, integer
+
+---@class FieldMoveRegion
+---@field contains fun(zone: integer): boolean
+---@field permits table<integer, {badge: integer?, item: integer?}> Zero-based badge and the machine item that replaces learning the move.
+
+---Ask to use another Repel each time one wears off on the field. Call once.
+---@alias RegisterRepel fun(prompt?: fun(same:boolean, name:string?):string)
+
+---Bind move permissions and animation timing to this campaign.
+---@alias BuildFieldMoves fun(region: FieldMoveRegion, awaitField: function): AdventureFieldMoves
+
+---Select the slot in place using the existing roll.
+---@alias PickFishingSlot fun(cast: EidosFishingSlot)
+
+---Build a battle handler using the campaign's saved ball counter.
+---@alias BuildSafari fun(rules: SafariRules, ballsField: string, menu: EidosBattleMenu, warn: fun()): SafariBattle
+
+---@class SafariRules
+---@field cost fun(action: integer): integer Balls consumed by this action.
+---@field resolve fun(action: integer, remaining: integer, caught: boolean, flee: boolean): integer, integer Return ball item and escape side.
+---@field new fun(base: EidosSpecies, level: integer): SafariState Initialize a full-health encounter.
+---@field throw fun(s: SafariState, action: integer): boolean?, integer? Return capture and shake count for a ball.
+---@field flees fun(s: SafariState): boolean Update mood and roll for escape.
+
+---Upgrade an owned gift, retrying on the next load if the Bag is full.
+---@alias UpgradeGift fun(received: boolean?, old: integer?, new: integer)
+
+---@class AdventureCheckpoint
+---@field zone integer Interior map, 1..32767.
+---@field town integer Exterior map, 1..32767.
+---@field x integer Arrival tile X, 0..32767.
+---@field z integer Arrival tile Z, 0..32767.
+---@field onVisit boolean Update the saved checkpoint when entering the interior.
+---@field nurse boolean Run the native nurse script. Otherwise return control to the campaign.
+
+---@alias RegisterCheckpoints fun(sites: table<integer, AdventureCheckpoint>, fallback?: integer)
+
+---@class AdventureRods
+---@field native integer Item using the current map encounter data.
+---@field members table<integer,integer> Kenon archive references and Bag registrations.
+---@field shortcuts table<integer,integer> Persistent shortcut ID (26..254) to rod item.
+---@field weights table<integer,integer> Explicit per-rod, per-zone distributions.
+---@field pick PickFishingSlot Interpret one distribution using the native roll.
+
+---@alias RegisterRods fun(spec: AdventureRods)
+
+---@class SafariVisit
+---@field active fun():boolean Both saved counters are positive.
+---@field expired fun():boolean The return to the gate is pending.
+---@field clear fun() Clear both counters after the exit succeeds.
+---@field admit fun(price:integer, budget:integer, stock:integer, enter:fun():boolean):boolean Charge the fee and refund a failed entrance.
+---@field step fun():boolean Consume one step and report whether more remain.
+
+---@alias BuildSafariVisit fun(state:table, steps:string, balls:string):SafariVisit
+
+---@class AdventureStepEncounters
+---@field zone integer
+---@field id string Scene key.
+---@field minimum? integer Number of eligible steps before the first roll.
+---@field scale integer Denominator for encounter rate.
+---@field rate integer Numerator for encounter rate.
+---@field slots integer[][] Species and level for each encounter slot.
+---@field limits integer[] Cumulative slot thresholds.
+---@field eligible fun(event:table):boolean
+---@field override? fun():boolean Handle a scripted encounter in place of a random one.
+---@field known? fun():boolean Hide the list from search devices until this returns true.
+---@field battle fun(species:integer, level:integer, profile?:EidosBattleProfile, music?:integer, traits?:EidosWildTraits)
+
+---@alias InstallStepEncounters fun(spec:AdventureStepEncounters)
+
+---@class AdventureRoamerConfig
+---@field prefix string Stable save key prefix.
+---@field zones integer[] Canonical zone IDs in route order.
+---@field links integer[][] Adjacent route indices, one list per route.
+---@field aliases? table<integer,integer> Extra zone ID to route index.
+---@field outdoor? integer[] Zones triggering movement. Defaults to zones.
+---@field pokemon {species:integer|fun(state:table):integer,level:integer,prefix?:string}[] Stable save order, distinct species.
+---@field enabled? fun(state:table,species:integer):boolean
+---@field visible? fun(state:table,species:integer):boolean
+---@field encounter? integer One encounter in this many eligible rolls. Default 4.
+---@field jump? integer One long jump in this many moves. Default 16.
+---@field accept? fun(event:table):boolean Replace the grass and Surf filter.
+
+---@class AdventureRoamers
+---@field fields fun(prefix:string,count:integer):table<string,string> Flat save declarations.
+---@field register fun(config:AdventureRoamerConfig):fun() Install once per campaign. Call the returned function after an unlock or visibility change.
+
+---@class AdventureSearches
+---@field list fun(zone:integer, method:EidosWildMethod, slots:integer[][], limits:integer[], known?:fun():boolean) Declare a zone's encounters.
+---@field publish fun() Refresh the lists. Call it when a zone opens.
+---@field active fun():boolean A search is running here: hold the random rolls.
+---@field take fun(zone:integer):integer?, integer?, EidosWildTraits? Species, level and traits of a Pokémon that was reached. Each one is returned once.

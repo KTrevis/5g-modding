@@ -1,0 +1,37 @@
+/*
+ * file:     fatfs_api.c
+ * unit:     yes
+ * function: FATFSi_IsInitialized, FATFS_UnmountAll
+ * address:  0x02704318
+ * region:   twl
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * sdk:      libfatfs.TWL.HYB.a fatfs_api.o
+ * status:   EXACT
+ *
+ * symbols:
+ *   FATFSi_AllocateEmergencyCommandBuffer  0x027041E8  arm
+ *   FATFSi_FreeCommandBuffer  0x02704230  arm
+ *   FATFSi_PostRequest  0x02704258  arm
+ *   FATFSi_WaitForRequest  0x02704264  arm
+ */
+#include "../types.h"
+
+extern BOOL g_0273444C;  /* fatfs_api.o static `initialized` */
+#include "fatfs_request.h"
+
+BOOL FATFSi_IsInitialized(void) {
+    return g_0273444C;
+}
+
+BOOL FATFS_UnmountAll(void) {
+    FATFSCommandBuffer *e = FATFSi_AllocateEmergencyCommandBuffer(0x1a);
+    BOOL ok;
+    FATFSi_PostRequest(e);
+    FATFSi_WaitForRequest(e);
+    ok = (e->state == 0);
+    FATFSi_FreeCommandBuffer(e);
+    return ok;
+}

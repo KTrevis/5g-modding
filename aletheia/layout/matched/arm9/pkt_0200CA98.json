@@ -1,0 +1,124 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200CA98",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ZUKAN_SAVE_UpdateViewFlags",
+   "address": "0x0200CA98",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200CA98.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0200CC20",
+   "address": "0x0200CC20",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200CC20.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZUKAN_SAVE_GetFormCount"
+   ],
+   "addresses": [
+    "0x0200CC20"
+   ]
+  },
+  {
+   "name": "unit_0200CED4",
+   "address": "0x0200CED4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200CED4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZUKAN_SAVE_IsCaught",
+    "ZUKAN_SAVE_CountCaught",
+    "ZUKAN_SAVE_CountCaughtNational",
+    "ZUKAN_SAVE_CountCaughtRegional"
+   ],
+   "addresses": [
+    "0x0200CED4",
+    "0x0200CF08",
+    "0x0200CF28",
+    "0x0200CF54"
+   ]
+  },
+  {
+   "name": "unit_0200CFA0",
+   "address": "0x0200CFA0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200CFA0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZUKAN_SAVE_RegisterSeen"
+   ],
+   "addresses": [
+    "0x0200CFA0"
+   ]
+  },
+  {
+   "name": "unit_0200D0AC",
+   "address": "0x0200D0AC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200D0AC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZUKAN_SAVE_CountSeen",
+    "ZUKAN_SAVE_CountSeenNational",
+    "ZUKAN_SAVE_CountSeenRegional"
+   ],
+   "addresses": [
+    "0x0200D0AC",
+    "0x0200D0CC",
+    "0x0200D0F8"
+   ]
+  },
+  {
+   "name": "unit_0200D368",
+   "address": "0x0200D368",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200D368.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZUKAN_SAVE_CountSeenRegionalCounted",
+    "ZUKAN_SAVE_HasLanguageFlag"
+   ],
+   "addresses": [
+    "0x0200D368",
+    "0x0200D3C0"
+   ]
+  }
+ ]
+}

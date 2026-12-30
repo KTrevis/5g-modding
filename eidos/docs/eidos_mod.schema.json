@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Eidos mod",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "$ref": "#/$defs/id" },
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string" },
+    "description": { "type": "string" },
+    "author": { "type": "string" },
+    "order": { "type": "integer", "minimum": -1000000, "maximum": 1000000 },
+    "api": { "type": "integer", "minimum": 1 },
+    "state": { "$ref": "#/$defs/id" },
+    "campaign": { "type": "string", "pattern": "^[a-z0-9_-]{1,32}$", "description": "Use a separate copy of the profile saves for this campaign." },
+    "game": { "type": "string" },
+    "eidos": { "type": "string" },
+    "port": { "type": "string" },
+    "lang": { "type": "string", "minLength": 2, "maxLength": 2 },
+    "lua": { "$ref": "#/$defs/entry" },
+    "library": { "const": "lua", "description": "Lua source library without its own entry or state" },
+    "ui_lua": { "$ref": "#/$defs/entry" },
+    "ui_text": { "type": "string" },
+    "code": { "type": "string" },
+    "multiplayer": { "type": "integer", "minimum": 1 },
+    "luaImports": {
+      "description": "On-demand Lua dependencies, resolved when a module imports them. * or minimum compatible x.y.z within one major release.",
+      "type": "object", "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "type": "string", "pattern": "^(?:[*]|(?:0|[1-9][0-9]{0,4})(?:[.](?:0|[1-9][0-9]{0,4})){2})$" }
+    },
+    "dependencies": { "type": "array", "uniqueItems": true, "items": { "$ref": "#/$defs/id" } },
+    "rules": { "$ref": "#/$defs/lines" },
+    "tables": { "$ref": "#/$defs/lines" },
+    "overrides": { "$ref": "#/$defs/lines" },
+    "normalSpeedScreens": {
+      "description": "UI recipe names where speedup pauses. @choice includes interactive prompts.",
+      "type": "array", "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1, "maxLength": 63 }
+    },
+    "settings": {
+      "description": "Lua defaults or the legacy settings file path",
+      "type": ["object", "string"]
+    }
+  },
+  "patternProperties": {
+    "^(name|description)\\.[a-z]{2}$": { "type": "string" },
+    "^limit\\.": { "type": "integer", "minimum": 0 }
+  },
+  "dependentRequired": { "code": ["api"], "library": ["id"] },
+  "if": { "required": ["library"] },
+  "then": { "properties": { "lua": false, "ui_lua": false, "code": false } },
+  "not": { "required": ["lua", "ui_lua"] },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,63}$" },
+    "entry": { "type": "string", "maxLength": 128, "pattern": "^[^./\\\\:][^/\\\\:]*\\.lua$" },
+    "lines": { "type": "array", "items": { "type": "string" } }
+  }
+}

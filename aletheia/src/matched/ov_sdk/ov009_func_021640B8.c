@@ -1,0 +1,47 @@
+/*
+ * function: CPSi_big_sub
+ * address:  0x021640B8
+ * packet:   pkt_ov009_021640B8
+ * region:   ov009
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * sdk:      CPSi_big_sub (libssl.TWL.HYB.a(biginteger.o))
+ *
+ * symbols:
+ *   count_digits  0x02163F24  arm  ov009
+ *   MI_CpuFill8  0x02082BCC  arm
+ */
+
+extern int count_digits(const unsigned short *p, int n);
+extern void MI_CpuFill8(void *dstp, unsigned char data, unsigned long size);
+
+void CPSi_big_sub(unsigned short *c, unsigned short *a, unsigned short *b, int digits)
+{
+	int digits_b;
+	int digits_a;
+	int i;
+	int borrow;
+	unsigned long tmp;
+
+	digits_a = count_digits(a, digits);
+	digits_b = count_digits(b, digits);
+	if (digits_a < digits_b) {
+		digits_a = digits_b;
+	}
+	if (digits_a != digits) {
+		digits_a++;
+	}
+	borrow = 0;
+	for (i = 0; i < digits_a || (i < digits && borrow != 0); i++) {
+		tmp = a[i] - b[i] + borrow;
+		c[i] = (unsigned short)tmp;
+		borrow = (int)tmp >> 16;
+	}
+	if (c != a && c != b) {
+		MI_CpuFill8(c + i, 0, (digits - i) * 2);
+	}
+}

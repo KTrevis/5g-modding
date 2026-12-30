@@ -1,0 +1,44 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_020742E4",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_020742E4",
+   "address": "0x020742E4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020742E4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "NNS_SndArcSetCurrent",
+    "NNS_SndArcGetCurrent",
+    "NNS_SndArcGetSeqParam",
+    "NNS_SndArcGetSeqInfo",
+    "NNS_SndArcGetSeqArcInfo",
+    "NNS_SndArcGetBankInfo",
+    "NNS_SndArcGetWaveArcInfo",
+    "NNS_SndArcGetPlayerInfo",
+    "NNS_SndArcGetGroupInfo"
+   ],
+   "addresses": [
+    "0x020742E4",
+    "0x020742FC",
+    "0x0207430C",
+    "0x02074324",
+    "0x02074388",
+    "0x020743EC",
+    "0x02074450",
+    "0x020744B4",
+    "0x02074518"
+   ]
+  }
+ ]
+}

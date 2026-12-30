@@ -1,0 +1,148 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02012158",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GAMESYSTEM_SetAlwaysNetFlag",
+   "address": "0x02012158",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02012158.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_020121CC",
+   "address": "0x020121CC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020121CC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAMESYSTEM_TryStartAutoComm"
+   ],
+   "addresses": [
+    "0x020121CC"
+   ]
+  },
+  {
+   "name": "GAMESYSTEM_OnSleep",
+   "address": "0x02012220",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02012220.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GAMESYSTEM_RegisterSleepCallback",
+   "address": "0x02012248",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02012248.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GAMESYSTEM_ReleaseSleepCallback",
+   "address": "0x02012258",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02012258.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GAMESYSTEM_IsSleepBlocked",
+   "address": "0x02012264",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02012264.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "GAME_EVENT_Create",
+   "address": "0x020122C0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020122C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_020124E4",
+   "address": "0x020124E4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020124E4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAME_EVENT_GetGameSystem",
+    "GAME_EVENT_GetWork",
+    "GAME_EVENT_GetSeq",
+    "GAME_EVENT_GetParent"
+   ],
+   "addresses": [
+    "0x020124E4",
+    "0x020124E8",
+    "0x020124EC",
+    "0x020124F0"
+   ]
+  },
+  {
+   "name": "GAME_DATA_GetUnionInfo",
+   "address": "0x020127D0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020127D0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GAME_DATA_IsSaving",
+   "address": "0x02012E40",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02012E40.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

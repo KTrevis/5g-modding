@@ -1,0 +1,80 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0200EA3C",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "DENDOU_SAVEDATA_SetRecord",
+   "address": "0x0200EA3C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200EA3C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "DENDOU_SAVEDATA_AppendRecord",
+   "address": "0x0200EBD0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200EBD0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "DENDOU_SAVEDATA_GetMemberCount",
+   "address": "0x0200EC14",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200EC14.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "DENDOU_SAVEDATA_ExportMember",
+   "address": "0x0200EC2C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0200EC2C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0200ECB4",
+   "address": "0x0200ECB4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0200ECB4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "DENDOU_SAVEDATA_GetRecordCount",
+    "DENDOU_SAVEDATA_GetHallNumber",
+    "DENDOU_SAVEDATA_GetRingMemberCount"
+   ],
+   "addresses": [
+    "0x0200ECB4",
+    "0x0200ECC4",
+    "0x0200ECD0"
+   ]
+  }
+ ]
+}

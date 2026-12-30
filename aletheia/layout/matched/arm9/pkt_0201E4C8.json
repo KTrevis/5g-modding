@@ -1,0 +1,112 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201E4C8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GF_FONT_InitBitReader",
+   "address": "0x0201E4C8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201E4C8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0201EC64",
+   "address": "0x0201EC64",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201EC64.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WORDSET_CreateDefault"
+   ],
+   "addresses": [
+    "0x0201EC64"
+   ]
+  },
+  {
+   "name": "unit_0201ED04",
+   "address": "0x0201ED04",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201ED04.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WORDSET_Delete",
+    "WORDSET_Init",
+    "WORDSET_ResetSlot",
+    "WORDSET_SetSlotText",
+    "WORDSET_SetSlotFromMessage",
+    "WORDSET_SetSlotTag",
+    "WORDSET_SetSlotSpeciesName",
+    "WORDSET_SetSlotMonSpeciesName",
+    "WORDSET_SetSlotMonNameAlt",
+    "WORDSET_SetSlotFromMsg119",
+    "WORDSET_SetSlotMonNameEx",
+    "WORDSET_SetSlotMonNickname",
+    "WORDSET_SetSlotMonNicknameAlt",
+    "WORDSET_SetSlotFromMsgCB",
+    "WORDSET_SetSlotFromMsg36",
+    "WORDSET_SetSlotFromMsg117",
+    "WORDSET_SetSlotFromMsg118",
+    "WORDSET_SetSlotFromBank",
+    "WORDSET_SetSlotFromMsgB6",
+    "WORDSET_SetSlotFromMsg18",
+    "WORDSET_SetSlotNumber",
+    "WORDSET_SetSlotPmsWord"
+   ],
+   "addresses": [
+    "0x0201ED04",
+    "0x0201ED50",
+    "0x0201ED64",
+    "0x0201ED84",
+    "0x0201EDD0",
+    "0x0201EE0C",
+    "0x0201EE60",
+    "0x0201EE84",
+    "0x0201EEA4",
+    "0x0201EEC4",
+    "0x0201EED4",
+    "0x0201EEF4",
+    "0x0201EF14",
+    "0x0201EF34",
+    "0x0201EF40",
+    "0x0201EF4C",
+    "0x0201EF5C",
+    "0x0201EF6C",
+    "0x0201EF8C",
+    "0x0201EF98",
+    "0x0201EFA4",
+    "0x0201EFC8"
+   ]
+  },
+  {
+   "name": "WORDSET_SetSlotMarkerFlag",
+   "address": "0x0201EFFC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_0201EFFC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

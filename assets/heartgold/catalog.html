@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GAME_TITLE · Kenon catalog</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1550px;padding:0 4vw 4rem;background:#f3f4f2;color:#192f34;font:15px system-ui}
+header{position:sticky;top:0;background:#f3f4f2fa;padding:24px 0 16px;border-bottom:1px solid #c9d2d3}
+h1{font-size:23px;margin:0 0 14px}small{font-size:14px;color:#527071;font-weight:500}
+nav{display:flex;gap:8px;flex-wrap:wrap}input,select,button{background:white;border:1px solid #b9c9c7;border-radius:7px;padding:11px;font:inherit;color:inherit}
+input{flex:1;min-width:190px}button:enabled{cursor:pointer;background:#154f4e;color:white}button:disabled{opacity:.5}
+main{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:20px}
+article{background:white;padding:13px;border-radius:9px;overflow-wrap:anywhere;border:1px solid #dde4e2}
+a{display:grid;place-items:center;height:160px;background:#edf1f0;border-radius:5px;margin-bottom:12px}
+img{image-rendering:pixelated;max-width:100%;max-height:160px;object-fit:contain;min-width:82px}
+b,code,small{display:block;margin:6px 0}code{font-size:12px;color:#226561}
+</style>
+<header><h1>GAME_TITLE · Kenon catalog</h1>
+<nav><input id="query" type="search" placeholder="Name, ID, archive or member" aria-label="Search">
+<select id="group" aria-label="Category"></select><button id="prev">←</button><button id="next">→</button></nav>
+<small id="count"></small></header><main id="cards"></main>
+<script>
+const rows=/*ROWS*/;
+const labels={'':'All categories',buildings:'Buildings and outdoor props',furniture:'Furniture',textures:'Textures',overworld:'Overworld and NPCs',trainers:'Trainers',items:'Items',animations:'Animations'};
+const el=id=>document.getElementById(id);
+for (const [k,v] of Object.entries(labels)) el('group').add(new Option(v,k));
+const keys=rows.map(r=>JSON.stringify(r).toLowerCase());
+let page=0;
+function show(){
+  const terms=el('query').value.toLowerCase().trim().split(/\s+/);
+  const hits=rows.filter((r,i)=>(!el('group').value||el('group').value===r.group)&&terms.every(t=>keys[i].includes(t)));
+  el('cards').replaceChildren();
+  el('prev').disabled=!page;el('next').disabled=(page+1)*100>=hits.length;
+  el('count').textContent=hits.length+' results · page '+(page+1)+' / '+Math.max(1,Math.ceil(hits.length/100));
+  for (const r of hits.slice(page*100,page*100+100)){
+    const card=document.createElement('article');
+    const add=(tag,text)=>{const a=document.createElement(tag);a.textContent=text;card.append(a);return a};
+    if(r.image){const a=add('a','');a.href=r.image;const im=new Image();im.src=r.image;im.alt=r.name;im.loading='lazy';a.append(im)}
+    add('small',labels[r.group]+' · #'+r.number);
+    add('b',[r.label,r.name].filter(Boolean).join(' · '));
+    add('code','ID '+r.id+(r.kenon_candidate?' · Suggested Kenon ID '+r.kenon_candidate:'')+' · '+r.size.map(v=>+v.toFixed(2)).join(' × ')+(r.format?' bytes · '+r.format:''));
+    const src=r.sources[0];
+    add('small',src.archive?src.archive+' · member '+src.member+(src.palette!=null?' · palette '+src.palette:'')+(src.offset!=null?' · offset '+src.offset:''):'Pack '+src.pack);
+    if(r.sources.length>1){const details=add('details','');const title=document.createElement('summary');title.textContent=r.sources.length+' sources';details.append(title,document.createTextNode(r.sources.map(s=>s.pack+' / '+s.id).join(', ')))}
+    el('cards').append(card)
+  }
+  scrollTo(0,0)
+}
+for(const id of ['query','group'])el(id).oninput=()=>{page=0;show()};
+el('prev').onclick=()=>{page--;show()};el('next').onclick=()=>{page++;show()};show()
+</script></html>

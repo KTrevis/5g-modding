@@ -1,0 +1,7 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "followers",
+  "name": "Pokémon Followers",
+  "version": "1.1.0",
+  "api": 7
+}

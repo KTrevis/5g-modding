@@ -1,0 +1,64 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02027634",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02027634",
+   "address": "0x02027634",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02027634.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "APP_ICON_LoadTouchBar",
+    "APP_ICON_GetItemCellFileId",
+    "APP_ICON_GetItemPaletteFileId",
+    "APP_ICON_GetItemAnimFileId",
+    "APP_ICON_GetItemFrameFileId",
+    "APP_ICON_GetItemDataFileId",
+    "APP_ICON_GetItemExtraFileId",
+    "APP_ICON_GetItemAnim2FileId",
+    "APP_ICON_GetItemFrame2FileId",
+    "APP_ICON_GetSealCellFileId",
+    "APP_ICON_GetSealPaletteFileId",
+    "APP_ICON_GetSealAnimFileId",
+    "APP_ICON_GetSealFrameFileId"
+   ],
+   "addresses": [
+    "0x02027634",
+    "0x02027694",
+    "0x02027698",
+    "0x0202769C",
+    "0x020276A0",
+    "0x020276A4",
+    "0x020276A8",
+    "0x020276AC",
+    "0x020276B0",
+    "0x020276B4",
+    "0x020276B8",
+    "0x020276BC",
+    "0x020276C0"
+   ]
+  },
+  {
+   "name": "APP_ICON_GetStatusIconAnim",
+   "address": "0x020276C4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_020276C4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

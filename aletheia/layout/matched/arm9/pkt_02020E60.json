@@ -1,0 +1,110 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02020E60",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02020E60",
+   "address": "0x02020E60",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02020E60.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FILE_UTIL_Get",
+    "FILE_UTIL_GetItemCount",
+    "FILE_UTIL_GetBankCount",
+    "FILE_UTIL_GetBaseIndex",
+    "FILE_UTIL_CreateItemArcHandle",
+    "FILE_UTIL_LoadArcMember",
+    "FILE_UTIL_LoadItemRecord"
+   ],
+   "addresses": [
+    "0x02020E60",
+    "0x02020F08",
+    "0x02020F0C",
+    "0x02020F10",
+    "0x02020F14",
+    "0x02020F20",
+    "0x02020F34"
+   ],
+   "evidence": {
+    "sole-ref": [
+     "self:0x0209E9E8",
+     "self:0x0209E9EA",
+     "self:0x0209EB6C",
+     "self:0x0209EB6E"
+    ]
+   }
+  },
+  {
+   "name": "unit_02020F08",
+   "address": "0x02020F08",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02020F08.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "FILE_UTIL_GetItemCount",
+    "FILE_UTIL_GetBankCount",
+    "FILE_UTIL_GetBaseIndex",
+    "FILE_UTIL_CreateItemArcHandle",
+    "FILE_UTIL_LoadArcMember"
+   ],
+   "addresses": [
+    "0x02020F08",
+    "0x02020F0C",
+    "0x02020F10",
+    "0x02020F14",
+    "0x02020F20"
+   ]
+  },
+  {
+   "name": "FILE_UTIL_GetBankCount",
+   "address": "0x02020F0C",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02020F0C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FILE_UTIL_GetBaseIndex",
+   "address": "0x02020F10",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02020F10.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "FILE_UTIL_CreateItemArcHandle",
+   "address": "0x02020F14",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02020F14.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

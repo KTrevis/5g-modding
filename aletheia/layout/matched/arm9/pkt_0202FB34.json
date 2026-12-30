@@ -1,0 +1,70 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0202FB34",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "CRYPTO_RC4Encrypt",
+   "address": "0x0202FB34",
+   "kind": "sdk",
+   "region": "arm9",
+   "source": "src/matched/arm9_sdk/func_0202FB34.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0202FBAC",
+   "address": "0x0202FBAC",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202FBAC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GFL_HEAP_GetHeap",
+    "GFL_HEAP_GetParentHeap",
+    "GFL_HEAP_GetBlock",
+    "GFL_HEAP_GetAllocCount"
+   ],
+   "addresses": [
+    "0x0202FBAC",
+    "0x0202FBD0",
+    "0x0202FBF8",
+    "0x0202FC20"
+   ]
+  },
+  {
+   "name": "GFL_HEAP_GetBlockHeapId",
+   "address": "0x020304B8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020304B8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_HEAP_GetBlockName",
+   "address": "0x020304C0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020304C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

@@ -1,0 +1,657 @@
+pkt_0206A19C - DIFF residues, wave 9 (2026-09-21)
+=================================================
+
+All four rows of this packet were worked under the ../2.0/sp2 pin already in
+force for this file (docs/FRONTEND-PINS.md).  None reached EXACT, so nothing is
+filed in src/; the sources are recorded verbatim below.  Three of the four are
+now at the correct SIZE with a small, purely register-naming residue, which is
+a large advance on the state docs/notes/pkt_0206A12C.c.txt left them in.
+
+THE FINDING THAT MOVED EVERYTHING: func_0206E62C TAKES TWO ARGUMENTS
+--------------------------------------------------------------------
+The previous pass read 0x0206A2CC's `bl 0x206e62c` as a one-argument call and
+treated the first nested-table lookup (the `add r1, r0, sb` chain at
+0x0206A318..0x0206A334) as a dead computation, which is why it came out 60
+bytes short.  It is not dead: it is the call's SECOND argument.
+`match.py show --addr 0x0206E62C` opens with
+
+    0206E630  00 00 51 e3  cmp r1, #0
+    0206E634  00 00 a0 03  moveq r0, #0
+    0206E638  f0 81 bd 08  popeq {r4, r5, r6, r7, r8, pc}
+
+so r1 is a live parameter, null-checked on entry.  Declaring
+
+    extern void *func_0206E62C(void *p, void *q);
+
+and writing `r3 = func_0206E62C(c + 0x3c, a);` took 0x0206A2CC from 252 bytes /
+162 mismatches straight to 256 bytes / 9 mismatches in one step.  The same
+change is what makes 0x0206A4AC land at its exact 264 bytes.
+
+Also corrected: the 4th argument of the inner dispatch (func_0206A19C from
+0x0206A2CC, func_0206A3CC from 0x0206A4AC) is the CONTEXT result r3, not the
+first lookup's r1 -- the same convention func_0206A5B4 already uses.
+
+THE ONE RESIDUE THAT REMAINS ON 0x0206A2CC / 0x0206A4AC
+--------------------------------------------------------
+Identical in both, 9 concrete bytes, pure register naming: the image puts the
+guarded base (`h + h->f8`) in r8 and the 0x10-strided accumulator in sb; the
+compile swaps the two.  Every other byte of both functions is correct,
+including both relocation sites on 0x0206A4AC (`label`, both resolved).
+
+    * +0018    addne r8, r0, r1     | addne sb, r0, r1
+    * +001C    moveq r8, #0         | moveq sb, #0
+    * +0020    ldrh r0, [r8]        | ldrh r0, [sb]
+    * +0028    add r5, r8, r0       | add r5, sb, r0
+    * +0038    mov sb, r6           | mov r8, r6
+    * +0068    add r1, r0, sb       | add r1, r0, r8
+    * +00D0    mov r0, r8           | mov r0, sb
+    * +00EC    add sb, sb, #0x10    | add r8, r8, #0x10
+
+Thirteen spellings were measured against this swap and ALL give exactly the
+same 9 bytes at the correct size, so it is not a declaration-order question:
+  - every permutation of `base`/`acc`/`e1`/`i`/`ok` in the declaration list
+    (five orders measured; two of them are WORSE at 22 and 34 bytes, the rest
+    identical at 9);
+  - `acc` initialised before `base` (25 bytes, worse);
+  - `acc` as `int`, as `char *`, and eliminated entirely in favour of an
+    inline `i * 0x10` (all 9 -- the accumulator local is not the cause);
+  - `acc` as the first operand of the `a` sum instead of the second;
+  - a second local `bb = base` used only for the dispatch call;
+  - reusing the parameter `h` as the base instead of a separate local;
+  - `zero`/`zero2` declared before `base`, and `acc` declared last;
+  - the `base` ternary rewritten as a goto-split guard chain (30 bytes, worse);
+  - hoisting `*(u16 *)base` into a named local.
+Anyone picking this up should attack the allocator's r8/sb preference directly
+and not re-run the declaration-order sweep.
+
+THE `volatile` COUNT RE-READ IS LOAD-BEARING ON 0x0206A2CC / 0x0206A4AC
+------------------------------------------------------------------------
+The image reads the entry count `ldrb r0, [r5, #1]` FRESH three times per
+iteration: at the loop's entry test, inside the first bounds guard, and at the
+loop tail.  There is no call between the first two, so 2.0 forwards the
+register and the function comes out 252 bytes with the whole body shifted by
+four.  Spelling the first guard's bound as `*(volatile u8 *)&e1->count`
+restores the re-read and the exact size.  Only TWO of the four reads need it
+(the entry test and the first guard); the second guard and the `while` sit
+after the extern call to func_0206E62C, which already breaks the CSE, and were
+measured plain at the same 9 bytes.
+
+The entry test must be spelled `if (i >= e1->count) goto out;` and NOT
+`if (e1->count == 0)`: the former gives the image's `bls`, the latter a `beq`.
+
+func_0206A3CC @ 0x0206A3CC (224 bytes) - DIFF, 2 concrete bytes
+----------------------------------------------------------------
+Was 9 bytes in the previous pass; now 2, and the residue has moved.  The old
+three-instruction scheduling residue around the sum truncation is GONE.  Four
+corrections did it, all reusable on this family:
+
+1. The +0x2c mask value and `*(u16 *)b` are DIFFERENT values.  The previous
+   reading had `lsr r5, r2, #0x10` at +0028 producing `*(u16 *)b`; it does not,
+   it overwrites r5 with the masked +0x2c word.  `*(u16 *)b` is used ONLY to
+   form `ip = a + *(u16 *)b` at +0024.
+2. `*(u16 *)d` is loaded UNCONDITIONALLY at +002C, outside the `tst r4, #1`
+   guard.  Writing it inside both arms (`else { t = *(u16 *)d; }`) costs one
+   extra instruction: 2.0 emits `ldrhne` in the guard PLUS a plain `ldrh`, 228
+   bytes.  Hoisting it to a block-scope `u16 w = *(u16 *)d;` before the `if`
+   gives the exact 224.
+3. The inner table stride is read through the TABLE BASE, not through `a`:
+   `char *tb = a + 4; st = *(u16 *)(tb + t2);` gives the image's
+   `ldrh lr, [r2, r7]`, while `*(u16 *)(a + 4 + t2)` makes 2.0 re-add r0 and
+   costs four bytes.
+4. The `q` merge is a goto-split, exactly as the pkt_0206A12C recipe says for
+   the guards: `if (a == 0) goto none;` ... `if (p != 0) { q = ...; goto have; }`
+   `none: q = zero2; have: ;`.  Written as nested if/else, 2.0 emits a
+   `moveq r3, r6` cross-jump where the image has a separate `mov r7, r5`.
+
+What remains is one register-name swap between the masked +0x2c value and the
+`*(u16 *)d` halfword at their point of definition:
+
+    * +0028    lsr r5, r2, #0x10    | lsr r4, r2, #0x10
+    * +002C    ldrh r4, [r3]        | ldrh r5, [r3]
+
+Ten spellings measured at 2 bytes and none better: swapping the two `>>1`
+statements (with the stored sum's operand order swapped to match -- this is
+what took 8 bytes to 2, the "commutative operand order names the temporary"
+idiom), `z` as `u16` throughout, `w` hoisted to function scope (6 bytes,
+WORSE), `w` declared before `z` (6 bytes, worse), `w` read before the `z`
+truncation and after it, `t` reused directly for `*(u16 *)d` with a separate
+`fl` local for the flag test, the `t = *(u16 *)(d + 2)` read moved to the top
+of the function, and binding the stored sum to a named `sum` local.  Moving
+the `ip` computation after the shift block is 59 bytes, much worse.
+
+func_0206A19C @ 0x0206A19C (300 bytes + a 4-byte pool word) - not re-attempted
+-------------------------------------------------------------------------------
+Left as the previous pass described it: the blocker is the prologue SPILL
+CHOICE (`str r0, [sp]` at 0x0206A1C4 spills the index pointer `sl + *(u16 *)sb`
+while the mask stays live in fp; every spelling tried spills the mask instead).
+Two things this pass learned that were NOT available then and should be applied
+before anyone re-derives it:
+  - the signature is (r0 = base, r1 = Ent b, r2 = c, r3 = Ent d), the same as
+    func_0206A3CC, and its two `bl 0x207c768` calls are a fixed-point divide
+    taking (num << 12, den << 12) with a `moveq r0, #0x1000` fast path when the
+    two halves are equal;
+  - the +0x2c/+0x18 select at 0x0206A1C8/CC is keyed on
+    `(d->f0 & 0x1c000000) == 0x14000000`, i.e. `ldrne [r2,#8]` / `ldreq
+    [r2,#0x18]`, and the mask is the same word-load-then-truncate-then-bic
+    quartet as 0x0206A3CC's.
+The 0x7ff pool word at 0x0206A2C8 is this function's own and is the `and` mask
+for the two 11-bit fields unpacked at 0x0206A260/64.
+
+Not filed anywhere: DIFF.  The three sources as they stood follow, verbatim.
+
+=== src/matched/func_0206A2CC.c (removed: DIFF) ===
+/*
+ * function: func_0206A2CC
+ * address:  0x0206A2CC
+ * packet:   pkt_0206A19C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_0206A2CC.c \
+ *       --func func_0206A2CC --addr 0x0206A2CC --arm --cc 1.1p1
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+typedef struct {
+    u8  f0;
+    u8  count;
+    u8  f2;
+    u8  flags;
+    u16 f4;
+    u16 tbl;
+} Ent;
+
+extern void *func_0206E62C(void *p, void *q);
+extern void func_0206A19C(void *a, Ent *b, void *c, void *d);
+
+int func_0206A2CC(char *h, char *c)
+{
+    char *base;
+    Ent  *e1;
+    u32   i;
+    int   ok;
+    u32   acc;
+    void *zero;
+    void *zero2;
+
+    ok = 1;
+    base = (h != 0 && *(u32 *)(h + 8) != 0) ? h + *(u32 *)(h + 8) : 0;
+    e1 = (Ent *)(base + *(u16 *)base);
+    i = 0;
+    if (i >= *(volatile u8 *)&e1->count)
+        goto out;
+    acc = 0;
+    zero = 0;
+    zero2 = 0;
+    do {
+        void *a;
+        void *r3;
+        Ent  *t;
+
+        if (e1 != 0 && i < *(volatile u8 *)&e1->count) {
+            char *p = (char *)e1 + e1->tbl;
+            a = (char *)(p + *(u16 *)(p + 2)) + acc;
+        } else {
+            a = zero;
+        }
+        if (c != 0) {
+            r3 = func_0206E62C(c + 0x3c, a);
+        } else {
+            r3 = zero2;
+        }
+        if (r3 != 0) {
+            if (e1 != 0 && i < e1->count) {
+                u16 t2 = e1->tbl;
+                u16 st = *(u16 *)((char *)e1 + t2);
+                t = (Ent *)((char *)e1 + t2 + 4 + st * i);
+            } else {
+                t = 0;
+            }
+            if (!(t->flags & 1))
+                func_0206A19C(base, t, c, r3);
+        } else {
+            ok = 0;
+        }
+        i++;
+        acc += 0x10;
+    } while (i < e1->count);
+out:
+    return ok;
+}
+
+=== src/matched/func_0206A3CC.c (removed: DIFF) ===
+/*
+ * function: func_0206A3CC
+ * address:  0x0206A3CC
+ * packet:   pkt_0206A19C
+ * region:   arm9
+ * compiler: ../2.0/sp2
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_0206A3CC.c \
+ *       --func func_0206A3CC --addr 0x0206A3CC --arm --cc ../2.0/sp2
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+typedef struct {
+    u8  f0;
+    u8  count;
+    u8  f2;
+    u8  flags;
+    u16 f4;
+    u16 tbl;
+} Ent;
+
+void func_0206A3CC(char *a, char *b, char *c, char *d)
+{
+    u32   z;
+    u16   t;
+    u8   *ip;
+    u32   i;
+    void *zero;
+    void *zero2;
+
+    z = (u16)*(u32 *)(c + 0x2c);
+    ip = (u8 *)(a + *(u16 *)b);
+    z &= ~0xe0000000u;
+    t = *(u16 *)(d + 2);
+    z = (u16)z;
+    {
+        u16 w = *(u16 *)d;
+        if (!(t & 1)) {
+            z = (u16)(z >> 1);
+            t = (u16)(w >> 1);
+        } else {
+            t = w;
+        }
+    }
+    i = 0;
+    if (i >= *(volatile u8 *)(b + 2))
+        goto out;
+    zero = 0;
+    zero2 = 0;
+    do {
+        u32   k;
+        char *p;
+        char *q;
+
+        k = ip[i];
+        if (a == 0)
+            goto none;
+        {
+            char *tb = a + 4;
+            if (tb != 0 && k < *(volatile u8 *)(a + 5)) {
+                u16 t2 = *(u16 *)(a + 0xa);
+                u16 st = *(u16 *)(tb + t2);
+                p = tb + t2 + 4 + st * k;
+            } else {
+                p = zero;
+            }
+            if (p != 0) {
+                q = a + *(u32 *)p;
+                goto have;
+            }
+        }
+none:
+        q = zero2;
+have:
+        ;
+        *(u16 *)(q + 0x1c) = (u16)(z + t);
+        i++;
+    } while (i < *(volatile u8 *)(b + 2));
+out:
+    *(u8 *)(b + 3) = (u8)(*(u8 *)(b + 3) | 1);
+}
+
+=== src/matched/func_0206A4AC.c (removed: DIFF) ===
+/*
+ * function: func_0206A4AC
+ * address:  0x0206A4AC
+ * packet:   pkt_0206A19C
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   DIFF
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_0206A4AC.c \
+ *       --func func_0206A4AC --addr 0x0206A4AC --arm --cc 1.1p1
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+typedef struct {
+    u8  f0;
+    u8  count;
+    u8  f2;
+    u8  flags;
+    u16 f4;
+    u16 tbl;
+} Ent;
+
+extern void *func_0206E62C(void *p, void *q);
+extern void func_0206A3CC(void *a, Ent *b, void *c, void *d);
+
+int func_0206A4AC(char *h, char *c)
+{
+    char *base;
+    Ent  *e1;
+    u32   i;
+    int   ok;
+    u32   acc;
+    void *zero;
+    void *zero2;
+
+    ok = 1;
+    base = (h != 0 && *(u32 *)(h + 8) != 0) ? h + *(u32 *)(h + 8) : 0;
+    e1 = (Ent *)(base + *(u16 *)(base + 2));
+    i = 0;
+    if (i >= *(volatile u8 *)&e1->count)
+        goto out;
+    acc = 0;
+    zero = 0;
+    zero2 = 0;
+    do {
+        void *a;
+        void *r3;
+        Ent  *t;
+
+        if (e1 != 0 && i < *(volatile u8 *)&e1->count) {
+            char *p = (char *)e1 + e1->tbl;
+            a = (char *)(p + *(u16 *)(p + 2)) + acc;
+        } else {
+            a = zero;
+        }
+        if (c != 0 && *(u16 *)(c + 0x34) != 0) {
+            r3 = func_0206E62C(c + *(u16 *)(c + 0x34), a);
+        } else {
+            r3 = zero2;
+        }
+        if (r3 != 0) {
+            if (e1 != 0 && i < e1->count) {
+                u16 t2 = e1->tbl;
+                u16 st = *(u16 *)((char *)e1 + t2);
+                t = (Ent *)((char *)e1 + t2 + 4 + st * i);
+            } else {
+                t = 0;
+            }
+            if (!(t->flags & 1))
+                func_0206A3CC(base, t, c, r3);
+        } else {
+            ok = 0;
+        }
+        i++;
+        acc += 0x10;
+    } while (i < e1->count);
+out:
+    return ok;
+}
+
+
+==============================================================================
+Appended 2026-09-21 (closer lane, wave 20)
+==============================================================================
+
+Both residues above were REPRODUCED EXACTLY from the sources recorded in this
+note, under `--cc ../2.0/sp2`: func_0206A3CC is 224 bytes / 2 concrete out at
++0028/+002C, func_0206A2CC is 256 bytes / 9 concrete out at the eight offsets
+listed.  Neither moved.  New spellings tried this pass, all at the same size:
+
+func_0206A3CC (still 2 bytes, +0028 lsr / +002C ldrh register swap)
+  - `z = (u16)z;` moved INSIDE the `w` block, before and after the `w` read
+    (2, 2);
+  - `z` declared as `u16` instead of `u32` (2);
+  - the sum respelled `t + z` (4) and `t + z` with the two `>>1` statements
+    swapped (8) -- both worse, confirming the note's finding that the current
+    pairing is the floor;
+  - `t` reused directly as the destination of `*(u16 *)d` with the guard's
+    flag hoisted to its own `u32 fl = t & 1;` local, both with the `(u16)z`
+    truncation before and after the read (2, 2);
+  - `ip` declared last among the locals (2); `z` declared last (6, worse);
+    `t` declared before `z` (6, worse);
+  - `*(u16 *)b` bound to a named `u16 ob` local declared first (2);
+  - `ip = a + *(u16 *)b;` moved after the guard block (59, much worse);
+  - the guard's polarity flipped, `if (t & 1) t = w; else {...}` (2);
+  - `w` read through `*(volatile u16 *)` (2);
+  - both arms writing BOTH variables, i.e. the else arm carrying a redundant
+    `z = (u16)z;` (232 bytes, SIZE -- the redundant truncation is emitted);
+  - the whole z/t naming swapped through the function (4, worse).
+  Twelve new spellings, floor unchanged at 2.  The residue survives every
+  source-level reordering of the two definitions; it is the allocator's
+  choice of which just-freed register (r4, freed by the `tst` at +0020, or
+  r5, freed by the `add ip` at +0024) receives the truncated +0x2c value.
+
+func_0206A2CC (still 9 bytes, the r8/sb base/accumulator swap)
+  New spellings on top of the note's thirteen, all 256 bytes / 9 out:
+  - the three loop-body locals (`a`, `r3`, `t`) hoisted to function scope in
+    three positions -- first, last, and between `base` and `e1` (9, 9, 9);
+  - `ok = 1` moved after the `base` assignment (9);
+  - `acc = 0` moved after `zero`/`zero2` (9);
+  - `acc` retyped `char *` (34, worse);
+  - the `base` ternary written as an explicit if/else with the store in each
+    arm (30, worse -- the ternary is required).
+  The swap does not respond to declaration order, initialisation order or
+  arm-splitting.  0x0206A4AC was not re-measured separately: its residue is
+  documented above as byte-identical to this one and no lever moved 0x0206A2CC.
+
+==============================================================================
+2026-09-21, closer lane with tools/permute.py: 0x0206A3CC still DIFF 2
+==============================================================================
+
+Reproduced from this note's own recorded source, unchanged: 224 bytes under
+`--cc ../2.0/sp2 --arm`, no relocations, the same two bytes at +0028/+002C
+(`lsr r5, r2, #0x10` / `ldrh r4, [r3]` against `lsr r4` / `ldrh r5`).
+
+PERMUTER, two seeds, and the pair is worth reading together because it is the
+clearest instance yet of the `hill` sampling trap now recorded in
+docs/notes/permuter.md:
+
+  `--mode hill --budget 40 --seed 1`   105 mutations available, FIVE compiles,
+                                        best = baseline at 2
+  `--mode random --budget 40 --seed 7` 41 compiles, best = baseline at 2
+
+`hill` stopped after 5 of a budget of 40 because on a residue where nothing
+improves, every batch is a no-improvement batch and the six restarts are spent
+at once.  The `random` seed is the one that actually sampled the 105-mutation
+space -- all ten of its best-ranked variants are 224/2, spanning `volatile-add`,
+`const-add`, `const-param`, `init-split`, `init-fold`, `decl-swap`, `stmt-swap`
+and two-mutation pairs.  Forty-six compiles between them, floor unmoved.
+
+FOUR STRUCTURAL SPELLINGS ON TOP, aimed at changing WHICH register is free at
+the two definition points rather than at naming them (the note's own reading
+is that this is r4-freed-by-the-`tst` versus r5-freed-by-the-`add ip`):
+ 25.  the +0x2c word read through `*(volatile u32 *)` -- 6 out, WORSE.  The
+      volatile pins the load but costs the truncation its fold.
+ 26.  `t = *(u16 *)(d + 2);` read BEFORE the `ip` computation, so the `tst`'s
+      register frees earlier relative to the `add`.  2.
+ 27.  the whole mask chain folded to one expression with `ip` first,
+      `z = (u16)((*(u32 *)(c + 0x2c)) & ~0xe0000000u);` -- 216 bytes, SIZE
+      wrong (172 out): the single def point lets 2.0 drop the second
+      truncation entirely.  This is a useful negative: the three-statement
+      spelling is load-bearing for the SIZE, not just the residue.
+ 28.  `ip` computed as the very first statement of the function.  2.
+
+Twenty-eight spellings total across the three passes.  The floor is 2 and it
+survives every reordering of the two definitions, which is what the previous
+append concluded; this pass adds that it also survives a 46-compile mechanical
+sweep of the tool's whole mutation vocabulary.  Same class as the mla triple
+of docs/notes/pkt_02063078.c.txt and the smull pair of
+docs/notes/pkt_02072374.c.txt.
+
+Not filed: DIFF, by rule 6.  (0x0206A2CC and 0x0206A4AC were not re-attempted
+this pass; the previous append's measurements stand.)
+re-verified 2026-09-21 by tools/match.py: DIFF, 260 bytes against 264, 199 concrete bytes out, 1.1p1
+
+==============================================================================
+2026-09-22, pseudo-family wave 7 (cluster pkt_0206A17C): all four residues
+reproduced under the CORRECT pin, and the permuter run to exhaustion on two
+==============================================================================
+
+FIRST, A CORRECTION TO THE RE-VERIFIED LINE AT THE FOOT OF THIS FILE.  It
+reads "DIFF, 260 bytes against 264, 199 concrete bytes out, 1.1p1", which is
+func_0206A4AC measured under dsi/1.1p1.  That is the WRONG COMPILER for these
+sources and it understates them badly.  Every one of the three sources
+recorded in this note is a `../2.0/sp2` file -- the header of the
+func_0206A3CC block says so, and the other two carry `compiler: 1.1p1` only
+because the lane that wrote them never updated the field.  Measured this pass:
+
+  function        1.1p1                          ../2.0/sp2
+  func_0206A2CC   252/256, 191 concrete out      256/256,  9 concrete out
+  func_0206A3CC   220/224, 165 concrete out      224/224,  2 concrete out
+  func_0206A4AC   260/264, 199 concrete out      264/264,  9 concrete out
+
+So the pin is worth ~190 bytes on each of these and the 1.1p1 figure should
+not be quoted as the state of the work.  The three sources in this note are
+correct AS RECORDED; only the compiler field needs setting to ../2.0/sp2
+before anyone re-measures them.  This also matches the cluster around them:
+eight members of pseudo-family pkt_0206A17C carry the same pin.
+
+func_0206A3CC -- PERMUTER RUN TO EXHAUSTION, floor still 2
+----------------------------------------------------------
+`tools/permuter.py --explain` prints the residue as exactly
+
+    baseline  DIFF   asm=10   bytes-out=2   size=224/224
+    register substitutions (image -> compiled), by count:
+      r5 -> r4  x1
+      r4 -> r5  x1
+
+a single symmetric pair at the correct size, which is the residue class the
+AST engine exists for.  Both searches were run:
+
+  --mode hill   --budget 800  --jobs 8 --types   315 single mutations tried,
+                                                 NONE improves
+  --mode anneal --budget 2000 --jobs 8 --types   2000 distinct compiles in
+                                                 118s, 34 stalls, floor 2
+
+2315 distinct compiles on top of the 28 hand spellings the three previous
+appends measured.  The floor does not move.
+
+WHY IT CANNOT MOVE, read off the diff rather than guessed.  The two differing
+rows are the DEFINITION points, +0028 `lsr r5, r2, #0x10` (the truncated
++0x2c value) and +002C `ldrh r4, [r3]` (the halfword at *d).  The block that
+CONSUMES them, +0034..+0040, is byte-identical in image and compile:
+
+    +0034  lsl r2, r4, #0xf     |  lsl r2, r4, #0xf
+    +0038  lsl r3, r5, #0xf     |  lsl r3, r5, #0xf
+    +003C  lsr r4, r2, #0x10    |  lsr r4, r2, #0x10
+    +0040  lsr r5, r3, #0x10    |  lsr r5, r3, #0x10
+
+Each value is shifted from rN back into the SAME rN, so the consumer is
+symmetric under the swap and exerts no pressure on it at all.  Nothing
+downstream distinguishes the two registers, which is precisely why no source
+reordering reaches the choice: the allocator is free, and it picks the other
+way.  Anyone returning to this should not try another spelling of the two
+definitions -- that ground is now covered by 2315 compiles plus 28 hand
+variants -- and should treat it as the same immovable allocation tie as the
+mla triple of docs/notes/pkt_02063078.c.txt.
+
+Also corrected while re-reading the image: the note's prose above calls the
+guard arm a `>>1`, but the image spells it `lsl #0xf` then `lsr #0x10`, i.e.
+the shift folded with a u16 truncation (the
+`unequal-shift-pair-is-a-narrowing-cast-folded-with-a-shift` idiom), not a
+bare shift.  The recorded source's `(u16)(z >> 1)` already produces this; the
+prose was just loose.
+
+  /* best source, 224 bytes against 224, 2 concrete bytes out, ../2.0/sp2 */
+  (the func_0206A3CC source recorded verbatim earlier in this file, with
+   `compiler: ../2.0/sp2` in its header)
+  permuter best result line:
+    best      DIFF   asm=10    bytes-out=2    size=224/224
+
+Four further spellings measured this pass, all 2: the `*d` halfword read
+inside each arm of the guard instead of hoisted (228 bytes, SIZE -- worse, and
+confirms the hoist is load-bearing); the `(u16)z` truncation moved inside the
+`w` block after the read; the guard's flag lifted into its own `u32 fl` local
+so `t` is created only in the arms; and the `ip` computation moved above the
+`z` chain.
+
+func_0206A2CC -- PERMUTER RUN TO EXHAUSTION, floor still 9
+----------------------------------------------------------
+Same treatment, same outcome.  `--explain` under the pin:
+
+    baseline  DIFF   asm=45   bytes-out=9   size=256/256
+    register substitutions (image -> compiled), by count:
+      r8 -> sb  x4
+      sb -> r8  x4
+
+again symmetric, again at the correct size, confirming this note's own
+reading that the image puts the guarded base in r8 and the 0x10-strided
+accumulator in sb and the compile swaps them.
+
+  --mode hill   --budget 800  --jobs 8 --types   285 single mutations, none
+                                                 improves
+  --mode anneal --budget 2000 --jobs 8 --types   2000 distinct compiles in
+                                                 156s, floor 9
+
+2285 distinct compiles on top of this note's thirteen plus the second
+append's further spellings.  Unmoved.
+
+  /* best source, 256 bytes against 256, 9 concrete bytes out, ../2.0/sp2 */
+  (the func_0206A2CC source recorded verbatim earlier in this file, with
+   `compiler: ../2.0/sp2` in its header)
+  permuter best result line:
+    best      DIFF   asm=45    bytes-out=9    size=256/256
+
+func_0206E62C's signature was re-checked against the image while doing this,
+since a callee's parameter width is the other place this class of residue
+hides: `cmp r1, #0` / `moveq r0, #0` / `popeq` at 0x0206E630..0x0206E638
+confirms two live pointer parameters and nothing narrower, so the note's
+`extern void *func_0206E62C(void *p, void *q);` stands.
+
+func_0206A4AC -- reproduced at 9, not separately permuted
+----------------------------------------------------------
+264/264 with 9 concrete out under the pin, byte-for-byte the same residue and
+the same eight offsets as func_0206A2CC, exactly as the first append predicted.
+Not permuted separately: the two functions differ only in the table offset
+(K=2 rather than 0) and the context argument, and no lever moved func_0206A2CC.
+
+func_0206A19C -- still not re-attempted
+----------------------------------------------------------
+Unchanged from the first append's description; the prologue spill choice is
+still the blocker and the two levers it lists are still the place to start.
+
+Not filed: DIFF, by rule 6.  Three functions of this cluster DID close this
+pass and are filed in src/matched: func_0206A854, func_0206A8FC and
+func_0206A9DC (see docs/families/cluster_0206A17C.h for the subsystem).
+
+==============================================================================
+2026-09-22, wave 10 second lane (cluster pkt_0206A17C): ALL FOUR CLOSED, EXACT
+==============================================================================
+
+func_0206A19C, func_0206A2CC, func_0206A3CC and func_0206A4AC are now EXACT
+under ../2.0/sp2 and filed in src/matched (shard pkt_0206A17C), together with
+func_0206AB18.  The DIFF sources above are superseded; do not re-work them.
+
+The residues above were never register ties the allocator was free to pick.
+They were in the DECLARATIONS.  This half of the cluster is NitroSystem G3D
+texture/palette binding (NNS_G3dBindMdlTex / NNS_G3dBindMdlPltt and their
+static bindMdl*_Internal_ helpers, func_0206E62C = NNS_G3dGetResDataByName).
+Rewriting each one with the NitroSystem resource structs and static inlines
+closed it within one to three compiles:
+  - 0x0206A3CC (2 bytes): plttBase / vramOffset as u16 locals,
+    vramOffset = (u16)(GfdGetPlttKeyAddr(key) >> 3) with the helper an inline
+    ((key & 0xffff) << 3), and GetMatDataByIdx as an inline with `if (mat)`.
+  - 0x0206A2CC / 0x0206A4AC (9 bytes): the same code with GetMat(mdl) as an
+    inline `if (mdl && mdl->ofsMat) return ...; return 0;`.  The identical
+    guard as a ternary is exactly the r8/sb swap.
+  - 0x0206A19C (never closed before): first compile of the NitroSystem shape.
+Full layouts are in docs/families/cluster_0206A17C.h.

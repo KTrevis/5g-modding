@@ -1,0 +1,168 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0201BD28",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_0201BD28",
+   "address": "0x0201BD28",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201BD28.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WAZA_TOOL_GetParam",
+    "WAZA_TOOL_GetDataParam"
+   ],
+   "addresses": [
+    "0x0201BD28",
+    "0x0201BDB4"
+   ]
+  },
+  {
+   "name": "unit_0201BEB8",
+   "address": "0x0201BEB8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201BEB8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WAZA_TOOL_GetFlag",
+    "WAZA_TOOL_GetDataFlag",
+    "WAZA_TOOL_GetSickCont"
+   ],
+   "addresses": [
+    "0x0201BEB8",
+    "0x0201BF44",
+    "0x0201BF58"
+   ]
+  },
+  {
+   "name": "unit_0201C020",
+   "address": "0x0201C020",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C020.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WAZA_TOOL_GetRankEffectCount",
+    "WAZA_TOOL_GetRankEffect"
+   ],
+   "addresses": [
+    "0x0201C020",
+    "0x0201C0BC"
+   ]
+  },
+  {
+   "name": "unit_0201C158",
+   "address": "0x0201C158",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C158.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WAZA_TOOL_GetMaxPP",
+    "WAZA_TOOL_GetWeather",
+    "WAZA_TOOL_GetCategory"
+   ],
+   "addresses": [
+    "0x0201C158",
+    "0x0201C184",
+    "0x0201C1BC"
+   ]
+  },
+  {
+   "name": "unit_0201C1C8",
+   "address": "0x0201C1C8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C1C8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WAZA_TOOL_GetType",
+    "WAZA_TOOL_GetPower"
+   ],
+   "addresses": [
+    "0x0201C1C8",
+    "0x0201C1D8"
+   ]
+  },
+  {
+   "name": "unit_0201C314",
+   "address": "0x0201C314",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C314.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "WAZA_TOOL_IsDamaging"
+   ],
+   "addresses": [
+    "0x0201C314"
+   ]
+  },
+  {
+   "name": "unit_0201C440",
+   "address": "0x0201C440",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C440.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_QUE_Create"
+   ],
+   "addresses": [
+    "0x0201C440"
+   ]
+  },
+  {
+   "name": "unit_0201C8A4",
+   "address": "0x0201C8A4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0201C8A4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "PRINTSYS_SetJobColor"
+   ],
+   "addresses": [
+    "0x0201C8A4"
+   ]
+  }
+ ]
+}

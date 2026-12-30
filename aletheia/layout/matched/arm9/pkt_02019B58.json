@@ -1,0 +1,36 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02019B58",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02019B58",
+   "address": "0x02019B58",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02019B58.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "POKE_TOOL_SetDefaultName",
+    "POKE_TOOL_SetNameFromSpecies",
+    "POKE_TOOL_LoadExpTable",
+    "POKE_TOOL_GetExpValue",
+    "POKE_TOOL_GetPlateType"
+   ],
+   "addresses": [
+    "0x02019B58",
+    "0x02019B64",
+    "0x02019B94",
+    "0x02019BA4",
+    "0x02019BBC"
+   ]
+  }
+ ]
+}

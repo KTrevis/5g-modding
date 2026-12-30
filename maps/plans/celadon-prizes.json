@@ -1,0 +1,23 @@
+{
+  "zone": 585,
+  "music": 2102,
+  "chunks": [981],
+  "name": "Prize Exchange",
+  "warps": [
+    {"at": [6, 10], "kind": "exit", "to": [575, 4]}
+  ],
+  "props": [
+    {"model": 32769, "at": [6.5, 10.5], "bounds": [5, 10, 3, 1], "passable": true},
+    {"model": 32934, "at": [4.0, 4.5], "bounds": [3, 4, 2, 1]},
+    {"model": 32934, "at": [9.0, 4.5], "bounds": [8, 4, 2, 1]},
+    {"model": 53340, "at": [5.0, 5.5], "bounds": [3, 5, 4, 1]},
+    {"model": 53339, "at": [8.5, 5.5], "bounds": [7, 5, 3, 1]},
+    {"model": 32782, "at": [2.5, 4.5], "bounds": [2, 4, 1, 1]}
+  ],
+  "room": {
+    "bounds": [2, 4, 9, 7],
+    "floor": "km210_036",
+    "wall": "km254_034"
+  },
+  "spawn": [6, 9]
+}

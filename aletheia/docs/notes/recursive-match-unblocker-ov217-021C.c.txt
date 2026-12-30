@@ -1,0 +1,164 @@
+Recursive MATCH unblocker, overlay blocker targets in 0x021C0000..0x021CFFFF
+=============================================================================
+
+Lane scope: find the unresolved targets named as blockers by `src/pending/`
+MATCH files whose target lies in 0x021C0000..0x021CFFFF, match each target
+(and its non-SDK deps) bottom-up in the correct region, then re-verify the
+blocked file and promote it if it turned EXACT.  Every address below is a
+Black-image address.
+
+Target 0x021C09D8 (blocks func_021BA31C, ov217) -- RESOLVED
+----------------------------------------------------------
+0x021C09D8 is an unlabelled 4-byte Thumb tail-call veneer inside a `.word`
+run; its pool word 0x021C09DC names 0x021C0D38.  No listing class can witness
+it (no `func_` label), so it was matched FIRST and now witnesses the veneer
+through the `matched` class.  The chain had to be walked all the way down,
+each link matched before the one above it:
+
+  0x021C2A18  14 B  EXACT  unlabelled leaf in a `.word` run (0x021C2A18).
+                           Store order in the source is +0x14, +0x18, +0x1c,
+                           +0x12; writing +0x18 first puts the `movs` of the
+                           1 in r1 instead of r3 and loses 8 bytes.
+  0x021C29F8   8 B  EXACT  unlabelled veneer, pool 0x021C29FC -> func_021C2A18.
+                           Needs `func_021C2A18 0x021C2A18 thumb ov217` on the
+                           symbols line or the bare name resolves ARM (ov016's
+                           label) and the site stays wildcarded.
+  0x021C0D38  36 B  EXACT  22-byte leaf + 12 bytes of pool.  Tail-calls
+                           func_021C29F8 with two ov217 data loads indexed by
+                           i*0x14 (d_021C3F60 u16, d_021C3F5C u32).  Both data
+                           sites resolve `sole-ref x1`; the callee resolves
+                           `matched`.
+  0x021C09D8   8 B  EXACT  veneer, pool -> func_021C0D38 (matched).
+  func_021BA31C  12 B  EXACT  the original park; +0008 ABS32 func_021C09D8
+                           now `matched x1`.
+
+Files: src/matched/ov217_func_021C2A18.c, ov217_func_021C29F8.c,
+ov217_func_021C0D38.c, ov217_func_021C09D8.c, ov217_func_021BA31C.c.
+Shards: layout/matched/ov217/pkt_ov217_021C09D8.json (4 entries),
+layout/matched/ov217/pkt_ov217_021BA31C.json (1 entry).
+
+Target 0x021C584C (blocks ov099_func_021B98E4) -- RESOLVED
+----------------------------------------------------------
+0x021C584C has no `func_` label in any of the nine overlays whose window holds
+it (ov016, ov021, ov093, ov099, ov111, ov114, ov127, ov136, ov172, ov208), so
+the `label` class cannot fire.  Only ov127 holds it as coherent Thumb code:
+an 8-byte accessor veneer in a four-in-a-row `.word` run
+(0x021C5834/40/4C/58), `ldr r0,[r0,#4]; ldr r3,=func_021C424C; bx r3`.
+
+  0x021C584C   12 B  EXACT  accessor veneer; callee func_021C424C is an
+                            existing ov127 EXACT entry (matched x1).
+  func_021B98E4 12 B EXACT  the park; +0008 ABS32 func_021C584C now
+                            `matched x1` once the symbols line names the
+                            region: `func_021C584C 0x021C584C thumb ov127`.
+
+Shards: layout/matched/ov127/pkt_ov127_021C584C.json,
+layout/matched/ov099/pkt_ov099_021B98E4.json.
+
+Targets d_021C185C / d_021C1860 / d_021C1864 (block func_021BE7A8,
+func_021BE990, func_021BE9A4, ov203) -- ALREADY EXACT, PROMOTED
+----------------------------------------------------------------
+The three parks were already byte-correct with `status: EXACT` in the header
+but had been left in src/pending/.  Dropping the contested `ov203` region token
+from the `data` symbols line lets the function's own region pick the object and
+the +0010 ABS32 resolves `sole-ref/data` (`self:0x021C185C` etc.).  Moved to
+src/matched/ (region-qualified names, since ov204 labels func_021BE7A8 too) and
+verified:
+  layout/matched/ov203/pkt_021BE7A8.json, pkt_021BE990.json, pkt_021BE9A4.json.
+
+Target d_021C3F9C (blocks func_021C0AD8, ov217) -- promoted by a concurrent
+lane; both layout/matched/ov217/pkt_021B9850.json and
+layout/matched/ov217/pkt_ov217_021C0AD8.json now carry 0x021C0AD8 (duplicate
+flagged by `manifest --check`; not this lane's shard).
+
+Residual targets (NOT turned EXACT)
+-----------------------------------
+* 0x021C6534 (blocks func_021881D8, ov021): the target IS an EXACT Thumb
+  entry now (layout/matched/ov021/pkt_021C6534.json), and the call at +011A is
+  a Thumb `bl` to it.  `match.py` still hard-refuses before attestation:
+  `isa_evidence(0x021C6534, region=ov021)` finds no `func_` label in ov021's
+  own listing (the bytes are data there), falls through the overlay-label loop
+  to ov016's ARM label, and reports "the source declares thumb, the image says
+  arm".  A `matched` overlay entry is not consulted by `isa_evidence`.  This
+  needs either a tool change (let a `matched` EXACT overlay entry satisfy,
+  or override, `isa_evidence`) or a Thumb `func_` seed at 0x021C6534 in
+  ov021's listing; both are outside this lane's write set.  The C body is
+  correct: declared `arm ov016` it matches every concrete byte but the two
+  bytes of the call instruction (bl vs blx).
+
+* 0x021C7E14 (blocks ov096_func_02188D5C, ov093) and 0x021C3AC8 (blocks
+  ov217_func_021BE934, ov217): both blocked files are DIFF on register
+  colouring, not on an unwitnessed relocation, so matching the target cannot
+  promote them.  Verified still DIFF this lane.
+
+Wave 10 re-run (same lane scope)
+================================
+Re-derived the unresolved in-range targets from a fresh six-way scan of
+src/pending.  All five ov093 parks, ov096_func_02188D5C, ov217_func_021BE934
+and func_021C3DF4 re-verify with the same verdicts as above; no park turned
+EXACT.  Four open ov093 targets named by those parks were matched bottom-up
+and filed.  Every address Black.
+
+Targets matched
+---------------
+  0x021C8838  40 B  EXACT   Low byte of the +2 halfword <- (u8)a; +0 <- b;
+                            bits 8..14 of +2 cleared (func_0218838).  Two
+                            levers: `(u8)(u16)a` for the double narrowing and
+                            `(int)*h & ~0x7F00` so the pooled mask stays sign
+                            extended (0xFFFF80FF), not 0x000080FF.
+                            src/matched/ov093_func_021C8838.c,
+                            layout/matched/ov093/pkt_ov093_021C8838.json.
+  0x021C8860  44 B  EXACT   Append `val` at p+4+idx*4 and bump the count in
+                            bits 8..14 of the +2 halfword (func_021C8860).  A
+                            7-bit unsigned bitfield struct is what makes the
+                            count unsigned (`bhs`, not `bge`) and yields the
+                            lsl/lsr extraction pair.  Source overlaps the
+                            matched func_021C8838 record layout.
+                            src/matched/ov093_func_021C8860.c,
+                            layout/matched/ov093/pkt_ov093_021C8860.json.
+  0x021C7F68 100 B  EXACT*  Candidate-list builder called by func_021D85F4
+                            (func_021C7F68).  Levers: `volatile u32 n` (the
+                            result is spilled and reloaded around the loop
+                            calls), a `?:` boolean (materialised `movs #1/0`
+                            instead of a short-circuit), and the two u8
+                            locals declared j before i but initialised
+                            together in the for-clause (i->r5, j->r4).
+                            src/matched/ov093_func_021C7F68.c,
+                            layout/matched/ov093/pkt_ov093_021C7F68.json.
+  0x021C88B4  20 B  EXACT*  func_021C88C8(a, func_021C88A4(a,k,b)) (the
+                            record helper named by all five parks).  Both calls
+                            resolve by `label`; no dependency on the packer
+                            below.  src/matched/ov093_func_021C88B4.c,
+                            layout/matched/ov093/pkt_ov093_021C88B4.json.
+
+Recursive dependency found but not matchable
+--------------------------------------------
+  0x021CC9AC  176 B  PARK  func_021C88A4's tail call names 0x021CC9AC, real
+                            unlabelled Thumb code in ov093 that disasm prints
+                            as a `.word` run (it saves no lr).  No listing
+                            labels it and no branch or pool word anywhere
+                            outside func_021C88A4's own range names it, so
+                            `label`, `literal`, `sole-ref/code` and `matched`
+                            all refuse; only matching it can witness it.
+                            Its only data dependency, the size table at
+                            0x021EFE9C/0x021EFE9D, has no referrer outside the
+                            function either (no ARM9 pool word, no
+                            data_objects row), so matching the packer would
+                            cap at MATCH and still not witness func_021C88A4.
+                            src/pending/ov093_func_021C88A4.c parks byte-
+                            identical (MATCH) with this blocker named.
+
+Residuals unchanged
+-------------------
+* 0x021C6534 (blocks func_021881D8, ov021): still an ISA-evidence refusal in
+  match.py, not a witness gap.  The ov021 bytes ARE an exact Thumb setter
+  (src/matched/func_021C6534.c, pkt_021C6534.json) but isa_evidence() reads
+  ov016's ARM `func_` label first and aborts before attestation.  Needs the
+  integrator to seed 0x021C6534 as a Thumb start in ov021's listing
+  (layout/function_starts.txt) or a tool change; outside this lane's write set.
+* The 14 missing ov172 data targets for func_021C3DF4 (0x021C8894..0x021CC070)
+  are string/data starts referenced only by that DIFF function's own pool; no
+  class can witness them and the host is DIFF (register allocation), so none
+  promotes.  g_021CADF0 / g_021CAE28 / g_021CAE14 already resolve sole-ref/data.
+* All five ov093 parks, ov096_func_02188D5C and ov217_func_021BE934 stay DIFF
+  on codegen with every relocation resolved; target matching cannot promote
+  them.

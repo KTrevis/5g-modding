@@ -1,0 +1,74 @@
+func_0202D898 @ 0x0202D898, 54 bytes, thumb, packet pkt_0202D7D8
+verdict: DIFF, compiled 58 against 54.
+
+WHAT IT IS
+----------
+Builds a record out of an argument struct passed by value in the caller's
+frame (its words at +8 and +0x10 of the incoming stack area): both cursors
+come from func_02027710/func_02027714 on the same +8 word, the handle from
+func_020490F4 keyed on the +0x10 half with the mode word from func_020275E4,
+and func_0204AF28 assembles the pair into it; the handle is released before
+the assembled record is returned.
+
+    u32 func_0202D898(u32 a0, u32 a1, u32 a2, u32 a3, struct Args args)
+    {
+        u32 p = func_02027710(args.w2);
+        u32 q = func_02027714(args.w2);
+        void *h = func_020490F4(func_020275E4(), args.key);
+        u32 r = func_0204AF28(h, p, q, args.key);
+
+        func_02049238(h);
+        return r;
+    }
+
+The struct is the right model (a by-value aggregate whose first unused words
+pad it, with the u16 key at +0x10) - the original's `add r7, sp, #0x18` is
+`&args` and its `ldrh r1, [r7, #0x10]` is `args.key`.  All six calls, all five
+relocations (four `matched`, one `label`) and the register assignment for p,
+q, h and the result are right.
+
+WHAT IS STILL WRONG
+-------------------
+The original re-reads the incoming word at [sp+0x20] for the second call and
+this file does not:
+
+    0202D89A  ldr r0, [sp, #0x20]        ldr r5, [sp, #0x20]
+    0202D89C  bl  func_02027710          adds r0, r5, #0
+    0202D8A2  ldr r0, [sp, #0x20]        adds r0, r5, #0
+    0202D8A4  bl  func_02027714          bl func_02027714
+
+Both callers take the word by value, so nothing they do can modify the
+caller's frame, and this front end proves it and keeps the value in r5 across
+the call.  The original reloads.  Tried: the word as a struct member, as
+`*(u32 *)((u8 *)&args + 8)`, with `&args` bound to a pointer local, with the
+argument declared `volatile` (which reloads but also un-predicates the two
+`ldrh` reads and costs more than it fixes), and the arity written as six or
+seven scalars instead of one aggregate - and there is no cut that helps,
+because the site is an incoming argument, not an image address.
+
+2026-09-20 addendum (pkt_0202D7D8 re-attempt)
+----------------------------------------------
+Revisited while working the rest of this packet. Confirmed the struct-by-
+value model above is consistent with the packet's two now-EXACT siblings,
+func_0202D8D0 and func_0202D934 (both filed this session): those callers
+build the *exact same* five-call sequence (func_02017E88 x4 with selectors
+5/0x6f/0x6e/0x4c, func_02017EB4 x1) and forward straight into
+func_0202D7D8's already-EXACT 10-scalar signature with NO padding gap
+between the last register arg and the trailing scalars -- i.e. this
+compiler (-O4,p, dsi/1.1p1) does not reserve stack for a parameter unless
+it is genuinely read, and reserves exactly one word per one that is.
+
+Tried extending the plain-scalar model from those siblings to this
+function too (4 dead leading ints + 2 live trailing values, no struct) as
+an alternative to the aggregate: could not land the frame shape that way
+either (compiled `ldr r5,[sp,#0x18]` vs the listing's `[sp,#0x20]`, and the
+compiled prologue drops `r3`/`r7` the original's `push` keeps live) without
+guessing extra dead parameters that contradict the "no reservation for
+unused" rule established above. This is the same reload-across-a-call
+obstacle the original note already isolated, not a new blocker; did not
+find a way past it in a few further tries, so leaving this DIFF/near-miss
+as-is rather than re-deriving the earlier analysis. func_0202D9A4 (also in
+this packet) forwards its own five-call result set into this function and
+is blocked transitively on the same open question -- see
+docs/notes/func_0202D9A4.c.txt.
+re-verified 2026-09-21: no recoverable source in this note

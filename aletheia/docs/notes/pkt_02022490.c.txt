@@ -1,0 +1,832 @@
+/*
+ * function: func_02022490
+ * address:  0x02022490
+ * packet:   pkt_02022490
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF (documented near miss)
+ * symbols:
+ *   data_021468A4  0x021468A4  data
+ *   func_02022478  0x02022478  thumb
+ *   func_020225F0  0x020225F0  thumb
+ *
+ */
+
+typedef unsigned char u8;
+typedef unsigned int  u32;
+
+typedef void (*Fn)(void);
+
+extern const u32 data_021468A4[];
+extern void func_02022478(void);
+extern void func_020225F0(void);
+extern u32  func_02005624(Fn fn, void *p, u32 z);
+
+void func_02022490(u8 *o, u32 a, u32 b, u32 i)
+{
+    u32 *arr = (u32 *)o;
+
+    if (arr[4] == 0 && arr[5] == 0) {
+        *(u32 *)((u8 *)data_021468A4 + 0x54) = func_02005624(func_02022478, o, 0);
+    }
+    arr[i] = a;
+    if (b != 0) {
+        arr[i + 2] = b;
+    } else {
+        arr[i + 2] = (u32)func_020225F0;
+    }
+    arr[i + 4] = 1;
+}
+
+/*
+ * NEAR MISS (DIFF): legend: '*' concrete mismatch, '~' relocation field (wildcarded)
+ */
+
+/*
+ * function: func_02022568
+ * address:  0x02022568
+ * packet:   pkt_02022490
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   DIFF (documented near miss)
+ * symbols:
+ *   data_020A73C8  0x020A73C8  data
+ *   func_020225D4  0x020225D4  thumb
+ *
+ */
+
+typedef unsigned char u8;
+typedef unsigned short u16;
+typedef unsigned int  u32;
+
+typedef void (*Task)(void);
+
+extern const u8 data_020A73C8[];
+extern void func_020225D4(void);
+extern void *func_02030734(int a, int b, int c, void *d, int e);
+extern void func_020056A0(Task fn, void *arg, u32 prio);
+
+void func_02022568(u32 a, u32 b, u32 c)
+{
+    void *p = func_02030734((u16)((c & 0x7FFF) | 0x8000), 8, 0,
+                            (void *)data_020A73C8, 0x401);
+
+    *(u32 *)p = a;
+    *(u32 *)((u8 *)p + 4) = b;
+    func_020056A0(func_020225D4, p, 8 << 7);
+}
+
+/*
+ * NEAR MISS (DIFF): legend: '*' concrete mismatch, '~' relocation field (wildcarded)
+ */
+
+======================================================================
+// 0x02022490  func_02022490  size 64  isa thumb
+// verdict: DIFF
+//   * +0006    adds r6, r1, #0                        | adds r7, r1, #0
+//   * +0008    adds r4, r2, #0                        | adds r6, r2, #0
+//   * +000A    adds r7, r3, #0                        | adds r4, r3, #0
+//   * +0016    ldr r0, [pc, #0x28]                    | ldr r0, [pc, #0x30]
+//   * +0020    ldr r1, [pc, #0x20]                    | ldr r1, [pc, #0x28]
+//   * +0024    lsls r2, r7, #2                        | lsls r0, r4, #2
+//   * +0026    str r6, [r5, r2]                       | str r7, [r5, r0]
+//   * +0028    cmp r4, #0                             | cmp r6, #0
+//   * +002A    beq #0x20224c2                         | beq #0x20224c4
+//   * +002C    adds r0, r5, r2                        | adds r0, r4, #2
+//   * +002E    str r4, [r0, #8]                       | lsls r0, r0, #2
+//   * +0030    b #0x20224c8                           | str r6, [r5, r0]
+//   * +0032    ldr r1, [pc, #0x14]                    | b #0x20224cc
+//   * +0034    adds r0, r5, r2                        | adds r0, r4, #2
+//   * +0036    str r1, [r0, #8]                       | ldr r1, [pc, #0x18]
+//   * +0038    movs r1, #1                            | lsls r0, r0, #2
+//   * +003A    adds r0, r5, r2                        | str r1, [r5, r0]
+//   * +003C    str r1, [r0, #0x10]                    | adds r0, r4, #4
+//   * +003E    pop {r3, r4, r5, r6, r7, pc}           | movs r1, #1
+//   * +0040    movs r4, #0x79                         | lsls r0, r0, #2
+//   * +0042    lsls r2, r0, #8                        | str r1, [r5, r0]
+//   * +0044    ldr r4, [r4, #8]                       | pop {r3, r4, r5, r6, r7, pc}
+//   * +0046    lsls r4, r2, #8                        | mov r8, r8
+//   * +0048    movs r5, #0xf1                         | movs r4, #0x79                         <- ABS32 func_02022478 [resolved: matched]
+//   * +004C    push {r3, r4, r5, r6, r7, lr}          | ldr r4, [r4, #8]                       <- ABS32 g_021468A4 [resolved: literal]
+//   * +004E    adds r5, r0, #0                        | lsls r4, r2, #8
+//   * +0050    lsls r4, r1, #2                        | movs r5, #0xf1                         <- ABS32 func_020225F0 [resolved: literal]
+//   * +0052    movs r6, #0                            | lsls r2, r0, #8
+/*
+ * function: func_02022490
+ * address:  0x02022490
+ * packet:   pkt_02022490
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_02022478  0x02022478  thumb
+ *   func_020225F0  0x020225F0  thumb
+ *   g_021468A4     0x021468A4  data
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+struct S {
+    u32 pad00[4];
+    u32 f10;
+    u32 f14;
+};
+
+extern void *func_02005624(void *fn, void *p, u32 z);
+extern void  func_02022478(void);
+extern void  func_020225F0(void);
+extern char  g_021468A4[];
+
+void func_02022490(struct S *p, void *a1, void *a2, int idx)
+{
+    if (p->f10 == 0 && p->f14 == 0) {
+        *(void **)(g_021468A4 + 0x54) = func_02005624((void *)func_02022478, p, 0);
+    }
+    ((u32 *)p)[idx] = (u32)a1;
+    if (a2 != 0) {
+        ((u32 *)p)[idx + 2] = (u32)a2;
+    } else {
+        ((u32 *)p)[idx + 2] = (u32)func_020225F0;
+    }
+    ((u32 *)p)[idx + 4] = 1;
+}
+======================================================================
+// 0x020224dc  func_020224DC  size 50  isa thumb
+// verdict: DIFF
+//   * +0002    adds r5, r0, #0                        | adds r4, r1, #0
+//   * +0004    lsls r4, r1, #2                        | adds r5, r0, #0
+//   * +0006    movs r6, #0                            | adds r0, r4, #4
+//   * +0008    adds r0, r5, r4                        | movs r6, #0
+//   * +000A    str r6, [r0, #0x10]                    | lsls r0, r0, #2
+//   * +000C    ldr r0, [r5, #0x10]                    | str r6, [r5, r0]
+//   * +000E    cmp r0, #0                             | ldr r0, [r5, #0x10]
+//   * +0010    bne #0x2022502                         | cmp r0, #0
+//   * +0012    ldr r0, [r5, #0x14]                    | bne #0x2022504
+//   * +0014    cmp r0, #0                             | ldr r0, [r5, #0x14]
+//   * +0016    bne #0x2022502                         | cmp r0, #0
+//   * +0018    ldr r7, [pc, #0x18]                    | bne #0x2022504
+//   * +001A    ldr r0, [r7, #0x54]                    | ldr r7, [pc, #0x1c]
+//   * +001C    cmp r0, #0                             | ldr r0, [r7, #0x54]
+//   * +001E    beq #0x2022502                         | cmp r0, #0
+//   * +0020    blx #0x2030eac                         | beq #0x2022504
+//   * +0022    d6 ec 7e 65                            | blx #0x2030eac                         <- THM_CALL func_02030EAC [resolved: label]
+//   * +0024    str r6, [r7, #0x54]                    | d6 ec
+//   * +0026    ldr r1, [pc, #0x10]                    | str r6, [r7, #0x54]
+//   * +0028    adds r0, r5, r4                        | adds r0, r4, #2
+//   * +002A    str r1, [r0, #8]                       | ldr r1, [pc, #0x10]
+//   * +002C    movs r0, #0                            | lsls r0, r0, #2
+//   * +002E    str r0, [r5, r4]                       | str r1, [r5, r0]
+//   * +0030    pop {r3, r4, r5, r6, r7, pc}           | movs r1, #0
+//   * +0032    mov r8, r8                             | lsls r0, r4, #2
+//   * +0034    ldr r4, [r4, #8]                       | str r1, [r5, r0]
+//   * +0036    lsls r4, r2, #8                        | pop {r3, r4, r5, r6, r7, pc}
+//   * +0038    movs r5, #0xf1                         | ldr r4, [r4, #8]                       <- ABS32 g_021468A4 [resolved: literal]
+//   * +003A    lsls r2, r0, #8                        | lsls r4, r2, #8
+//   * +003C    push {r3, r4, r5, r6, r7, lr}          | movs r5, #0xf1                         <- ABS32 func_020225F0 [resolved: literal]
+//   * +003E    adds r5, r0, #0                        | lsls r2, r0, #8
+/*
+ * function: func_020224DC
+ * address:  0x020224DC
+ * packet:   pkt_02022490
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_020225F0  0x020225F0  thumb
+ *   func_02030EAC  0x02030EAC  arm
+ *   g_021468A4     0x021468A4  data
+ */
+
+typedef unsigned int u32;
+
+struct S {
+    u32 pad00[4];
+    u32 f10;
+    u32 f14;
+};
+
+extern void func_02030EAC(void *p);
+extern void func_020225F0(void);
+extern char g_021468A4[];
+
+void func_020224DC(struct S *p, int idx)
+{
+    ((u32 *)p)[idx + 4] = 0;
+    if (p->f10 == 0 && p->f14 == 0) {
+        if (*(void **)(g_021468A4 + 0x54) != 0) {
+            func_02030EAC(*(void **)(g_021468A4 + 0x54));
+            *(void **)(g_021468A4 + 0x54) = 0;
+        }
+    }
+    ((u32 *)p)[idx + 2] = (u32)func_020225F0;
+    ((u32 *)p)[idx] = 0;
+}
+
+
+========================================================================
+
+func_02022490 @ 0x02022490  -- DIFF residue (lane 2, 0-64 byte band)
+
+Compiler 1.1p1, -O4,p -proc arm946e, thumb.  Everything
+outside the rows at the bottom is byte-identical, so this is
+a near miss, not a codegen failure.  Residue: four bytes: the guard block's call setup differs.
+
+---- source (scratch/lane2/func_02022490.c) ----
+/*
+ * function: func_02022490
+ * address:  0x02022490
+ * packet:   pkt_02022490
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ * symbols:
+ *   sub_020268A4_Sys  0x020268A4  data
+ */
+
+typedef unsigned int u32;
+
+extern void *func_02005624(int a0, void *a1, int a2);
+extern char sub_020268A4_Sys[];
+extern void func_02022478(void);
+extern void func_020225F0(void);
+
+void func_02022490(char *p, int a1, int a2, int a3)
+{
+    if (*(u32 *)(p + 0x10) == 0 && *(u32 *)(p + 0x14) == 0)
+        *(u32 *)(sub_020268A4_Sys + 0x54) =
+            (u32)func_02005624((int)func_02022478, p, 0);
+    *(u32 *)(p + a3 * 4) = a1;
+    if (a2 != 0)
+        *(u32 *)(p + a3 * 4 + 8) = a2;
+    else
+        *(u32 *)(p + a3 * 4 + 8) = (u32)func_020225F0;
+    *(u32 *)(p + a3 * 4 + 0x10) = 1;
+}
+
+---- mismatching rows (ORIGINAL | COMPILED) ----
+* +0016 ldr r0, [pc, #0x28] | ldr r0, [pc, #0x24]
+* +0020 ldr r1, [pc, #0x20] | ldr r1, [pc, #0x1c]
+* +0024 lsls r2, r7, #2 | lsls r0, r7, #2
+* +0026 str r6, [r5, r2] | adds r1, r5, r0
+* +0028 cmp r4, #0 | str r6, [r5, r0]
+* +002A beq #0x20224c2 | cmp r4, #0
+* +002C adds r0, r5, r2 | beq #0x20224c2
+* +002E str r4, [r0, #8] | str r4, [r1, #8]
+* +0030 b #0x20224c8 | b #0x20224c6
+* +0032 ldr r1, [pc, #0x14] | ldr r0, [pc, #0x10]
+* +0034 adds r0, r5, r2 | str r0, [r1, #8]
+* +0036 str r1, [r0, #8] | movs r0, #1
+* +0038 movs r1, #1 | str r0, [r1, #0x10]
+* +003A adds r0, r5, r2 | pop {r3, r4, r5, r6, r7, pc}
+* +003C str r1, [r0, #0x10] | movs r4, #0x79 <- ABS32 func_02022478 [resolved: matched]
+* +003E pop {r3, r4, r5, r6, r7, pc} | lsls r2, r0, #8
+~ +0040 movs r4, #0x79 | movs r0, r0 <- ABS32 sub_020268A4_Sys [wildcard]
+~ +0042 lsls r2, r0, #8 | movs r0, r0
+* +0044 ldr r4, [r4, #8] | movs r5, #0xf1 <- ABS32 func_020225F0 [resolved: literal]
+* +0046 lsls r4, r2, #8 | lsls r2, r0, #8
+
+
+========================================================================
+
+func_020224DC @ 0x020224DC  -- DIFF residue (lane 2, 0-64 byte band)
+
+Compiler 1.1p1, -O4,p -proc arm946e, thumb.  Everything
+outside the rows at the bottom is byte-identical, so this is
+a near miss, not a codegen failure.  Residue: four bytes: the same guard block as func_02022490.
+
+---- source (scratch/lane2/func_020224DC.c) ----
+/*
+ * function: func_020224DC
+ * address:  0x020224DC
+ * packet:   pkt_02022490
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ * symbols:
+ *   sub_020268A4_Sys  0x020268A4  data
+ */
+
+typedef unsigned int u32;
+
+extern char sub_020268A4_Sys[];
+extern void func_020225F0(void);
+extern void func_02030EAC(u32 a0);
+
+void func_020224DC(char *p, int a1)
+{
+    u32 v;
+
+    *(u32 *)(p + a1 * 4 + 0x10) = 0;
+    if (*(u32 *)(p + 0x10) == 0 && *(u32 *)(p + 0x14) == 0) {
+        v = *(u32 *)(sub_020268A4_Sys + 0x54);
+        if (v != 0) {
+            func_02030EAC(v);
+            *(u32 *)(sub_020268A4_Sys + 0x54) = 0;
+        }
+    }
+    *(u32 *)(p + a1 * 4 + 8) = (u32)func_020225F0;
+    *(u32 *)(p + a1 * 4) = 0;
+}
+
+---- mismatching rows (ORIGINAL | COMPILED) ----
+* +0000 push {r3, r4, r5, r6, r7, lr} | push {r4, r5, r6, lr}
+* +0002 adds r5, r0, #0 | lsls r1, r1, #2
+* +0004 lsls r4, r1, #2 | adds r5, r0, r1
+* +0006 movs r6, #0 | movs r4, #0
+* +0008 adds r0, r5, r4 | str r4, [r5, #0x10]
+* +000A str r6, [r0, #0x10] | ldr r1, [r0, #0x10]
+* +000C ldr r0, [r5, #0x10] | cmp r1, #0
+* +000E cmp r0, #0 | bne #0x2022500
+* +0010 bne #0x2022502 | ldr r0, [r0, #0x14]
+* +0012 ldr r0, [r5, #0x14] | cmp r0, #0
+* +0014 cmp r0, #0 | bne #0x2022500
+* +0016 bne #0x2022502 | ldr r6, [pc, #0x18]
+* +0018 ldr r7, [pc, #0x18] | ldr r0, [r6, #0x54]
+* +001A ldr r0, [r7, #0x54] | cmp r0, #0
+* +001C cmp r0, #0 | beq #0x2022500
+* +001E beq #0x2022502 | blx #0x2030eac <- THM_CALL func_02030EAC [resolved: label]
+* +0020 blx #0x2030eac | d8 ec 74 65
+* +0022 d6 ec | str r4, [r6, #0x54]
+* +0024 str r6, [r7, #0x54] | ldr r0, [pc, #0xc]
+* +0026 ldr r1, [pc, #0x10] | str r0, [r5, #8]
+* +0028 adds r0, r5, r4 | movs r0, #0
+* +002A str r1, [r0, #8] | str r0, [r5]
+* +002C movs r0, #0 | pop {r4, r5, r6, pc}
+* +002E str r0, [r5, r4] | mov r8, r8
+~ +0030 pop {r3, r4, r5, r6, r7, pc} | movs r0, r0 <- ABS32 sub_020268A4_Sys [wildcard]
+~ +0032 mov r8, r8 | movs r0, r0
+* +0034 ldr r4, [r4, #8] | movs r5, #0xf1 <- ABS32 func_020225F0 [resolved: literal]
+* +0036 lsls r4, r2, #8 | lsls r2, r0, #8
+
+------------------------------------------------------------------
+lane 2, third band pass: 33 bytes, and the residue is one register choice.
+
+The parameter copies CAN be made to come out exactly right, which the note's
+spellings never managed.  What does it is writing the three tail stores as
+byte-offset arithmetic on one scaled index instead of array indexing:
+
+    u32 idx4 = (u32)idx << 2;
+
+    if (p->f10 == 0 && p->f14 == 0) {
+        *(void **)(g_021468A4 + 0x54) =
+            func_02005624((void *)func_02022478, p, 0);
+    }
+    *(u32 *)((u8 *)p + idx4) = (u32)a1;
+    if (a2 != 0) {
+        *(u32 *)((u8 *)p + idx4 + 8) = (u32)a2;
+    } else {
+        *(u32 *)((u8 *)p + idx4 + 8) = (u32)func_020225F0;
+    }
+    *(u32 *)((u8 *)p + idx4 + 0x10) = 1;
+
+Rows +0000..+0014 now match byte for byte, i.e. r5 = p, r6 = a1, r4 = a2,
+r7 = idx, exactly as the original.  The note's `((u32 *)p)[idx]` form
+allocates a1 to r7 and cascades through the whole function (47 bytes).
+
+What is left is the index temporary.  The original keeps it in r2 and
+recomputes the address inside each arm:
+
+    +0024  lsls r2, r7, #2      +0026  str r6, [r5, r2]
+    +002C  adds r0, r5, r2      +002E  str r4, [r0, #8]
+    +0034  adds r0, r5, r2      +0036  str r1, [r0, #8]
+    +003A  adds r0, r5, r2      +003C  str r1, [r0, #0x10]
+
+This front end puts the index in r0 and hoists the base address into r1 once:
+
+    lsls r0, r7, #2   adds r1, r5, r0   str r6, [r5, r0]
+    str r4, [r1, #8]  ...               str r1, [r1 + #0x10]
+
+Everything else - the guard, the two pool words, the else arm's
+`ldr r1, [pc]` and the shared tail - is byte-identical.  Tried this pass, all
+33 bytes or worse: `u32 i = idx;` with `((u32 *)p)[i]` / `[i + 2]`; `int k =
+idx << 2` with a `u32 *q` base (the note's array form); `idx4` with the else
+arm's store moved after the guard; `u32 idx` instead of `int idx`; and the
+byte-offset form with `(void *)p` passed to func_02005624.
+
+Every relocation in this file already resolves (func_02022478 is `matched`; the
+rest are label/literal), so this row is one allocator choice away from EXACT
+and would then release src/pending/func_020225B4.c, whose only open site names
+0x02022490.  The allocator prefers r0 for a fresh temporary here and r2 there;
+nothing in the C selects it.
+
+
+==============================================================================
+func_02022518  0x02022518  THUMB  original 80 bytes, compiled 76 bytes  verdict DIFF
+==============================================================================
+
+61 concrete bytes differ. The frame is right (push {r3,r4,r5,r6,r7,lr}) but the
+original reads the 5th argument with ldr r0, [sp, #0x18]; lsls r0, r0, #0x10;
+lsrs r1, r0, #0x10 where the pinned front end emits add r0, sp, #0x18; ldrh r1, [r0],
+so every instruction from +000E on is shifted 2 bytes. Relocations (2 of 2) resolve:
+THM_CALL func_02030734 at +0026 and THM_CALL func_020056A0 at +003A. Not evidence-capped:
+this is the frame/argument-access class, same family as the pkt_0201F81C residue.
+Moved here from src/matched/func_02022518.c by the integrator after it verified DIFF.
+
+/*
+ * function: func_02022518
+ * address:  0x02022518
+ * packet:   pkt_02022490
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_02030734  0x02030734  arm
+ *   func_020056A0  0x020056A0  thumb
+ */
+
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+extern void *func_02030734(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4);
+extern void  func_020056A0(u32 a0, void *a1, u32 a2);
+
+void func_02022518(u32 a0, u32 a1, u32 a2, u32 a3, u16 a4)
+{
+    void *p;
+
+    p = func_02030734((u16)(((u16)a4 & 0x7FFF) | 0x8000), 0x10, 0, 0x020A73C8, 0x3E8);
+    *(u32 *)p = a0;
+    *(u32 *)((char *)p + 4) = a1;
+    *(u32 *)((char *)p + 8) = a2;
+    *(u32 *)((char *)p + 0xC) = a3;
+    func_020056A0(0x020225B5, p, 0x400);
+}
+
+
+========================================================================
+2026-09-21, unblock lane: func_02022490 @ 0x02022490, still DIFF.
+
+Best residual reached: 29 concrete bytes, 72 compiled against the
+original's 76.  The PROLOGUE IS NOW EXACT -- all of +0x00..+0x14
+(the push, the four argument copies in the original's r5/r6/r4/r7
+order, both guard loads and both `bne`) is byte-identical, which the
+two earlier passes in this file never got.  The C that does it is the
+lane-2 version at the bottom of this file, with the data symbol
+renamed to `g_021468A4` and declared `extern char g_021468A4[]`:
+
+    void func_02022490(char *p, int a1, int a2, int a3)
+    {
+        if (*(u32 *)(p + 0x10) == 0 && *(u32 *)(p + 0x14) == 0)
+            *(u32 *)(g_021468A4 + 0x54) =
+                (u32)func_02005624((int)func_02022478, p, 0);
+        *(u32 *)(p + a3 * 4) = a1;
+        if (a2 != 0)
+            *(u32 *)(p + a3 * 4 + 8) = a2;
+        else
+            *(u32 *)(p + a3 * 4 + 8) = (u32)func_020225F0;
+        *(u32 *)(p + a3 * 4 + 0x10) = 1;
+    }
+
+WHAT IS LEFT is one decision and it is the whole 29 bytes.  The image
+keeps the scaled index `r2 = a3 * 4` live and RECOMPUTES the slot base
+`adds r0, r5, r2` FRESH before every one of the three offset stores:
+
+    +0024 lsls r2, r7, #2          <- index scaled once, kept in r2
+    +0026 str  r6, [r5, r2]        <- slot[0], register-offset
+    +002C adds r0, r5, r2          <- base recomputed (1)
+    +002E str  r4, [r0, #8]
+    +0034 adds r0, r5, r2          <- base recomputed (2)
+    +0036 str  r1, [r0, #8]
+    +003A adds r0, r5, r2          <- base recomputed (3)
+    +003C str  r1, [r0, #0x10]
+
+mwccarm 1.1p1 does the opposite at every spelling tried: it computes
+`adds r1, r5, r0` ONCE above the `if` and reuses r1 in both arms and
+after the join, which is 4 bytes shorter and shifts every branch target
+and both pool loads (+0x16, +0x20, +0x32) by 4.  The three pool words
+at the tail are then permuted, which is the rest of the 29.
+
+Measured and rejected this pass, all held at 29 / 72 bytes unless noted:
+  `off = a3 * 4` bound to a local, all three stores `p + off + K`   29
+  a `u32 *q = (u32 *)p` cursor, stores as q[a3], q[a3+2], q[a3+4]   84 bytes
+  a `Slot` struct cast written out fresh at each store,
+    ((Slot *)(p + a3 * 4))->f8 etc.                                 29
+  array-subscript spelling *(u32 *)&p[a3 * 4 + K]                   80 bytes
+
+So binding the offset, casting to a struct per store and re-spelling
+the address arithmetic all fail: the CSE happens after the source shape
+is gone.  What is NOT yet tried, and is the next lever: the store to
+slot[0] at +0x26 uses the REGISTER-OFFSET form `str r6, [r5, r2]` while
+the other three use `[r0, #imm]`, so the original is treating slot[0]
+and slots[2]/[4] as different addressing shapes.  A source that writes
+the first store through the index and the later ones through a pointer
+that is re-derived inside each arm (rather than one uniform spelling
+for all four) is the shape to try.  Failing that, this has the profile
+of the per-file compiler pin family in docs/FRONTEND-PINS.md -- the
+image KEEPS a recomputation the build folds away, which is the "kept
+constants" tell -- but no probe was licensed for this address on this
+pass and none was run, so that is a hypothesis, not a measurement.
+
+Consequence for the blocked pending files: unchanged.  This function is
+the only image-wide caller of both func_02022518 and func_020225B4, so
+src/pending/func_02022518.c and src/pending/func_020225B4.c (a mutual
+cycle) stay capped at MATCH until this address is filed EXACT.
+========================================================================
+
+
+========================================================================
+2026-09-21 (closer lane, permuter pass): func_02022490 @ 0x02022490.
+Residue 29 -> 16, and the SIZE is now right (76 == 76).  Still DIFF.
+========================================================================
+
+The previous entry's C reaches 72 bytes against the original's 76 with 29
+concrete out.  This pass fixes the size and more than halves the residue,
+and it does it with the exact lever that entry nominated as untried: a
+MIXED spelling, the first store written through the index and the later
+three through a pointer re-derived at each store.
+
+The 16-byte C:
+
+    void func_02022490(char *p, int a1, int a2, int a3)
+    {
+        int i4;
+
+        if (*(u32 *)(p + 0x10) == 0 && *(u32 *)(p + 0x14) == 0)
+            *(u32 *)(g_021468A4 + 0x54) =
+                (u32)func_02005624((int)func_02022478, p, 0);
+
+        i4 = a3 * 4;
+        *(u32 *)(p + i4) = a1;
+        if (a2 != 0)
+            ((u32 *)((char *)p + i4))[2] = a2;
+        else
+            ((u32 *)((char *)p + i4))[2] = (u32)func_020225F0;
+        ((u32 *)((char *)p + i4))[4] = 1;
+    }
+
+Two conditions on it, both load-bearing and both measured:
+
+ 1. `i4` must be DECLARED at the top and ASSIGNED after the guard.  Folding
+    the two together, `int i4 = a3 * 4;` above the `if`, costs four bytes
+    (back to 72) and takes the residue to 36.  The image's `lsls r2, r7, #2`
+    sits at +0x24, after the call, and only the split form puts it there.
+
+ 2. The first store must NOT use the `[2]`/`[4]` subscript spelling.  With
+    all four stores written the same way (either all byte-offset or all
+    subscript) the residue is 29 or 33.  It is the asymmetry that works,
+    which is exactly what the previous entry predicted from the image's
+    own mix of `str r6,[r5,r2]` (register offset) against three
+    `str rN,[r0,#imm]`.
+
+With this, +0x00..+0x22 and +0x28..+0x30 are byte-identical, BOTH branch
+targets are right, and all three tail pool words now land at the correct
+addresses (the previous entry's pool permutation is gone).  The 16 left are
+one register-role swap in +0x24..+0x3E:
+
+    original   index -> r2,  slot base -> r0,  stored value -> r1
+    compiled   index -> r0,  slot base -> r1,  stored value -> r0
+
+Nothing is missing, extra or reordered; `adds rB, r5, rIdx` is recomputed
+before each of the three offset stores in both, as it must be.
+
+Also measured this pass, on top of that 16-byte baseline, no change:
+  the guard as `!!a2`, and as `0 != a2`                        16
+  func_02005624 redeclared to return u32 and take a function
+    pointer, dropping both casts                               16
+  the stored value bound to a local `v` in each arm            16
+  the tail constant bound to a local `one = 1`                 16
+  a `u32 *q` re-assigned inside each arm and again at the tail 16
+  a3 declared unsigned                                     72 bytes, 36
+  a2 declared void *, with written-out arms                76 bytes, 23
+  written-out arms (each arm carrying its own `= 1` store)  76 bytes, 23
+  `volatile` on the store targets                          72 bytes, 29
+  `volatile int i4`                                        88 bytes, 82
+  a `char *volatile` base alias                            84 bytes, 69
+  a `goto tail;` from the a2 arm to the shared `= 1` store  72 bytes, 29
+  a fresh `char *q = p + i4;` inside each arm               72 bytes, 32
+
+tools/permute.py found nothing on either baseline and MISBEHAVED on both:
+on the 29-byte source it reported "mutations available: 32" and then ran
+ONE compile (the baseline) and stopped; on the 16-byte source it reported
+26 available and ran three.  See the field report in docs/notes/permuter.md.
+
+Consequence for the blocked pending files: unchanged.  src/pending/
+func_02022518.c and src/pending/func_020225B4.c stay capped at MATCH.
+
+========================================================================
+2026-09-21, closer lane: the 16-byte baseline re-measured, permuter now
+works and finds nothing, and the ../2.0/sp2 probe is negative
+========================================================================
+
+The previous entry's 16-byte C was re-derived verbatim and re-measured:
+`match.py one --thumb --cc 1.1p1` gives **76 bytes, 16 concrete out**,
+exactly as recorded. The baseline is sound and both of its load-bearing
+conditions (the split `i4` declaration, the mixed byte-offset/subscript
+store spelling) reproduce.
+
+**The permuter defect that entry reported is fixed, and the re-run is a
+clean negative.** The previous entry could not get a real search out of
+`tools/permute.py` (one compile of 32 available, three of 26). The
+2026-09-21 fixes in `docs/notes/permuter.md` resolve it, and this pass got
+full-budget runs on this exact source:
+
+* `--mode hill --budget 22 --seed 1`: **22 of 22 compiles spent**, 0 cached.
+  Top ten all tie the baseline at 16: `swap'+'` at five different sites,
+  `param-signedness` on `a1`, `a2`, `i4`, `swap'!='@L37`.
+* `--mode random --budget 22 --seed 7`: **23 compiles**, including the
+  double mutations `hill` does not reach (`swap'!='@L37, swap'+'@L38`;
+  `swap'+'@L41, param-signedness[a3]`; `swap'+'@L31, swap'!='@L37`).
+  Nothing below 16.
+
+So the operand-order and signedness axes are now exhausted mechanically, not
+just by hand. That closes out the previous entry's "also measured" list
+rather than extending it: 45 compiles across both modes, no variant under 16.
+
+**One compiler probe, negative.** This region carries many `../2.0/sp2`
+pins, so the pin was worth one measurement on a residue this settled:
+`--cc ../2.0/sp2` gives **76 bytes, 16 concrete out** -- the identical
+count, not an improvement and not a regression. Both front ends make the
+same register-role choice here, which is itself informative: the swap
+(index -> r2 / base -> r0 / value -> r1 in the image, against index -> r0 /
+base -> r1 / value -> r0 compiled) is not a front-end difference of the kind
+the pin corrects, so no pin is warranted and 1.1p1 stands. Recorded so the
+next lane does not spend the probe again.
+
+Conclusion unchanged, and now bounded on three axes (hand spellings in the
+previous entry, mechanical spellings here, and both front ends): the
+function is byte-correct in shape, instruction-for-instruction, with one
+register-role assignment that no source-level spelling reaches.
+
+Consequence for the blocked pending files: unchanged. `src/pending/
+func_02022518.c` and `src/pending/func_020225B4.c` stay capped at MATCH, and
+the mutual cycle between 0x02022490 and 0x020225B4 is not broken by this
+pass.
+
+
+========================================================================
+2026-09-21 (closer lane): func_02022490 @ 0x02022490.  Still 76/76, 16.
+The permuter defect is FIXED and its verdict here is now trustworthy.
+========================================================================
+
+BASELINE REPRODUCED: the 16-byte C from the entry above is 76 bytes against
+the original's 76, 4 of 4 relocations resolved, 16 concrete out, under
+`--cc 1.1p1 --thumb`.  (Header note: the address is `g_021468A4`
+0x021468A4, not the `sub_020268A4_Sys` of the older entry.)
+
+THE PERMUTER DEFECT IS GONE.  The entry above records the tool running ONE
+compile on the 29-byte source and THREE on the 16-byte one, and
+docs/notes/permuter.md opens a field report on it.  Re-run on the same
+16-byte source against the post-fix tool:
+
+  --mode hill   --budget 40 --seed 3   39 compiles
+  --mode random --budget 40 --seed 17  33 compiles
+
+72 compiles, no CCERR rows, every best-of-ten row 76 bytes / 16 mismatches.
+The `param-signedness` mutation was exercised on a1, a2, a3 and i4 and moved
+nothing.  So the earlier "permuter found nothing" on this function was void
+and is now a real negative.
+
+ONE CORRECTION TO THE ENTRY ABOVE.  That entry's condition 2 says the first
+store must not use the `[2]`/`[4]` subscript spelling, and attributes the
+16-byte result to "the asymmetry" between subscript and byte-offset forms.
+Measured here, that is not quite the tell.  What is load-bearing is the
+`(char *)` RE-CAST of `p` in the three later stores, independent of whether
+they are then written as subscripts or as byte offsets:
+
+  `((u32 *)((char *)p + i4))[2]` / `[4]`   (the entry's own C)  76 B, 16
+  `*(u32 *)((char *)p + i4 + 8)` / `+ 0x10`                     76 B, 16
+  `((u32 *)(p + i4))[2]` / `[4]`      -- cast dropped           72 B, 29
+  `*(u32 *)(p + i4 + 8)` / `+ 0x10`   -- cast dropped           72 B, 29
+
+So the four-byte size gap and half the residue turn on the redundant
+`(char *)` alone.  Whoever takes this next should keep that cast and stop
+treating the subscript form as the lever.
+
+SEVEN FURTHER SPELLINGS MEASURED THIS PASS, none of which the entry above
+had tried:
+
+  76 B, 16 (unchanged):
+    * `a3` reassigned in place as the scaled index, `i4` removed entirely
+    * the three later stores as byte offsets with the `(char *)` kept
+      (the correction above)
+    * each arm opening a block with its own `int v = ...;` and storing `v`,
+      plus a third block for the tail store (the per-arm written-out form)
+    * `volatile` on the three later stores' pointer CASTS
+      (`((u32 *volatile)((char *)p + i4))[2]`) rather than on a local
+    * the first store spelled `((u32 *)p)[a3]`, i.e. the unscaled index
+      through a u32 subscript, with the other three unchanged
+    * `unsigned int i4` instead of `int i4`
+  76 B, 20:  the guard inverted, `if (a2 == 0)` with the arms swapped
+  80 B, 33:  fully written-out arms, each carrying its own `= 1` tail store
+
+WHAT THE RESIDUE IS, restated from the diff and unchanged: a register-role
+swap over +0x24..+0x3E.  The image puts the scaled index in r2 and
+recomputes the slot base into r0 before each of the three offset stores;
+the compile puts the index in r0 and the base in r1.  Two secondary tells
+in the image that no spelling has reproduced: at +0x32 the else-arm's pool
+word is loaded into r1 BEFORE `adds r0, r5, r2`, and at +0x38 `movs r1, #1`
+is materialised BEFORE `adds r0, r5, r2` -- i.e. the image computes the
+stored VALUE first and the address second, at both sites, while every
+compile does address-then-value.  Binding the value to a named local in
+each arm (tried in the entry above and again here as a per-arm block) does
+not flip it.
+
+Consequence for the blocked pending files: UNCHANGED.  This function is
+still the only image-wide caller of both func_02022518 and func_020225B4,
+so src/pending/func_02022518.c and src/pending/func_020225B4.c stay capped
+at MATCH.  Nothing was promoted or moved this pass.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_02022490.c:35: declaration syntax error
+
+
+========================================================================
+2026-09-22, family wave 5 (palanm.c): func_02022490 @ 0x02022490 IS CLOSED.
+EXACT, filed at src/matched/func_02022490.c.  tools/permuter.py found the
+lever at compile 160 of 800, on the 16-byte baseline this note preserved.
+========================================================================
+
+Every entry above is correct as far as it goes, and the last two were right
+that the residue is a three-way register rotation over +0x24..+0x3E which no
+hand spelling reaches.  `tools/permuter.py --explain` prints it as
+
+    r2 -> r0  x3
+    r1 -> r0  x3
+    r0 -> r1  x2
+
+i.e. exactly the index/base/value rotation the last entry describes in
+prose.  The lever, which no entry had tried and which the note's own list of
+~70 measured spellings could not have produced, is
+
+    temp(tmp = (char *)p)
+
+-- a SECOND `char *` alias of the base pointer, declared AFTER the first
+store and used in EXACTLY ONE of the two arms:
+
+    i4 = a3 * 4;
+    *(u32 *)(p + i4) = a1;
+
+    char *q = (char *)p;              <- the whole fix
+
+    if (a2 != 0)
+        ((u32 *)(q + i4))[2] = a2;    <- the alias, used here only
+    else
+        ((u32 *)((char *)p + i4))[2] = (u32)func_020225F0;
+    ((u32 *)((char *)p + i4))[4] = 1;
+
+WHY IT WORKS, and why every uniform spelling in this note failed.  mwccarm
+allocates by Chaitin colouring over values numbered in IR creation order.
+The alias is a fresh value with its own definition point and a use count of
+ONE, so it takes a colour of its own instead of coalescing into `p`, and
+that single extra value is enough to push the index into r2 and the slot
+base into r0 where the image has them.  Both conditions are load-bearing and
+both were measured:
+
+  the alias live in BOTH arms                         back to 16 out
+  the alias hoisted above the `i4 = a3 * 4;`          back to 16 out
+  `char *q; ... q = p;` (declaration and assignment
+    split, C89 style, q assigned where the C99 decl
+    would be)                                         back to 16 out
+  the alias inside a `{ }` block around the if/else    back to 16 out
+
+Only the C99 mid-block DECLARATION WITH INITIALISER, at that exact point,
+produces it.  The last entry's correction about the redundant `(char *)`
+re-cast on the other two stores also still holds -- dropping it costs four
+bytes -- so the final source carries both.
+
+ONE TRAP WORTH THE INK.  A mid-block declaration needs `-lang c99`, and
+`match.py one` DOES NOT READ the `lang:` header field: it defaults to no
+`-lang` at all and reports this source as
+
+    CCERR  ... expression syntax error / undefined identifier 'tmp'
+
+which reads exactly like a broken permuter output and is why the `--out`
+file looks wrong if you verify it the obvious way.  `tools/permuter.py` DOES
+read the header, which is why its own compile said EXACT while the hand
+re-verification said CCERR.  Verify this file with `--lang c99` on the
+command line.  The manifest path (match.py's own header parser, which
+defaults lang to c99) is unaffected, so the shard entry verifies normally.
+
+CONSEQUENCE FOR THE BLOCKED PENDING FILES: THIS IS THE UNBLOCK.  This
+function was the only image-wide caller of both func_02022518 and
+func_020225B4, and it is now an EXACT manifest entry, so both
+src/pending/func_02022518.c and src/pending/func_020225B4.c should have
+their sites resolve on the `matched` class and are candidates for promotion.
+Neither was touched on this pass (they are outside this wave's write set);
+whoever takes them next should re-run them before rewriting any C.
+
+re-verified 2026-09-22 by tools/match.py: EXACT, 76 bytes against 76, 0 concrete bytes out, 1.1p1

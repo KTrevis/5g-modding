@@ -1,0 +1,118 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02030BBC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "GFL_HEAP_AllocSystemChecked",
+   "address": "0x02030BBC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030BBC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GFL_HEAP_FreeSystemChecked",
+   "address": "0x02030BC8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030BC8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "TCB_GetTaskOffset",
+   "address": "0x02030CB0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030CB0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "TCBL_GetOwnedWork",
+   "address": "0x02030EE8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030EE8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "TCBL_GetTaskSlot",
+   "address": "0x02030EF0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030EF0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "TCBL_PushFreeTask",
+   "address": "0x02030F34",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030F34.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "TCBL_GetTaskWork",
+   "address": "0x02030FB4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02030FB4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "TCBL_Destroy",
+   "address": "0x02031140",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02031140.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "TCBL_GetWork",
+   "address": "0x02031290",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_02031290.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

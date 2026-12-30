@@ -1,0 +1,26 @@
+{
+  "zone": 756,
+  "music": 2145,
+  "chunks": [1545],
+  "name": "Elite Four - Lorelei",
+  "spawn": [6, 19],
+  "warps": [
+    {"at": [6, 20], "kind": "exit", "to": [755, 1], "width": 1},
+    {"at": [6, 3], "kind": "door", "to": [757, 0], "width": 1}
+  ],
+  "props": [],
+  "actor_sheets": {"12559": "elite-four-lorelei.png"},
+  "room": {
+    "league_land": 291,
+    "invisible_walls": [[6, 3]],
+    "bounds": [2, 3, 9, 18],
+    "wall": "gof_kabe1",
+    "floor": "gof_f01",
+    "cutouts": [
+      [2, 3, 4, 2], [7, 3, 4, 2],
+      [2, 6, 3, 2], [8, 6, 3, 2],
+      [2, 13, 3, 8], [8, 13, 3, 8],
+      [5, 20, 1, 1], [7, 20, 1, 1]
+    ]
+  }
+}

@@ -1,0 +1,152 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_0202B7BC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ISS_SYS_OnZoneChangeCity",
+   "address": "0x0202B7BC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B7BC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_SYS_OnZoneChangeDungeon",
+   "address": "0x0202B7C8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B7C8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_SYS_OnZoneChangeZone",
+   "address": "0x0202B7D4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B7D4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_SYS_OnZoneChangeSwitch",
+   "address": "0x0202B7E0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B7E0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_0202B7F8",
+   "address": "0x0202B7F8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_0202B7F8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ISS_SYS_GetLocation",
+    "ISS_SYS_GetZoneId",
+    "ISS_SYS_GetCurrentBgmId"
+   ],
+   "addresses": [
+    "0x0202B7F8",
+    "0x0202B804",
+    "0x0202B810"
+   ]
+  },
+  {
+   "name": "ISS_SYS_GetBgmMode",
+   "address": "0x0202B818",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B818.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_SYS_HasBgmChanged",
+   "address": "0x0202B834",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B834.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "ISS_3DS_SYS_Delete",
+   "address": "0x0202B8E4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B8E4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_3DS_SYS_Update",
+   "address": "0x0202B8F4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B8F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "ISS_3DS_SYS_SetVolume",
+   "address": "0x0202B914",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B914.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  },
+  {
+   "name": "ISS_3DS_SYS_FreeTable",
+   "address": "0x0202B9C8",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_0202B9C8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT*"
+  }
+ ]
+}

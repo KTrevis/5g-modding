@@ -1,0 +1,11 @@
+tab "QoL"
+option lua.masuda bool "Masuda Ditto" on
+help lua.masuda "Another Trainer's Ditto grants the Masuda bonus. Restart to apply."
+option lua.infiniteCandy bool "Infinite Rare Candy" off
+help lua.infiniteCandy "Receive one reusable candy per save after restart. Turning off keeps it."
+option normalSpeedScreens bool "Normal menu speed" on
+help normalSpeedScreens "Pause fast-forward in menus and prompts. Restart to apply."
+option preset.run_mode bool "Toggle running" on
+help preset.run_mode "Press B to toggle running if no mode is saved. Restart to apply."
+option betterShinies bool "Better Shinies" on
+help betterShinies "Custom shiny colors in battles and for followers. Restart to apply."

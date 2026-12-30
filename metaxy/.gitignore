@@ -1,0 +1,5 @@
+target/
+/worlds/
+
+.env
+/certs/

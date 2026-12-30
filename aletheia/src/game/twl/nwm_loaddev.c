@@ -1,0 +1,70 @@
+/*
+ * file:     nwm_loaddev.c
+ * unit:     yes
+ * function: NWM_LoadDevice
+ * address:  0x02702B08
+ * region:   twl
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ * sdk:      libnwm.TWL.HYB.a nwm_loaddev.o
+ *
+ * symbols:
+ *   NWMi_GetSystemWork  0x027026DC  arm
+ *   NWMi_RegisterSleepCallback  0x02702A40  arm
+ *   NWMi_ForceExit  0x02702D7C  arm
+ *   NWMi_SetCallbackTable  0x02703A34  arm
+ *   NWMi_SendCommand  0x02703A74  arm
+ *   NWMi_CheckFirmDataParamIntegrity  0x02703C28  arm
+ *   NWMi_CheckState  0x027028E4  arm
+ *   PMi_InsertPostExitCallbackEx  0x0273156C  arm
+ *   DC_InvalidateRange  0x020862B8  arm  arm9
+ *   NWMi_PostExitInfo                 0x027341A8  data
+ */
+#include "../types.h"
+
+#include "nwm_system.h"
+extern void DC_InvalidateRange(void *, u32);
+#include "nwm_installfirm.h"
+#include "nwm_cmd.h"
+struct PMiGenCallbackInfo;
+extern void PMi_InsertPostExitCallbackEx(struct PMiGenCallbackInfo *info, int priority);
+#include "nwm_unloaddev.h"
+extern u32 NWMi_PostExitInfo[];
+
+u32 NWM_LoadDevice(NWMCallbackFunc callback) {
+    struct NwmSystemWork *base = NWMi_GetSystemWork();
+    u32 st = NWMi_CheckState(1, 1);
+    u32 busy;
+    u32 ret;
+    struct NwmSystemWork *b2;
+    if (st != 0 && st != 2) {
+        return st;
+    }
+    b2 = NWMi_GetSystemWork();
+    if (b2 != 0) {
+        busy = 1;
+        DC_InvalidateRange(&b2->status->busy[3], busy);
+        if (b2->status->busy[3] != 1) {
+            busy = 0;
+        }
+    } else {
+        busy = 0;
+    }
+    if (busy == 1) {
+        return 3;
+    }
+    NWMi_CheckFirmDataParamIntegrity();
+    NWMi_SetCallbackTable(3, callback);
+    NWMi_RegisterSleepCallback();
+    NWMi_PostExitInfo[0] = (uptr)NWMi_ForceExit;
+    NWMi_PostExitInfo[1] = 0;
+    PMi_InsertPostExitCallbackEx((struct PMiGenCallbackInfo *)NWMi_PostExitInfo, 0xFFFF);
+    ret = NWMi_SendCommand(3, 4, base->recvFlag, base->status, base->cmdBuf, 0);
+    if (ret == 0 || ret == 2) {
+        ret = 2;
+    }
+    return ret;
+}

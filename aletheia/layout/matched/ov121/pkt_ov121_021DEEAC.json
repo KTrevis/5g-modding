@@ -1,0 +1,45 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "ov121",
+ "shard": "pkt_ov121_021DEEAC",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "ov121_func_021DEEAC",
+   "address": "0x021DEEAC",
+   "kind": "game_unit",
+   "region": "ov121",
+   "source": "src/matched/ov/ov121_func_021DEEAC.c",
+   "compiler": "dsi/dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "MYSTERY_NET_IsHandler",
+    "MYSTERY_NET_GetBuffer",
+    "MYSTERY_NET_GetBufferSize",
+    "MYSTERY_NET_IsEqual",
+    "MYSTERY_NET_FlagExit",
+    "MYSTERY_NET_OnNdAsyncDone",
+    "MYSTERY_NET_MarkNdDone"
+   ],
+   "addresses": [
+    "0x021DEEAC",
+    "0x021DEEBC",
+    "0x021DEEC0",
+    "0x021DEEC4",
+    "0x021DEED0",
+    "0x021DEED8",
+    "0x021DEEEC"
+   ],
+   "evidence": {
+    "sole-ref": [
+     "data:0x021DFC00"
+    ]
+   }
+  }
+ ]
+}

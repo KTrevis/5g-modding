@@ -1,0 +1,22 @@
+/*
+ * function: WIFICLUBACTOR_NetCallbackB
+ * address: 0x021BA808
+ * packet: pkt_ov099_021BA808
+ * region: ov099
+ * compiler: dsi/1.1p1
+ * flags: -O4,p
+ * lang: c99
+ * isa: thumb
+ * status: EXACT
+ *
+ * Function with no listing label, matched inside src/game/ov099/unit_021BA594.c and filed here.
+ */
+
+void WIFICLUBACTOR_NetCallbackB(int a, int b, int c, int d);
+
+void WIFICLUBACTOR_NetCallbackB(int a, int b, int c, int d)
+{
+    if (d != 0) {
+        return;
+    }
+}

@@ -1,0 +1,278 @@
+2026-09-20  packet pkt_02021B6C  func_02021C20 (0x02021C20, 136 bytes, thumb)
+
+DIFF, not filed. Real attempt made; recorded here per AGENT-BRIEF section 6/7
+so the next agent does not re-derive the same dead end.
+
+Shape: per-pixel RGB555 alpha blend loop.
+  void func_02021C20(u16 *src, u16 *dst, struct Color *c, u32 count)
+  {
+      for (i = 0; i < count; i++) {
+          sr/sg/sb = src[i] channels (5 bits each, bit0, bit5, bit10);
+          weight   = c->[+2], bitfield bits[6:11) (5 bits);
+          target   = c->[+4], bitfield bits[0:15) (15 bits, RGB555);
+          tr/tg/tb = target channels;
+          r = (u8)(sr + (weight*(tr-sr) >> 4));
+          b = (u8)(sb + (weight*(tb-sb) >> 4));
+          g = sg + (weight*(tg-sg) >> 4);   /* not u8-truncated the same way */
+          dst[i] = r | (b << 10) | (((u32)g << 0x18) >> 0x13);
+      }
+  }
+
+struct layout confirmed by field offsets in the disassembly:
+  +0x00  u16 field0        (unused by this function)
+  +0x02  u16 bitfield: pad0:6, weight:5, pad:5
+  +0x04  u16 bitfield: target:15, pad:1
+
+This reconstruction gets the correct field offsets, the correct three-way
+5-bit channel split (bit0/bit5/bit10), the correct >>4 weighting, and the
+correct final pack shape (r | b<<10 | g-packed-via-shift). `match.py one`
+reaches DIFF with only register-allocation/instruction-order differences
+left (down to ~86 of 136 bytes differing, from ~104 on the first full
+attempt) — every arithmetic operator, shift amount and mask matches the
+original op-for-op, but mwcc's -O4,p scheduler resolves the three near-
+identical per-channel computations (r, b via plain `(u8)` truncate at
+shift-pair 0x18/0x18; g via the odd shift-pair 0x18/0x13 that folds the
+final `<<5` pack position into the truncation) to different registers than
+the original, and in one C phrasing it silently swapped which of r/b got
+the "odd" 0x18/0x13 truncation pattern versus the plain one, even though
+the source clearly marked r and b as u8 and g as the unmasked pack value.
+
+Tried:
+  - Extracting sg/sb/target/weight in the same order as the original loads
+    them (interleaved: sg, target-load, sb-raw, weight, sb-mask, sr, tr...).
+    Ordering nudges the diff count but never collapses it; -O4,p is doing
+    its own scheduling independent of statement order here.
+  - Naming every intermediate (sg_raw, sb_raw, r_raw, b_raw, g_raw, g_hi,
+    b_hi, g_packed) instead of one-line expressions, to pin down which
+    optimizer decision was source-order-sensitive. Slightly reduced the
+    diff (104 -> 86 bytes) but did not close it.
+  - int vs u32 for the pack expression: needed u32 for the final `g<<0x18`
+    (int would UB/differ on the >>0x13 arithmetic-vs-logical shift), this
+    part is confirmed correct against the original bytes at that site.
+
+Not tried / next step for whoever picks this back up: splitting the
+function into per-channel helper calls (so each channel's u8-cast becomes
+its own translation-unit-visible object, removing the scheduler's freedom
+to swap them), or trying the `tu` unit path together with 0x02021BC8 in
+case being compiled as an internal call target changes how mwcc allocates
+registers across the two functions. Neither attempted here to stay inside
+budget (docs/AGENT-BRIEF.md section 7 "stop grinding after a few
+principled rewrites").
+
+----------------------------------------------------------------------
+2026-09-21 (second pass, pkt_02021B6C)
+
+Re-attempted after closing its sibling func_02021CA8 to EXACT (the other
+half of what src/pending/func_02021BC8.c needs). Still DIFF: best reached
+this pass was 116 of 140 bytes differing, with the compiled output four
+bytes LONGER than the original's 136 -- i.e. slightly worse on both counts
+than the ~86/136 the first pass recorded, so that earlier phrasing (fully
+named intermediates, sg/target/sb/weight/sr extracted in the original's
+interleaved order) remains the best known C and should be the starting
+point, not this one.
+
+Field layout is now confirmed against the sibling, which is worth having:
+func_02021CA8, filed EXACT this session, reads the SAME halfword at c+2 as
+a `lo6:6; cur:5; max:5` bitfield triple and the halfword at c+4 as
+`target:15; sign:1`. So `struct C { u16 f0; u16 lo6:6; u16 weight:5;
+u16 hi:5; u16 target:15; u16 pad:1; }` is right, and the `weight` field
+this function multiplies by is the same 5-bit slot func_02021CA8 calls
+`cur`. That much is settled and need not be re-derived.
+
+Newly tried this pass, none of which moved the byte count at all (all
+exactly 116/140):
+  - `src` as `short *` rather than `u16 *`, and all nine value locals as
+    `s32` rather than `u32`, to try to produce the original's `asrs`
+    (arithmetic) shifts for `>>5` and `>>0xa` directly rather than as a
+    consequence of int promotion. The `asrs` appear either way; the type
+    change is invisible in the output.
+  - naming the loaded pixel in its own `px` local, read once per
+    iteration, instead of three `src[i]` subscripts.
+  - replacing the bitfield reads of c->target / c->weight with the
+    original's literal shift pairs (`(*(u16*)((u8*)c+4) << 0x11) >> 0x11`
+    and `(*(u16*)((u8*)c+2) << 0x15) >> 0x1b`) to force the two separate
+    `ldr r1,[sp,#8]` reloads the original performs. The compiler CSEs the
+    base-pointer reload regardless of how the field is spelled.
+  - moving the `u32 i` declaration from first to last among the locals
+    (declaration-order-decides-the-register idiom): the counter stays in
+    r7 where the original has it in r5, and nothing else moves.
+
+The two structural tells that no C spelling reached, and the thing to aim
+at next: the original hoists `mov ip, r0` (the saved `i*2` byte offset)
+ABOVE the `ldrh` that consumes the same r0, and it increments the loop
+counter at +0x1C, in the middle of the channel extraction, rather than at
+the bottom of the body. Both say the scheduler had a different live range
+for the index than any of these sources produce. The first pass's
+suggestion of per-channel helper functions, or a `tu` over
+0x02021BC8..0x02021CA8, is still the untried lever and still looks like the
+only one left; I did not spend budget on it because func_02021CA8 (the
+other blocker on src/pending/func_02021BC8.c) closed instead, and
+func_02021C20 is now that file's ONLY remaining unresolved relocation --
+so closing this one function is exactly what would promote
+src/pending/func_02021BC8.c from MATCH to EXACT.
+re-verified 2026-09-21: no recoverable source in this note
+
+
+========================================================================
+2026-09-21, family wave 5 (palanm.c), permuter pass: func_02021C20
+@ 0x02021C20.  SIZE IS NOW EXACT and the residue is 116 -> 69 by hand,
+then 69 -> 65 by tools/permuter.py.  Still DIFF.
+========================================================================
+
+The previous two entries both ended size-wrong (132/136 on the first pass,
+140/136 on the second) and never reached a size-exact source, which is why
+their byte counts are not comparable with each other or with this one.  This
+pass reaches 136/136 and the count below is against that.
+
+/* best source, 136 bytes against 136, 69 concrete bytes out, 1.1p1 */
+
+TWO THINGS THE EARLIER PASSES HAD WRONG, both worth more than any spelling
+sweep:
+
+1.  THE SOURCE CHANNELS ARE NOT BITFIELDS.  The first pass's reconstruction
+    and the sibling func_02021F64 both read the pixel through a
+    `struct Rgb555` bitfield pointer, which compiles to `lsls #0x16 /
+    lsrs #0x1b` pairs.  The image has `asrs r2, r0, #5` then `ands r6, #0x1f`
+    -- an ARITHMETIC shift of an `int` followed by an explicit mask.  So this
+    function, unlike its sibling, reads the pixel into a plain `int` and does
+    the extraction by hand:
+
+        int px = src[i];
+        int sg = (px >> 5) & 0x1f;
+
+    `src` stays `u16 *` (the load is `ldrh`, not `ldrsh`); it is the `int`
+    px and the C `>>` on a signed int that produce the `asrs`.  Declaring
+    `src` as `s16 *` gives the right shift but costs `ldrsh` and four bytes.
+
+2.  THE DECLARATION ORDER OF THE FIVE EXTRACTIONS IS THE WHOLE SIZE GAP.
+    All 120 orderings of `sg`, `t`, `sb`, `w`, `sr` were compiled.  Eight of
+    them are size-exact at 136 and the other 112 are 138 or 140.  Every
+    size-exact ordering has BOTH of `t` and `w` (the two field reads off `c`)
+    ahead of ALL THREE pixel extractions; no ordering that interleaves them
+    reaches 136.  The best two are
+
+        t, w, sb, sg, sr   136 bytes, 69 out     <- the source below
+        w, t, sb, sg, sr   136 bytes, 69 out
+
+    and the worst size-exact one is 75.  This is the declaration-order
+    idiom (docs/idioms/declaration-order-decides-which-register-a-local-
+    gets.md) deciding a size, not just a register: with a pixel extraction
+    first, the pointer `c` has to stay live across it and the reload costs
+    a slot.
+
+THE PERMUTER, run on that 136/69 baseline:
+
+  --explain          no single dominant substitution; a general reshuffle
+                     (r4->r0 x8, r5->r7 x5, r2->r3 x3, then a long tail)
+  --mode hill   --budget 800 --jobs 8 --types
+                     199 single mutations tried, NONE improves 69
+  --mode anneal --budget 3000 --jobs 8 --types
+                     3000 compiles in 267s.  Best 65 out, still 136/136,
+                     via `cast(int) ; cast(u32) ; expand(rb x1) ; use(sr) ;
+                     expand(sg x2)` -- i.e. a dead `if (sr) {}` read plus
+                     two re-expansions of already-bound locals.  The
+                     instruction-level score fell a long way on that path
+                     (asm 3025 -> 1440, so the SCHEDULE got much closer even
+                     though only four more bytes landed), but the winning
+                     source is an artefact -- a dead read and a duplicated
+                     subexpression -- not a readable reading of the
+                     original, so it is NOT preserved as the best source.
+
+  Also seen and rejected during the pre-size-fix runs, recorded so nobody
+  chases them: the hill search on the 140-byte baseline will happily take
+  `type:l(px:int->u8)` because it makes the size come out right.  It is
+  semantically wrong (it throws away ten of the sixteen pixel bits) and only
+  looks good because the scorer weighs size after bytes-out.  A `u8` pixel
+  cannot be the original.
+
+WHAT IS LEFT, restated: 69 concrete bytes over a 136-byte function in which
+every instruction, every shift amount, every mask and the total size are
+right.  It is a register-allocation residue with no single swapped pair.
+The structural tells the second pass named both survive: the image hoists
+`mov ip, r0` ABOVE the `ldrh` that consumes r0, and increments the loop
+counter at +0x1C in the middle of the channel extraction.  Neither the hand
+sweep nor 3800 permuter compiles reached either.
+
+Consequence for the blocked pending file: UNCHANGED.  func_02021C20 is
+still src/pending/func_02021BC8.c's only unresolved relocation.
+
+The best source, verbatim (136 bytes against 136, 69 concrete out, 1.1p1):
+
+----------------------------------------------------------------------
+  typedef unsigned char  u8;
+  typedef unsigned short u16;
+  typedef unsigned int   u32;
+  typedef signed   short s16;
+
+  struct C02021C20 {
+      u16 f0;
+      u16 lo6 : 6;
+      u16 weight : 5;
+      u16 hi : 5;
+      u16 target : 15;
+      u16 sign : 1;
+  };
+
+  void func_02021C20(u16 *src, u16 *dst, struct C02021C20 *c, u32 count)
+  {
+      u32 i;
+
+      for (i = 0; i < count; i++) {
+          int px = src[i];
+          int t = c->target;
+          int w = c->weight;
+          int sb = (px >> 0xa) & 0x1f;
+          int sg = (px >> 5) & 0x1f;
+          int sr = px & 0x1f;
+          u8 rr = (u8)(sr + (((t & 0x1f) - sr) * w >> 4));
+          u8 rb = (u8)(sb + ((((t >> 0xa) & 0x1f) - sb) * w >> 4));
+          u8 rg = (u8)(sg + ((((t >> 5) & 0x1f) - sg) * w >> 4));
+
+          dst[i] = (u16)(rr | (rg << 5) | (rb << 0xa));
+      }
+  }
+----------------------------------------------------------------------
+
+re-verified 2026-09-21 by tools/match.py: DIFF, 136 bytes against 136, 69 concrete bytes out, 1.1p1
+
+========================================================================
+APPENDED 2026-09-23, wave 13 (palanm.c): 69 holds
+========================================================================
+
+/* best source, 136 bytes against 136, 69 concrete bytes out, 1.1p1 */
+(the source above, verbatim)
+
+WHAT THE IMAGE COMPUTES IN WHICH ORDER, which is the new reading: the
+three blends are evaluated red (the unshifted channel) first, then blue
+(<<10), then green (<<5); red is narrowed into r7 and held, blue is
+narrowed then shifted (`lsls #0x18 / lsrs #0x18 / lsls #0xa`), green's
+narrowing is folded with its shift (`lsls #0x18 / lsrs #0x13`), and the
+final OR is `rr | ((rb << 10) | (rg << 5))`.  Every compile forwards the
+three u8 locals into the final expression and evaluates blue first.  The
+sibling func_0202EA40 (blink_palanm.c) has the same body shape with the
+same "first computed, ORed last" order, so the two will probably fall to
+the same spelling.
+
+Measured, none below 69 at 136:
+  - seven final-expression shapes (left/right nested, GX_RGB-style `<< 0`)
+    x u8/int/u16/u32 locals: 69 best, 73 to 106 otherwise;
+  - all 36 combinations of statement order of the three blends x the six
+    right-nested OR orders `A | (B | C)`: 69 best (statement order is
+    invisible: the locals are forwarded);
+  - inline `Blend(s, d, w)` returning u8/int and an inline `Rgb(r, g, b)`
+    (9 cells): 69;
+  - ../2.0/sp2: 140 bytes.
+
+re-verified 2026-09-23 by tools/match.py: DIFF, 136 bytes against 136, 69 concrete bytes out, 1.1p1
+
+========================================================================
+APPENDED 2026-09-23, wave 13 (palanm.c), later the same pass: CLOSED, EXACT,
+src/matched/func_02021C20.c
+========================================================================
+
+The section just above is superseded.  Once func_0202EA40 closed (see
+docs/notes/pkt_0202EA40.c.txt), its shape carried over whole: `u16 a; u16 t;`
+LOCALS for the pixel and the target (int is 20 out), every channel
+extraction written inline inside its blend (no sb/sg/sr locals), the three
+blends into s32 (or u8) locals in r, b, g order, and the pack
+`r | ((b << 10) | (g << 5))`.  EXACT at 136 under 1.1p1, no relocations.

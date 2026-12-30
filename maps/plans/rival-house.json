@@ -1,0 +1,36 @@
+{
+  "zone": 432,
+  "music": 2120,
+  "chunks": [654],
+  "name": "Rival's House",
+  "spawn": [5, 8],
+  "room": {
+    "bounds": [2, 3, 12, 7],
+    "rug": [5, 4, 7, 5],
+    "floor": "km213_045",
+    "wall": "km212_034",
+    "carpet": "km239_026",
+    "full_carpet": true
+  },
+  "warps": [
+    {"at": [5, 9], "kind": "exit", "to": [428, 1]}
+  ],
+  "npcs": [
+    {"sprite": 12569, "sheet": "daisy.png", "at": [11, 7]}
+  ],
+  "props": [
+    {"model": 32769, "passable": true, "at": [5.5, 9.5], "bounds": [4, 9, 3, 1]},
+    {"model": 32775, "at": [3.0, 3.5], "bounds": [2, 3, 2, 1]},
+    {"model": 32781, "at": [13.5, 3.5], "bounds": [13, 3, 1, 1]},
+    {"model": 32780, "at": [12, 3.32], "bounds": [11, 3, 2, 1]},
+    {"model": 32782, "at": [10.5, 3.5], "bounds": [10, 3, 1, 1]},
+    {"model": 53267, "at": [8.5, 3.5], "bounds": [7, 3, 3, 1]},
+    {"model": 32785, "at": [5, 2.58], "bounds": [4, 3, 2, 1], "elevation": 0.7, "passable": true},
+    {"model": 32773, "at": [8.5, 6.5], "bounds": [7, 5, 3, 3]},
+    {"model": 33575, "at": [6.5, 6.5], "bounds": [6, 6, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [6.5, 7.5], "bounds": [6, 7, 1, 1], "rotation": 90},
+    {"model": 33575, "at": [10.5, 6.5], "bounds": [10, 6, 1, 1], "rotation": 270},
+    {"model": 33575, "at": [10.5, 7.5], "bounds": [10, 7, 1, 1], "rotation": 270},
+    {"model": 53336, "at": [8.5, 6.5], "bounds": [8, 6, 1, 1], "elevation": 0.76, "passable": true}
+  ]
+}

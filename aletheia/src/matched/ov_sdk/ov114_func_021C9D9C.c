@@ -1,0 +1,69 @@
+/*
+ * function: DWCi_EncSessionEncrypt
+ * address:  0x021C9D9C
+ * packet:   pkt_ov114_021C9D9C
+ * region:   ov114
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * sdk:      DWCi_EncSessionEncrypt (libdwcenc.TWL.HYB.a(dwc_encsession.o))
+ *
+ * symbols:
+ *   func_0205A16C  0x0205A16C  arm
+ *   func_0205A1B0  0x0205A1B0  arm
+ *   my_randinit  0x021C9890  arm  ov114
+ *   my_rand  0x021C98A4  arm  ov114
+ *   b64size  0x021C9858  arm  ov114
+ *   B64Encode  0x0217FA90  arm  ov009
+ *   gDwcEncSession  0x021CF7AC  data
+ */
+
+#include "../include/G_Session.h"
+
+typedef unsigned char u8;
+typedef unsigned long u32;
+
+typedef struct {
+    u8  pad[0x50];
+    u32 key;
+} Session;
+
+extern void *func_0205A16C(int name, u32 size);
+extern void func_0205A1B0(int name, void *ptr, u32 size);
+extern void my_randinit(u32 seed);
+extern u8 my_rand(void);
+extern void B64Encode(const char *input, char *output, int inlen, int encodingType);
+extern u32 b64size(u32 len);
+extern struct Session gDwcEncSession;
+
+int DWCi_EncSessionEncrypt(u8 *outbuf, u8 *header, u32 headerlen, u8 *srcbuf, u32 srclen)
+{
+    u8 *tmpbuf;
+    u32 sum = 0;
+    int i;
+
+    tmpbuf = func_0205A16C(8, srclen + headerlen + 4);
+    if (tmpbuf == 0)
+        return 2;
+    for (i = 0; i < (int)headerlen; i++)
+        tmpbuf[4 + i] = header[i];
+    for (i = 0; i < (int)srclen; i++)
+        tmpbuf[4 + headerlen + i] = srcbuf[i];
+    for (i = 0; i < (int)(srclen + headerlen); i++)
+        sum += tmpbuf[4 + i];
+    my_randinit(sum);
+    for (i = 0; i < (int)(srclen + headerlen); i++)
+        tmpbuf[4 + i] ^= my_rand();
+    sum ^= gDwcEncSession.key4;
+    tmpbuf[0] = (u8)(sum >> 24);
+    tmpbuf[1] = (u8)(sum >> 16);
+    tmpbuf[2] = (u8)(sum >> 8);
+    tmpbuf[3] = (u8)sum;
+    B64Encode((char *)tmpbuf, (char *)outbuf, srclen + headerlen + 4, 2);
+    func_0205A1B0(8, tmpbuf, 0);
+    outbuf[b64size(srclen + headerlen + 4)] = 0;
+    return 0;
+}

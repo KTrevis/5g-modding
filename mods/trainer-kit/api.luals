@@ -1,0 +1,69 @@
+---@class TrainerProfile
+---@field id? string Stable identity of an in-memory trainer record.
+---@field ai? integer Basic AI flags (0..7).
+---@field music? integer Override the battle music for this duel.
+---@field moneyRate? integer Native prize coefficient (0..255).
+---@field intro? integer Native trainer class that picks the versus screen and music when they differ from the displayed class.
+---@field native? boolean Use the campaign's fixed row selector for special introductions.
+---@field fieldText? boolean Speak the authored line on the field after the battle.
+---@field rivals? { [integer]: integer[], names?: string[] } Two allies, each {species, level, move1, move2, move3, move4}. Optional VS names for Red, Blue and the three foes.
+---@field double? boolean Single opposing trainer in a double battle.
+---@field defeat? string In-battle defeat line.
+---@field after? string Alternate defeat line.
+---@field onDefeat? fun() Replace the default whiteout on loss or draw.
+
+---@class TrainerPlacement : TrainerProfile
+---@field id string Declared campaign boolean set after the first win.
+---@field zone integer
+---@field npc? EidosQuestNPC Existing native actor. Otherwise supply sprite, x and z.
+---@field lane? integer Native row or column used to filter approach triggers.
+---@field scene? string Name of a native approach scene.
+---@field stationary? boolean Challenge from the current tile without approaching.
+---@field sprite? integer
+---@field x? integer
+---@field z? integer
+---@field dir integer
+---@field name string
+---@field class integer
+---@field party integer[][] Species, level, ability, and up to four moves.
+---@field before string
+---@field after string
+---@field sight? integer Approach range. Zero or absent means talk only.
+---@field leader? string Stop challenges when this campaign flag is set.
+---@field when? fun():boolean Show the trainer while this condition holds.
+---@field rematch? fun():boolean Decide whether to accept a manual rematch.
+---@field rematchParty? integer[][] Optional second roster for rematches.
+---@field rewardFlag? string Declared receipt field distinct from the victory flag. Required with reward.
+---@field reward? RewardGrant Retry a pending first-win reward before a rematch.
+---@field onPending? fun() Show the refusal after an unsuccessful grant.
+---@field onReward? fun() Show the receipt after a successful grant.
+---@field onVictory? fun(rematch:boolean) After every win.
+
+---@class TrainerLook
+---@field dirs? integer[] Directions the trainer can face. Defaults to all four.
+---@field walk? string Closed round from the post, for example "R3 D2 L3 U2".
+---@field area? string[] Tiles open to wandering, one string per row. H marks the post, o an open tile.
+---@field sight? integer Maximum range while looking around. The placement's own range still applies.
+---@field spin? boolean Follow the list in order at a fixed pace instead of picking at random.
+
+---@class TrainerKitOptions
+---@field looks? table<string,TrainerLook> Trainers that look around or walk, by trainer ID.
+---@field onSight? fun(sprite:integer?, class?:integer):function? Start an automatic encounter and optionally return its cleanup.
+---@field onTalk? fun(npc:EidosQuestNPC, callback:function, when?:function) Bind native interactions.
+---@field place? fun(spec:table):function? Campaign actor placement with facing and talk.
+---@field classes? table<integer,integer[]> Native AI and prize coefficient by trainer class.
+---@field defaults? integer[] Default AI and prize coefficient.
+---@field resolve? fun(name:string, class:integer, party:integer[][]):integer Campaign row for a story duel.
+---@field defeat? string Default defeat line.
+---@field empty? string No Pokémon in the party.
+---@field needTwo? string Fewer than two party members able to battle.
+
+---@class TrainerKit
+---@field place fun(spec:TrainerPlacement):function?, (fun(actor:EidosNPC, opening?:string))? Spawned trainers return refresh and challenge callbacks.
+---@field watch fun(map:EidosQuestMap, id:string, x:integer, z:integer, dir:integer, sight:integer, challenge:fun(actor:EidosNPC), retired?:fun():boolean, stationary?:boolean, sprite?:integer)
+---@field fight fun(npc:EidosQuestNPC, name:string, class:integer, party:integer[][], spec?:TrainerProfile):boolean, boolean? Returns victory and whether a defeat line played.
+
+---@alias BuildTrainerKit fun(config:TrainerKitOptions):TrainerKit
+
+---@alias RewardGrant fun(commit:fun()):boolean? Return true or call commit immediately after applying the reward.
+---@alias ClaimReward fun(state:table, receipt:string, grant:RewardGrant):boolean, boolean Returns complete and newly granted.

@@ -1,0 +1,128 @@
+pkt_02075794 -- func_02075968: two-byte residue (register on the first `bic`)
+============================================================================
+
+0x02075968 (44 bytes, arm9, ARM).  Every load, store, guard and mask is
+right; two bytes differ, and both are the destination register of the first
+`bic` of the three:
+
+  02075968  ldr  r2, [r0, #0x154]        original          compiled
+  0207596C  cmp  r2, #0
+  02075970  movne r1, #0
+  02075974  strne r1, [r2]
+  0207597C  strne r1, [r0, #0x154]
+  02075980  ldr  r1, [r0, #0x118]
+  02075984  bic  r2, r1, #1              bic  r1, r1, #1
+  02075988  bic  r1, r2, #4              bic  r1, r1, #4
+  0207598C  bic  r1, r1, #2              (same)
+  02075990  str  r1, [r0, #0x118]
+  02075994  bx   lr
+
+The tail is three clears of bits 0, 2 and 1 of the word at +0x118 -- the
+sets are ordered 1, 4, 2, one per statement, and the masks do NOT fold into a
+single `bic #7`, so three statements is right.  The original's first clear
+writes a fresh register and its second immediately discards it, which means
+the allocator saw the first result as a second live value; no spelling
+reproduced it.
+
+Spellings tried, all landing on `bic r1, r1, #1` / two bytes out:
+  - three compound assignments `o->f118 &= ~1u; &= ~4u; &= ~2u;` (2 bytes)
+  - `u32 v = o->f118; o->f118 = v & ~1u; o->f118 = o->f118 & ~4u; ...` (2)
+  - `u32 a = o->f118 & ~1u; o->f118 = a & ~4u & ~2u;`  (the last two fold to
+    `bic #7`, 8 bytes out)
+  - `u32 v = o->f118; o->f118 = v & ~4u & ~2u;` after `v = o->f118 & ~1u`
+    (folds, 8 bytes out)
+
+The guard's `movne r1, #0` + both predicated stores + the deferred single
+load/store of the field all come out byte for byte, so the residue is one
+register choice in the middle of an otherwise perfect function; it is the
+`a-materialised-shift-temporary-is-not-reachable-from-c-or-from-flags` family
+(no flag or source shape moves it).  Recorded, not ground further.
+
+======================================================================
+lane 6 residues, packet pkt_02075794
+======================================================================
+
+--- 0x02075968: DIFF
+ws note: listing says the original is 44 bytes, compiled 36
+typedef unsigned int u32;
+typedef unsigned char u8;
+
+typedef struct {
+    u8  unk000[0x118];
+    u32 unk118;
+    u8  unk11c[0x154 - 0x11c];
+    u32 *unk154;
+} Obj02075968;
+
+void func_02075968(Obj02075968 *o)
+{
+    if (o->unk154 != 0) {
+        *o->unk154 = 0;
+        o->unk154 = 0;
+    }
+    o->unk118 = (o->unk118 & ~1u) & ~4u & ~2u;
+}
+
+==============================================================================
+addendum: 0x02075A2C is now parked MATCH on this very call
+==============================================================================
+
+Independently re-derived the residue above (same two bytes, same four
+spellings tried) before finding this file; nothing to correct, one addition:
+
+src/pending/func_02075A2C.c (0x02075A2C, 96 bytes of code + two pool words)
+is byte-correct and parked at MATCH.  Its six sites: func_02075A94 and
+func_02075AB8 resolve as `matched`, g_0214EA90 as `literal x5`, and TWO stay
+wildcarded - this call (PC24 0x02075968) and the one-pool data address
+g_02150190.  So the park needs both, but the 0x02075968 half is the same one
+this file is about: closing 0x02075968 to EXACT is a prerequisite for
+promoting that park.
+
+Two levers from the 0x02075A2C body, for the same reader:
+
+  * the guard `lsl r1,r1,#0x1f` / `asrs r1,r1,#0x1f` / `popeq` is a signed
+    ONE-BIT bitfield read at +0x118 (`s32 b0:1`), not `& 1` - the mask form
+    compiles to `tst` + `popeq` and loses the two shifts.
+  * `ldr r0,[pc]` / `ldr r0,[r0,#4]` is a global POINTER (pool word holds an
+    object's address, dereferenced, then `+0x10e0` as two `add`s), not a
+    symbol+offset pool base.
+
+==============================================================================
+addendum 2 (wave r4-6, lane 6): the 44-byte spelling of 0x02075968
+==============================================================================
+
+0x02075968 has a spelling better than the four above: three SEPARATE statements,
+each re-reading the field, in the image's clear order bit 0, bit 2, bit 1 -
+
+    o->f118 = o->f118 & ~(1u << 0);
+    o->f118 = o->f118 & ~(1u << 2);
+    o->f118 = o->f118 & ~(1u << 1);
+
+compiles to 44 bytes (the image's size, not the 36 the single-expression forms
+reach) with one load, the three `bic`s and one store.  Only TWO concrete bytes
+remain: the image's first clear writes a fresh register (`bic r2, r1, #1`, then
+`bic r1, r2, #4`), every spelling coalesces it (`bic r1, r1, #1`).  Same
+two-byte register wall, but at the right size - which is exactly what the park
+in src/pending/func_02075A2C.c needs closed, so this is the spelling to start
+the next pass from.
+
+0x02075994 (144 bytes of code + two pool words) is now PARKED at MATCH in
+src/pending/func_02075994.c.  Six of its eight sites resolve; the two that do
+not are PC24 0x02075A2C (single caller image-wide: this park's own call) and
+ABS32 g_02150178 (named by exactly one pool word image-wide, this one).
+Signed 1-bit bitfields at +0x118 are required at both ends of this packet: an
+unsigned field emits `lsrs r0, r0, #0x1f` where the image has `asrs`.
+re-verified 2026-09-21 by tools/match.py: CCERR, n/a bytes against n/a, n/a concrete bytes out, pkt_02075794.c:12: undefined identifier 'pkt_02075794'
+
+
+==============================================================================
+2026-09-23, wave 16 (declaration-facts lane): 0x02075968 CLOSED EXACT, 2 -> 0
+==============================================================================
+Not a declaration fact after all: a front-end pin.  Under ../2.0/sp2 (and
+sp2p2) both the three-statement mask spelling above and the signed
+one-bit bitfield spelling (b0/b1/b2 at +0x118, the fields its callers
+test) give the image's fresh register on the first clear, 44 bytes, 0
+out.  1.1p1 stays at 2 under a 2000-compile anneal (seed 1613).  Filed
+with the bitfield spelling as src/matched/func_02075968.c (compiler
+../2.0/sp2), shard pkt_02075968.  This is the call src/pending/func_02075A2C.c
+was waiting on (its PC24 0x02075968 can now resolve as matched).

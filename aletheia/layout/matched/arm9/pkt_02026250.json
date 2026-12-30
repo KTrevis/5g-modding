@@ -1,0 +1,100 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02026250",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02026454",
+   "address": "0x02026454",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02026454.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAME_COMM_GetKind",
+    "GAME_COMM_IsTransition",
+    "GAME_COMM_GetWork",
+    "GAME_COMM_GetGameData",
+    "GAME_COMM_GetLastKind",
+    "GAME_COMM_SetCounter",
+    "GAME_COMM_ClearCounter",
+    "GAME_COMM_GetCounter"
+   ],
+   "addresses": [
+    "0x02026454",
+    "0x02026460",
+    "0x02026474",
+    "0x02026478",
+    "0x0202647C",
+    "0x02026480",
+    "0x02026484",
+    "0x0202648C"
+   ]
+  },
+  {
+   "name": "unit_02026490",
+   "address": "0x02026490",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02026490.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "GAME_COMM_SetSeqState",
+    "GAME_COMM_SetNotifyFlag",
+    "GAME_COMM_GetNotifyFlag"
+   ],
+   "addresses": [
+    "0x02026490",
+    "0x02026498",
+    "0x020264AC"
+   ]
+  },
+  {
+   "name": "GAME_COMM_PushPairMessage",
+   "address": "0x020266AC",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020266AC.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GAME_COMM_PushPalaceMessage",
+   "address": "0x020266C0",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020266C0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "GAME_COMM_PushPlayerMessage",
+   "address": "0x020266D4",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/sub_020266D4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}

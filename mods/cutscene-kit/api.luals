@@ -1,0 +1,23 @@
+---@alias CutsceneCleanup fun(callback:fun())
+---@alias CutsceneUpdate fun(t:integer, previous:number, current:number):boolean?
+---@alias CutsceneRect fun(x:number,y:number,width:number,height:number,color:integer,alpha?:number)
+---@class CutsceneCamera
+---@field pan fun(x:integer, z:integer, frames:integer):boolean
+---@field release fun()
+
+---@class CutsceneShot
+---@field frames integer
+---@field render fun(frames:integer, draw:fun(t:integer, rect:CutsceneRect)):boolean
+---@field clear? fun() Clear an interrupted render without yielding.
+---@field onEnd? CutsceneCleanup
+---@field sound? integer
+---@field focus? {x:integer,z:integer,frames:integer}
+---@field back? {x:integer,z:integer,at:integer,frames?:integer}
+---@field cues? table<integer,fun()>
+
+---@class CutsceneKit
+---@field wait fun(frames:integer)
+---@field animate fun(frames:integer, update:CutsceneUpdate):boolean
+---@field retry fun(attempts:integer):fun(action:function, ...):any, any
+---@field camera fun(x:integer,z:integer,frames:integer,onEnd?:CutsceneCleanup):CutsceneCamera?
+---@field shot fun(spec:CutsceneShot, draw:fun(t:integer, rect:CutsceneRect, focused:boolean)):boolean

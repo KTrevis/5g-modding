@@ -1,0 +1,156 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02013BA8",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "unit_02013BA8",
+   "address": "0x02013BA8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013BA8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_GetMapChangeType",
+    "ZONEDATA_GetCameraId",
+    "ZONEDATA_GetCameraAreaId"
+   ],
+   "addresses": [
+    "0x02013BA8",
+    "0x02013BBC",
+    "0x02013BD0"
+   ]
+  },
+  {
+   "name": "unit_02013C10",
+   "address": "0x02013C10",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013C10.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_GetWeatherId",
+    "ZONEDATA_IsBikeEnabled",
+    "ZONEDATA_IsRideBgmEnabled",
+    "ZONEDATA_IsFlyEnabled",
+    "ZONEDATA_IsWeatherEnabled",
+    "ZONEDATA_IsPalaceEnabled"
+   ],
+   "addresses": [
+    "0x02013C10",
+    "0x02013C20",
+    "0x02013C30",
+    "0x02013C40",
+    "0x02013C50",
+    "0x02013C60"
+   ]
+  },
+  {
+   "name": "unit_02013CC8",
+   "address": "0x02013CC8",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013CC8.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_IsUnionRoom",
+    "ZONEDATA_IsZone96Pair",
+    "ZONEDATA_IsZone4BPair",
+    "ZONEDATA_IsZone34",
+    "ZONEDATA_IsNoGameEventZone",
+    "ZONEDATA_IsEntralink"
+   ],
+   "addresses": [
+    "0x02013CC8",
+    "0x02013CE0",
+    "0x02013D00",
+    "0x02013D20",
+    "0x02013D34",
+    "0x02013D5C"
+   ]
+  },
+  {
+   "name": "unit_02013D9C",
+   "address": "0x02013D9C",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013D9C.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_IsZoneGroup118To120",
+    "ZONEDATA_IsRawZoneGroup121To13C"
+   ],
+   "addresses": [
+    "0x02013D9C",
+    "0x02013DB8"
+   ]
+  },
+  {
+   "name": "unit_02013DF0",
+   "address": "0x02013DF0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013DF0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_IsZone4E",
+    "ZONEDATA_IsNormalFieldZone",
+    "ZONEDATA_GetParentZoneId",
+    "ZONEDATA_GetPlaceNameId",
+    "ZONEDATA_GetPlaceNameWindow",
+    "ZONEDATA_IsFieldMatrix"
+   ],
+   "addresses": [
+    "0x02013DF0",
+    "0x02013E04",
+    "0x02013E40",
+    "0x02013E4C",
+    "0x02013E6C",
+    "0x02013E7C"
+   ]
+  },
+  {
+   "name": "unit_02013EC0",
+   "address": "0x02013EC0",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_02013EC0.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "thumb",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "ZONEDATA_GetEncountId",
+    "ZONEDATA_GetEventDataId"
+   ],
+   "addresses": [
+    "0x02013EC0",
+    "0x02013ECC"
+   ]
+  }
+ ]
+}

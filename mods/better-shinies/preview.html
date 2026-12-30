@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shiny workshop</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:880px;color:var(--foreground,#242938);font:14px var(--font-sans,system-ui)}
+nav,footer,.tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+nav{margin:6px 0 14px}nav strong{margin-right:auto}
+button,select,#search{font:inherit;color:inherit;background:var(--card,#fff);border:1px solid var(--border,#ccd1d9);border-radius:8px;padding:6px 10px;cursor:pointer}
+button[aria-pressed=true]{background:var(--foreground,#242938);color:var(--background,white)}
+.grid{display:grid;grid-template-columns:20% repeat(3,1fr);align-items:center;text-align:center}
+.labels{font-size:12px;color:var(--muted-foreground,#526179);font-weight:600}
+.labels b{color:var(--foreground,#242938)}
+h3{font-size:14px;margin:12px 0 0;padding:9px 12px;border-radius:10px 10px 0 0;background:var(--secondary,#eeeef3)}
+h3:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--tone);margin-right:8px}
+.row{border-bottom:1px solid var(--border,#e1e4eb);padding:5px 0}
+.name{text-align:left;padding-left:9px;font-weight:600}
+small{display:block;color:var(--muted-foreground,#67748a);font:11px var(--font-mono,monospace);margin-bottom:4px}
+canvas{width:100%;max-width:192px;image-rendering:pixelated;display:block;margin:auto}
+.sample{background:var(--accent-surface,#eaf5f2);border-radius:10px;cursor:pointer}
+.tools{margin:12px 0}
+input[type=color]{width:32px;height:32px;cursor:pointer;border:none;background:none;padding:0}
+#swatches{display:flex;flex-wrap:wrap;gap:5px}label{text-align:center;font-size:11px}input{display:block}
+footer{margin-top:12px;font-size:12px}
+textarea{width:100%;height:130px;margin-top:8px}
+@media(max-width:520px){body{font-size:12px}.name{padding:0;font-size:11px}.labels{font-size:10px}button,select{padding:5px}}
+
+header{position:sticky;top:0;z-index:1;background:var(--background,#fff);padding:4px 0 9px;border-bottom:1px solid var(--border,#ccd1d9)}
+.row{scroll-margin-top:100px}
+@media(max-width:420px){.grid{grid-template-columns:24% repeat(3,minmax(0,1fr))}.name{font-size:10px}.name small{font:10px system-ui}}
+.row.active{outline:2px solid var(--ring,#5c91c5);outline-offset:-2px}
+[hidden]{display:none!important}
+#search{width:205px;max-width:100%}
+.row:target,.row.found{outline:2px solid var(--ring,#5c91c5);outline-offset:-2px}
+@media(max-width:600px){#search{order:1;width:100%}.row{scroll-margin-top:135px}}
+@media(prefers-color-scheme:dark){
+  :root{color-scheme:dark;--background:#11141b;--foreground:#f2f5fc;--muted-foreground:#adb9d0;--border:#303848;--card:#1e2430;--secondary:#202737;--accent-surface:#182930}
+  body{background:var(--background)}
+}
+</style>
+<header><nav><strong id="title"></strong><input type="search" id="search" list="species" placeholder="Name or number…" aria-label="Jump to Pokémon"><datalist id="species"></datalist><button id="front" aria-pressed="true">Front</button><button id="back" aria-pressed="false">Back</button></nav>
+<div class="grid labels"><span></span><span>Normal</span><span>Official shiny</span><b>New shiny</b></div>
+</header>
+<main></main>
+<section id="editor" hidden>
+<div class="tools"><strong>Palette</strong><select id="pick" aria-label="Pokémon"></select><button id="undo">Reset</button><button id="exporter">View JSON</button></div>
+<div id="swatches"></div>
+<footer>Choose a Pokémon, then a color. Changes only affect this preview.</footer>
+<textarea readonly hidden aria-label="Color rules"></textarea>
+</section>
+<script>
+const {sprites,rules,sources}=/*DATA*/;
+const $=s=>document.querySelector(s);
+const dex=id=>String(id).padStart(3,'0');
+const complete=sprites.length===386 && sprites.every((m,i)=>m.id===i+1);
+$('#title').textContent=complete ? 'Kanto, Johto & Hoenn · 386 Pokémon' : sprites.every(m=>m.id>=252&&m.id<=386)
+  ? 'Hoenn · '+sprites.length+' Pokémon'
+  : sprites.every(m=>m.id>=152&&m.id<=251)
+  ? 'Johto · '+sprites.length+' Pokémon'
+  : sprites.at(-1).id<=151 && sprites.every((m,i)=>m.id===sprites[0].id+i)
+  ? 'Kanto · '+dex(sprites[0].id)+' – '+dex(sprites.at(-1).id)
+  : 'Shinies · '+sprites.length+' Pokémon';
+const groups={
+  152:['Orange and copper leaves','#ff8915'],155:['Blue flames','#1189ff'],158:['Indigo and Turquoise ridges','#24efde'],
+  161:['Snow and marine blue','#88bcde'],163:['Snowy owls','#b4bedc'],165:['Sapphire shell','#24cceb'],
+  167:['Graphite and acid green','#c2f325'],169:['Scarlet wings','#c81449'],170:['Lights of the abyss','#10e6cd'],
+  172:['Ivory and amber','#ffb81c'],173:['Lavender','#b5a4fa'],174:['Mint','#65dfbc'],
+  175:['Periwinkle blue and gold','#899efa'],177:['Violet and jade','#8b58df'],179:['Dark wool and cyan flashes','#12ccea'],
+  180:['Wool to match Mareep','#b7a7ca'],182:['Turquoise dress and cream','#2eb0ac'],183:['Raspberry rose','#e44276'],185:['Cherry blossoms','#ff83bf'],
+  186:['Carmine red','#ed3248'],187:['Golden dandelions','#ffc938'],190:['Mandarin','#fa6633'],
+  191:['Red sunflowers','#e73317'],193:['Iridescent dragonfly','#12b9da'],194:['Apricot axolotls','#ffa84b'],
+  196:['Silver moon and ruby rings','#ff365d'],198:['Silver feathers','#ccd9f1'],199:['Apricot and cream','#ffaa55'],
+  200:['Ice and raspberry','#ec427a'],201:['Golden glyph','#fbb931'],202:['Grenadine red','#d82f66'],
+  203:['Black, white and amber','#ffdb52'],204:['Copper and grey green','#c77748'],206:['Mauve and pink','#cb90ff'],
+  207:['Graphite and scarlet','#f03258'],208:['Ice steel','#42b8e4'],209:['Sand and garnet','#d6ac80'],
+  211:['Coral spears','#ef3340'],212:['Black and gold','#ffc33a'],213:['Official Shiny','#aaaec1'],
+  214:['Golden Scarab','#ffba3b'],215:['Snow and azure','#3bcbf2'],216:['Black bears and golden moon','#ffca45'],
+  218:['Blue lava','#28d1ff'],220:['Polar fur','#c6d3f0'],
+  222:['Official Shiny','#aaaec1'],224:['Official Shinies','#aaaec1'],233:['Official Shiny','#aaaec1'],241:['Official Shiny','#aaaec1'],250:['Official Shinies','#aaaec1'],
+  223:['Coral and lagoon','#35d8cd'],226:['midnight blue','#42455e'],
+  227:['Anthracite and gold','#ffc137'],228:['Burgundy and embers','#b61c0c'],230:['Coral red','#ff3544'],
+  231:['Sand and turquoise','#29d4bd'],234:['Frost wood','#5dd8e1'],
+  235:['Raspberry ink','#ff407c'],236:['Blue and red','#569ff6'],238:['Ice and silver','#2bc8ee'],
+  239:['Blue electricity','#139cee'],240:['Blue fire','#4232b2'],
+  242:['Lilac and vanilla','#b087ed'],243:['Glacier blue','#39a2e8'],246:['Obsidian and cyan','#28ecdc'],
+  249:['Contrasting Look','#c9c5ef'],
+
+  102:['Gold and palms of autumn','#ef9231'],104:['Bone and coal','#777892'],
+  106:['Blue and red duel','#569ff6'],108:['Mango and raspberry','#ffb452'],
+  109:['Acid smoke','#a3ec23'],111:['Copper armor','#c36d31'],
+  113:['Lilac and vanilla','#b087ed'],114:['Carmine vines','#f05460'],
+  115:['Graphite and silver','#dc9554'],116:['Coral and gold','#ff6469'],
+  118:['Ultramarine blue','#1459fe'],120:['Sapphire and gold','#03d6d3'],
+  122:['Plum and turquoise','#26d5bd'],123:['Red lacquer and ice blades','#ef4251'],
+  124:['Frost dress','#2bc8ee'],125:['Blue electricity','#139cee'],
+  126:['Blue fire','#4232b2'],127:['Indigo and golden horns','#5170a9'],
+  128:['White bison','#b9beda'],129:['Official Shinies','#a8b4cf'],
+  117:['Coral red','#ff3544'],136:['Silver and orange','#ff7910'],
+  133:['Silver and elemental highlights','#b9beda'],137:['Amber and graphite','#ff8423'],
+  138:['Amethyst and gold','#b268e7'],140:['Jade and amber','#1aa58e'],
+  142:['Obsidian and lava','#ff5541'],143:['Cocoa and cream','#90564c'],
+  144:['Pink ice','#ffa7d7'],145:['Electric blue','#48ddff'],146:['Blue flames','#159bff'],147:['Mother of pearl and turquoise','#13bda9'],
+  150:['Smoked grey and powdery pink','#d9b0c9'],151:['Official Shiny','#77c1ff'],
+  52:['Graphite and gold fur','#c99a45'],53:['Emerald Bead','#22eea2'],54:['Blue duck and tangerine','#267776'],
+  56:['Ash and embers','#ef633e'],58:['White Tiger','#aab9ea'],
+  60:['Carmine red','#ed3248'],63:['Amethyst and gold','#9968e6'],
+  66:['Steel and gold','#627790'],69:['Hibiscus','#e93828'],
+  72:['Abysses and turquoise','#3fe9ea'],74:['Obsidian and lava','#ff8322'],
+  77:['Blue light ring','#159bff'],79:['Apricot and cream','#ffaa55'],
+  81:['Black and brass steel','#e99931'],83:['Autumn','#ef683d'],
+  84:['Coral and slate','#ff947e'],86:['Anthracite fur','#858199'],
+  88:['Magma','#ff9627'],90:['Coral and blue pearl','#f06974'],
+  92:['White spectres','#96c4fa'],95:['Ice crystal','#42b8e4'],
+  96:['Ivory and turquoise','#44c4bd'],98:['Blue crab','#18bce3'],
+  100:['Black and gold','#ffbe25'],
+  10:['Official Shinies','#36cabb'],13:['Ember red','#ef633e'],
+  16:['Silver plumage and gold','#eca62d'],19:['Slate fur and honey','#9297bb'],
+  21:['Petrol blue and crimson','#3394af'],23:['Graphite and rubies','#e83d70'],
+  25:['Ivory and amber','#f9b122'],27:['Turquoise and indigo','#2fb1b4'],
+  29:['Garnet and gold','#e54c74'],32:['Electric blue and gold','#1680ff'],
+  35:['Lavender and caramel','#ad87fa'],37:['Silver and blue · Ninetales unchanged','#76bdfd'],
+  39:['Mint and amber eyes','#65dfbc'],41:['Scarlet wings','#f03258'],
+  43:['Violet and fire flowers','#ff8825'],46:['Luminous mushrooms','#00c0bf'],
+  48:['Electric blue','#4addff'],50:['Steel and gold nuggets','#ffcd39'],
+  1:['Night blue and cherry blossoms','#e977a1'],4:['Anthracite · Charizard unchanged','#86849b'],7:['Glacier white and marine blue','#5eb4da']};
+let side=0;
+function rgb(hex){
+  return '#'+hex.slice(1).match(/../g).map(c=>Math.floor((parseInt(c,16)>>3)*255/31).toString(16).padStart(2,'0')).join('');
+}
+function draw(mon){
+  const [w,h,pixels]=mon.views[side];
+  const colors=mon.shiny.slice();
+  for(const [index,value] of Object.entries(mon.changes))
+    colors[index]=Array.isArray(value)?sources[value[0]][value[1]]:rgb(value);
+  mon.palette=colors;
+  if(mon.official)mon.official.hidden=Object.keys(mon.changes).length>0;
+  mon.canvases.forEach((canvas,i)=>{
+    const ctx=canvas.getContext('2d'), palette=[mon.normal,mon.shiny,colors][i];
+    canvas.height=Math.max(...mon.views.map(view=>view[1]));
+    for(let n=0;n<pixels.length;n++){
+      const c=parseInt(pixels[n],16);
+      if(!c)continue;
+      ctx.fillStyle=palette[c];
+      ctx.fillRect(n%w+Math.floor((canvas.width-w)/2),Math.floor(n/w)+Math.floor((canvas.height-h)/2),1,1);
+    }
+  });
+}
+function selected(){return sprites.find(m=>m.id===Number($('#pick').value))}
+function output(){
+  $('textarea').value=JSON.stringify(sprites.filter(m=>Object.keys(m.changes).length).map(m=>({species:m.id,name:m.name,colors:m.changes})),null,2)
+}
+function edit(){
+  const m=selected();
+  m.row.after($('#editor'));
+  $("#editor").hidden=false;
+  for(const mon of sprites)mon.row.classList.toggle('active',m===mon);
+  $('#swatches').replaceChildren();
+  for(let i=1;i<16;i++){
+    const label=document.createElement('label'),input=document.createElement('input');
+    label.textContent=i;input.type='color';input.value=m.palette[i];input.title='Index '+i+' · '+m.palette[i];
+    input.oninput=()=>{m.changes[i]=input.value;draw(m);output()};
+    label.append(input);$('#swatches').append(label);
+  }
+  output()
+}
+for(const m of sprites){
+  if(complete && (m.id===1 || m.id===152 || m.id===252)){
+    const region=document.createElement('h2');
+    region.textContent=m.id===1?'Kanto · 001 – 151':m.id===152?'Johto · 152 – 251':'Hoenn · 252 – 386';
+    $('main').append(region);
+  }
+  if(groups[m.id]){
+    const [title,tone]=groups[m.id],h=document.createElement('h3');
+    h.textContent=title;h.style.setProperty('--tone',tone);$('main').append(h)
+  }
+  m.initial=rules.find(r=>r.species===m.id)?.colors||{};
+  m.changes={...m.initial};
+  const row=document.createElement('div');row.className='row grid';m.row=row;
+  row.innerHTML='<div class="name"><small>#'+dex(m.id)+'</small></div>';
+  row.firstChild.append(m.name);
+  $('#species').append(new Option('#'+dex(m.id),m.name));
+  if(!Object.keys(m.initial).length){
+    const tag=document.createElement('small');
+    m.official=tag;tag.textContent='Official shiny';
+    row.firstChild.append(tag);
+  }
+  m.canvases=[0,1,2].map(i=>{
+    const c=document.createElement('canvas');c.width=Math.max(96,...m.views.map(view=>view[0]));
+    if(i===2){
+      c.className='sample';c.title='Edit palette for '+m.name;
+      c.onclick=()=>{
+        $('#pick').value=m.id;
+        edit();
+      };
+    }
+    row.append(c);return c
+  });
+  $('main').append(row);$('#pick').add(new Option(m.name,m.id));draw(m);
+}
+for(const [i,key] of ['#front','#back'].entries())$(key).onclick=()=>{
+  side=i;$('#front').setAttribute('aria-pressed',!i);$('#back').setAttribute('aria-pressed',!!i);sprites.forEach(draw)
+};
+const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+function jump(partial){
+  const q=normalize($('#search').value).replace(/^#/,'');
+  const found=sprites.find(m=>m.id===Number(q)||normalize(m.name)===q)
+    || (partial&&q&&sprites.find(m=>normalize(m.name).startsWith(q)));
+  $('.found')?.classList.remove('found');
+  if(found){
+    found.row.classList.add('found');
+    found.row.scrollIntoView({block:'center'});
+  }
+}
+$('#search').oninput=()=>jump(false);
+$('#search').onkeydown=e=>{if(e.key==='Enter')jump(true)};
+$('#pick').onchange=()=>{
+  edit();
+  selected().row.scrollIntoView({block:'start'});
+};
+$('#undo').onclick=()=>{const m=selected();m.changes={...m.initial};draw(m);edit()};
+$('#exporter').onclick=()=>{$('textarea').hidden=!$('textarea').hidden;if(!$('textarea').hidden)$('textarea').select()};
+output();
+</script></html>

@@ -1,0 +1,697 @@
+/*
+ * file:     dwc_ac.c
+ * unit:     yes
+ * function: DWC_AC_Create, DWC_AC_Process, DWC_AC_GetStatus, DWC_AC_GetApType, DWC_AC_GetApSpotInfo, DWC_AC_GetSecuritySetting, DWC_AC_Destroy, DWC_AC_SetSpecifyApEx, DWC_AC_SetSpecifyAp, DWC_AC_CheckWiFiStation, DWCi_AC_InsertApInfo, DWCi_AC_InvalidatePriorityWPA, DWCi_AC_Alloc, DWCi_AC_Free, DWCi_AC_FreeAll, DWCi_AC_GetMemPtr, DWCi_AC_SetPhase, DWCi_AC_GetPhase, DWCi_AC_SetError, DWCi_AC_GetError, DWCi_AC_SetApType, DWCi_AC_CopyExSetting, DWCi_ConvConnectAPType, Free_Disused, CheckDuplicate, CheckEULA, CheckWirelessPowerON
+ * address:  0x0205B98C
+ * region:   arm9
+ * compiler: dsi/1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      arm
+ * status:   EXACT
+ *
+ * Merged by tools/restructure.py from the src/matched files of these functions.
+ *
+ * symbols:
+ *   s_ac_work  0x02146AC0  data  a4
+ *   WCM_InitEx  0x02164D74  arm  ov009
+ *   WCM_Init    0x02164D64  arm  ov009
+ *   MIi_CpuClear32  0x02082A7C  arm
+ *   CheckEULA             0x0205C600  arm
+ *   CheckWirelessPowerON  0x0205C670  arm
+ *   CheckDuplicate        0x0205C55C  arm
+ *   Free_Disused          0x0205C528  arm
+ *   DWCi_AC_GetMemPtr                0x0205c214 arm
+ *   MIi_CpuCopy32                    0x02082a90 arm
+ *   strncmp  0x020949F4  arm
+ */
+#define GAME_TYPES_U32_LONG
+#define GAME_TYPES_S32_LONG
+#include "../types.h"
+#include "../sdk_os.h"
+
+#include "dwc_ac.h"
+
+typedef struct tagACHOLD {
+    ACAllocFunc alloc;
+    ACFreeFunc free;
+    u8 allocState;
+    u8 phase;
+    u8 phaseError;
+    u8 findAP_ipCollision;
+    int error;
+    int errorTest;
+    u8 endState;
+    u8 endType;
+    u8 endSequence;
+    u8 type;
+    char apSpotInfo[10];
+    u8 overrideType;
+    u8 security;
+    u8 proxyMode;
+    u8 proxyAuthType;
+    u16 proxyPort;
+    u8 proxyHost[100];
+    u8 proxyId[32];
+    u8 proxyPass[32];
+} ACHOLD;
+
+typedef struct tagACFL {
+    u8 b0;
+    u8 b1;
+    u8 b2;
+    u8 b3;
+} ACFL;
+
+#include "../sdk_wm.h"
+
+#include "../sdk_ncfg.h"
+
+typedef struct tagACWORK {
+    NCFGSlotInfo userInfo[3];
+    NCFGSlotInfoEx userInfoEx[3];
+    u8 searchList[21][36];
+    ACFL findList[11];
+    WMBssDesc bssDesc[11];
+    u64 timeOut;
+    u8 wepKey[0x52];
+    u8 dmaNo;
+    u8 powerMode : 2;
+    u8 authMode : 2;
+    u8 aroundCount : 4;
+    u8 connectType : 4;
+    u8 skipNetCheck : 1;
+    u8 useDSWireless : 1;
+    u8 duplicateFlag : 1;
+    u8 wpaSetting : 1;
+    u8 connectApType;
+    u8 phaseBak;
+    u8 searchListNo;
+    u8 searchListNum;
+    s8 searchChannel;
+    u8 findListNum;
+    u8 connectNo;
+    u8 connectResult;
+    u8 count;
+    u16 stealthChannel;
+    s32 rwin;
+    u8 wontExecuteEULACheck;
+    u16 maxChannel;
+    u8 padding;
+    u16 passiveScanTime;
+    u16 activeScanTime;
+} ACWORK;
+
+#include "../sdk_dwc.h"
+
+typedef struct ACMem {
+    void *wcmBuffer;
+    void *socConfig;
+    void *netCheck;
+    ACHOLD *acHold;
+    ACWORK *acWork;
+} ACMem;
+
+extern void *DWCi_AC_GetMemPtr(u32 name);
+#include "mi_memory.h"
+extern void *DWCi_AC_Alloc(u32 name, s32 size);
+#include "dwc_backup.h"
+#include "os_emulator.h"
+#include "../ov009/wcm_system.h"
+extern void DWCi_AC_FreeAll(void);
+extern BOOL CheckEULA(void);
+extern BOOL CheckWirelessPowerON(void);
+#include "dwc_ac_start.h"
+extern void DWCi_AC_SetError(int error);
+#include "os_system.h"
+#include "dwc_ac_search.h"
+extern void DWCi_AC_SetPhase(u8 phase);
+#include "dwc_ac_connect.h"
+#include "dwc_ac_retry.h"
+#include "dwc_ac_test.h"
+#include "dwc_ac_error.h"
+extern BOOL CheckDuplicate(void);
+extern void Free_Disused(void);
+#include "dwc_ac_close.h"
+extern void DWC_AC_SetSpecifyAp(void *ssid, void *wep, int wepMode);
+#include "dwc_ac_shop_usb.h"
+extern u8 DWCi_ConvConnectAPType(u8 type);
+#include "../ov009/wcm_cpsif.h"
+#include "os_cache.h"
+extern void DWCi_AC_Free(u32 name, void *ptr, s32 size);
+#include "msl_string_str.h"
+#include "os_ownerinfoex.h"
+BOOL DWC_AC_Create(DWCACConfig *config);
+int DWC_AC_Process(void);
+int DWC_AC_GetStatus(void);
+u8 DWC_AC_GetApType(void);
+BOOL DWC_AC_GetApSpotInfo(u8 *apSpotInfo);
+unsigned int DWC_AC_GetSecuritySetting(void);
+BOOL DWC_AC_Destroy(void);
+void DWC_AC_SetSpecifyApEx(void *ssid, void *wep, int wepMode, u16 mtu, char *apSpotInfo, int overrideType);
+int DWC_AC_CheckWiFiStation(void *ssid, unsigned short len);
+void DWCi_AC_InsertApInfo(int no, NCFGApInfo *info);
+void DWCi_AC_InvalidatePriorityWPA(void);
+unsigned char DWCi_AC_GetPhase(void);
+int DWCi_AC_GetError(void);
+void DWCi_AC_SetApType(u8 type);
+void DWCi_AC_CopyExSetting(u8 type);
+
+static ACMem s_ac_work;
+
+/*
+ * sdk:      DWC_AC_Create (dwc_ac.o)
+ */
+BOOL DWC_AC_Create(DWCACConfig *config)
+{
+    int result;
+    ACHOLD *hd;
+    ACWORK *wk;
+    DWCNetcheckParam *nc;
+
+    s_ac_work.acHold = config->alloc(1, sizeof(ACHOLD));
+    MIi_CpuClear32(0, s_ac_work.acHold, sizeof(ACHOLD));
+    hd = s_ac_work.acHold;
+    hd->alloc = config->alloc;
+    hd->free = config->free;
+    hd->phase = 1;
+    hd->endSequence = 1;
+    hd->allocState = 1;
+
+    s_ac_work.acWork = DWCi_AC_Alloc(0x10, sizeof(ACWORK));
+    s_ac_work.wcmBuffer = DWCi_AC_Alloc(2, 0x4800);
+    s_ac_work.socConfig = DWCi_AC_Alloc(4, 0x58);
+    s_ac_work.netCheck = DWCi_AC_Alloc(8, sizeof(DWCNetcheckParam));
+    MIi_CpuClear32(0, s_ac_work.acWork, sizeof(ACWORK));
+    MIi_CpuClear32(0, s_ac_work.wcmBuffer, 0x4800);
+    MIi_CpuClear32(0, s_ac_work.socConfig, 0x58);
+    MIi_CpuClear32(0, s_ac_work.netCheck, sizeof(DWCNetcheckParam));
+
+    wk = s_ac_work.acWork;
+    wk->dmaNo = config->dmaNo;
+    wk->powerMode = config->powerMode;
+    wk->rwin = config->rwin;
+    wk->wontExecuteEULACheck = config->wontExecuteEULACheck;
+    nc = s_ac_work.netCheck;
+    nc->alloc = config->alloc;
+    nc->free = config->free;
+    nc->bmworkarea = 0;
+    wk->connectType = config->option.connectType;
+    wk->skipNetCheck = config->option.skipNetCheck;
+    wk->useDSWireless = config->option.useDSWireless;
+
+    DWCi_BM_GetApInfo(wk->userInfo);
+    if (OS_IsRunOnTwl()) {
+        wk->wpaSetting = 0;
+        DWCi_BM_GetApInfoEx(wk->userInfoEx);
+        if (wk->connectType == 0) {
+            if ((wk->userInfoEx[0].ap.setType >= 0x10 && wk->userInfoEx[0].ap.setType != 0xff) ||
+                (wk->userInfoEx[1].ap.setType >= 0x10 && wk->userInfoEx[1].ap.setType != 0xff) ||
+                (wk->userInfoEx[2].ap.setType >= 0x10 && wk->userInfoEx[2].ap.setType != 0xff)) {
+                wk->wpaSetting = 1;
+            }
+        } else if (wk->connectType == 0xb) {
+            if (wk->userInfoEx[0].ap.setType >= 0x10 && wk->userInfoEx[0].ap.setType != 0xff) {
+                wk->wpaSetting = 1;
+            }
+        } else if (wk->connectType == 0xc) {
+            if (wk->userInfoEx[1].ap.setType >= 0x10 && wk->userInfoEx[1].ap.setType != 0xff) {
+                wk->wpaSetting = 1;
+            }
+        } else if (wk->connectType == 0xd) {
+            if (wk->userInfoEx[2].ap.setType >= 0x10 && wk->userInfoEx[1].ap.setType != 0xff) {
+                wk->wpaSetting = 1;
+            }
+        }
+    }
+
+    if (OS_IsRunOnTwl()) {
+        if (wk->useDSWireless == 1) {
+            result = WCM_Init(s_ac_work.wcmBuffer, 0x4800);
+        } else {
+            result = WCM_InitEx(s_ac_work.wcmBuffer, 0x4800, 2);
+        }
+    } else {
+        result = WCM_Init(s_ac_work.wcmBuffer, 0x4800);
+    }
+    if (result == 1 || result > 4) {
+        DWCi_AC_FreeAll();
+        return 0;
+    }
+    return 1;
+}
+
+/*
+ * sdk:      DWC_AC_Process (dwc_ac.o)
+ */
+int DWC_AC_Process(void)
+{
+    int ret;
+    u32 irq;
+    u8 phase = DWCi_AC_GetPhase();
+
+    if (phase == 1) {
+        if (CheckEULA()) {
+            if (CheckWirelessPowerON()) {
+                phase = DWCi_AC_Start();
+            } else {
+                DWCi_AC_SetError(8);
+                phase = DWCi_AC_Error();
+            }
+        } else {
+            DWCi_AC_SetError(7);
+            phase = DWCi_AC_Error();
+        }
+    } else if (phase < 7) {
+        irq = OS_DisableInterrupts();
+        phase = DWCi_AC_SearchAP();
+        DWCi_AC_SetPhase(phase);
+        OS_RestoreInterrupts(irq);
+    } else if (phase < 9) {
+        phase = DWCi_AC_ConnectAP();
+    } else if (phase < 0xa) {
+        phase = DWCi_AC_ConnectRetryAP();
+    } else if (phase < 0x10) {
+        phase = DWCi_AC_ConnectTest();
+    } else if (phase == 0x11) {
+        phase = DWCi_AC_Error();
+    }
+    DWCi_AC_SetPhase(phase);
+    if (phase == 0x10) {
+        ret = CheckDuplicate();
+        Free_Disused();
+        return ret;
+    }
+    if (phase == 0x12) {
+        Free_Disused();
+        return -1;
+    }
+    return 0;
+}
+
+/*
+ * sdk:      DWC_AC_GetStatus (dwc_ac.o)
+ */
+int DWC_AC_GetStatus(void)
+{
+    u8 phase = DWCi_AC_GetPhase();
+
+    if (phase <= 1) return 0;
+    if (phase < 7) return 1;
+    if (phase == 9) return 4;
+    if (phase < 0xa) return 2;
+    if (phase == 0xb) return 4;
+    if (phase < 0x10) return 3;
+    if (phase == 0x10) return 5;
+    if (phase == 0x11) return 4;
+    return DWCi_AC_GetResult();
+}
+
+/*
+ * sdk:      DWC_AC_GetApType (dwc_ac.o)
+ */
+u8 DWC_AC_GetApType(void)
+{
+    u8 type = 0xff;
+    u8 phase = DWCi_AC_GetPhase();
+
+    if (phase >= 0xa && phase <= 0x10) {
+        type = s_ac_work.acHold->type;
+    }
+    return type;
+}
+
+/*
+ * sdk:      DWC_AC_GetApSpotInfo (dwc_ac.o)
+ */
+BOOL DWC_AC_GetApSpotInfo(u8 *apSpotInfo)
+{
+    BOOL result = 0;
+    u8 phase = DWCi_AC_GetPhase();
+
+    if (phase >= 0xa && phase <= 0x10) {
+        if (s_ac_work.acHold->type == 4 || s_ac_work.acHold->type == 8) {
+            MI_CpuCopy8(s_ac_work.acHold->apSpotInfo, apSpotInfo, 10);
+            result = 1;
+        }
+    }
+    return result;
+}
+
+unsigned int DWC_AC_GetSecuritySetting(void)
+{
+    unsigned char *hd = (unsigned char *)DWCi_AC_GetMemPtr(1);
+    return hd[35];
+}
+
+/*
+ * sdk:      DWC_AC_Destroy (dwc_ac.o)
+ */
+BOOL DWC_AC_Destroy(void)
+{
+    u8 phase = DWCi_AC_GetPhase();
+
+    if (phase == 0 || phase == 0x12) {
+        DWCi_AC_FreeAll();
+        return 1;
+    }
+    DWCi_AC_CloseNetwork(&phase);
+    DWCi_AC_SetPhase(phase);
+    return 0;
+}
+
+/*
+ * sdk:      DWC_AC_SetSpecifyApEx (dwc_ac.o)
+ */
+void DWC_AC_SetSpecifyApEx(void *ssid, void *wep, int wepMode, u16 mtu, char *apSpotInfo, int overrideType)
+{
+    ACHOLD *hd = DWCi_AC_GetMemPtr(1);
+    ACWORK *wk = DWCi_AC_GetMemPtr(0x10);
+
+    if (apSpotInfo) {
+        MI_CpuCopy8(apSpotInfo, hd->apSpotInfo, 10);
+    } else {
+        MI_CpuFill8(hd->apSpotInfo, 0, 10);
+    }
+    hd->overrideType = (u8)overrideType;
+    DWC_AC_SetSpecifyAp(ssid, wep, wepMode);
+    wk->userInfo[0].ap.mtu = mtu;
+}
+
+/*
+ * sdk:      DWC_AC_SetSpecifyAp (dwc_ac.o)
+ */
+void DWC_AC_SetSpecifyAp(void *ssid, void *wep, int wepMode)
+{
+    ACWORK *wk = DWCi_AC_GetMemPtr(0x10);
+    int i;
+    u32 len;
+
+    wk->connectType = 1;
+    MI_CpuFill8(&wk->userInfo[0], 0, 0xf0);
+    for (i = 0; i < 0x20; i++) {
+        if (((u8 *)ssid)[i] == 0) {
+            break;
+        }
+        wk->userInfo[0].ap.ssid[0][i] = ((u8 *)ssid)[i];
+    }
+    if (wep == 0 || wepMode == 0) {
+        wk->userInfo[0].ap.wepMode = 0;
+        return;
+    }
+    if (wepMode == 1) {
+        len = 5;
+    } else if (wepMode == 2) {
+        len = 0xd;
+    } else {
+        len = 0x10;
+    }
+    MI_CpuCopy8(wep, wk->userInfo[0].ap.wep[0], len);
+    wk->userInfo[0].ap.wepMode = (u8)wepMode;
+}
+
+int DWC_AC_CheckWiFiStation(void *ssid, unsigned short len)
+{
+    if (len != 32)
+        return 0;
+    return DWCi_AC_CheckNintendoShopAP(ssid);
+}
+
+/*
+ * sdk:      DWCi_AC_InsertApInfo (dwc_ac.o)
+ */
+void DWCi_AC_InsertApInfo(int no, NCFGApInfo *info)
+{
+    ACWORK *wk = DWCi_AC_GetMemPtr(0x10);
+
+    MIi_CpuCopy32(info, &wk->userInfo[no], sizeof(NCFGApInfo));
+}
+
+/*
+ * sdk:      DWCi_AC_InvalidatePriorityWPA (dwc_ac.o)
+ */
+void DWCi_AC_InvalidatePriorityWPA(void)
+{
+    ACWORK *wk = DWCi_AC_GetMemPtr(0x10);
+
+    wk->wpaSetting = 0;
+}
+
+/*
+ * sdk:      DWCi_AC_Alloc (dwc_ac.o)
+ */
+void *DWCi_AC_Alloc(u32 name, s32 size)
+{
+    ACHOLD *hd = DWCi_AC_GetMemPtr(1);
+
+    if (hd->allocState & name) {
+        return 0;
+    }
+    hd->allocState |= name;
+    return hd->alloc(1, size);
+}
+
+/*
+ * sdk:      DWCi_AC_Free (dwc_ac.o)
+ */
+void DWCi_AC_Free(u32 name, void *ptr, s32 size)
+{
+    ACHOLD *hd = DWCi_AC_GetMemPtr(1);
+
+    if (hd == 0) {
+        return;
+    }
+    if ((hd->allocState & name) == 0) {
+        return;
+    }
+    hd->allocState &= ~name;
+    hd->free(1, ptr, size);
+    if (name == 1) {
+        s_ac_work.acHold = 0;
+    }
+}
+
+/*
+ * sdk:      DWCi_AC_FreeAll (dwc_ac.o)
+ */
+void DWCi_AC_FreeAll(void)
+{
+    ACHOLD *hd = DWCi_AC_GetMemPtr(1);
+
+    if (hd == 0) {
+        return;
+    }
+    if (hd->allocState & 0x10) {
+        ACWORK *wk = DWCi_AC_GetMemPtr(0x10);
+        hd->allocState &= ~0x10;
+        hd->free(1, wk, sizeof(ACWORK));
+    }
+    if (hd->allocState & 8) {
+        void *wk = DWCi_AC_GetMemPtr(8);
+        hd->allocState &= ~8;
+        hd->free(1, wk, 0xc);
+    }
+    if (hd->allocState & 4) {
+        void *wk = DWCi_AC_GetMemPtr(4);
+        hd->allocState &= ~4;
+        hd->free(1, wk, 0x58);
+    }
+    if (hd->allocState & 2) {
+        void *wk = DWCi_AC_GetMemPtr(2);
+        hd->allocState &= ~2;
+        hd->free(1, wk, 0x4800);
+    }
+    if (hd->allocState & 1) {
+        hd->allocState &= ~1;
+        hd->free(1, hd, sizeof(ACHOLD));
+        s_ac_work.acHold = 0;
+    }
+}
+
+/*
+ * sdk:      DWCi_AC_GetMemPtr (dwc_ac.o)
+ */
+void *DWCi_AC_GetMemPtr(u32 name)
+{
+    if (name & 1) return s_ac_work.acHold;
+    if (name & 2) return s_ac_work.wcmBuffer;
+    if (name & 4) return s_ac_work.socConfig;
+    if (name & 8) return s_ac_work.netCheck;
+    if (name & 0x10) return s_ac_work.acWork;
+    return 0;
+}
+
+/*
+ * sdk:      DWCi_AC_SetPhase (dwc_ac.o)
+ */
+void DWCi_AC_SetPhase(u8 phase)
+{
+    ACHOLD *hd = DWCi_AC_GetMemPtr(1);
+    ACWORK *wk = DWCi_AC_GetMemPtr(0x10);
+
+    hd->phase = phase;
+    if (phase < 0x10 && phase > hd->endSequence) {
+        hd->endSequence = phase;
+        if (phase > 7) {
+            hd->endType = DWCi_ConvConnectAPType(wk->connectApType);
+            hd->endState = wk->findList[wk->connectNo].b0;
+        }
+    }
+}
+
+unsigned char DWCi_AC_GetPhase(void)
+{
+    return s_ac_work.acHold ? s_ac_work.acHold->phase : 0;
+}
+
+/*
+ * sdk:      DWCi_AC_SetError (dwc_ac.o)
+ */
+void DWCi_AC_SetError(int error)
+{
+    ACHOLD *hd = DWCi_AC_GetMemPtr(1);
+
+    hd->error = error;
+    hd->phaseError = DWCi_AC_GetPhase();
+}
+
+int DWCi_AC_GetError(void)
+{
+    return s_ac_work.acHold->error;
+}
+
+/*
+ * sdk:      DWCi_AC_SetApType (dwc_ac.o)
+ */
+void DWCi_AC_SetApType(u8 type)
+{
+    u8 *essid;
+
+    if (s_ac_work.acHold->overrideType == 0) {
+        type = DWCi_ConvConnectAPType(type);
+    } else {
+        type = s_ac_work.acHold->overrideType;
+    }
+    s_ac_work.acHold->type = type;
+    essid = WCM_GetApEssid(0);
+    if (essid) {
+        DC_InvalidateRange(essid, 0x20);
+        if (DWCi_AC_GetPostalCode((char *)essid, (u8 *)s_ac_work.acHold->apSpotInfo)) {
+            return;
+        }
+        MI_CpuFill8(s_ac_work.acHold->apSpotInfo, 0, 10);
+    } else {
+        MI_CpuFill8(s_ac_work.acHold->apSpotInfo, 0, 10);
+    }
+}
+
+/*
+ * sdk:      DWCi_AC_CopyExSetting (dwc_ac.o)
+ */
+void DWCi_AC_CopyExSetting(u8 type)
+{
+    ACHOLD *hd = DWCi_AC_GetMemPtr(1);
+    ACWORK *wk = DWCi_AC_GetMemPtr(0x10);
+    u8 ap_type = DWCi_ConvConnectAPType(type);
+
+    if (ap_type >= 0xa && ap_type <= 0xc && OS_IsRunOnTwl()) {
+        ap_type -= 0xa;
+        hd->proxyMode = wk->userInfoEx[ap_type].apEx.proxyMode;
+        hd->proxyAuthType = wk->userInfoEx[ap_type].apEx.proxyAuthType;
+        hd->proxyPort = wk->userInfoEx[ap_type].apEx.proxyPort;
+        MI_CpuCopy8(wk->userInfoEx[ap_type].apEx.proxyHost, hd->proxyHost, 100);
+        MI_CpuCopy8(wk->userInfoEx[ap_type].ap.ispId, hd->proxyId, 0x20);
+        MI_CpuCopy8(wk->userInfoEx[ap_type].ap.ispPass, hd->proxyPass, 0x20);
+        if ((u8)(wk->userInfoEx[ap_type].ap.setType + 0xf0) <= 3) {
+            hd->security = wk->userInfoEx[ap_type].apEx.wpaMode;
+        } else {
+            hd->security = wk->userInfoEx[ap_type].ap.wepMode;
+        }
+    } else {
+        if ((u8)(type + 0xee) <= 1) {
+            hd->security = 2;
+        } else {
+            hd->security = wk->userInfo[ap_type].ap.wepMode;
+        }
+    }
+}
+
+/*
+ * sdk:      DWCi_ConvConnectAPType (dwc_ac.o)
+ */
+u8 DWCi_ConvConnectAPType(u8 type)
+{
+    if (type >= 0x12) return (u8)(type - 0xf);
+    if (type >= 0xf) return (u8)(type - 5);
+    if (type >= 0xc) return (u8)(type - 2);
+    if (type >= 9) return (u8)(type + 1);
+    if (type >= 6) return (u8)(type + 4);
+    if (type >= 3) return (u8)(type - 3);
+    return type;
+}
+
+/*
+ * sdk:      Free_Disused (dwc_ac.o)
+ */
+void Free_Disused(void)
+{
+    DWCi_AC_Free(8, s_ac_work.netCheck, 0xc);
+    DWCi_AC_Free(0x10, s_ac_work.acWork, sizeof(ACWORK));
+}
+
+/*
+ * sdk:      CheckDuplicate (dwc_ac.o)
+ */
+BOOL CheckDuplicate(void)
+{
+    u8 i;
+    u8 *ssid1;
+    u8 connectNo;
+    ACWORK *wk;
+    u8 num;
+
+    wk = s_ac_work.acWork;
+    connectNo = wk->connectNo;
+    ssid1 = wk->bssDesc[connectNo].bssid;
+    if (wk->connectApType >= 0x12) {
+        return 1;
+    }
+    num = wk->findListNum;
+    for (i = 0; i < num; i++) {
+        if (i != connectNo && wk->findList[i].b1 < 0x12 &&
+            strncmp((const char *)ssid1, (const char *)wk->bssDesc[i].bssid, wk->bssDesc[i].ssidLength) == 0) {
+            return 2;
+        }
+    }
+    return 1;
+}
+
+/*
+ * sdk:      CheckEULA (dwc_ac.o)
+ */
+BOOL CheckEULA(void)
+{
+    if (OS_IsRunOnTwl()) {
+        if (s_ac_work.acWork->wontExecuteEULACheck ||
+            (OS_IsAgreeEULA() && OS_GetAgreedEULAVersion() != 0 &&
+             OS_GetAgreedEULAVersion() >= OS_GetROMHeaderEULAVersion())) {
+            return 1;
+        }
+        return 0;
+    }
+    return 1;
+}
+
+/*
+ * sdk:      CheckWirelessPowerON (dwc_ac.o)
+ */
+BOOL CheckWirelessPowerON(void)
+{
+    if (OS_IsRunOnTwl()) {
+        if (OS_IsAvailableWireless() == 1 && OS_IsForceDisableWireless() == 0) {
+            return 1;
+        }
+        return 0;
+    }
+    return 1;
+}

@@ -1,0 +1,6467 @@
+[
+  {
+    "chunks": [
+      649
+    ],
+    "debug_warp": "428 776 0 4200 1",
+    "matrix": 255,
+    "name": "Pallet Town",
+    "origin_x": 32,
+    "origin_z": 256,
+    "spawn": [
+      16,
+      6
+    ],
+    "zone": 428
+  },
+  {
+    "chunks": [
+      650,
+      651
+    ],
+    "debug_warp": "429 776 0 3848 1",
+    "matrix": 255,
+    "name": "Route 1",
+    "origin_x": 32,
+    "origin_z": 192,
+    "spawn": [
+      16,
+      48
+    ],
+    "zone": 429
+  },
+  {
+    "chunks": [
+      652
+    ],
+    "debug_warp": "430 88 0 136 1",
+    "matrix": 257,
+    "name": "Player's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 430
+  },
+  {
+    "chunks": [
+      653
+    ],
+    "debug_warp": "431 72 0 120 1",
+    "matrix": 258,
+    "name": "Player's Bedroom",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 431
+  },
+  {
+    "chunks": [
+      654
+    ],
+    "debug_warp": "432 88 0 136 1",
+    "matrix": 259,
+    "name": "Rival's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 432
+  },
+  {
+    "chunks": [
+      655
+    ],
+    "debug_warp": "433 120 0 184 1",
+    "matrix": 260,
+    "name": "Prof. Oak's Lab",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      11
+    ],
+    "zone": 433
+  },
+  {
+    "chunks": [
+      656
+    ],
+    "debug_warp": "434 776 0 3016 1",
+    "matrix": 255,
+    "name": "Viridian City",
+    "origin_x": 32,
+    "origin_z": 160,
+    "spawn": [
+      16,
+      28
+    ],
+    "zone": 434
+  },
+  {
+    "chunks": [
+      657
+    ],
+    "debug_warp": "435 120 0 152 1",
+    "matrix": 262,
+    "name": "Viridian North House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 435
+  },
+  {
+    "chunks": [
+      658
+    ],
+    "debug_warp": "436 120 0 184 1",
+    "matrix": 263,
+    "name": "Viridian Trainers’ School",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      11
+    ],
+    "zone": 436
+  },
+  {
+    "chunks": [
+      659
+    ],
+    "debug_warp": "437 120 0 152 1",
+    "matrix": 264,
+    "name": "Viridian East House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 437
+  },
+  {
+    "chunks": [
+      660
+    ],
+    "debug_warp": "438 280 0 344 1",
+    "matrix": 265,
+    "name": "Viridian Gym",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      17,
+      21
+    ],
+    "zone": 438
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "439 120 0 296 1",
+    "matrix": 266,
+    "name": "Viridian Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 439
+  },
+  {
+    "chunks": [
+      661,
+      662,
+      663
+    ],
+    "debug_warp": "440 712 0 2536 1",
+    "matrix": 255,
+    "name": "Route 2",
+    "origin_x": 32,
+    "origin_z": 64,
+    "spawn": [
+      12,
+      94
+    ],
+    "zone": 440
+  },
+  {
+    "chunks": [
+      664
+    ],
+    "debug_warp": "441 120 0 152 1",
+    "matrix": 268,
+    "name": "Route 2 House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 441
+  },
+  {
+    "chunks": [
+      665,
+      666,
+      667,
+      668,
+      669,
+      670
+    ],
+    "debug_warp": "442 552 0 1160 1",
+    "matrix": 269,
+    "name": "Viridian Forest",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      34,
+      72
+    ],
+    "zone": 442
+  },
+  {
+    "chunks": [
+      671,
+      672,
+      673,
+      674
+    ],
+    "debug_warp": "443 712 0 920 1",
+    "matrix": 255,
+    "name": "Pewter City",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      44,
+      57
+    ],
+    "zone": 443
+  },
+  {
+    "chunks": [
+      675
+    ],
+    "debug_warp": "444 264 0 168 1",
+    "matrix": 271,
+    "name": "Pewter Museum",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 444
+  },
+  {
+    "chunks": [
+      676
+    ],
+    "debug_warp": "445 200 0 152 1",
+    "matrix": 272,
+    "name": "Pewter Museum - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      9
+    ],
+    "zone": 445
+  },
+  {
+    "chunks": [
+      677
+    ],
+    "debug_warp": "446 120 16 424 1",
+    "matrix": 273,
+    "name": "Pewter Gym",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      26
+    ],
+    "zone": 446
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "447 120 0 296 1",
+    "matrix": 274,
+    "name": "Pewter Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 447
+  },
+  {
+    "chunks": [
+      678
+    ],
+    "debug_warp": "448 120 0 152 1",
+    "matrix": 275,
+    "name": "Pewter North House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 448
+  },
+  {
+    "chunks": [
+      679
+    ],
+    "debug_warp": "449 120 0 152 1",
+    "matrix": 276,
+    "name": "Pewter East House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 449
+  },
+  {
+    "chunks": [
+      680
+    ],
+    "debug_warp": "450 120 0 152 1",
+    "matrix": 277,
+    "name": "Pewter South House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 450
+  },
+  {
+    "chunks": [
+      681,
+      682,
+      683
+    ],
+    "debug_warp": "451 1096 0 760 1",
+    "matrix": 255,
+    "name": "Route 3",
+    "origin_x": 64,
+    "origin_z": 32,
+    "spawn": [
+      4,
+      15
+    ],
+    "zone": 451
+  },
+  {
+    "chunks": [
+      684
+    ],
+    "debug_warp": "452 2312 76 488 1",
+    "matrix": 255,
+    "name": "Route 4 - West",
+    "origin_x": 128,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      30
+    ],
+    "zone": 452
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "453 120 0 296 1",
+    "matrix": 280,
+    "name": "Route 4 Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 453
+  },
+  {
+    "chunks": [
+      685,
+      686
+    ],
+    "debug_warp": "454 1096 16 1272 1",
+    "matrix": 281,
+    "name": "Route 4 - East",
+    "origin_x": 64,
+    "origin_z": 64,
+    "spawn": [
+      4,
+      15
+    ],
+    "zone": 454
+  },
+  {
+    "chunks": [
+      688,
+      689,
+      690,
+      691
+    ],
+    "debug_warp": "455 424 0 792 1",
+    "matrix": 282,
+    "name": "Mt. Moon - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      26,
+      49
+    ],
+    "zone": 455
+  },
+  {
+    "chunks": [
+      692,
+      693,
+      694,
+      695
+    ],
+    "debug_warp": "456 168 0 248 1",
+    "matrix": 283,
+    "name": "Mt. Moon - B1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      15
+    ],
+    "zone": 456
+  },
+  {
+    "chunks": [
+      696,
+      697,
+      698,
+      699
+    ],
+    "debug_warp": "457 520 0 536 1",
+    "matrix": 284,
+    "name": "Mt. Moon - B2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      32,
+      33
+    ],
+    "zone": 457
+  },
+  {
+    "chunks": [
+      687,
+      700
+    ],
+    "debug_warp": "458 2632 0 1320 1",
+    "matrix": 281,
+    "name": "Cerulean City",
+    "origin_x": 128,
+    "origin_z": 64,
+    "spawn": [
+      36,
+      18
+    ],
+    "zone": 458
+  },
+  {
+    "chunks": [
+      701
+    ],
+    "debug_warp": "459 120 0 152 1",
+    "matrix": 286,
+    "name": "Cerulean Garden House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 459
+  },
+  {
+    "chunks": [
+      702
+    ],
+    "debug_warp": "460 120 0 152 1",
+    "matrix": 287,
+    "name": "Cerulean North House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 460
+  },
+  {
+    "chunks": [
+      703
+    ],
+    "debug_warp": "461 120 0 152 1",
+    "matrix": 288,
+    "name": "Cerulean Burgled House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 461
+  },
+  {
+    "chunks": [
+      704
+    ],
+    "debug_warp": "462 120 0 152 1",
+    "matrix": 289,
+    "name": "Cerulean West House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 462
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "463 120 0 296 1",
+    "matrix": 290,
+    "name": "Cerulean Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 463
+  },
+  {
+    "chunks": [
+      706
+    ],
+    "debug_warp": "464 152 0 280 1",
+    "matrix": 291,
+    "name": "Cerulean Gym",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      17
+    ],
+    "zone": 464
+  },
+  {
+    "chunks": [
+      707
+    ],
+    "debug_warp": "465 120 0 152 1",
+    "matrix": 292,
+    "name": "Cerulean Bike Shop",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 465
+  },
+  {
+    "chunks": [
+      708
+    ],
+    "debug_warp": "466 120 0 152 1",
+    "matrix": 293,
+    "name": "Cerulean South House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 466
+  },
+  {
+    "chunks": [
+      709
+    ],
+    "debug_warp": "467 120 0 152 1",
+    "matrix": 294,
+    "name": "Cerulean East House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 467
+  },
+  {
+    "chunks": [
+      710,
+      711,
+      712,
+      713
+    ],
+    "debug_warp": "468 2696 0 936 1",
+    "matrix": 281,
+    "name": "Route 24",
+    "origin_x": 128,
+    "origin_z": 0,
+    "spawn": [
+      40,
+      58
+    ],
+    "zone": 468
+  },
+  {
+    "chunks": [
+      714,
+      715,
+      716,
+      717
+    ],
+    "debug_warp": "469 3112 0 488 1",
+    "matrix": 281,
+    "name": "Route 25",
+    "origin_x": 192,
+    "origin_z": 0,
+    "spawn": [
+      2,
+      30
+    ],
+    "zone": 469
+  },
+  {
+    "chunks": [
+      718
+    ],
+    "debug_warp": "470 152 0 168 1",
+    "matrix": 297,
+    "name": "Bill's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      10
+    ],
+    "zone": 470
+  },
+  {
+    "chunks": [
+      791,
+      719,
+      792,
+      720
+    ],
+    "debug_warp": "471 2808 0 1576 1",
+    "matrix": 281,
+    "name": "Route 5",
+    "origin_x": 128,
+    "origin_z": 96,
+    "spawn": [
+      47,
+      2
+    ],
+    "zone": 471
+  },
+  {
+    "chunks": [
+      721
+    ],
+    "debug_warp": "472 104 0 152 1",
+    "matrix": 299,
+    "name": "Route 5 Day Care",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 472
+  },
+  {
+    "chunks": [
+      722,
+      723,
+      724,
+      725
+    ],
+    "debug_warp": "473 344 0 872 1",
+    "matrix": 300,
+    "name": "Saffron City",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      21,
+      54
+    ],
+    "zone": 473
+  },
+  {
+    "chunks": [
+      726
+    ],
+    "debug_warp": "474 88 0 136 1",
+    "matrix": 301,
+    "name": "Copycat's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 474
+  },
+  {
+    "chunks": [
+      727
+    ],
+    "debug_warp": "475 184 0 72 1",
+    "matrix": 302,
+    "name": "Copycat's Bedroom",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      4
+    ],
+    "zone": 475
+  },
+  {
+    "chunks": [
+      728
+    ],
+    "debug_warp": "476 104 0 248 1",
+    "matrix": 303,
+    "name": "Saffron Dojo",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      15
+    ],
+    "zone": 476
+  },
+  {
+    "chunks": [
+      729
+    ],
+    "debug_warp": "477 248 16 424 1",
+    "matrix": 304,
+    "name": "Saffron Gym",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      26
+    ],
+    "zone": 477
+  },
+  {
+    "chunks": [
+      730
+    ],
+    "debug_warp": "478 120 0 152 1",
+    "matrix": 305,
+    "name": "Trainers Club",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 478
+  },
+  {
+    "chunks": [
+      731
+    ],
+    "debug_warp": "479 120 0 152 1",
+    "matrix": 306,
+    "name": "Saffron East House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 479
+  },
+  {
+    "chunks": [
+      732
+    ],
+    "debug_warp": "480 120 0 152 1",
+    "matrix": 307,
+    "name": "Saffron Northeast House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 480
+  },
+  {
+    "chunks": [
+      733,
+      747
+    ],
+    "debug_warp": "481 184 16 216 1",
+    "matrix": 308,
+    "name": "Silph Co. 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      13
+    ],
+    "zone": 481
+  },
+  {
+    "chunks": [
+      734,
+      748
+    ],
+    "debug_warp": "482 696 0 72 1",
+    "matrix": 309,
+    "name": "Silph Co. - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      43,
+      4
+    ],
+    "zone": 482
+  },
+  {
+    "chunks": [
+      735,
+      749
+    ],
+    "debug_warp": "483 728 0 72 1",
+    "matrix": 310,
+    "name": "Silph Co. - 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      45,
+      4
+    ],
+    "zone": 483
+  },
+  {
+    "chunks": [
+      736,
+      750
+    ],
+    "debug_warp": "484 856 0 72 1",
+    "matrix": 311,
+    "name": "Silph Co. - 4F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      53,
+      4
+    ],
+    "zone": 484
+  },
+  {
+    "chunks": [
+      737,
+      751
+    ],
+    "debug_warp": "485 744 0 72 1",
+    "matrix": 312,
+    "name": "Silph Co. - 5F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      46,
+      4
+    ],
+    "zone": 485
+  },
+  {
+    "chunks": [
+      738,
+      752
+    ],
+    "debug_warp": "486 696 0 72 1",
+    "matrix": 313,
+    "name": "Silph Co. - 6F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      43,
+      4
+    ],
+    "zone": 486
+  },
+  {
+    "chunks": [
+      739,
+      753
+    ],
+    "debug_warp": "487 584 0 72 1",
+    "matrix": 314,
+    "name": "Silph Co. - 7F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      36,
+      4
+    ],
+    "zone": 487
+  },
+  {
+    "chunks": [
+      740,
+      754
+    ],
+    "debug_warp": "488 760 0 72 1",
+    "matrix": 315,
+    "name": "Silph Co. - 8F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      47,
+      4
+    ],
+    "zone": 488
+  },
+  {
+    "chunks": [
+      741,
+      755
+    ],
+    "debug_warp": "489 456 0 72 1",
+    "matrix": 316,
+    "name": "Silph Co. - 9F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      28,
+      4
+    ],
+    "zone": 489
+  },
+  {
+    "chunks": [
+      742
+    ],
+    "debug_warp": "490 248 0 72 1",
+    "matrix": 317,
+    "name": "Silph Co. - 10F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      4
+    ],
+    "zone": 490
+  },
+  {
+    "chunks": [
+      743
+    ],
+    "debug_warp": "491 232 0 72 1",
+    "matrix": 318,
+    "name": "Silph Co. - 11F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      4
+    ],
+    "zone": 491
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "492 120 0 296 1",
+    "matrix": 319,
+    "name": "Saffron Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 492
+  },
+  {
+    "chunks": [
+      745
+    ],
+    "debug_warp": "493 120 0 152 1",
+    "matrix": 320,
+    "name": "Mr. Psychic's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 493
+  },
+  {
+    "chunks": [
+      746
+    ],
+    "debug_warp": "494 56 0 88 1",
+    "matrix": 321,
+    "name": "Silph Co. Elevator",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      5
+    ],
+    "zone": 494
+  },
+  {
+    "chunks": [
+      756,
+      757,
+      758
+    ],
+    "debug_warp": "495 3080 0 2824 1",
+    "matrix": 281,
+    "name": "Route 8",
+    "origin_x": 160,
+    "origin_z": 160,
+    "spawn": [
+      32,
+      16
+    ],
+    "zone": 495
+  },
+  {
+    "chunks": [
+      759
+    ],
+    "debug_warp": "496 4152 0 2824 1",
+    "matrix": 281,
+    "name": "Lavender Town",
+    "origin_x": 256,
+    "origin_z": 160,
+    "spawn": [
+      3,
+      16
+    ],
+    "zone": 496
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "497 120 0 296 1",
+    "matrix": 324,
+    "name": "Lavender Town Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 497
+  },
+  {
+    "chunks": [
+      760
+    ],
+    "debug_warp": "498 120 0 136 1",
+    "matrix": 325,
+    "name": "Lavender Volunteer Pokémon House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      8
+    ],
+    "zone": 498
+  },
+  {
+    "chunks": [
+      761
+    ],
+    "debug_warp": "499 88 16 120 1",
+    "matrix": 326,
+    "name": "Name Rater's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      7
+    ],
+    "zone": 499
+  },
+  {
+    "chunks": [
+      762
+    ],
+    "debug_warp": "500 120 0 152 1",
+    "matrix": 327,
+    "name": "Lavender Town South House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 500
+  },
+  {
+    "chunks": [
+      763
+    ],
+    "debug_warp": "501 120 0 152 1",
+    "matrix": 328,
+    "name": "Lavender Town East House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 501
+  },
+  {
+    "chunks": [
+      764
+    ],
+    "debug_warp": "502 232 0 328 1",
+    "matrix": 329,
+    "name": "Pokémon Tower - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      20
+    ],
+    "zone": 502
+  },
+  {
+    "chunks": [
+      765
+    ],
+    "debug_warp": "503 376 0 216 1",
+    "matrix": 330,
+    "name": "Pokémon Tower - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      13
+    ],
+    "zone": 503
+  },
+  {
+    "chunks": [
+      766
+    ],
+    "debug_warp": "504 120 0 216 1",
+    "matrix": 331,
+    "name": "Pokémon Tower - 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      13
+    ],
+    "zone": 504
+  },
+  {
+    "chunks": [
+      767
+    ],
+    "debug_warp": "505 376 0 216 1",
+    "matrix": 332,
+    "name": "Pokémon Tower - 4F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      13
+    ],
+    "zone": 505
+  },
+  {
+    "chunks": [
+      768
+    ],
+    "debug_warp": "506 120 0 216 1",
+    "matrix": 333,
+    "name": "Pokémon Tower - 5F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      13
+    ],
+    "zone": 506
+  },
+  {
+    "chunks": [
+      769
+    ],
+    "debug_warp": "507 376 0 216 1",
+    "matrix": 334,
+    "name": "Pokémon Tower - 6F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      13
+    ],
+    "zone": 507
+  },
+  {
+    "chunks": [
+      770
+    ],
+    "debug_warp": "508 232 0 312 1",
+    "matrix": 335,
+    "name": "Pokémon Tower - 7F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      19
+    ],
+    "zone": 508
+  },
+  {
+    "chunks": [
+      771,
+      772,
+      773
+    ],
+    "debug_warp": "509 4456 32 1528 1",
+    "matrix": 281,
+    "name": "Route 10",
+    "origin_x": 256,
+    "origin_z": 64,
+    "spawn": [
+      22,
+      31
+    ],
+    "zone": 509
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "510 120 0 296 1",
+    "matrix": 337,
+    "name": "Route 10 Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 510
+  },
+  {
+    "chunks": [
+      774,
+      775,
+      776,
+      777
+    ],
+    "debug_warp": "511 200 0 760 1",
+    "matrix": 338,
+    "name": "Power Plant",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      47
+    ],
+    "zone": 511
+  },
+  {
+    "chunks": [
+      778,
+      779,
+      780,
+      781
+    ],
+    "debug_warp": "512 392 0 232 1",
+    "matrix": 339,
+    "name": "Rock Tunnel - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      24,
+      14
+    ],
+    "zone": 512
+  },
+  {
+    "chunks": [
+      782,
+      783,
+      784,
+      785
+    ],
+    "debug_warp": "513 760 0 648 1",
+    "matrix": 340,
+    "name": "Rock Tunnel - B1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      47,
+      40
+    ],
+    "zone": 513
+  },
+  {
+    "chunks": [
+      786,
+      787
+    ],
+    "debug_warp": "514 3144 0 1304 1",
+    "matrix": 281,
+    "name": "Route 9",
+    "origin_x": 192,
+    "origin_z": 64,
+    "spawn": [
+      4,
+      17
+    ],
+    "zone": 514
+  },
+  {
+    "chunks": [
+      788,
+      789
+    ],
+    "debug_warp": "515 2248 0 3528 1",
+    "matrix": 281,
+    "name": "Route 6",
+    "origin_x": 128,
+    "origin_z": 192,
+    "spawn": [
+      12,
+      28
+    ],
+    "zone": 515
+  },
+  {
+    "chunks": [
+      800
+    ],
+    "debug_warp": "518 2216 0 2824 1",
+    "matrix": 281,
+    "name": "Route 7",
+    "origin_x": 128,
+    "origin_z": 160,
+    "spawn": [
+      10,
+      16
+    ],
+    "zone": 518
+  },
+  {
+    "chunks": [
+      812,
+      813,
+      814
+    ],
+    "debug_warp": "521 2888 0 4376 1",
+    "matrix": 281,
+    "name": "Route 11",
+    "origin_x": 160,
+    "origin_z": 256,
+    "spawn": [
+      20,
+      17
+    ],
+    "zone": 521
+  },
+  {
+    "chunks": [
+      815
+    ],
+    "debug_warp": "522 40 0 104 1",
+    "matrix": 349,
+    "name": "Route 11 - Gate - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      2,
+      6
+    ],
+    "zone": 522
+  },
+  {
+    "chunks": [
+      816
+    ],
+    "debug_warp": "523 216 0 40 1",
+    "matrix": 350,
+    "name": "Route 11 - Gate - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      2
+    ],
+    "zone": 523
+  },
+  {
+    "chunks": [
+      824,
+      825,
+      826,
+      827
+    ],
+    "debug_warp": "524 4248 0 3096 1",
+    "matrix": 281,
+    "name": "Route 12",
+    "origin_x": 256,
+    "origin_z": 192,
+    "spawn": [
+      9,
+      1
+    ],
+    "zone": 524
+  },
+  {
+    "chunks": [
+      828
+    ],
+    "debug_warp": "525 88 0 152 1",
+    "matrix": 352,
+    "name": "Route 12 Fisherman's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      9
+    ],
+    "zone": 525
+  },
+  {
+    "chunks": [
+      836,
+      837,
+      838
+    ],
+    "debug_warp": "527 4488 0 5144 1",
+    "matrix": 281,
+    "name": "Route 13",
+    "origin_x": 192,
+    "origin_z": 320,
+    "spawn": [
+      88,
+      1
+    ],
+    "zone": 527
+  },
+  {
+    "chunks": [
+      848,
+      849,
+      850
+    ],
+    "debug_warp": "530 3352 0 5656 1",
+    "matrix": 281,
+    "name": "Route 14",
+    "origin_x": 192,
+    "origin_z": 352,
+    "spawn": [
+      17,
+      1
+    ],
+    "zone": 530
+  },
+  {
+    "chunks": [
+      860,
+      861
+    ],
+    "debug_warp": "533 2280 0 5944 1",
+    "matrix": 281,
+    "name": "Route 15",
+    "origin_x": 128,
+    "origin_z": 352,
+    "spawn": [
+      14,
+      19
+    ],
+    "zone": 533
+  },
+  {
+    "chunks": [
+      872,
+      873,
+      874,
+      875
+    ],
+    "debug_warp": "536 984 0 3256 1",
+    "matrix": 281,
+    "name": "Route 16",
+    "origin_x": 0,
+    "origin_z": 160,
+    "spawn": [
+      61,
+      43
+    ],
+    "zone": 536
+  },
+  {
+    "chunks": [
+      876
+    ],
+    "debug_warp": "537 120 0 152 1",
+    "matrix": 364,
+    "name": "Route 16 House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 537
+  },
+  {
+    "chunks": [
+      877
+    ],
+    "debug_warp": "538 200 0 184 1",
+    "matrix": 365,
+    "name": "Route 16 Gate",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      11
+    ],
+    "zone": 538
+  },
+  {
+    "chunks": [
+      884,
+      885,
+      886,
+      887,
+      888,
+      889,
+      890,
+      891
+    ],
+    "debug_warp": "539 536 0 3624 1",
+    "matrix": 281,
+    "name": "Route 17",
+    "origin_x": 0,
+    "origin_z": 224,
+    "spawn": [
+      33,
+      2
+    ],
+    "zone": 539
+  },
+  {
+    "chunks": [
+      896,
+      897
+    ],
+    "debug_warp": "542 648 0 5944 1",
+    "matrix": 281,
+    "name": "Route 18",
+    "origin_x": 0,
+    "origin_z": 352,
+    "spawn": [
+      40,
+      19
+    ],
+    "zone": 542
+  },
+  {
+    "chunks": [
+      898
+    ],
+    "debug_warp": "543 72 0 120 1",
+    "matrix": 370,
+    "name": "Route 18 Gate",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 543
+  },
+  {
+    "chunks": [
+      908,
+      909
+    ],
+    "debug_warp": "545 2216 0 4248 1",
+    "matrix": 281,
+    "name": "Vermilion City",
+    "origin_x": 96,
+    "origin_z": 256,
+    "spawn": [
+      42,
+      9
+    ],
+    "zone": 545
+  },
+  {
+    "chunks": [
+      912
+    ],
+    "debug_warp": "546 120 0 152 1",
+    "matrix": 373,
+    "name": "Vermilion Fisherman's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 546
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "547 120 0 296 1",
+    "matrix": 374,
+    "name": "Vermilion Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 547
+  },
+  {
+    "chunks": [
+      914
+    ],
+    "debug_warp": "548 120 0 184 1",
+    "matrix": 375,
+    "name": "Vermilion Pokémon Fan Club",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      11
+    ],
+    "zone": 548
+  },
+  {
+    "chunks": [
+      915
+    ],
+    "debug_warp": "549 120 0 152 1",
+    "matrix": 376,
+    "name": "Vermilion West House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 549
+  },
+  {
+    "chunks": [
+      916
+    ],
+    "debug_warp": "550 120 0 152 1",
+    "matrix": 377,
+    "name": "Vermilion East House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 550
+  },
+  {
+    "chunks": [
+      917
+    ],
+    "debug_warp": "551 104 0 344 1",
+    "matrix": 378,
+    "name": "Vermilion Gym",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      21
+    ],
+    "zone": 551
+  },
+  {
+    "chunks": [
+      918
+    ],
+    "debug_warp": "552 120 0 152 1",
+    "matrix": 379,
+    "name": "Vermilion Harbor House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 552
+  },
+  {
+    "chunks": [
+      968,
+      969,
+      970,
+      971
+    ],
+    "debug_warp": "575 1896 0 3096 1",
+    "matrix": 281,
+    "name": "Celadon City",
+    "origin_x": 64,
+    "origin_z": 160,
+    "spawn": [
+      54,
+      33
+    ],
+    "zone": 575
+  },
+  {
+    "chunks": [
+      972,
+      2255
+    ],
+    "debug_warp": "576 120 16 728 1",
+    "matrix": 403,
+    "name": "Celadon Gym",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      45
+    ],
+    "zone": 576
+  },
+  {
+    "chunks": [
+      973
+    ],
+    "debug_warp": "577 248 0 120 1",
+    "matrix": 404,
+    "name": "Department Store – Roof",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      7
+    ],
+    "zone": 577
+  },
+  {
+    "chunks": [
+      974
+    ],
+    "debug_warp": "578 184 0 88 1",
+    "matrix": 405,
+    "name": "Department Store - 5F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      5
+    ],
+    "zone": 578
+  },
+  {
+    "chunks": [
+      975
+    ],
+    "debug_warp": "579 184 0 88 1",
+    "matrix": 406,
+    "name": "Department Store - 4F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      5
+    ],
+    "zone": 579
+  },
+  {
+    "chunks": [
+      976
+    ],
+    "debug_warp": "580 184 0 88 1",
+    "matrix": 407,
+    "name": "Department Store - 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      5
+    ],
+    "zone": 580
+  },
+  {
+    "chunks": [
+      977
+    ],
+    "debug_warp": "581 184 0 88 1",
+    "matrix": 408,
+    "name": "Department Store - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      5
+    ],
+    "zone": 581
+  },
+  {
+    "chunks": [
+      978
+    ],
+    "debug_warp": "582 72 0 264 1",
+    "matrix": 409,
+    "name": "Department Store - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      16
+    ],
+    "zone": 582
+  },
+  {
+    "chunks": [
+      979
+    ],
+    "debug_warp": "583 56 0 88 1",
+    "matrix": 410,
+    "name": "Department Store Elevator",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      5
+    ],
+    "zone": 583
+  },
+  {
+    "chunks": [
+      980
+    ],
+    "debug_warp": "584 184 0 200 1",
+    "matrix": 411,
+    "name": "Celadon Game Corner",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      12
+    ],
+    "zone": 584
+  },
+  {
+    "chunks": [
+      981
+    ],
+    "debug_warp": "585 104 0 152 1",
+    "matrix": 412,
+    "name": "Prize Exchange",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 585
+  },
+  {
+    "chunks": [
+      982,
+      983,
+      984,
+      985
+    ],
+    "debug_warp": "586 232 0 88 1",
+    "matrix": 413,
+    "name": "Rocket Hideout - B1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      5
+    ],
+    "zone": 586
+  },
+  {
+    "chunks": [
+      986
+    ],
+    "debug_warp": "587 456 0 88 1",
+    "matrix": 414,
+    "name": "Rocket Hideout - B2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      28,
+      5
+    ],
+    "zone": 587
+  },
+  {
+    "chunks": [
+      987
+    ],
+    "debug_warp": "588 328 0 88 1",
+    "matrix": 415,
+    "name": "Rocket Hideout – B3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      5
+    ],
+    "zone": 588
+  },
+  {
+    "chunks": [
+      988
+    ],
+    "debug_warp": "589 216 0 280 1",
+    "matrix": 416,
+    "name": "Rocket Hideout - B4F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      17
+    ],
+    "zone": 589
+  },
+  {
+    "chunks": [
+      989
+    ],
+    "debug_warp": "590 56 0 88 1",
+    "matrix": 417,
+    "name": "Rocket Hideout Elevator",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      5
+    ],
+    "zone": 590
+  },
+  {
+    "chunks": [
+      990
+    ],
+    "debug_warp": "591 104 0 136 1",
+    "matrix": 418,
+    "name": "Mansion – Rooftop Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 591
+  },
+  {
+    "chunks": [
+      991
+    ],
+    "debug_warp": "592 136 0 88 1",
+    "matrix": 419,
+    "name": "Mansion – Roof",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      5
+    ],
+    "zone": 592
+  },
+  {
+    "chunks": [
+      992
+    ],
+    "debug_warp": "593 88 0 88 1",
+    "matrix": 420,
+    "name": "Mansion – 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      5
+    ],
+    "zone": 593
+  },
+  {
+    "chunks": [
+      993
+    ],
+    "debug_warp": "594 88 0 88 1",
+    "matrix": 421,
+    "name": "Mansion – 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      5
+    ],
+    "zone": 594
+  },
+  {
+    "chunks": [
+      994
+    ],
+    "debug_warp": "595 232 0 312 1",
+    "matrix": 422,
+    "name": "Mansion – 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      19
+    ],
+    "zone": 595
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "596 120 0 296 1",
+    "matrix": 423,
+    "name": "Celadon Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 596
+  },
+  {
+    "chunks": [
+      995
+    ],
+    "debug_warp": "597 120 0 152 1",
+    "matrix": 424,
+    "name": "Celadon Restaurant",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 597
+  },
+  {
+    "chunks": [
+      996
+    ],
+    "debug_warp": "598 120 0 152 1",
+    "matrix": 425,
+    "name": "Celadon House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 598
+  },
+  {
+    "chunks": [
+      997
+    ],
+    "debug_warp": "599 120 0 136 1",
+    "matrix": 426,
+    "name": "Celadon Hotel",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      8
+    ],
+    "zone": 599
+  },
+  {
+    "chunks": [
+      1058,
+      1059,
+      1060,
+      1061
+    ],
+    "debug_warp": "620 1560 0 6024 1",
+    "matrix": 281,
+    "name": "Fuchsia City",
+    "origin_x": 64,
+    "origin_z": 320,
+    "spawn": [
+      33,
+      56
+    ],
+    "zone": 620
+  },
+  {
+    "chunks": [
+      1062
+    ],
+    "debug_warp": "621 152 0 344 1",
+    "matrix": 448,
+    "name": "Fuchsia Gym",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      21
+    ],
+    "zone": 621
+  },
+  {
+    "chunks": [
+      1063
+    ],
+    "debug_warp": "622 136 0 152 1",
+    "matrix": 449,
+    "name": "Safari Zone Warden's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      9
+    ],
+    "zone": 622
+  },
+  {
+    "chunks": [
+      1064
+    ],
+    "debug_warp": "623 104 0 120 1",
+    "matrix": 450,
+    "name": "Fuchsia Gate",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      7
+    ],
+    "zone": 623
+  },
+  {
+    "chunks": [
+      1065
+    ],
+    "debug_warp": "624 136 0 152 1",
+    "matrix": 451,
+    "name": "Fuchsia Office",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      9
+    ],
+    "zone": 624
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "625 120 0 296 1",
+    "matrix": 452,
+    "name": "Fuchsia Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 625
+  },
+  {
+    "chunks": [
+      1066
+    ],
+    "debug_warp": "626 120 0 152 1",
+    "matrix": 453,
+    "name": "Fuchsia North House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 626
+  },
+  {
+    "chunks": [
+      1067
+    ],
+    "debug_warp": "627 120 0 152 1",
+    "matrix": 454,
+    "name": "Fuchsia West House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 627
+  },
+  {
+    "chunks": [
+      1068
+    ],
+    "debug_warp": "628 120 0 152 1",
+    "matrix": 455,
+    "name": "Fuchsia South House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 628
+  },
+  {
+    "chunks": [
+      1069
+    ],
+    "debug_warp": "629 120 0 152 1",
+    "matrix": 456,
+    "name": "Fuchsia Pond House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 629
+  },
+  {
+    "chunks": [
+      1100
+    ],
+    "debug_warp": "640 248 0 296 1",
+    "matrix": 467,
+    "name": "Diglett's Cave - North Entrance",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      18
+    ],
+    "zone": 640
+  },
+  {
+    "chunks": [
+      1101,
+      1102,
+      1103,
+      1104,
+      1105,
+      1106,
+      1107,
+      1108,
+      1109,
+      1110,
+      1111,
+      1112
+    ],
+    "debug_warp": "641 376 0 184 1",
+    "matrix": 468,
+    "name": "Diglett's Cave - Tunnel",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      11
+    ],
+    "zone": 641
+  },
+  {
+    "chunks": [
+      1113
+    ],
+    "debug_warp": "642 248 0 296 1",
+    "matrix": 469,
+    "name": "Diglett's Cave - South Entrance",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      18
+    ],
+    "zone": 642
+  },
+  {
+    "chunks": [
+      910,
+      911,
+      1120,
+      0,
+      1121,
+      1122
+    ],
+    "debug_warp": "650 2216 0 4840 1",
+    "matrix": 281,
+    "name": "S.S. Anne - Vermilion Harbor",
+    "origin_x": 96,
+    "origin_z": 288,
+    "spawn": [
+      42,
+      14
+    ],
+    "zone": 650
+  },
+  {
+    "chunks": [
+      1123
+    ],
+    "debug_warp": "651 344 0 88 1",
+    "matrix": 478,
+    "name": "S.S. Anne - Corridor 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      21,
+      5
+    ],
+    "zone": 651
+  },
+  {
+    "chunks": [
+      1124
+    ],
+    "debug_warp": "652 72 0 88 1",
+    "matrix": 479,
+    "name": "S.S. Anne - Cabin 1F 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 652
+  },
+  {
+    "chunks": [
+      1125
+    ],
+    "debug_warp": "653 72 0 88 1",
+    "matrix": 480,
+    "name": "S.S. Anne - Cabin 1F 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 653
+  },
+  {
+    "chunks": [
+      1126
+    ],
+    "debug_warp": "654 72 0 88 1",
+    "matrix": 481,
+    "name": "S.S. Anne - Cabin 1F 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 654
+  },
+  {
+    "chunks": [
+      1127
+    ],
+    "debug_warp": "655 72 0 88 1",
+    "matrix": 482,
+    "name": "S.S. Anne - Cabin 1F 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 655
+  },
+  {
+    "chunks": [
+      1128
+    ],
+    "debug_warp": "656 72 0 88 1",
+    "matrix": 483,
+    "name": "S.S. Anne - Cabin 1F 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 656
+  },
+  {
+    "chunks": [
+      1129
+    ],
+    "debug_warp": "657 72 0 88 1",
+    "matrix": 484,
+    "name": "S.S. Anne - Cabin 1F 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 657
+  },
+  {
+    "chunks": [
+      1130
+    ],
+    "debug_warp": "658 72 0 88 1",
+    "matrix": 485,
+    "name": "S.S. Anne - Cabin 1F 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      5
+    ],
+    "zone": 658
+  },
+  {
+    "chunks": [
+      1131
+    ],
+    "debug_warp": "659 168 0 88 1",
+    "matrix": 486,
+    "name": "S.S. Anne - Kitchen",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      5
+    ],
+    "zone": 659
+  },
+  {
+    "chunks": [
+      1132
+    ],
+    "debug_warp": "660 344 0 72 1",
+    "matrix": 487,
+    "name": "S.S. Anne - Corridor B1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      21,
+      4
+    ],
+    "zone": 660
+  },
+  {
+    "chunks": [
+      1133
+    ],
+    "debug_warp": "661 104 0 136 1",
+    "matrix": 488,
+    "name": "S.S. Anne - Cabin B1F 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 661
+  },
+  {
+    "chunks": [
+      1134
+    ],
+    "debug_warp": "662 104 0 136 1",
+    "matrix": 489,
+    "name": "S.S. Anne - Cabin B1F 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 662
+  },
+  {
+    "chunks": [
+      1135
+    ],
+    "debug_warp": "663 104 0 136 1",
+    "matrix": 490,
+    "name": "S.S. Anne - Cabin B1F 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 663
+  },
+  {
+    "chunks": [
+      1136
+    ],
+    "debug_warp": "664 104 0 136 1",
+    "matrix": 491,
+    "name": "S.S. Anne - Cabin B1F 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 664
+  },
+  {
+    "chunks": [
+      1137
+    ],
+    "debug_warp": "665 104 0 136 1",
+    "matrix": 492,
+    "name": "S.S. Anne - Cabin B1F 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 665
+  },
+  {
+    "chunks": [
+      1138,
+      1148
+    ],
+    "debug_warp": "666 120 0 232 1",
+    "matrix": 493,
+    "name": "S.S. Anne - Corridor 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      14
+    ],
+    "zone": 666
+  },
+  {
+    "chunks": [
+      1139
+    ],
+    "debug_warp": "667 104 0 136 1",
+    "matrix": 494,
+    "name": "S.S. Anne - Cabin 2F 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 667
+  },
+  {
+    "chunks": [
+      1140
+    ],
+    "debug_warp": "668 104 0 136 1",
+    "matrix": 495,
+    "name": "S.S. Anne - Cabin 2F 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 668
+  },
+  {
+    "chunks": [
+      1141
+    ],
+    "debug_warp": "669 104 0 136 1",
+    "matrix": 496,
+    "name": "S.S. Anne - Cabin 2F 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 669
+  },
+  {
+    "chunks": [
+      1142
+    ],
+    "debug_warp": "670 104 0 136 1",
+    "matrix": 497,
+    "name": "S.S. Anne - Cabin 2F 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 670
+  },
+  {
+    "chunks": [
+      1143
+    ],
+    "debug_warp": "671 104 0 136 1",
+    "matrix": 498,
+    "name": "S.S. Anne - Cabin 2F 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 671
+  },
+  {
+    "chunks": [
+      1144
+    ],
+    "debug_warp": "672 104 0 136 1",
+    "matrix": 499,
+    "name": "S.S. Anne - Cabin 2F 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 672
+  },
+  {
+    "chunks": [
+      1145
+    ],
+    "debug_warp": "673 88 0 152 1",
+    "matrix": 500,
+    "name": "S.S. Anne - Captain's Office",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      9
+    ],
+    "zone": 673
+  },
+  {
+    "chunks": [
+      1146
+    ],
+    "debug_warp": "674 296 0 88 1",
+    "matrix": 501,
+    "name": "S.S. Anne - Corridor 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      5
+    ],
+    "zone": 674
+  },
+  {
+    "chunks": [
+      1147
+    ],
+    "debug_warp": "675 264 0 408 1",
+    "matrix": 502,
+    "name": "S.S. Anne - Deck",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      25
+    ],
+    "zone": 675
+  },
+  {
+    "chunks": [
+      1200,
+      1201
+    ],
+    "debug_warp": "680 1272 0 1608 1",
+    "matrix": 507,
+    "name": "Safari Zone - Center",
+    "origin_x": 64,
+    "origin_z": 64,
+    "spawn": [
+      15,
+      36
+    ],
+    "zone": 680
+  },
+  {
+    "chunks": [
+      1202,
+      1203,
+      1204,
+      1205,
+      1206,
+      1207,
+      1208,
+      1209
+    ],
+    "debug_warp": "681 2152 0 1208 1",
+    "matrix": 507,
+    "name": "Safari Zone - East",
+    "origin_x": 96,
+    "origin_z": 0,
+    "spawn": [
+      38,
+      75
+    ],
+    "zone": 681
+  },
+  {
+    "chunks": [
+      1210,
+      1211,
+      1212,
+      1213,
+      1214,
+      1215
+    ],
+    "debug_warp": "682 1368 0 616 1",
+    "matrix": 507,
+    "name": "Safari Zone - North",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      85,
+      38
+    ],
+    "zone": 682
+  },
+  {
+    "chunks": [
+      1216,
+      1217,
+      1218,
+      1219
+    ],
+    "debug_warp": "683 616 0 1304 1",
+    "matrix": 507,
+    "name": "Safari Zone - West",
+    "origin_x": 0,
+    "origin_z": 64,
+    "spawn": [
+      38,
+      17
+    ],
+    "zone": 683
+  },
+  {
+    "chunks": [
+      1220
+    ],
+    "debug_warp": "684 104 0 152 1",
+    "matrix": 511,
+    "name": "Safari Zone Central Rest House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 684
+  },
+  {
+    "chunks": [
+      1221
+    ],
+    "debug_warp": "685 104 0 152 1",
+    "matrix": 512,
+    "name": "Safari Zone East Rest House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 685
+  },
+  {
+    "chunks": [
+      1222
+    ],
+    "debug_warp": "686 104 0 152 1",
+    "matrix": 513,
+    "name": "Safari Zone North Rest House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 686
+  },
+  {
+    "chunks": [
+      1223
+    ],
+    "debug_warp": "687 104 0 152 1",
+    "matrix": 514,
+    "name": "Safari Zone West Rest House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 687
+  },
+  {
+    "chunks": [
+      1224
+    ],
+    "debug_warp": "688 104 0 152 1",
+    "matrix": 515,
+    "name": "Safari Zone Secret House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 688
+  },
+  {
+    "chunks": [
+      1300
+    ],
+    "debug_warp": "700 104 0 152 1",
+    "matrix": 527,
+    "name": "Underground Path – Route 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 700
+  },
+  {
+    "chunks": [
+      1301,
+      1302,
+      1303,
+      1304
+    ],
+    "debug_warp": "701 248 0 88 1",
+    "matrix": 528,
+    "name": "Underground Path 5–6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      5
+    ],
+    "zone": 701
+  },
+  {
+    "chunks": [
+      1305
+    ],
+    "debug_warp": "702 104 0 152 1",
+    "matrix": 529,
+    "name": "Underground Path – Route 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 702
+  },
+  {
+    "chunks": [
+      1320
+    ],
+    "debug_warp": "704 104 0 136 1",
+    "matrix": 531,
+    "name": "Underground Path – Route 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 704
+  },
+  {
+    "chunks": [
+      1321
+    ],
+    "debug_warp": "705 104 0 136 1",
+    "matrix": 532,
+    "name": "Underground Path – Route 8",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      8
+    ],
+    "zone": 705
+  },
+  {
+    "chunks": [
+      1322,
+      1323
+    ],
+    "debug_warp": "706 72 0 72 1",
+    "matrix": 533,
+    "name": "Underground Path 7–8 – B1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      4
+    ],
+    "zone": 706
+  },
+  {
+    "chunks": [
+      1340
+    ],
+    "debug_warp": "710 120 0 152 1",
+    "matrix": 537,
+    "name": "Route 6 Gate",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 710
+  },
+  {
+    "chunks": [
+      1344
+    ],
+    "debug_warp": "712 72 0 120 1",
+    "matrix": 539,
+    "name": "Route 7 Gate",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 712
+  },
+  {
+    "chunks": [
+      1348
+    ],
+    "debug_warp": "714 136 0 200 1",
+    "matrix": 541,
+    "name": "Route 12 Gate - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      12
+    ],
+    "zone": 714
+  },
+  {
+    "chunks": [
+      1349
+    ],
+    "debug_warp": "715 232 0 72 1",
+    "matrix": 542,
+    "name": "Route 12 Gate - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      4
+    ],
+    "zone": 715
+  },
+  {
+    "chunks": [
+      1352
+    ],
+    "debug_warp": "716 136 0 136 1",
+    "matrix": 543,
+    "name": "Route 15 Gate - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      8
+    ],
+    "zone": 716
+  },
+  {
+    "chunks": [
+      1353
+    ],
+    "debug_warp": "717 216 0 56 1",
+    "matrix": 544,
+    "name": "Route 15 Gate - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      3
+    ],
+    "zone": 717
+  },
+  {
+    "chunks": [
+      1356
+    ],
+    "debug_warp": "718 216 0 56 1",
+    "matrix": 545,
+    "name": "Route 16 Gate - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      13,
+      3
+    ],
+    "zone": 718
+  },
+  {
+    "chunks": [
+      1360
+    ],
+    "debug_warp": "720 200 0 168 1",
+    "matrix": 547,
+    "name": "Route 18 Gate - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 720
+  },
+  {
+    "chunks": [
+      1364
+    ],
+    "debug_warp": "722 200 0 72 1",
+    "matrix": 549,
+    "name": "Vermilion – Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      4
+    ],
+    "zone": 722
+  },
+  {
+    "chunks": [
+      1368
+    ],
+    "debug_warp": "723 72 0 200 1",
+    "matrix": 550,
+    "name": "Pokémon Center – Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      12
+    ],
+    "zone": 723
+  },
+  {
+    "chunks": [
+      1372
+    ],
+    "debug_warp": "724 200 0 168 1",
+    "matrix": 551,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 724
+  },
+  {
+    "chunks": [
+      1373,
+      1374,
+      1375
+    ],
+    "debug_warp": "725 744 0 4680 1",
+    "matrix": 255,
+    "name": "Route 21",
+    "origin_x": 32,
+    "origin_z": 288,
+    "spawn": [
+      14,
+      4
+    ],
+    "zone": 725
+  },
+  {
+    "chunks": [
+      1376,
+      1713
+    ],
+    "debug_warp": "726 776 0 6376 1",
+    "matrix": 255,
+    "name": "Cinnabar Island",
+    "origin_x": 32,
+    "origin_z": 384,
+    "spawn": [
+      16,
+      14
+    ],
+    "zone": 726
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "727 120 0 296 1",
+    "matrix": 554,
+    "name": "Cinnabar Island Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 727
+  },
+  {
+    "chunks": [
+      1377
+    ],
+    "debug_warp": "728 120 0 184 1",
+    "matrix": 555,
+    "name": "Cinnabar Island Poké Mart",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      11
+    ],
+    "zone": 728
+  },
+  {
+    "chunks": [
+      1378
+    ],
+    "debug_warp": "729 120 0 184 1",
+    "matrix": 556,
+    "name": "Cinnabar Island Lab",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      11
+    ],
+    "zone": 729
+  },
+  {
+    "chunks": [
+      1379
+    ],
+    "debug_warp": "730 56 0 184 1",
+    "matrix": 557,
+    "name": "Trade Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      11
+    ],
+    "zone": 730
+  },
+  {
+    "chunks": [
+      1380
+    ],
+    "debug_warp": "731 56 0 184 1",
+    "matrix": 558,
+    "name": "Move Lab",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      11
+    ],
+    "zone": 731
+  },
+  {
+    "chunks": [
+      1381
+    ],
+    "debug_warp": "732 56 0 184 1",
+    "matrix": 559,
+    "name": "Fossil Restoration Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      11
+    ],
+    "zone": 732
+  },
+  {
+    "chunks": [
+      1410
+    ],
+    "debug_warp": "735 248 0 440 1",
+    "matrix": 562,
+    "name": "Pokémon Mansion – 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      27
+    ],
+    "zone": 735
+  },
+  {
+    "chunks": [
+      1411
+    ],
+    "debug_warp": "736 152 0 152 1",
+    "matrix": 563,
+    "name": "Pokémon Mansion – 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      9
+    ],
+    "zone": 736
+  },
+  {
+    "chunks": [
+      1412
+    ],
+    "debug_warp": "737 152 0 152 1",
+    "matrix": 564,
+    "name": "Pokémon Mansion – 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      9
+    ],
+    "zone": 737
+  },
+  {
+    "chunks": [
+      1413
+    ],
+    "debug_warp": "738 104 0 152 1",
+    "matrix": 565,
+    "name": "Pokémon Mansion – Basement",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 738
+  },
+  {
+    "chunks": [
+      1440
+    ],
+    "debug_warp": "739 248 0 456 1",
+    "matrix": 566,
+    "name": "Cinnabar Island Gym",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      28
+    ],
+    "zone": 739
+  },
+  {
+    "chunks": [
+      1450,
+      1451,
+      1452,
+      1453
+    ],
+    "debug_warp": "740 1480 0 6216 1",
+    "matrix": 281,
+    "name": "Route 19",
+    "origin_x": 64,
+    "origin_z": 384,
+    "spawn": [
+      28,
+      4
+    ],
+    "zone": 740
+  },
+  {
+    "chunks": [
+      1454,
+      1455
+    ],
+    "debug_warp": "741 168 0 6920 1",
+    "matrix": 281,
+    "name": "Route 20 - East",
+    "origin_x": 0,
+    "origin_z": 416,
+    "spawn": [
+      10,
+      16
+    ],
+    "zone": 741
+  },
+  {
+    "chunks": [
+      1458
+    ],
+    "debug_warp": "742 376 0 392 1",
+    "matrix": 569,
+    "name": "Seafoam Islands - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      24
+    ],
+    "zone": 742
+  },
+  {
+    "chunks": [
+      1459
+    ],
+    "debug_warp": "743 376 0 392 1",
+    "matrix": 570,
+    "name": "Seafoam Islands - B1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      24
+    ],
+    "zone": 743
+  },
+  {
+    "chunks": [
+      1460
+    ],
+    "debug_warp": "744 376 0 392 1",
+    "matrix": 571,
+    "name": "Seafoam Islands - B2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      24
+    ],
+    "zone": 744
+  },
+  {
+    "chunks": [
+      1461
+    ],
+    "debug_warp": "745 376 0 392 1",
+    "matrix": 572,
+    "name": "Seafoam Islands - B3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      24
+    ],
+    "zone": 745
+  },
+  {
+    "chunks": [
+      1462
+    ],
+    "debug_warp": "746 376 0 392 1",
+    "matrix": 573,
+    "name": "Seafoam Islands - B4F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      23,
+      24
+    ],
+    "zone": 746
+  },
+  {
+    "chunks": [
+      1456,
+      1457
+    ],
+    "debug_warp": "747 1864 0 6408 1",
+    "matrix": 255,
+    "name": "Route 20 - West",
+    "origin_x": 64,
+    "origin_z": 384,
+    "spawn": [
+      52,
+      16
+    ],
+    "zone": 747
+  },
+  {
+    "chunks": [
+      1470
+    ],
+    "debug_warp": "748 488 0 2824 1",
+    "matrix": 255,
+    "name": "Route 22",
+    "origin_x": 0,
+    "origin_z": 160,
+    "spawn": [
+      30,
+      16
+    ],
+    "zone": 748
+  },
+  {
+    "chunks": [
+      1471
+    ],
+    "debug_warp": "749 136 0 216 1",
+    "matrix": 576,
+    "name": "Route 22 Gate",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      13
+    ],
+    "zone": 749
+  },
+  {
+    "chunks": [
+      1480,
+      1481,
+      1482,
+      1483,
+      1484
+    ],
+    "debug_warp": "750 360 0 1016 1",
+    "matrix": 577,
+    "name": "Route 23",
+    "origin_x": 0,
+    "origin_z": 32,
+    "spawn": [
+      22,
+      31
+    ],
+    "zone": 750
+  },
+  {
+    "chunks": [
+      1500
+    ],
+    "debug_warp": "751 136 0 408 1",
+    "matrix": 578,
+    "name": "Victory Road - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      8,
+      25
+    ],
+    "zone": 751
+  },
+  {
+    "chunks": [
+      1501
+    ],
+    "debug_warp": "752 120 0 408 1",
+    "matrix": 579,
+    "name": "Victory Road - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      25
+    ],
+    "zone": 752
+  },
+  {
+    "chunks": [
+      1502
+    ],
+    "debug_warp": "753 120 16 168 1",
+    "matrix": 580,
+    "name": "Victory Road - 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      10
+    ],
+    "zone": 753
+  },
+  {
+    "chunks": [
+      1530
+    ],
+    "debug_warp": "754 328 16 456 1",
+    "matrix": 577,
+    "name": "Indigo Plateau",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      28
+    ],
+    "zone": 754
+  },
+  {
+    "chunks": [
+      1540
+    ],
+    "debug_warp": "755 184 0 392 1",
+    "matrix": 582,
+    "name": "Pokémon League - Hall",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      24
+    ],
+    "zone": 755
+  },
+  {
+    "chunks": [
+      1545
+    ],
+    "debug_warp": "756 104 0 312 1",
+    "matrix": 583,
+    "name": "Elite Four - Lorelei",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      19
+    ],
+    "zone": 756
+  },
+  {
+    "chunks": [
+      1546
+    ],
+    "debug_warp": "757 104 0 312 1",
+    "matrix": 584,
+    "name": "Elite Four - Bruno",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      19
+    ],
+    "zone": 757
+  },
+  {
+    "chunks": [
+      1547
+    ],
+    "debug_warp": "758 104 0 312 1",
+    "matrix": 585,
+    "name": "Elite Four - Agatha",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      19
+    ],
+    "zone": 758
+  },
+  {
+    "chunks": [
+      1548
+    ],
+    "debug_warp": "759 104 0 312 1",
+    "matrix": 586,
+    "name": "Elite Four - Lance",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      19
+    ],
+    "zone": 759
+  },
+  {
+    "chunks": [
+      1560
+    ],
+    "debug_warp": "760 104 0 312 1",
+    "matrix": 587,
+    "name": "Pokémon League - Champion",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      19
+    ],
+    "zone": 760
+  },
+  {
+    "chunks": [
+      1565
+    ],
+    "debug_warp": "761 120 0 200 1",
+    "matrix": 588,
+    "name": "Hall of Fame",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      12
+    ],
+    "zone": 761
+  },
+  {
+    "chunks": [
+      1570
+    ],
+    "debug_warp": "762 88 0 152 1",
+    "matrix": 589,
+    "name": "Pokémon League - Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      9
+    ],
+    "zone": 762
+  },
+  {
+    "chunks": [
+      1580,
+      1581
+    ],
+    "debug_warp": "763 728 0 408 1",
+    "matrix": 590,
+    "name": "Cerulean Cave - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      45,
+      25
+    ],
+    "zone": 763
+  },
+  {
+    "chunks": [
+      1582,
+      1583
+    ],
+    "debug_warp": "764 408 0 120 1",
+    "matrix": 591,
+    "name": "Cerulean Cave - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      25,
+      7
+    ],
+    "zone": 764
+  },
+  {
+    "chunks": [
+      1584,
+      1585
+    ],
+    "debug_warp": "765 296 0 168 1",
+    "matrix": 592,
+    "name": "Cerulean Cave - Basement",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      10
+    ],
+    "zone": 765
+  },
+  {
+    "chunks": [
+      1492
+    ],
+    "debug_warp": "771 200 0 72 1",
+    "matrix": 598,
+    "name": "Cinnabar Island – Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      4
+    ],
+    "zone": 771
+  },
+  {
+    "chunks": [
+      1493
+    ],
+    "debug_warp": "772 120 0 152 1",
+    "matrix": 599,
+    "name": "Cinnabar Island House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 772
+  },
+  {
+    "chunks": [
+      2254
+    ],
+    "debug_warp": "795 120 0 152 1",
+    "matrix": 622,
+    "name": "Route 5 Gate",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 795
+  },
+  {
+    "chunks": [
+      1549
+    ],
+    "debug_warp": "796 72 0 120 1",
+    "matrix": 623,
+    "name": "Route 8 Gate",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 796
+  },
+  {
+    "chunks": [
+      1550
+    ],
+    "debug_warp": "797 200 0 168 1",
+    "matrix": 624,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 797
+  },
+  {
+    "chunks": [
+      1551
+    ],
+    "debug_warp": "798 200 0 168 1",
+    "matrix": 625,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 798
+  },
+  {
+    "chunks": [
+      1552
+    ],
+    "debug_warp": "799 200 0 168 1",
+    "matrix": 626,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 799
+  },
+  {
+    "chunks": [
+      1553
+    ],
+    "debug_warp": "800 200 0 168 1",
+    "matrix": 627,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 800
+  },
+  {
+    "chunks": [
+      1554
+    ],
+    "debug_warp": "801 200 0 168 1",
+    "matrix": 628,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 801
+  },
+  {
+    "chunks": [
+      1555
+    ],
+    "debug_warp": "802 200 0 168 1",
+    "matrix": 629,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 802
+  },
+  {
+    "chunks": [
+      1556
+    ],
+    "debug_warp": "803 200 0 168 1",
+    "matrix": 630,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 803
+  },
+  {
+    "chunks": [
+      1785
+    ],
+    "debug_warp": "804 264 0 168 1",
+    "matrix": 631,
+    "name": "Harbor - Cinnabar Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 804
+  },
+  {
+    "chunks": [
+      1600,
+      1601,
+      1602,
+      1603,
+      1604,
+      1605,
+      1606,
+      1607,
+      1608,
+      1609,
+      1610,
+      1611
+    ],
+    "debug_warp": "810 328 0 2360 1",
+    "matrix": 637,
+    "name": "One Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      147
+    ],
+    "zone": 810
+  },
+  {
+    "chunks": [
+      1612,
+      1613,
+      1614,
+      1615,
+      1616,
+      1617
+    ],
+    "debug_warp": "811 296 0 872 1",
+    "matrix": 638,
+    "name": "Two Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      54
+    ],
+    "zone": 811
+  },
+  {
+    "chunks": [
+      1618,
+      1619,
+      1620,
+      1621,
+      1622,
+      1623,
+      1624,
+      1625,
+      1626,
+      1627,
+      1628,
+      1629,
+      1630,
+      1631,
+      1632
+    ],
+    "debug_warp": "812 1944 0 1160 1",
+    "matrix": 639,
+    "name": "Three Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      121,
+      72
+    ],
+    "zone": 812
+  },
+  {
+    "chunks": [
+      1633,
+      1634,
+      1635,
+      1636
+    ],
+    "debug_warp": "813 296 0 696 1",
+    "matrix": 640,
+    "name": "Four Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      43
+    ],
+    "zone": 813
+  },
+  {
+    "chunks": [
+      1637,
+      1638,
+      1639,
+      1640,
+      1641,
+      1642,
+      1643,
+      1644,
+      1645,
+      1646,
+      1647,
+      1648,
+      1649,
+      1650,
+      1651,
+      1652
+    ],
+    "debug_warp": "814 1032 0 952 1",
+    "matrix": 641,
+    "name": "Five Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      64,
+      59
+    ],
+    "zone": 814
+  },
+  {
+    "chunks": [
+      1653,
+      1654,
+      1655,
+      1656,
+      1657,
+      1658,
+      1659,
+      1660,
+      1661,
+      1662,
+      1663,
+      1664,
+      1665,
+      1666,
+      1667,
+      1668,
+      1669,
+      1670,
+      1671,
+      1672,
+      1673,
+      1674,
+      1675,
+      1676,
+      1677,
+      1678,
+      1679,
+      1680
+    ],
+    "debug_warp": "815 1224 16 2456 1",
+    "matrix": 642,
+    "name": "Six Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      76,
+      153
+    ],
+    "zone": 815
+  },
+  {
+    "chunks": [
+      1681,
+      1682,
+      1683,
+      1684,
+      1685,
+      1686,
+      1687,
+      1688,
+      1689,
+      1690,
+      1691,
+      1692,
+      1693,
+      1694,
+      1695,
+      1696,
+      1697,
+      1698,
+      1699,
+      1700,
+      1701,
+      1702,
+      1703,
+      1704,
+      1705,
+      1706,
+      1707,
+      1708,
+      1709,
+      1710
+    ],
+    "debug_warp": "816 904 8 1016 1",
+    "matrix": 643,
+    "name": "Seven Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      56,
+      63
+    ],
+    "zone": 816
+  },
+  {
+    "chunks": [
+      1711,
+      1714
+    ],
+    "debug_warp": "817 248 0 344 1",
+    "matrix": 644,
+    "name": "Navel Rock",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      21
+    ],
+    "zone": 817
+  },
+  {
+    "chunks": [
+      1712,
+      1715
+    ],
+    "debug_warp": "818 264 0 424 1",
+    "matrix": 645,
+    "name": "Birth Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      26
+    ],
+    "zone": 818
+  },
+  {
+    "chunks": [
+      1800
+    ],
+    "debug_warp": "819 264 0 168 1",
+    "matrix": 646,
+    "name": "Harbor - One Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 819
+  },
+  {
+    "chunks": [
+      1801
+    ],
+    "debug_warp": "820 264 0 168 1",
+    "matrix": 647,
+    "name": "Harbor - Two Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 820
+  },
+  {
+    "chunks": [
+      1802
+    ],
+    "debug_warp": "821 264 0 168 1",
+    "matrix": 648,
+    "name": "Harbor - Three Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 821
+  },
+  {
+    "chunks": [
+      1803
+    ],
+    "debug_warp": "822 264 0 168 1",
+    "matrix": 649,
+    "name": "Harbor - Four Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 822
+  },
+  {
+    "chunks": [
+      1804
+    ],
+    "debug_warp": "823 264 0 168 1",
+    "matrix": 650,
+    "name": "Harbor - Five Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 823
+  },
+  {
+    "chunks": [
+      1805
+    ],
+    "debug_warp": "824 264 0 168 1",
+    "matrix": 651,
+    "name": "Harbor - Six Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 824
+  },
+  {
+    "chunks": [
+      1806
+    ],
+    "debug_warp": "825 264 0 168 1",
+    "matrix": 652,
+    "name": "Harbor - Seven Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 825
+  },
+  {
+    "chunks": [
+      1807
+    ],
+    "debug_warp": "826 264 0 168 1",
+    "matrix": 653,
+    "name": "Harbor - Navel Rock",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 826
+  },
+  {
+    "chunks": [
+      1808
+    ],
+    "debug_warp": "827 264 0 168 1",
+    "matrix": 654,
+    "name": "Harbor - Birth Island",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 827
+  },
+  {
+    "chunks": [
+      1809
+    ],
+    "debug_warp": "828 200 0 120 1",
+    "matrix": 655,
+    "name": "Sevii Islands Ferry",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      7
+    ],
+    "zone": 828
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "829 120 0 296 1",
+    "matrix": 656,
+    "name": "One Island - Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 829
+  },
+  {
+    "chunks": [
+      1811
+    ],
+    "debug_warp": "830 200 0 168 1",
+    "matrix": 657,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 830
+  },
+  {
+    "chunks": [
+      1812
+    ],
+    "debug_warp": "831 104 0 152 1",
+    "matrix": 658,
+    "name": "One Island - House 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 831
+  },
+  {
+    "chunks": [
+      1813
+    ],
+    "debug_warp": "832 104 0 152 1",
+    "matrix": 659,
+    "name": "One Island - House 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 832
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "833 120 0 296 1",
+    "matrix": 660,
+    "name": "Two Island - Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 833
+  },
+  {
+    "chunks": [
+      1815
+    ],
+    "debug_warp": "834 200 0 168 1",
+    "matrix": 661,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 834
+  },
+  {
+    "chunks": [
+      1816
+    ],
+    "debug_warp": "835 120 0 152 1",
+    "matrix": 662,
+    "name": "Two Island - Game Corner",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      9
+    ],
+    "zone": 835
+  },
+  {
+    "chunks": [
+      1817
+    ],
+    "debug_warp": "836 104 0 152 1",
+    "matrix": 663,
+    "name": "Two Island - Cape Brink",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 836
+  },
+  {
+    "chunks": [
+      1818
+    ],
+    "debug_warp": "837 104 0 152 1",
+    "matrix": 664,
+    "name": "Two Island - House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 837
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "838 120 0 296 1",
+    "matrix": 665,
+    "name": "Three Island - Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 838
+  },
+  {
+    "chunks": [
+      1820
+    ],
+    "debug_warp": "839 200 0 168 1",
+    "matrix": 666,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 839
+  },
+  {
+    "chunks": [
+      1821
+    ],
+    "debug_warp": "840 104 0 152 1",
+    "matrix": 667,
+    "name": "Three Island - Market House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 840
+  },
+  {
+    "chunks": [
+      1822
+    ],
+    "debug_warp": "841 104 0 152 1",
+    "matrix": 668,
+    "name": "Three Island - House 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 841
+  },
+  {
+    "chunks": [
+      1823
+    ],
+    "debug_warp": "842 104 0 152 1",
+    "matrix": 669,
+    "name": "Three Island - House 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 842
+  },
+  {
+    "chunks": [
+      1824
+    ],
+    "debug_warp": "843 104 0 152 1",
+    "matrix": 670,
+    "name": "Three Island - House 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 843
+  },
+  {
+    "chunks": [
+      1825
+    ],
+    "debug_warp": "844 104 0 152 1",
+    "matrix": 671,
+    "name": "Three Island - House 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 844
+  },
+  {
+    "chunks": [
+      1826
+    ],
+    "debug_warp": "845 104 0 152 1",
+    "matrix": 672,
+    "name": "Three Island - House 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 845
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "846 120 0 296 1",
+    "matrix": 673,
+    "name": "Four Island - Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 846
+  },
+  {
+    "chunks": [
+      1828
+    ],
+    "debug_warp": "847 200 0 168 1",
+    "matrix": 674,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 847
+  },
+  {
+    "chunks": [
+      1829
+    ],
+    "debug_warp": "848 104 0 152 1",
+    "matrix": 675,
+    "name": "Four Island - Market House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 848
+  },
+  {
+    "chunks": [
+      1830
+    ],
+    "debug_warp": "849 104 0 152 1",
+    "matrix": 676,
+    "name": "Four Island - Lorelei's House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 849
+  },
+  {
+    "chunks": [
+      1831
+    ],
+    "debug_warp": "850 104 0 152 1",
+    "matrix": 677,
+    "name": "Four Island - Day Care",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 850
+  },
+  {
+    "chunks": [
+      1832
+    ],
+    "debug_warp": "851 104 0 152 1",
+    "matrix": 678,
+    "name": "Four Island - House 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 851
+  },
+  {
+    "chunks": [
+      1833
+    ],
+    "debug_warp": "852 104 0 152 1",
+    "matrix": 679,
+    "name": "Four Island - House 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 852
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "853 120 0 296 1",
+    "matrix": 680,
+    "name": "Five Island - Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 853
+  },
+  {
+    "chunks": [
+      1835
+    ],
+    "debug_warp": "854 200 0 168 1",
+    "matrix": 681,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 854
+  },
+  {
+    "chunks": [
+      1836
+    ],
+    "debug_warp": "855 104 0 152 1",
+    "matrix": 682,
+    "name": "Five Island - Villa",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 855
+  },
+  {
+    "chunks": [
+      1837
+    ],
+    "debug_warp": "856 104 0 152 1",
+    "matrix": 683,
+    "name": "Five Island - House 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 856
+  },
+  {
+    "chunks": [
+      1838
+    ],
+    "debug_warp": "857 104 0 152 1",
+    "matrix": 684,
+    "name": "Five Island - House 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 857
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "858 120 0 296 1",
+    "matrix": 685,
+    "name": "Six Island - Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 858
+  },
+  {
+    "chunks": [
+      1840
+    ],
+    "debug_warp": "859 200 0 168 1",
+    "matrix": 686,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 859
+  },
+  {
+    "chunks": [
+      1841
+    ],
+    "debug_warp": "860 104 0 152 1",
+    "matrix": 687,
+    "name": "Six Island - Market House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 860
+  },
+  {
+    "chunks": [
+      1842
+    ],
+    "debug_warp": "861 104 0 152 1",
+    "matrix": 688,
+    "name": "Six Island - House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 861
+  },
+  {
+    "chunks": [
+      1843
+    ],
+    "debug_warp": "862 104 0 152 1",
+    "matrix": 689,
+    "name": "Six Island - Water Path West",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 862
+  },
+  {
+    "chunks": [
+      1844
+    ],
+    "debug_warp": "863 104 0 152 1",
+    "matrix": 690,
+    "name": "Six Island - Water Path East",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 863
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "864 120 0 296 1",
+    "matrix": 691,
+    "name": "Seven Island - Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 864
+  },
+  {
+    "chunks": [
+      1846
+    ],
+    "debug_warp": "865 200 0 168 1",
+    "matrix": 692,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 865
+  },
+  {
+    "chunks": [
+      1847
+    ],
+    "debug_warp": "866 104 0 152 1",
+    "matrix": 693,
+    "name": "Seven Island - Market House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 866
+  },
+  {
+    "chunks": [
+      1848
+    ],
+    "debug_warp": "867 104 0 152 1",
+    "matrix": 694,
+    "name": "Seven Island - House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 867
+  },
+  {
+    "chunks": [
+      1849
+    ],
+    "debug_warp": "868 88 0 152 1",
+    "matrix": 695,
+    "name": "Seven Island - Back Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      9
+    ],
+    "zone": 868
+  },
+  {
+    "chunks": [
+      1850
+    ],
+    "debug_warp": "869 104 0 152 1",
+    "matrix": 696,
+    "name": "Seven Island - Sevault Canyon",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 869
+  },
+  {
+    "chunks": [
+      2000,
+      2001,
+      2002,
+      2003
+    ],
+    "debug_warp": "870 504 0 904 1",
+    "matrix": 697,
+    "name": "Mt. Ember",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      31,
+      56
+    ],
+    "zone": 870
+  },
+  {
+    "chunks": [
+      2004
+    ],
+    "debug_warp": "871 168 0 360 1",
+    "matrix": 698,
+    "name": "Mt. Ember - Trail 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      22
+    ],
+    "zone": 871
+  },
+  {
+    "chunks": [
+      2005,
+      2006,
+      2007,
+      2008
+    ],
+    "debug_warp": "872 264 0 776 1",
+    "matrix": 699,
+    "name": "Mt. Ember - Trail 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      48
+    ],
+    "zone": 872
+  },
+  {
+    "chunks": [
+      2009
+    ],
+    "debug_warp": "873 312 0 296 1",
+    "matrix": 700,
+    "name": "Mt. Ember - Trail 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      19,
+      18
+    ],
+    "zone": 873
+  },
+  {
+    "chunks": [
+      2010
+    ],
+    "debug_warp": "874 248 4 408 1",
+    "matrix": 701,
+    "name": "Mt. Ember - Summit",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      25
+    ],
+    "zone": 874
+  },
+  {
+    "chunks": [
+      2011
+    ],
+    "debug_warp": "875 392 0 376 1",
+    "matrix": 702,
+    "name": "Mt. Ember - Rocket Tunnel",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      24,
+      23
+    ],
+    "zone": 875
+  },
+  {
+    "chunks": [
+      2012
+    ],
+    "debug_warp": "876 264 0 104 1",
+    "matrix": 703,
+    "name": "Mt. Ember - Basement 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      6
+    ],
+    "zone": 876
+  },
+  {
+    "chunks": [
+      2013
+    ],
+    "debug_warp": "877 264 0 216 1",
+    "matrix": 704,
+    "name": "Mt. Ember - Basement Stairs 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      13
+    ],
+    "zone": 877
+  },
+  {
+    "chunks": [
+      2014
+    ],
+    "debug_warp": "878 168 0 280 1",
+    "matrix": 705,
+    "name": "Mt. Ember - Basement 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      17
+    ],
+    "zone": 878
+  },
+  {
+    "chunks": [
+      2015
+    ],
+    "debug_warp": "879 280 0 248 1",
+    "matrix": 706,
+    "name": "Mt. Ember - Basement Stairs 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      17,
+      15
+    ],
+    "zone": 879
+  },
+  {
+    "chunks": [
+      2016
+    ],
+    "debug_warp": "880 40 16 136 1",
+    "matrix": 707,
+    "name": "Mt. Ember - Basement 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      2,
+      8
+    ],
+    "zone": 880
+  },
+  {
+    "chunks": [
+      2017
+    ],
+    "debug_warp": "881 200 0 168 1",
+    "matrix": 708,
+    "name": "Mt. Ember - Basement 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 881
+  },
+  {
+    "chunks": [
+      2018
+    ],
+    "debug_warp": "882 296 0 248 1",
+    "matrix": 709,
+    "name": "Mt. Ember - Basement 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      15
+    ],
+    "zone": 882
+  },
+  {
+    "chunks": [
+      2019,
+      2020
+    ],
+    "debug_warp": "883 296 0 696 1",
+    "matrix": 710,
+    "name": "Icefall Cave - Entrance",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      43
+    ],
+    "zone": 883
+  },
+  {
+    "chunks": [
+      2021
+    ],
+    "debug_warp": "884 152 0 376 1",
+    "matrix": 711,
+    "name": "Icefall Cave - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      9,
+      23
+    ],
+    "zone": 884
+  },
+  {
+    "chunks": [
+      2022
+    ],
+    "debug_warp": "885 264 0 168 1",
+    "matrix": 712,
+    "name": "Icefall Cave - Basement",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      10
+    ],
+    "zone": 885
+  },
+  {
+    "chunks": [
+      2023
+    ],
+    "debug_warp": "886 248 0 424 1",
+    "matrix": 713,
+    "name": "Icefall Cave - Waterfall",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      26
+    ],
+    "zone": 886
+  },
+  {
+    "chunks": [
+      2024,
+      2025,
+      2026,
+      2027
+    ],
+    "debug_warp": "887 744 0 840 1",
+    "matrix": 714,
+    "name": "Berry Forest",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      46,
+      52
+    ],
+    "zone": 887
+  },
+  {
+    "chunks": [
+      2028,
+      2029
+    ],
+    "debug_warp": "888 104 0 472 1",
+    "matrix": 715,
+    "name": "Pattern Bush",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      29
+    ],
+    "zone": 888
+  },
+  {
+    "chunks": [
+      2030,
+      2031
+    ],
+    "debug_warp": "889 248 0 776 1",
+    "matrix": 716,
+    "name": "Ember Spa",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      48
+    ],
+    "zone": 889
+  },
+  {
+    "chunks": [
+      2032
+    ],
+    "debug_warp": "890 72 0 264 1",
+    "matrix": 717,
+    "name": "Three Isle Path",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      16
+    ],
+    "zone": 890
+  },
+  {
+    "chunks": [
+      2120
+    ],
+    "debug_warp": "905 248 0 312 1",
+    "matrix": 732,
+    "name": "Lost Cave - Entrance",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      19
+    ],
+    "zone": 905
+  },
+  {
+    "chunks": [
+      2121
+    ],
+    "debug_warp": "906 248 0 264 1",
+    "matrix": 733,
+    "name": "Lost Cave - Room 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 906
+  },
+  {
+    "chunks": [
+      2122
+    ],
+    "debug_warp": "907 248 0 264 1",
+    "matrix": 734,
+    "name": "Lost Cave - Room 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 907
+  },
+  {
+    "chunks": [
+      2123
+    ],
+    "debug_warp": "908 248 0 264 1",
+    "matrix": 735,
+    "name": "Lost Cave - Room 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 908
+  },
+  {
+    "chunks": [
+      2124
+    ],
+    "debug_warp": "909 248 0 264 1",
+    "matrix": 736,
+    "name": "Lost Cave - Room 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 909
+  },
+  {
+    "chunks": [
+      2125
+    ],
+    "debug_warp": "910 248 0 264 1",
+    "matrix": 737,
+    "name": "Lost Cave - Room 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 910
+  },
+  {
+    "chunks": [
+      2126
+    ],
+    "debug_warp": "911 248 0 264 1",
+    "matrix": 738,
+    "name": "Lost Cave - Room 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 911
+  },
+  {
+    "chunks": [
+      2127
+    ],
+    "debug_warp": "912 248 0 264 1",
+    "matrix": 739,
+    "name": "Lost Cave - Room 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 912
+  },
+  {
+    "chunks": [
+      2128
+    ],
+    "debug_warp": "913 248 0 264 1",
+    "matrix": 740,
+    "name": "Lost Cave - Room 8",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 913
+  },
+  {
+    "chunks": [
+      2129
+    ],
+    "debug_warp": "914 248 0 264 1",
+    "matrix": 741,
+    "name": "Lost Cave - Room 9",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 914
+  },
+  {
+    "chunks": [
+      2130
+    ],
+    "debug_warp": "915 248 0 264 1",
+    "matrix": 742,
+    "name": "Lost Cave - Room 10",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 915
+  },
+  {
+    "chunks": [
+      2131
+    ],
+    "debug_warp": "916 248 0 264 1",
+    "matrix": 743,
+    "name": "Lost Cave - Room 11",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 916
+  },
+  {
+    "chunks": [
+      2132
+    ],
+    "debug_warp": "917 248 0 264 1",
+    "matrix": 744,
+    "name": "Lost Cave - Room 12",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 917
+  },
+  {
+    "chunks": [
+      2133
+    ],
+    "debug_warp": "918 248 0 264 1",
+    "matrix": 745,
+    "name": "Lost Cave - Room 13",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 918
+  },
+  {
+    "chunks": [
+      2134
+    ],
+    "debug_warp": "919 248 0 264 1",
+    "matrix": 746,
+    "name": "Lost Cave - Room 14",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 919
+  },
+  {
+    "chunks": [
+      2135
+    ],
+    "debug_warp": "920 296 0 424 1",
+    "matrix": 747,
+    "name": "Altering Cave",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      18,
+      26
+    ],
+    "zone": 920
+  },
+  {
+    "chunks": [
+      2136
+    ],
+    "debug_warp": "921 232 0 328 1",
+    "matrix": 748,
+    "name": "Dotted Hole - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      20
+    ],
+    "zone": 921
+  },
+  {
+    "chunks": [
+      2137
+    ],
+    "debug_warp": "922 248 0 264 1",
+    "matrix": 749,
+    "name": "Dotted Hole - Basement 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 922
+  },
+  {
+    "chunks": [
+      2138
+    ],
+    "debug_warp": "923 248 0 264 1",
+    "matrix": 750,
+    "name": "Dotted Hole - Basement 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 923
+  },
+  {
+    "chunks": [
+      2139
+    ],
+    "debug_warp": "924 248 0 264 1",
+    "matrix": 751,
+    "name": "Dotted Hole - Basement 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 924
+  },
+  {
+    "chunks": [
+      2140
+    ],
+    "debug_warp": "925 248 0 264 1",
+    "matrix": 752,
+    "name": "Dotted Hole - Basement 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 925
+  },
+  {
+    "chunks": [
+      2141
+    ],
+    "debug_warp": "926 248 0 312 1",
+    "matrix": 753,
+    "name": "Dotted Hole - Sapphire Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      19
+    ],
+    "zone": 926
+  },
+  {
+    "chunks": [
+      2142
+    ],
+    "debug_warp": "927 248 0 344 1",
+    "matrix": 754,
+    "name": "Navel Rock - Summit",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      21
+    ],
+    "zone": 927
+  },
+  {
+    "chunks": [
+      2143
+    ],
+    "debug_warp": "928 248 0 264 1",
+    "matrix": 755,
+    "name": "Navel Rock - Ascension 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 928
+  },
+  {
+    "chunks": [
+      2144
+    ],
+    "debug_warp": "929 248 0 264 1",
+    "matrix": 756,
+    "name": "Navel Rock - Ascension 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 929
+  },
+  {
+    "chunks": [
+      2145
+    ],
+    "debug_warp": "930 248 0 264 1",
+    "matrix": 757,
+    "name": "Navel Rock - Ascension 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 930
+  },
+  {
+    "chunks": [
+      2146
+    ],
+    "debug_warp": "931 248 0 264 1",
+    "matrix": 758,
+    "name": "Navel Rock - Ascension 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 931
+  },
+  {
+    "chunks": [
+      2147
+    ],
+    "debug_warp": "932 248 0 264 1",
+    "matrix": 759,
+    "name": "Navel Rock - Descent 11",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 932
+  },
+  {
+    "chunks": [
+      2148
+    ],
+    "debug_warp": "933 248 0 264 1",
+    "matrix": 760,
+    "name": "Navel Rock - Descent 10",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 933
+  },
+  {
+    "chunks": [
+      2149
+    ],
+    "debug_warp": "934 248 0 264 1",
+    "matrix": 761,
+    "name": "Navel Rock - Descent 9",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 934
+  },
+  {
+    "chunks": [
+      2150
+    ],
+    "debug_warp": "935 248 0 264 1",
+    "matrix": 762,
+    "name": "Navel Rock - Descent 8",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 935
+  },
+  {
+    "chunks": [
+      2151
+    ],
+    "debug_warp": "936 248 0 264 1",
+    "matrix": 763,
+    "name": "Navel Rock - Descent 7",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 936
+  },
+  {
+    "chunks": [
+      2152
+    ],
+    "debug_warp": "937 248 0 264 1",
+    "matrix": 764,
+    "name": "Navel Rock - Descent 6",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 937
+  },
+  {
+    "chunks": [
+      2153
+    ],
+    "debug_warp": "938 248 0 264 1",
+    "matrix": 765,
+    "name": "Navel Rock - Descent 5",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 938
+  },
+  {
+    "chunks": [
+      2154
+    ],
+    "debug_warp": "939 248 0 264 1",
+    "matrix": 766,
+    "name": "Navel Rock - Descent 4",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 939
+  },
+  {
+    "chunks": [
+      2155
+    ],
+    "debug_warp": "940 248 0 264 1",
+    "matrix": 767,
+    "name": "Navel Rock - Descent 3",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 940
+  },
+  {
+    "chunks": [
+      2156
+    ],
+    "debug_warp": "941 248 0 264 1",
+    "matrix": 768,
+    "name": "Navel Rock - Descent 2",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 941
+  },
+  {
+    "chunks": [
+      2157
+    ],
+    "debug_warp": "942 248 0 264 1",
+    "matrix": 769,
+    "name": "Navel Rock - Descent 1",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      16
+    ],
+    "zone": 942
+  },
+  {
+    "chunks": [
+      2158
+    ],
+    "debug_warp": "943 264 0 408 1",
+    "matrix": 770,
+    "name": "Navel Rock - Base",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      16,
+      25
+    ],
+    "zone": 943
+  },
+  {
+    "chunks": [
+      2159,
+      2160,
+      2161,
+      2162
+    ],
+    "debug_warp": "944 248 0 1752 1",
+    "matrix": 771,
+    "name": "Navel Rock - Fork",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      109
+    ],
+    "zone": 944
+  },
+  {
+    "chunks": [
+      2163
+    ],
+    "debug_warp": "945 248 0 424 1",
+    "matrix": 772,
+    "name": "Navel Rock - Entrance",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      26
+    ],
+    "zone": 945
+  },
+  {
+    "chunks": [
+      2164
+    ],
+    "debug_warp": "946 200 0 248 1",
+    "matrix": 773,
+    "name": "Navel Rock - Basement",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      15
+    ],
+    "zone": 946
+  },
+  {
+    "chunks": [
+      2165
+    ],
+    "debug_warp": "948 248 0 344 1",
+    "matrix": 775,
+    "name": "Tanoby Key",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      21
+    ],
+    "zone": 948
+  },
+  {
+    "chunks": [
+      2166
+    ],
+    "debug_warp": "949 248 0 376 1",
+    "matrix": 776,
+    "name": "Monean Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 949
+  },
+  {
+    "chunks": [
+      2167
+    ],
+    "debug_warp": "950 248 0 376 1",
+    "matrix": 777,
+    "name": "Liptoo Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 950
+  },
+  {
+    "chunks": [
+      2168
+    ],
+    "debug_warp": "951 248 0 376 1",
+    "matrix": 778,
+    "name": "Weepth Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 951
+  },
+  {
+    "chunks": [
+      2169
+    ],
+    "debug_warp": "952 248 0 376 1",
+    "matrix": 779,
+    "name": "Dilford Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 952
+  },
+  {
+    "chunks": [
+      2170
+    ],
+    "debug_warp": "953 248 0 376 1",
+    "matrix": 780,
+    "name": "Scufib Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 953
+  },
+  {
+    "chunks": [
+      2171
+    ],
+    "debug_warp": "954 248 0 376 1",
+    "matrix": 781,
+    "name": "Rixy Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 954
+  },
+  {
+    "chunks": [
+      2172
+    ],
+    "debug_warp": "955 248 0 376 1",
+    "matrix": 782,
+    "name": "Viapois Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      15,
+      23
+    ],
+    "zone": 955
+  },
+  {
+    "chunks": [
+      2240
+    ],
+    "debug_warp": "956 168 0 232 1",
+    "matrix": 783,
+    "name": "Trainer Tower - Lobby",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      14
+    ],
+    "zone": 956
+  },
+  {
+    "chunks": [
+      2241
+    ],
+    "debug_warp": "957 72 0 120 1",
+    "matrix": 784,
+    "name": "Trainer Tower - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 957
+  },
+  {
+    "chunks": [
+      2242
+    ],
+    "debug_warp": "958 72 0 120 1",
+    "matrix": 785,
+    "name": "Trainer Tower - 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 958
+  },
+  {
+    "chunks": [
+      2243
+    ],
+    "debug_warp": "959 72 0 120 1",
+    "matrix": 786,
+    "name": "Trainer Tower - 4F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 959
+  },
+  {
+    "chunks": [
+      2244
+    ],
+    "debug_warp": "960 72 0 120 1",
+    "matrix": 787,
+    "name": "Trainer Tower - 5F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 960
+  },
+  {
+    "chunks": [
+      2245
+    ],
+    "debug_warp": "961 72 0 120 1",
+    "matrix": 788,
+    "name": "Trainer Tower - 6F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 961
+  },
+  {
+    "chunks": [
+      2246
+    ],
+    "debug_warp": "962 72 0 120 1",
+    "matrix": 789,
+    "name": "Trainer Tower - 7F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 962
+  },
+  {
+    "chunks": [
+      2247
+    ],
+    "debug_warp": "963 72 0 120 1",
+    "matrix": 790,
+    "name": "Trainer Tower - 8F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 963
+  },
+  {
+    "chunks": [
+      2248
+    ],
+    "debug_warp": "964 72 0 120 1",
+    "matrix": 791,
+    "name": "Trainer Tower - 9F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 964
+  },
+  {
+    "chunks": [
+      2249
+    ],
+    "debug_warp": "965 72 0 120 1",
+    "matrix": 792,
+    "name": "Trainer Tower - Roof",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      4,
+      7
+    ],
+    "zone": 965
+  },
+  {
+    "chunks": [
+      2250
+    ],
+    "debug_warp": "966 56 0 88 1",
+    "matrix": 793,
+    "name": "Trainer Tower - Elevator",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      3,
+      5
+    ],
+    "zone": 966
+  },
+  {
+    "chunks": [
+      2251
+    ],
+    "debug_warp": "967 392 0 392 1",
+    "matrix": 794,
+    "name": "Rocket Warehouse",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      24,
+      24
+    ],
+    "zone": 967
+  },
+  {
+    "chunks": [
+      2256
+    ],
+    "debug_warp": "968 328 176 184 1",
+    "matrix": 795,
+    "name": "Mt. Silver",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      11
+    ],
+    "zone": 968
+  },
+  {
+    "chunks": [
+      2257,
+      2258
+    ],
+    "debug_warp": "969 1352 128 184 1",
+    "matrix": 795,
+    "name": "Route 28",
+    "origin_x": 32,
+    "origin_z": 0,
+    "spawn": [
+      52,
+      11
+    ],
+    "zone": 969
+  },
+  {
+    "chunks": [
+      2259,
+      2260,
+      2261,
+      2262,
+      2263,
+      2264
+    ],
+    "debug_warp": "970 648 16 968 1",
+    "matrix": 797,
+    "name": "Mt. Silver Cave - 1F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      40,
+      60
+    ],
+    "zone": 970
+  },
+  {
+    "chunks": [
+      2265,
+      2266,
+      2267,
+      2268
+    ],
+    "debug_warp": "971 408 80 200 1",
+    "matrix": 798,
+    "name": "Mt. Silver - Upper Mountainside",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      25,
+      12
+    ],
+    "zone": 971
+  },
+  {
+    "chunks": [
+      2269,
+      2270,
+      2271,
+      2272
+    ],
+    "debug_warp": "972 328 80 328 1",
+    "matrix": 799,
+    "name": "Mt. Silver - Lower Mountainside",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      20
+    ],
+    "zone": 972
+  },
+  {
+    "chunks": [
+      2273
+    ],
+    "debug_warp": "973 88 16 120 1",
+    "matrix": 800,
+    "name": "Mt. Silver Cave - East Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      7
+    ],
+    "zone": 973
+  },
+  {
+    "chunks": [
+      2274
+    ],
+    "debug_warp": "974 168 112 344 1",
+    "matrix": 801,
+    "name": "Mt. Silver Cave - North Chamber",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      10,
+      21
+    ],
+    "zone": 974
+  },
+  {
+    "chunks": [
+      2275,
+      2276,
+      2277,
+      2278
+    ],
+    "debug_warp": "975 328 16 344 1",
+    "matrix": 802,
+    "name": "Mt. Silver Cave - 2F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      20,
+      21
+    ],
+    "zone": 975
+  },
+  {
+    "chunks": [
+      2279,
+      2280
+    ],
+    "debug_warp": "976 552 16 280 1",
+    "matrix": 803,
+    "name": "Mt. Silver Cave - 3F",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      34,
+      17
+    ],
+    "zone": 976
+  },
+  {
+    "chunks": [
+      2284,
+      2285,
+      2286,
+      2287
+    ],
+    "debug_warp": "977 488 16 552 1",
+    "matrix": 804,
+    "name": "Mt. Silver - Summit",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      30,
+      34
+    ],
+    "zone": 977
+  },
+  {
+    "chunks": [
+      489
+    ],
+    "debug_warp": "978 120 0 296 1",
+    "matrix": 805,
+    "name": "Mt. Silver Pokémon Center",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      7,
+      18
+    ],
+    "zone": 978
+  },
+  {
+    "chunks": [
+      2283
+    ],
+    "debug_warp": "979 200 0 168 1",
+    "matrix": 806,
+    "name": "Link Room",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      12,
+      10
+    ],
+    "zone": 979
+  },
+  {
+    "chunks": [
+      2288
+    ],
+    "debug_warp": "980 104 0 152 1",
+    "matrix": 807,
+    "name": "Route 28 House",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      6,
+      9
+    ],
+    "zone": 980
+  },
+  {
+    "chunks": [
+      2289
+    ],
+    "debug_warp": "981 232 16 312 1",
+    "matrix": 808,
+    "name": "Saffron Station",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      14,
+      19
+    ],
+    "zone": 981
+  },
+  {
+    "chunks": [
+      2290
+    ],
+    "debug_warp": "982 184 16 232 1",
+    "matrix": 809,
+    "name": "Saffron Station - Platform",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      11,
+      14
+    ],
+    "zone": 982
+  },
+  {
+    "chunks": [
+      2291,
+      2292
+    ],
+    "debug_warp": "983 456 32 152 1",
+    "matrix": 810,
+    "name": "Mt. Moon Square",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      28,
+      9
+    ],
+    "zone": 983
+  },
+  {
+    "chunks": [
+      2293
+    ],
+    "debug_warp": "984 88 16 136 1",
+    "matrix": 811,
+    "name": "Mt. Moon Gift Shop",
+    "origin_x": 0,
+    "origin_z": 0,
+    "spawn": [
+      5,
+      8
+    ],
+    "zone": 984
+  }
+]

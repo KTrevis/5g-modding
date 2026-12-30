@@ -1,0 +1,259 @@
+/* DIFF evidence note, 2026-09-21 (revised after func_02023568 landed EXACT*).
+ * func_02023464 @ 0x02023464.  Byte-close near miss; match.py says DIFF, so this
+ * is evidence only and the source below is NOT filed.
+ */
+
+/*
+ * function: func_02023464
+ * address:  0x02023464
+ * packet:   pkt_02022F60
+ * region:   arm9
+ * compiler: 1.1p1
+ * flags:    -O4,p
+ * lang:     c99
+ * isa:      thumb
+ * status:   EXACT
+ *
+ * symbols:
+ *   func_02023464_File  0x020A7450  data
+ *   func_0202350C       0x0202350C  thumb
+ *   func_02022E88       0x02022E88  thumb
+ *
+ * Starts one wipe: allocates the 0x4c-byte wipe object on the heap named
+ * by the low half of the task's +0x20 field, parks it at +0x14, hands the
+ * task's saved parameters to func_0202350C, then opens the wipe's display
+ * side through func_02022E88 with mode 1 or 2 depending on the caller's
+ * cfg[8] flag, and advances the task's phase at +0x0c.
+ *
+ * The allocator's __FILE__ argument is the packed string at 0x020A7450,
+ * "wipe_sub.c" (layout/file_anchors.txt line 80), pinned as an extern
+ * array per docs/idioms/file-string-is-an-abs32-into-the-string-area.md;
+ * the __LINE__ argument is 0xc7c.
+ *
+ * Verified with:
+ *   python tools/match.py one --src src/matched/func_02023464.c \
+ *       --func func_02023464 --addr 0x02023464 --cc 1.1p1 --thumb
+ */
+
+typedef unsigned char  u8;
+typedef unsigned short u16;
+typedef unsigned int   u32;
+
+extern const char func_02023464_File[];
+
+struct Task {
+    u32   f00;
+    u32   f04;
+    u32   f08;
+    u32   phase;  /* 0x0c */
+    u32   f10;
+    void *obj;    /* 0x14 */
+    u32   f18;
+    u32   f1c;
+    u32   heap;   /* 0x20 */
+};
+
+struct Obj {
+    u8  pad00[0x30];
+    u32 f30;      /* 0x30 */
+    u8  pad34[0x10];
+    u32 f44;      /* 0x44 */
+};
+
+extern void *func_02030734(int heap, int size, int flag, const char *file,
+                           int line);
+extern void  func_0202350C(struct Obj *o, u8 *cfg, u32 a2, u32 a3, u32 a4,
+                           u32 a5);
+extern void  func_02022E88(u32 a0, u32 a1, u32 a2, u32 a3);
+
+void func_02023464(struct Task *t, u8 *cfg)
+{
+    struct Obj *o;
+    u32         mode;
+    u32         a;
+    u32         k;
+
+    o = func_02030734((u16)t->heap, 0x4c, 0, func_02023464_File, 0xc7c);
+    t->obj = o;
+
+    func_0202350C(o, cfg, t->f04, t->f08, t->f10, t->f18);
+
+    a = t->f18;
+    k = cfg[8];
+    if (k == 0)
+        mode = 1;
+    else
+        mode = 2;
+
+    func_02022E88(a, mode, o->f30, o->f44);
+
+    t->phase = t->phase + 1;
+}
+
+
+/* ---- diff at the time of writing ---- */
+ DIFF       func_02023464 @ 02023464 (arm9, Thumb)
+   compiler dsi/1.1p1  flags: -proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -thumb
+   compiled 92 bytes, 4 relocation site(s)
+   relocations: 3 of 4 resolved
+     +0018 THM_CALL func_02030734       -> 02030734  [label x462, e.g. 0200554A]
+     +002E THM_CALL func_0202350C       -> unresolved: 0202350C (thumb, from header) has no witness outside 02023464..020234C0
+     +0044 THM_CALL func_02022E88       -> 02022E88  [label x2, e.g. 02023742]
+     +0058 ABS32 func_02023464_File     -> 020A7450  [literal x4, e.g. 02022A38]
+   listing extent for the original: 92 bytes
+   11 concrete byte(s) differ
+   offset     ORIGINAL @ 02023464                    | COMPILED                              
+   ------------------------------------------------------------------------------------------
+     +0000    push {r4, r5, r6, lr}                  | push {r4, r5, r6, lr}                  
+     +0002    sub sp, #8                             | sub sp, #8                             
+     +0004    adds r5, r0, #0                        | adds r5, r0, #0                        
+     +0006    ldr r0, [pc, #0x4c]                    | ldr r0, [pc, #0x4c]                    
+   * +0008    adds r6, r1, #0                        | adds r4, r1, #0                        
+     +000A    str r0, [sp]                           | str r0, [sp]                           
+     +000C    ldr r0, [r5, #0x20]                    | ldr r0, [r5, #0x20]                    
+     +000E    ldr r3, [pc, #0x48]                    | ldr r3, [pc, #0x48]                    
+     +0010    lsls r0, r0, #0x10                     | lsls r0, r0, #0x10                     
+     +0012    lsrs r0, r0, #0x10                     | lsrs r0, r0, #0x10                     
+     +0014    movs r1, #0x4c                         | movs r1, #0x4c                         
+     +0016    movs r2, #0                            | movs r2, #0                            
+     +0018    blx #0x2030734                         | blx #0x2030734                         <- THM_CALL func_02030734 [resolved: label]
+   * +001C    adds r4, r0, #0                        | adds r6, r0, #0                        
+     +001E    ldr r1, [r5, #0x10]                    | ldr r1, [r5, #0x10]                    
+   * +0020    str r4, [r5, #0x14]                    | str r6, [r5, #0x14]                    
+     +0022    str r1, [sp]                           | str r1, [sp]                           
+     +0024    ldr r1, [r5, #0x18]                    | ldr r1, [r5, #0x18]                    
+     +0026    str r1, [sp, #4]                       | str r1, [sp, #4]                       
+     +0028    ldr r2, [r5, #4]                       | ldr r2, [r5, #4]                       
+     +002A    ldr r3, [r5, #8]                       | ldr r3, [r5, #8]                       
+   * +002C    adds r1, r6, #0                        | adds r1, r4, #0                        
+   ~ +002E    bl #0x202350c                          | bl #0x2023496                          <- THM_CALL func_0202350C [wildcard]
+   * +0032    ldrb r0, [r6, #8]                      | ldrb r1, [r4, #8]                      
+   * +0034    cmp r0, #0                             | ldr r0, [r5, #0x18]                    
+   * +0036    ldr r0, [r5, #0x18]                    | cmp r1, #0                             
+     +0038    bne #0x20234a2                         | bne #0x20234a2                         
+     +003A    movs r1, #1                            | movs r1, #1                            
+     +003C    b #0x20234a4                           | b #0x20234a4                           
+     +003E    movs r1, #2                            | movs r1, #2                            
+   * +0040    ldr r2, [r4, #0x30]                    | ldr r2, [r6, #0x30]                    
+   * +0042    ldr r3, [r4, #0x44]                    | ldr r3, [r6, #0x44]                    
+     +0044    bl #0x2022e88                          | bl #0x2022e88                          <- THM_CALL func_02022E88 [resolved: label]
+     +0048    ldr r0, [r5, #0xc]                     | ldr r0, [r5, #0xc]                     
+     +004A    adds r0, r0, #1                        | adds r0, r0, #1                        
+     +004C    str r0, [r5, #0xc]                     | str r0, [r5, #0xc]                     
+     +004E    add sp, #8                             | add sp, #8                             
+     +0050    pop {r4, r5, r6, pc}                   | pop {r4, r5, r6, pc}                   
+     +0052    mov r8, r8                             | mov r8, r8                             
+     +0054    lsrs r4, r7, #0x11                     | lsrs r4, r7, #0x11                     
+     +0056    movs r0, r0                            | movs r0, r0                            
+     +0058    strb r0, [r2, #0x11]                   | strb r0, [r2, #0x11]                   <- ABS32 func_02023464_File [resolved: literal]
+     +005A    lsls r2, r1, #8                        | lsls r2, r1, #8                        
+   legend: '*' concrete mismatch, '~' relocation field (wildcarded)
+re-verified 2026-09-21 by tools/match.py: DIFF, 92 bytes against 92, 11 concrete bytes out, 1.1p1
+
+================================================================================
+APPENDED 2026-09-21, wave3 wipe_sub (permuter pass)
+================================================================================
+
+The source recorded above is still the best known and is unchanged; this
+section records what the AST permuter and a hand sweep established about the
+residue, so the next agent does not re-derive it.
+
+Baseline, re-verified in this wave with the extracted source:
+
+    DIFF  func_02023464 @ 02023464, 92 bytes against 92, 11 concrete bytes out
+    all 4 relocation sites now resolve (func_0202350C is sole-ref since the
+    2026-09-21 widening, func_02023464_File is literal)
+
+THE RESIDUE IS ONE SWAPPED REGISTER PAIR AND NOTHING ELSE.
+`tools/permuter.py --explain` prints it as
+
+    r6   -> r4    x2
+    r4   -> r6    x2
+    r0   -> r1    x1
+
+`o` (the allocated object) takes r4 in the image and r6 in every compile;
+`cfg` (the second parameter) takes r6 in the image and r4 in every compile.
+The r0/r1 entry is a consequence, not a separate fault: it is the `ldrb`
+of cfg[8] at +0x32 landing in the other scratch register.
+
+PERMUTER RESULT: FLAT.
+
+    --mode hill   --budget 800  --jobs 8 --types : 161 singles tried,
+                                                   no single mutation improves
+    --mode anneal --budget 3000 --jobs 8 --types : 3000 compiles in 248s,
+                                                   best unchanged at
+                                                   asm=240 bytes-out=11
+
+Both runs spent their full budget (the 2026-09-21 hill fix is working) and
+neither moved the score by a single point.  The mutation table reaches
+first-definition order, use counts, copy insertion, live-range shape and
+address-taking; this residue is reached by none of them.
+
+HAND SWEEP, also flat.  Four variants, all 11 bytes out with the identical
+substitution map:
+
+  - `k = cfg[8]` before `a = t->f18`            (the image's own load order
+    at +0x32..+0x36 loads k first and compares it before loading a; the
+    compiler reschedules it back, so source order does not reach this)
+  - `cfg[8]` left inline instead of bound to k
+  - both `a` and `k` left inline                (88 bytes, 42 out -- worse,
+    and the one variant that changes size)
+  - `a` and `k` declared in the opposite order
+
+The swap survives every one of them, which is what says it is an allocation
+tie rather than a scheduling or shape fault: r4 and r6 are both callee-saved,
+both live across the same two calls, and the colouring order that separates
+them is set before any of these edits take effect.
+
+WHAT WOULD PLAUSIBLY REACH IT, not tried here for want of budget: giving `o`
+a use before the func_0202350C call (which would move its first definition
+point ahead of cfg's), or a spelling in which cfg is re-derived from a
+parameter rather than used directly, so that cfg's live range starts after
+the allocation rather than at entry.  Both are cheap to try and neither is in
+the permuter's table.
+
+/* best source, 92 bytes against 92, 11 concrete bytes out, 1.1p1 */
+
+re-verified 2026-09-21 by tools/match.py: DIFF, 92 bytes against 92, 11 concrete bytes out, 1.1p1
+
+================================================================================
+APPENDED 2026-09-22, second pass (pkt_02023464)
+================================================================================
+
+Baseline re-verified: DIFF, 92 bytes against 92, 11 concrete bytes out, all
+four relocation sites resolved.  Unchanged.
+
+ONE CORRECTION TO THIS NOTE'S SYMBOLS BLOCK, worth having: func_02030734 is
+ARM, not Thumb.  Declaring it `thumb` makes match.py refuse the call at
++0x18 outright ("ISA conflict ... the image says arm") rather than reporting
+a byte difference, so a reader who rebuilds this note's source verbatim gets
+no verdict at all until it is fixed.  docs/families/wipe_sub.h's prototype
+list gives the allocator without an ISA; it is `arm`.
+
+THE TWO LEVERS THIS NOTE LEFT UNTRIED ARE NOW TRIED, AND BOTH ARE NEGATIVE.
+The note closed with: "giving `o` a use before the func_0202350C call (which
+would move its first definition point ahead of cfg's), or a spelling in which
+cfg is re-derived from a parameter rather than used directly".  Three forms,
+all 11 concrete bytes out with the identical r4/r6 substitution map:
+
+  - `o->f30 = o->f30;` inserted between the allocation and the call, to give
+    `o` a use (and a definition) ahead of cfg's first use.  No effect: mwcc
+    deletes the self-assignment before numbering, so it never reaches the
+    allocator at all.
+  - `t->obj = func_02030734(...); o = t->obj;` so that `o`'s live range
+    starts at a load from the task rather than at the call's return value.
+    No effect; the load is forwarded from the store and the value numbering
+    is identical.
+  - `cfg + 0` at the call site in place of `cfg`, to re-derive the pointer.
+    No effect; folded before numbering.
+
+So the swap survives the note's own two candidate levers as well as the four
+hand variants and the 3800 permuter compiles it already records.  Every
+source-level handle on first-definition order has now been tried.  The r4/r6
+tie is set by something the C does not express, and this function should be
+left alone until a second function in the family shows the same tie broken
+one way or the other by a difference that IS expressible.
+
+re-verified 2026-09-22 by tools/match.py: DIFF, 92 bytes against 92, 11 concrete bytes out, 1.1p1
+
+closed 2026-09-23 (wave 11): EXACT as src/matched/func_02023464.c.  Not an allocation tie: the func_02022E88 call is written in both arms of the cfg[8] test with literal modes 1 and 2.

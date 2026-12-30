@@ -1,0 +1,48 @@
+---@class TownMapRegion
+---@field id string Unique asset basename. No ID is reserved for the cartridge map.
+---@field native? boolean Use the cartridge map, landing cells and portraits. At most one region.
+---@field name string Tracker tab label.
+---@field zones integer[] Explicit area ownership, including interiors.
+---@field dex? string Regional Pokédex identifier.
+---@field seasons? boolean False turns the season cycle off in this region's zones. Defaults to true.
+---@field visits? string Quest field containing the visited town mask.
+---@field initialVisits? integer Default mask for a new game.
+---@field badges? string Quest field containing the eight badge bits.
+---@field badgeNames? string[] Ordered names for receiveBadge, starting at slot zero.
+---@field towns? {zone:integer, x:integer?, z:integer?, bit:integer?}[] Up to 32. The cartridge map supplies its own landing cells.
+---@field visited? integer Region-specific mask of visited towns.
+---@field hoverRadius? integer Tracker selection radius in map pixels. Defaults to 8.
+---@field travel? boolean Allow interregional Fly if both endpoints opt in.
+
+---@class RegionRegistry
+---@field SetRegions fun(regions: TownMapRegion[], data?: table, canTravel?: fun(origin: TownMapRegion, destination: TownMapRegion): boolean): boolean Publish available maps and Pokédex catalogs in L/R order.
+---@field GetRegionForZone fun(zone: integer): string? Look up an owned zone.
+---@field GetRegion fun(): string? Current region ID.
+---@field SetRegionVisits fun(key: string, mask: integer): boolean Update native visits from stable campaign bits.
+---@field SyncRegionBadges fun(data: table) Copy the live badge banks to their save fields.
+---@field receiveBadge fun(region: TownMapRegion, slot: integer): boolean, boolean Grant a zero-based badge. Returns success and whether the badge is new.
+
+---@class PreparedRegion: TownMapRegion
+---@field contains fun(zone: integer): boolean Test whether this zone belongs to the region.
+---@field initialVisits integer Visit bit of the starting town.
+---@field permits table<integer, {badge: integer}>
+---@field outdoor integer[]
+---@field startZone integer
+
+---Prepare zone lookup and the starting town's visit bit in place.
+---@alias PrepareRegion fun(region: TownMapRegion): PreparedRegion
+
+---@class RegionalFlyMoves
+---@field flyText? {empty:string, prompt:string, failed:string}
+---@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string
+---@field fly fun(mon: EidosPokemon, slot: integer, destination: string): boolean
+
+---Register destinations and handle Fly requests on outdoor maps.
+---@alias InstallFly fun(regions: PreparedRegion[], moves: RegionalFlyMoves, allow?: fun(origin: PreparedRegion, destination: PreparedRegion, data: table): boolean)
+
+---@class RegionProgress
+---@field hasBadges fun(count: integer): boolean Check the first badges in the current region.
+---@field caught fun(first: integer, last: integer): integer? Count permanent captures in an inclusive range. Nil if unavailable.
+
+---Resolve destination symbols, overlap and hover behavior in map-index order.
+---@alias BuildMapMarkers fun(region: TownMapRegion, towns: {zone:integer}[], index: {zone:integer,x:integer,y:integer}[], styles: table<integer,integer>): EidosMapPoint[]

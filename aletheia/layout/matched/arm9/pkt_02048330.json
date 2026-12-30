@@ -1,0 +1,82 @@
+{
+ "tool": "tools/match.py",
+ "version": 2,
+ "note": "matched function inventory for one work packet: addresses, names and compiler configuration only, no game bytes",
+ "region": "arm9",
+ "shard": "pkt_02048330",
+ "base_flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc",
+ "functions": [
+  {
+   "name": "G3D_UTIL_BuildUnitObjects",
+   "address": "0x02048330",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02048330.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_UTIL_BuildUnitObjectsLoaded",
+   "address": "0x02048744",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02048744.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "G3D_UTIL_FreeUnitObjects",
+   "address": "0x02048918",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02048918.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  },
+  {
+   "name": "unit_020489F4",
+   "address": "0x020489F4",
+   "kind": "game_unit",
+   "region": "arm9",
+   "source": "src/matched/arm9/unit_020489F4.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT",
+   "functions": [
+    "G3D_UTIL_GetUnitObjIdx",
+    "G3D_UTIL_GetUnitObjCount",
+    "G3D_UTIL_GetResource",
+    "G3D_UTIL_GetObject"
+   ],
+   "addresses": [
+    "0x020489F4",
+    "0x02048A00",
+    "0x02048A0C",
+    "0x02048A18"
+   ]
+  },
+  {
+   "name": "G3D_CAMERA_Create",
+   "address": "0x02048A24",
+   "kind": "game",
+   "region": "arm9",
+   "source": "src/matched/arm9/func_02048A24.c",
+   "compiler": "dsi/1.1p1",
+   "lang": "c99",
+   "isa": "arm",
+   "flags": "-proc arm946e -enum int -Cpp_exceptions off -interworking -char signed -msgstyle gcc -O4,p -lang c99",
+   "status": "EXACT"
+  }
+ ]
+}
