@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Patrol = require("mods.actors.patrol")
 local actors = require("actors")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
@@ -43,7 +44,7 @@ lab:onStep(function(e)
     Q.run("navdex", function()
         local home = aide:position()
         aide:face(3)
-        Q.say("Oak's aide: Wait up, " .. names.player() .. "!")
+        Q.say(L("parcel.oaks_aide_wait_up_1", names.player()))
         aide:walkTo(e.x - 1, 11)
         for _ = 1, 24 do
             if G.GetPlayerFacing() == 2 then break end
@@ -51,13 +52,13 @@ lab:onStep(function(e)
             coroutine.yield()
         end
         G.HoldDirections()
-        Q.say("Prof. Oak forgot to give you this!")
-        if player:receiveItem(item, "NavDex", "Key Items", items.keyItemJingle) then
+        Q.say(L("parcel.prof_oak_forgot_to_give_you"))
+        if player:receiveItem(item, L("parcel.navdex"), L("parcel.key_items"), items.keyItemJingle) then
             state.navdexPending = nil
             publishHandover()
-            Q.say("The NavDex helps you find Pokémon you've caught before. Try it in the tall grass on Route 1!")
+            Q.say(L("parcel.the_navdex_helps_you_find_pok"))
         else
-            Q.say("Your Bag is full! Make room for the NavDex and come back.")
+            Q.say(L("parcel.your_bag_is_full_make_room"))
             player:walkTo(e.x, 10)
         end
         if home then
@@ -76,22 +77,22 @@ local function handover()
         publishHandover()
     end
     unlockWirelessClub()
-    Q.say("You delivered Oak's Parcel.")
-    Q.say("Oak: Ah! This is the custom Poké Ball I ordered! Thank you!")
+    Q.say(L("parcel.you_delivered_oaks_parcel"))
+    Q.say(L("parcel.oak_ah_this_is_the_custom"))
     local rival = names.rival()
     local blue = Patrol.SpawnNPC({id = "dexRival", zone = 433, sprite = 12548, x = 6, z = 11, dir = 0})
-    Q.say(rival .. ": Gramps!")
+    Q.say(L("parcel.1_gramps", rival))
     if blue then Q.walk(blue, {move.up(7)}, 600) end
-    Q.say(rival .. ": What did you call me for?")
-    Q.say("Oak: Oh right! I have a request of you two.")
-    Q.say("On the desk there is my invention, Pokédex!")
-    Q.say("It automatically records data on Pokémon you've seen or caught! It's a hi-tech encyclopedia!")
-    Q.say("Oak: " .. names.player() .. " and " .. rival .. "! Take these with you!")
+    Q.say(L("parcel.1_what_did_you_call_me", rival))
+    Q.say(L("parcel.oak_oh_right_i_have_a"))
+    Q.say(L("parcel.on_the_desk_there_is_my"))
+    Q.say(L("parcel.it_automatically_records_data_on_pok"))
+    Q.say(L("parcel.oak_1_and_2_take_these", names.player(), rival))
     clearDesk()
-    Q.say("Oak: To make a complete guide on all the Pokémon in the world... That was my dream!")
-    Q.say("But, I'm too old! I can't do it! So, I want you two to fulfill my dream for me!")
-    Q.say(rival .. ": Alright Gramps! Leave it all to me!")
-    Q.say("I know! I'll borrow a Town Map from my sis! I'll tell her not to lend you one, " .. names.player() .. "! Hahaha!")
+    Q.say(L("parcel.oak_to_make_a_complete_guide"))
+    Q.say(L("parcel.but_im_too_old_i_cant"))
+    Q.say(L("parcel.1_alright_gramps_leave_it_all", rival))
+    Q.say(L("parcel.i_know_ill_borrow_a_town", names.player()))
     if blue then
         local pos = blue:Inspect()
         if pos and pos.z < 11 then Q.walk(blue, {move.down(11 - pos.z)}, 600) end
@@ -100,37 +101,37 @@ local function handover()
 end
 
 Q.define {
-    id = "parcel", title = "A Visit to Viridian City", requires = {"blue"},
-    description = "Visit the Poké Mart inside the Viridian City Pokémon Center.",
+    id = "parcel", title = L("parcel.a_visit_to_viridian_city"), requires = {"blue"},
+    description = L("parcel.visit_the_pok_mart_inside_the"),
     start = {
         zone = 439,
         scene = function()
-            Q.say("Clerk: Hey! You came from Pallet Town?")
+            Q.say(L("parcel.clerk_hey_you_came_from_pallet"))
             -- A save loaded inside the Center can be far from the entrance.
             local pos = player:position()
             if pos and pos.x == 7 and pos.z >= 17 then player:walkTo(9, 16) end
         end,
-        give = {item = items.parcel, title = "Oak's Parcel", caption = "Key Items", jingle = items.keyItemJingle},
-        full = {"Clerk: Your Bag is full! Come back when you have room."},
+        give = {item = items.parcel, title = L("parcel.oaks_parcel"), caption = L("parcel.key_items"), jingle = items.keyItemJingle},
+        full = {L("parcel.clerk_your_bag_is_full_come")},
         dialogue = {
-            "Clerk: You know Prof. Oak, right? His order came in. Will you take it to him?",
+            L("parcel.clerk_you_know_prof_oak_right"),
         },
-        after = {"You got Oak's Parcel!", "Clerk: Okay! Say hi to Prof. Oak for me!"},
+        after = {L("parcel.you_got_oaks_parcel"), L("parcel.clerk_okay_say_hi_to_prof")},
     },
-    objectives = {{id = "parcel", kind = "deliverItem", text = "Return to Prof. Oak after visiting the Mart", item = items.parcel}},
+    objectives = {{id = "parcel", kind = "deliverItem", text = L("parcel.return_to_prof_oak_after_visiting"), item = items.parcel}},
     turnIn = oak,
     remindWhen = Q.completed("starter"),
-    missing = {"Oak: I haven't received my order yet. Make room in your Bag and come back!"},
-    incomplete = {"Oak: Route 1 leads to Viridian City. You'll find a Poké Mart in the Pokémon Center."},
+    missing = {L("parcel.oak_i_havent_received_my_order")},
+    incomplete = {L("parcel.oak_route_1_leads_to_viridian")},
     beforeTurnIn = function()
-        Q.say("Oak: Oh, " .. names.player() .. "! How is my old Pokémon?")
-        Q.say("Well, it seems to like you a lot. You must be talented as a Pokémon trainer!")
-        Q.say("What? You have something for me?")
+        Q.say(L("parcel.oak_oh_1_how_is_my", names.player()))
+        Q.say(L("parcel.well_it_seems_to_like_you"))
+        Q.say(L("parcel.what_you_have_something_for_me"))
     end,
-    reward = {kind = "pokedex", title = "Kanto Pokédex", caption = "Kanto Region", jingle = items.keyItemJingle},
-    failure = {"Oak: My Pokédex isn't ready yet. Please come back in a little while."},
+    reward = {kind = "pokedex", title = L("parcel.kanto_pok_dex"), caption = L("parcel.kanto_region"), jingle = items.keyItemJingle},
+    failure = {L("parcel.oak_my_pok_dex_isnt_ready")},
     onGranted = handover,
-    after = {"You got a Pokédex from Oak!", "Oak: Get moving, you two! This is a great undertaking in Pokémon history!"},
+    after = {L("parcel.you_got_a_pok_dex_from"), L("parcel.oak_get_moving_you_two_this")},
     read = function()
         if state.chenParcel == "carrying" then return "ACTIVE" end
         if state.chenParcel == "delivered" then return "REWARDED" end
@@ -141,7 +142,7 @@ Q.define {
 -- Return both counters to the native shop after the delivery.
 for id = 5, 6 do
     actors.onTalk(Q.map(439):npc(id), function()
-        Q.say("Clerk: Okay! Say hi to Prof. Oak for me!")
+        Q.say(L("parcel.clerk_okay_say_hi_to_prof"))
     end, function() return state.chenParcel == "carrying" end)
 end
 
@@ -151,7 +152,7 @@ Q.onReady(function()
     if state.chenParcel == "delivered" then unlockWirelessClub() end
     if state.chenParcel == "carrying" and not player:hasItem(items.parcel) and not player:receiveItem(items.parcel) then
         state.chenParcel = nil
-        Q.run("full", function() Q.say("Your Bag is full! Return to the Viridian City Pokémon Center for Oak's Parcel.") end)
+        Q.run("full", function() Q.say(L("parcel.your_bag_is_full_return_to")) end)
     end
 end)
 
@@ -159,53 +160,53 @@ end)
 local caught, Challenge = require("kanto_caught"), require("oak_challenge")
 -- One appraisal for each ten-species bracket, including 150 and 151.
 local ratings = {
-    "Start by looking in the tall grass on Route 1.",
-    "You're on the right track! My aide on Route 2 has Flash for you.",
-    "Try catching some different species. Have you checked the caves?",
-    "Good work! Ask my aide on Route 11 about the Dowsing MCHN.",
-    "Looking good! Visit my aide on Route 15 when you reach 50.",
-    "Fifty species already! Be sure to collect the Exp. Share from my aide on Route 15.",
-    "Your collection keeps getting better!",
-    "Very good! Try fishing for Pokémon in the sea.",
-    "Wonderful! Do you collect other things, too?",
-    "I'm impressed! That must have taken a lot of work.",
-    "A hundred species already! I can't believe how good you are!",
-    "You've even found evolved forms of Pokémon! Super!",
-    "Excellent! Try trading with friends to get some more.",
-    "Outstanding! You've become a real pro at this!",
-    "What can I teach you now? You're the authority on Pokémon!",
-    "You've completed my dream! What a magnificent Pokédex!",
+    L("parcel.start_by_looking_in_the_tall"),
+    L("parcel.youre_on_the_right_track_my"),
+    L("parcel.try_catching_some_different_species_hav"),
+    L("parcel.good_work_ask_my_aide_on"),
+    L("parcel.looking_good_visit_my_aide_on"),
+    L("parcel.fifty_species_already_be_sure_to"),
+    L("parcel.your_collection_keeps_getting_better"),
+    L("parcel.very_good_try_fishing_for_pok"),
+    L("parcel.wonderful_do_you_collect_other_things"),
+    L("parcel.im_impressed_that_must_have_taken"),
+    L("parcel.a_hundred_species_already_i_cant"),
+    L("parcel.youve_even_found_evolved_forms_of"),
+    L("parcel.excellent_try_trading_with_friends_to"),
+    L("parcel.outstanding_youve_become_a_real_pro"),
+    L("parcel.what_can_i_teach_you_now"),
+    L("parcel.youve_completed_my_dream_what_a"),
 }
 actors.onTalk(oak, function()
     if Challenge.talk(oak) then return end
     local count = caught()
-    if not count then return Q.say("Oak: Let me check your Pokédex again in a moment.") end
+    if not count then return Q.say(L("parcel.oak_let_me_check_your_pok")) end
     if count < 2 and not state.oakBalls then
         if state.beatRoute22Early and not player:hasItem(4) then
             if not G.GetInventory():Add(4, 5) then
-                return Q.say("Oak: Make room in your Bag for five Poké Balls, then come back.")
+                return Q.say(L("parcel.oak_make_room_in_your_bag"))
             end
             state.oakBalls = true
-            Q.say("Oak: You beat " .. names.rival() .. " with just one Pokémon? Here, catch a few more!")
-            return Q.say("You received five Poké Balls from Oak!")
+            Q.say(L("parcel.oak_you_beat_1_with_just", names.rival()))
+            return Q.say(L("parcel.you_received_five_pok_balls_from"))
         end
-        return Q.say("Oak: Come back and show me your Pokédex when you've caught some Pokémon!")
+        return Q.say(L("parcel.oak_come_back_and_show_me"))
     end
-    Q.say("Oak: Let's see how your Pokédex is coming along. You've caught " .. count .. " different species in Kanto!")
-    Q.say("Oak: " .. ratings[1 + count // 10])
+    Q.say(L("parcel.oak_lets_see_how_your_pok", count))
+    Q.say(L("parcel.oak_1", ratings[1 + count // 10]))
     -- The lab can extend the native Pokédex. Kanto rewards still count
     -- only local species, even if an older save already has this upgrade.
     if not state.leagueChampion or G.NationalDex() ~= 0 then return end
     if count < 60 then
-        return Q.say("Oak: Bring me records of 60 different species from Kanto and I can expand your Pokédex.")
+        return Q.say(L("parcel.oak_bring_me_records_of_60"))
     end
     if state.seviiTrip ~= 3 then
-        return Q.say("Oak: Finish your trip to One Island with Bill first. Look for him at the Cinnabar Pokémon Center.")
+        return Q.say(L("parcel.oak_finish_your_trip_to_one"))
     end
-    if Q.ask("Oak: Ready to add pages for Pokémon from other regions?") ~= 1 then
-        return Q.say("Oak: Come back when you're ready. Your records are safe.")
+    if Q.ask(L("parcel.oak_ready_to_add_pages_for")) ~= 1 then
+        return Q.say(L("parcel.oak_come_back_when_youre_ready"))
     end
-    if G.NationalDexSet() ~= 0 then return Q.say("Oak: The update failed. Let's try again later.") end
-    Q.reward("pokedex", "National Pokédex", "New regions", items.keyItemJingle)
-    Q.say("Oak: There! You can keep your Kanto records and study species from farther afield.")
+    if G.NationalDexSet() ~= 0 then return Q.say(L("parcel.oak_the_update_failed_lets_try")) end
+    Q.reward("pokedex", L("parcel.national_pok_dex"), L("parcel.new_regions"), items.keyItemJingle)
+    Q.say(L("parcel.oak_there_you_can_keep_your"))
 end, function() return state.chenParcel == "delivered" end)

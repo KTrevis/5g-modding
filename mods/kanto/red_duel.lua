@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local trainer, red = require("trainer"), require("rival_sprites").red
 
@@ -41,12 +42,12 @@ end
 return function(stage, npc, flag, restore)
     local state = Q.data
     while not partners[stage][state.starterChoice1g] do
-        state.starterChoice1g = Q.choose("Which Pokémon did you choose in Pallet Town?",
-            {"Bulbasaur", "Charmander", "Squirtle"})
+        state.starterChoice1g = Q.choose(L("red_duel.which_pok_mon_did_you_choose"),
+            {L("red_duel.bulbasaur"), L("red_duel.charmander"), L("red_duel.squirtle")})
     end
-    Q.say((stage == "league" or stage == "summit") and "Red: ..." or "Red: ...!")
+    Q.say((stage == "league" or stage == "summit") and L("red_duel.red") or L("red_duel.red_2"))
     local lost = false
-    local won = trainer.fight(npc, "Red", red.class, team(stage, partners[stage][state.starterChoice1g]), {
+    local won = trainer.fight(npc, L("character.red"), red.class, team(stage, partners[stage][state.starterChoice1g]), {
         music = 2158, -- HG_1124
         onDefeat = function() lost = true end,
     })

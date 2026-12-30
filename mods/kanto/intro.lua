@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Movement = require("mods.actors.movement")
 local World = require("mods.world-kit.world")
 local Patrol = require("mods.actors.patrol")
@@ -10,33 +11,33 @@ local needsPartner = Q.notCompleted("starter")
 
 local state, items = Q.data, require("items")
 local names = {}
-function names.player() return G.GetPlayer().name or "Red" end
-function names.rival() return state.rivalName or "Blue" end
+function names.player() return G.GetPlayer().name or L("character.red") end
+function names.rival() return state.rivalName or L("character.blue") end
 
 Q.map(431):onInteract(3, 3, (require("item_pc")))
 
 npcs.oak:visibleWhen(met)
 actors.onTalk(npcs.blue, function()
     if not met() then
-        Q.say(names.rival() .. ": Yo " .. names.player() .. "! Gramps isn't around!")
+        Q.say(L("intro.1_yo_2_gramps_isnt_around", names.rival(), names.player()))
     elseif needsPartner() then
-        Q.say(names.rival() .. ": Go ahead and choose, " .. names.player() .. "!")
+        Q.say(L("intro.1_go_ahead_and_choose_2", names.rival(), names.player()))
     else
-        Q.say(names.rival() .. ": My Pokémon looks a lot stronger.")
+        Q.say(L("intro.1_my_pok_mon_looks_a", names.rival()))
     end
 end, Q.notCompleted("blue"))
 
 local function restAtHome()
-    Q.say("Mom: " .. names.player() .. "! You should take a quick rest.")
+    Q.say(L("intro.mom_1_you_should_take_a", names.player()))
     healParty()
-    Q.say("Mom: Oh good! You and your Pokémon are looking great! Take care now!")
+    Q.say(L("intro.mom_oh_good_you_and_your"))
 end
 
 actors.onTalk(npcs.mom, function()
     if needsPartner() then
-        Q.say(G.GetPlayer().sex == 1 and "Mom: My little girl is off on her first adventure! I packed extra socks."
-            or "Mom: I packed an extra pair of socks. Adventures get muddy!")
-        Q.say("Prof. Oak, next door, is looking for you.")
+        Q.say(G.GetPlayer().sex == 1 and L("intro.mom_my_little_girl_is_off")
+            or L("intro.mom_i_packed_an_extra_pair"))
+        Q.say(L("intro.prof_oak_next_door_is_looking"))
     else
         restAtHome()
     end
@@ -67,37 +68,37 @@ end)
 
 actors.place {zone = 428, id = "pallet-girl", sprite = 14, x = 41, z = 264, dir = 1,
     talk = function()
-        Q.say("I'm raising Pokémon too! When they get strong, they can protect me!")
+        Q.say(L("intro.im_raising_pok_mon_too_when"))
     end}
 actors.place {zone = 428, id = "pallet-fisher", sprite = 12574, x = 50, z = 272, dir = 2,
     talk = function()
-        Q.say("Technology is incredible! You can store items and Pokémon on a PC and get them back anywhere!")
+        Q.say(L("intro.technology_is_incredible_you_can_store"))
     end}
 
 local function townSign()
-    Q.say("Pallet Town. North to Route 1. Professor Oak's lab is southeast of here.")
+    Q.say(L("intro.pallet_town_north_to_route_1"))
     state.readPalletSign = true
 end
 Q.map(428):onInteract(46, 264, townSign)
 actors.place {zone = 428, id = "pallet-reader", sprite = 26, x = 47, z = 264, dir = 2,
     talk = function(actor)
         if state.readPalletSign then
-            return Q.say("I painted that arrow twice. The first one pointed straight into the pond!")
+            return Q.say(L("intro.i_painted_that_arrow_twice_the"))
         end
-        Q.say("Lost? Stand next to a sign, face it and press A. I'll read this one to you.")
+        Q.say(L("intro.lost_stand_next_to_a_sign"))
         actor:Face(2)
         townSign()
     end}
 
 local lab = Q.map(433)
 actors.onTalk(lab:npc(2), function()
-    Q.say("Prof. Oak is the authority on Pokémon! Many Pokémon trainers hold him in high regard!")
+    Q.say(L("intro.prof_oak_is_the_authority_on"))
 end)
 for id = 3, 4 do
     actors.onTalk(lab:npc(id), function()
-        if not state.leagueChampion then return Q.say("I study Pokémon as Prof. Oak's aide.") end
-        Q.say(id == 3 and "The professor is recording a radio show. My job is to keep the Pokémon away from the microphone!"
-            or "Daisy can groom a Pokémon for you. Even the shy ones lean into her brush.")
+        if not state.leagueChampion then return Q.say(L("intro.i_study_pok_mon_as_prof")) end
+        Q.say(id == 3 and L("intro.the_professor_is_recording_a_radio")
+            or L("intro.daisy_can_groom_a_pok_mon"))
     end)
 end
 
@@ -106,7 +107,7 @@ local blueHouse = Q.map(432)
 Q.map(428):onEnter(function()
     if state.townMapReceived then state.daisyAdvice = true end
 end)
-blueHouse:onInteract(7, 6, function() Q.say("It's a big map! This looks useful!") end,
+blueHouse:onInteract(7, 6, function() Q.say(L("intro.its_a_big_map_this_looks")) end,
     function() return not state.townMapReceived and not player:hasItem(items.townMap) end)
 Mod.On("player.step", function()
     if state.groomingSteps then
@@ -115,38 +116,38 @@ Mod.On("player.step", function()
 end)
 local function groom()
     if state.groomingSteps then
-        return Q.say("I'm washing my brushes. Take a walk and come back in " .. state.groomingSteps .. " steps.")
+        return Q.say(L("intro.im_washing_my_brushes_take_a", state.groomingSteps))
     end
-    if Q.ask("You've come a long way, Champion! May I groom one of your Pokémon?") ~= 1 then
-        return Q.say("I'll put the brush away for now.")
+    if Q.ask(L("intro.youve_come_a_long_way_champion")) ~= 1 then
+        return Q.say(L("intro.ill_put_the_brush_away_for"))
     end
-    local mon, why = Q.choosePokemon("Who needs a little care?", function(p) return p:Name() end)
-    if why == "empty" then return Q.say("Bring a Pokémon with you next time!") end
+    local mon, why = Q.choosePokemon(L("intro.who_needs_a_little_care"), function(p) return p:Name() end)
+    if why == "empty" then return Q.say(L("intro.bring_a_pok_mon_with_you")) end
     if not mon then return end
-    if mon.isEgg == 1 then return Q.say("Let's wait until it hatches.") end
-    if mon.friendship == 255 then return Q.say(mon:Name() .. " already feels completely at home with you!") end
+    if mon.isEgg == 1 then return Q.say(L("intro.lets_wait_until_it_hatches")) end
+    if mon.friendship == 255 then return Q.say(L("intro.1_already_feels_completely_at_home", mon:Name())) end
     mon.friendship = math.min(255, mon.friendship + 10)
     state.groomingSteps = 256
-    Q.say("Daisy gently brushes " .. mon:Name() .. ". It nestles closer to you!")
+    Q.say(L("intro.daisy_gently_brushes_1_it_nestles", mon:Name()))
 end
 actors.onTalk(blueHouse:npc(0), function()
     if state.leagueChampion and (state.townMapReceived or player:hasItem(items.townMap)) then return groom() end
     if state.daisyAdvice then
-        Q.say("Pokémon are living things! If they get tired, give them a rest!")
+        Q.say(L("intro.pok_mon_are_living_things_if"))
     elseif state.townMapReceived or player:hasItem(items.townMap) then
         state.townMapReceived = true
-        Q.say("Use the Town Map to find out where you are.")
+        Q.say(L("intro.use_the_town_map_to_find"))
     elseif state.chenParcel ~= "delivered" then
-        Q.say("Hi " .. names.player() .. "! " .. names.rival() .. " is out at Grandpa's lab.")
+        Q.say(L("intro.hi_1_2_is_out_at", names.player(), names.rival()))
     else
-        Q.say("Grandpa asked you to run an errand? Here, this will help you!")
+        Q.say(L("intro.grandpa_asked_you_to_run_an"))
         if not player:receiveItem(items.townMap) then
-            Q.say("You have too much stuff with you.")
+            Q.say(L("intro.you_have_too_much_stuff_with"))
             return
         end
         state.townMapReceived = true
-        Q.reward(items.townMap, "Town Map", "Key Items", items.keyItemJingle)
-        Q.say(names.player() .. " got a Town Map!")
+        Q.reward(items.townMap, L("intro.town_map"), L("intro.key_items"), items.keyItemJingle)
+        Q.say(L("intro.1_got_a_town_map", names.player()))
     end
 end)
 
@@ -179,7 +180,7 @@ local function meet()
     local x = player:position().x
     -- The next outdoor boundary restores the town theme automatically.
     G.ChangeMusic(oakTheme, 4, 0)
-    Q.say("Oak: Hey! Wait! Don't go out!")
+    Q.say(L("intro.oak_hey_wait_dont_go_out"))
     local oak = guide(429, x, 249, 0, 428)
     if oak and not oak:ApproachPlayer(5, 0) then
         -- If the alert was interrupted, only walk the remaining distance.
@@ -189,8 +190,8 @@ local function meet()
         coroutine.yield()
         G.HoldDirections()
     end
-    Q.say("Oak: It's unsafe! Wild Pokémon live in tall grass!")
-    Q.say("You need your own Pokémon for your protection. I know! Here, come with me!")
+    Q.say(L("intro.oak_its_unsafe_wild_pok_mon"))
+    Q.say(L("intro.you_need_your_own_pok_mon"))
 
     -- The same movement continues while the player crosses into town.
     if oak then walkToLab(oak, x, 245) end
@@ -202,13 +203,13 @@ local function backToTown()
 end
 
 Q.define {
-    id = "intro", title = "Leaving Pallet Town",
-    description = "Explore the town and follow the path north.",
+    id = "intro", title = L("intro.leaving_pallet_town"),
+    description = L("intro.explore_the_town_and_follow_the"),
     start = {
         zone = 429, step = function(e) return e.z == 244 end,
         scene = meet, onStarted = backToTown,
     },
-    objectives = {{id = "meet", kind = "scene", text = "Explore the north exit"}},
+    objectives = {{id = "meet", kind = "scene", text = L("intro.explore_the_north_exit")}},
     read = function() return Q.data.metChen and "REWARDED" or nil end,
     write = function() Q.data.metChen = true end,
 }

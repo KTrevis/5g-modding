@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Patrol = require("mods.actors.patrol")
 local Trainer = require("trainer")
 local rocket = require("rocket")
@@ -22,38 +23,38 @@ local function trainer(route, index, x, z, dir, range, sprite, class, name, part
 end
 
 -- The bridge has three walkable columns, from x = 167 to 169.
-trainer(24, 1, 169, 54, 2, 2, 11, 2, "Bug Catcher", {{10,10,19,33,81}, {13,10,19,40,81}, {11,10,61,106}, {14,10,61,106}},
-    "Welcome to Nugget Bridge! I'm the first of five. Ready?", "Four more to go! Try to save some energy.")
-trainer(24, 2, 167, 51, 3, 2, 15, 3, "Ali", {{16,12,51,33,28,16}, {43,12,34,71,230}, {69,12,34,22,74,35}},
-    "I'm number two. Let's see how you handle a flying start!", "You got past my Pidgey in a flash!")
-trainer(24, 3, 169, 48, 2, 2, 11, 2, "Timmy", {{27,14,8,10,111,28}, {23,14,22,35,43,40,44}},
-    "Third in line! My partners love a sandy battle.", "I should have asked for the fifth spot!")
-trainer(24, 4, 167, 45, 3, 2, 15, 3, "Reli", {{32,16,38,43,64,116,24}, {29,16,38,45,10,39,24}},
-    "I'm fourth! My team trains with Ali's every morning.", "Only one trainer stands between you and the prize now.")
-trainer(24, 5, 169, 42, 2, 2, 30, 50, "Ethan", {{56,18,72,43,67,2,154}},
-    "Last match! My Mankey has been itching for a fight.", "You beat all five of us! Go claim your prize.")
-trainer(24, 6, 162, 44, 0, 4, 30, 50, "Shane", {{19,14,50,33,39,98,158}, {23,14,22,35,43,40,44}},
-    "I came here to train where the crowd can't see me.", "Someday I'll be up there on the bridge.")
+trainer(24, 1, 169, 54, 2, 2, 11, 2, L("cape.bug_catcher"), {{10,10,19,33,81}, {13,10,19,40,81}, {11,10,61,106}, {14,10,61,106}},
+    L("cape.welcome_to_nugget_bridge_im_the"), L("cape.four_more_to_go_try_to"))
+trainer(24, 2, 167, 51, 3, 2, 15, 3, L("cape.ali"), {{16,12,51,33,28,16}, {43,12,34,71,230}, {69,12,34,22,74,35}},
+    L("cape.im_number_two_lets_see_how"), L("cape.you_got_past_my_pidgey_in"))
+trainer(24, 3, 169, 48, 2, 2, 11, 2, L("cape.timmy"), {{27,14,8,10,111,28}, {23,14,22,35,43,40,44}},
+    L("cape.third_in_line_my_partners_love"), L("cape.i_should_have_asked_for_the"))
+trainer(24, 4, 167, 45, 3, 2, 15, 3, L("cape.reli"), {{32,16,38,43,64,116,24}, {29,16,38,45,10,39,24}},
+    L("cape.im_fourth_my_team_trains_with"), L("cape.only_one_trainer_stands_between_you"))
+trainer(24, 5, 169, 42, 2, 2, 30, 50, L("cape.ethan"), {{56,18,72,43,67,2,154}},
+    L("cape.last_match_my_mankey_has_been"), L("cape.you_beat_all_five_of_us"))
+trainer(24, 6, 162, 44, 0, 4, 30, 50, L("cape.shane"), {{19,14,50,33,39,98,158}, {23,14,22,35,43,40,44}},
+    L("cape.i_came_here_to_train_where"), L("cape.someday_ill_be_up_there_on"))
 
 local function recruit(actor, onBridge)
     if state.gotNugget then
-        Q.say("Team Rocket could use a trainer like you.")
+        Q.say(L("cape.team_rocket_could_use_a_trainer"))
         return
     end
     local info = actor:Inspect()
     if not info then return end
-    Q.say("You made it across! Here's the prize we promised.")
+    Q.say(L("cape.you_made_it_across_heres_the"))
     if not player:receiveItem(items.nugget) then
-        Q.say("Your Bag is full. Make room and come back for your Nugget.")
+        Q.say(L("cape.your_bag_is_full_make_room"))
         if onBridge then player:walkTo(player:position().x, 39) end
         return
     end
     state.gotNugget = true
-    Q.reward(items.nugget, "Nugget", "Nugget Bridge")
-    Q.say("How about a job with Team Rocket? No? Then let's see how you do against me!")
-    if Trainer.fight(bridge:npc(info.object), "Grunt", rocket.male[2], {{23,15,22,35,43,40,44}, {41,15,39,141,310,48}}, {id = "bridge-rocket"}) then
+    Q.reward(items.nugget, L("cape.nugget"), L("cape.nugget_bridge"))
+    Q.say(L("cape.how_about_a_job_with_team"))
+    if Trainer.fight(bridge:npc(info.object), L("cape.grunt"), rocket.male[2], {{23,15,22,35,43,40,44}, {41,15,39,141,310,48}}, {id = "bridge-rocket"}) then
         state.beatBridgeRocket = true
-        Q.say("You could run your own crew with a team like that!")
+        Q.say(L("cape.you_could_run_your_own_crew"))
     end
 end
 
@@ -67,49 +68,49 @@ bridge:onStep(function(e)
 end)
 
 -- The routes meet at x = 192. Sight lines stop at the bushes.
-trainer(25, 1, 199, 25, 1, 2, 11, 2, "Joey", {{19,15,50,33,39,98,158}, {21,15,51,64,45,43,31}},
-    "My dad took me up Mt. Moon. We trained the whole way!", "I still need to practice with Spearow.")
-trainer(25, 2, 203, 27, 0, 2, 11, 2, "Dan", {{79,17,12,33,45,55,93}},
-    "My Slowpoke takes a while to warm up.", "I think it's only just noticed you!")
-trainer(25, 3, 209, 27, 1, 3, 30, 50, "Flint", {{19,14,50,33,39,98,158}, {23,14,22,35,43,40,44}},
-    "This stretch of the cape is my training ground!", "There's a shortcut through the bushes if you can use Cut.")
-trainer(25, 4, 203, 31, 3, 3, 15, 3, "Kelsey", {{32,15,38,43,64,116,24}, {29,15,38,45,10,39,24}},
-    "My two Nidoran do everything together.", "Even their naps start at the same time!")
-trainer(25, 5, 217, 27, 2, 4, 11, 2, "Chad", {{23,14,22,35,43,40,44}, {27,14,8,10,111,28}},
-    "I had a feeling someone would come this way.", "I didn't see that loss coming, though.")
-trainer(25, 6, 223, 28, 1, 3, 15, 3, "Haley", {{43,13,34,71,230}, {16,13,51,33,28,16,98}, {43,13,34,71,230}},
-    "Have you met Bill? He knows all about rare Pokémon.", "His cottage is just up ahead.")
-trainer(25, 7, 192, 27, 3, 3, 64, 74, "Franklin", {{66,15,62,67,43,116,2}, {74,15,69,33,111,300,88}},
-    "A long hike calls for a short battle!", "I'm taking a breather here.")
-trainer(25, 8, 208, 32, 0, 3, 64, 74, "Nob", {{74,13,69,33,111,300,88}, {74,13,69,33,111,300,88}, {66,13,62,67,43,116,2}, {74,13,69,33,111,300,88}},
-    "Guess how many Geodude I brought down from the mountain!", "Three! The fourth rock was just a rock.")
-trainer(25, 9, 198, 30, 3, 2, 64, 74, "Wayne", {{95,17,69,33,103,20,88}},
-    "My Onix can find its way through any maze.", "Good thing it knows the way home!")
+trainer(25, 1, 199, 25, 1, 2, 11, 2, L("cape.joey"), {{19,15,50,33,39,98,158}, {21,15,51,64,45,43,31}},
+    L("cape.my_dad_took_me_up_mt"), L("cape.i_still_need_to_practice_with"))
+trainer(25, 2, 203, 27, 0, 2, 11, 2, L("cape.dan"), {{79,17,12,33,45,55,93}},
+    L("cape.my_slowpoke_takes_a_while_to"), L("cape.i_think_its_only_just_noticed"))
+trainer(25, 3, 209, 27, 1, 3, 30, 50, L("cape.flint"), {{19,14,50,33,39,98,158}, {23,14,22,35,43,40,44}},
+    L("cape.this_stretch_of_the_cape_is"), L("cape.theres_a_shortcut_through_the_bushes"))
+trainer(25, 4, 203, 31, 3, 3, 15, 3, L("cape.kelsey"), {{32,15,38,43,64,116,24}, {29,15,38,45,10,39,24}},
+    L("cape.my_two_nidoran_do_everything_together"), L("cape.even_their_naps_start_at_the"))
+trainer(25, 5, 217, 27, 2, 4, 11, 2, L("cape.chad"), {{23,14,22,35,43,40,44}, {27,14,8,10,111,28}},
+    L("cape.i_had_a_feeling_someone_would"), L("cape.i_didnt_see_that_loss_coming"))
+trainer(25, 6, 223, 28, 1, 3, 15, 3, L("cape.haley"), {{43,13,34,71,230}, {16,13,51,33,28,16,98}, {43,13,34,71,230}},
+    L("cape.have_you_met_bill_he_knows"), L("cape.his_cottage_is_just_up_ahead"))
+trainer(25, 7, 192, 27, 3, 3, 64, 74, L("cape.franklin"), {{66,15,62,67,43,116,2}, {74,15,69,33,111,300,88}},
+    L("cape.a_long_hike_calls_for_a"), L("cape.im_taking_a_breather_here"))
+trainer(25, 8, 208, 32, 0, 3, 64, 74, L("cape.nob"), {{74,13,69,33,111,300,88}, {74,13,69,33,111,300,88}, {66,13,62,67,43,116,2}, {74,13,69,33,111,300,88}},
+    L("cape.guess_how_many_geodude_i_brought"), L("cape.three_the_fourth_rock_was_just"))
+trainer(25, 9, 198, 30, 3, 2, 64, 74, L("cape.wayne"), {{95,17,69,33,103,20,88}},
+    L("cape.my_onix_can_find_its_way"), L("cape.good_thing_it_knows_the_way"))
 
 local groundItem = require("pickup")
 local function machine(zone, flag, x, z, item, number, move)
     groundItem(zone, flag, x, z, item, number, {
-        full = "There's no room in your Bag.",
+        full = L("cape.theres_no_room_in_your_bag"),
         found = function() Q.reward(item, number, move, items.keyItemJingle) end,
     })
 end
-machine(468, "gotTM45", 168, 27, items.tm45, "TM45", "Thunder Wave")
-machine(469, "gotTM19", 207, 25, items.tm19, "TM19", "Seismic Toss")
-cape:onInteract(229, 27, function() Q.say("Sea Cottage — Bill's Pokémon Research Lab") end)
+machine(468, "gotTM45", 168, 27, items.tm45, L("cape.tm45"), L("cape.thunder_wave"))
+machine(469, "gotTM19", 207, 25, items.tm19, L("cape.tm19"), L("cape.seismic_toss"))
+cape:onInteract(229, 27, function() Q.say(L("cape.sea_cottage_bills_pok_mon_research")) end)
 
 -- Bill enters the right pod. The left one opens behind the PC desk.
 local function askForHelp(actor)
-    Q.say("Bill: Wait! I'm Bill. A test went wrong and now I'm sharing a body with a Pokémon!")
-    if Q.ask("Will you help me get out of here?") ~= 1 then
-        Q.say("Bill: Please! I can't even reach the keyboard with these paws.")
+    Q.say(L("cape.bill_wait_im_bill_a_test"))
+    if Q.ask(L("cape.will_you_help_me_get_out")) ~= 1 then
+        Q.say(L("cape.bill_please_i_cant_even_reach"))
     end
-    Q.say("Bill: I'll get into the right pod. Go to the blue computer on the table and start the Cell Separator.")
+    Q.say(L("cape.bill_ill_get_into_the_right"))
     local pos = player:position()
     if not pos then return end
     local steps = {M.up(2)}
     if pos.x == 12 and pos.z == 7 then steps = {M.right(1), M.up(2), M.left(1)} end
     if not Q.walk(actor, steps) then
-        Q.say("Bill: Give me some room to reach the pod, then try again.")
+        Q.say(L("cape.bill_give_me_some_room_to"))
         return
     end
     actor:Face(0)
@@ -121,19 +122,19 @@ end
 
 local function ticket()
     if state.billStage == "returned" then
-        Q.say("Bill: I've left my collection open on the computer. Take a look!")
+        Q.say(L("cape.bill_ive_left_my_collection_open"))
         return
     end
     if not state.gotSSTicket then
-        Q.say("Bill: Two arms, two legs... I'm back! Here, I'd like you to have my ticket.")
+        Q.say(L("cape.bill_two_arms_two_legs_im"))
         if not player:receiveItem(items.ssTicket) then
-            Q.say("Bill: Make a little space in your Bag. I'll hold on to the ticket for you.")
+            Q.say(L("cape.bill_make_a_little_space_in"))
             return
         end
         state.gotSSTicket = true
-        Q.reward(items.ssTicket, "S.S. Ticket", "Key Items", items.keyItemJingle)
+        Q.reward(items.ssTicket, L("cape.s_s_ticket"), L("cape.key_items"), items.keyItemJingle)
     end
-    Q.say("Bill: The S.S. Anne is docked in Vermilion City. Show them your ticket to get aboard!")
+    Q.say(L("cape.bill_the_s_s_anne_is"))
 end
 
 local function placeBill(x, z, transformed)
@@ -162,15 +163,15 @@ cape:onEnter(function()
 end)
 
 local function collection()
-    local labels = {"Eevee", "Flareon", "Jolteon", "Vaporeon", "Exit"}
+    local labels = {L("cape.eevee"), L("cape.flareon"), L("cape.jolteon"), L("cape.vaporeon"), L("cape.exit")}
     local notes = {
-        "Eevee can evolve in several different ways. A stone can change its future.",
-        "Flareon stores heat in its thick fur. It fluffs up to cool down.",
-        "Jolteon's fur stands on end when it builds up an electric charge.",
-        "Vaporeon's fins help it swim. In clear water it almost disappears.",
+        L("cape.eevee_can_evolve_in_several_different"),
+        L("cape.flareon_stores_heat_in_its_thick"),
+        L("cape.jolteons_fur_stands_on_end_when"),
+        L("cape.vaporeons_fins_help_it_swim_in"),
     }
     while true do
-        local index = Q.choose("Bill's collection", labels)
+        local index = Q.choose(L("cape.bills_collection"), labels)
         if not notes[index] then return end
         Q.dexPage(({133, 136, 135, 134})[index])
         Q.say(notes[index])
@@ -207,18 +208,18 @@ end
 cottage:onInteract(6, 7, function()
     if state.billStage == "returned" then collection() return end
     if state.billStage == "human" then
-        if state.gotSSTicket then Q.say("Separation complete. Bill has signed off.")
-        else Q.say("Separation complete. Bill is waiting to thank you!") end
+        if state.gotSSTicket then Q.say(L("cape.separation_complete_bill_has_signed_off"))
+        else Q.say(L("cape.separation_complete_bill_is_waiting_to")) end
         return
     end
     if state.billStage ~= "machine" then
-        Q.say("Cell Separator — Waiting for a subject in the right pod.")
+        Q.say(L("cape.cell_separator_waiting_for_a_subject"))
         return
     end
-    Q.say("Cell Separator started. Transferring Bill to the left pod...")
+    Q.say(L("cape.cell_separator_started_transferring_bil"))
     local bill = separate()
     if not bill then
-        Q.say("The left pod is blocked. Try the computer again.")
+        Q.say(L("cape.the_left_pod_is_blocked_try"))
         return
     end
     state.billStage = "human"

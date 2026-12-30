@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
@@ -8,10 +9,10 @@ local league = require("league")
 
 local members = {
     {
-        name = "Lorelei", sprite = 12559, class = classes.lorelei,
-        intro = "Ice sings just before it breaks. Listen closely. Can you hear it under your feet?",
-        won = "You found the thin spot! Bruno's training hall is through that door.",
-        after = "A frozen lake can look perfectly still. Always watch the current underneath.",
+        id = "league-Lorelei", name = L("elite_four.lorelei"), sprite = 12559, class = classes.lorelei,
+        intro = L("elite_four.ice_sings_just_before_it_breaks"),
+        won = L("elite_four.you_found_the_thin_spot_brunos"),
+        after = L("elite_four.a_frozen_lake_can_look_perfectly"),
         party = {{87,52,47,58,57,258,219},
             {91,51,75,191,182,258,291},
             {80,52,12,58,57,133,281},
@@ -24,10 +25,10 @@ local members = {
             {131,66,11,58,57,94,87,item=149}},
     },
     {
-        name = "Bruno", sprite = 12563, class = classes.bruno,
-        intro = "Feel that tremor? My Onix is warming up. Plant your feet and show me your stance!",
-        won = "I gave it everything. You held your ground! Agatha is waiting.",
-        after = "Rest your hands. A steady grip helps when the lights go out.",
+        id = "league-Bruno", name = L("elite_four.bruno"), sprite = 12563, class = classes.bruno,
+        intro = L("elite_four.feel_that_tremor_my_onix_is"),
+        won = L("elite_four.i_gave_it_everything_you_held"),
+        after = L("elite_four.rest_your_hands_a_steady_grip"),
         party = {{95,51,69,89,317,231,46},
             {107,53,51,327,183,317,68},
             {106,53,7,25,193,280,263},
@@ -40,10 +41,10 @@ local members = {
             {68,68,62,238,89,280,157,item=156}},
     },
     {
-        name = "Agatha", sprite = 12560, class = classes.agatha,
-        intro = "Oak used to count every shadow in this room. He never caught the one behind him. Will you?",
-        won = "Ha! You kept an eye on me all along. Go on, give Lance a fright!",
-        after = "If you see Oak, tell him I still have the quicker Gengar.",
+        id = "league-Agatha", name = L("elite_four.agatha"), sprite = 12560, class = classes.agatha,
+        intro = L("elite_four.oak_used_to_count_every_shadow"),
+        won = L("elite_four.ha_you_kept_an_eye_on"),
+        after = L("elite_four.if_you_see_oak_tell_him"),
         party = {{94,54,26,325,109,92,104},
             {42,54,39,109,305,314,44},
             {93,53,26,95,138,174,212},
@@ -56,10 +57,10 @@ local members = {
             {94,70,26,247,94,85,188,item=150}},
     },
     {
-        name = "Lance", sprite = 12564, class = classes.lance,
-        intro = "The gate has shut. My dragons can hear your heartbeat from here. Give them a reason to remember it!",
-        won = "My dragons bow to you. You've beaten the Elite Four! One Trainer got here first. The Champion is just ahead.",
-        after = "Take a breath before you go in. The Champion knows your team well.",
+        id = "league-Lance", name = L("elite_four.lance"), sprite = 12564, class = classes.lance,
+        intro = L("elite_four.the_gate_has_shut_my_dragons"),
+        won = L("elite_four.my_dragons_bow_to_you_youve"),
+        after = L("elite_four.take_a_breath_before_you_go"),
         party = {{130,56,22,63,82,239,44},
             {148,54,61,63,219,82,200},
             {148,54,61,63,219,86,200},
@@ -74,7 +75,7 @@ local members = {
 }
 
 for stage, member in ipairs(members) do
-    local zone, id = 755 + stage, "league-" .. member.name
+    local zone, id = 755 + stage, member.id
     local map = Q.map(zone)
     local exitZ, centerZ = 20, stage == 2 and 11 or 10
     local eligible, cleared, advance = league.round(stage)
@@ -86,7 +87,7 @@ for stage, member in ipairs(members) do
     local function speak(line) Q.say(member.name .. ": " .. line) end
     local function open()
         if World.block(6, 4, false, retry) then return true end
-        Q.say("The north gate is stuck. Press A at the gate to try again.")
+        Q.say(L("elite_four.the_north_gate_is_stuck_press"))
         return false
     end
     local function challenge(actor)
@@ -97,7 +98,7 @@ for stage, member in ipairs(members) do
         if not eligible() then return plateau.returnToHall() end
         local party = member.party
         if Q.data.seviiComplete and Q.data.leagueChampion then
-            speak("I've been training in the Sevii Islands. Let's see how you handle my new team!")
+            speak(L("elite_four.ive_been_training_in_the_sevii"))
             party = member.rematch
         else
             speak(member.intro)
@@ -109,13 +110,13 @@ for stage, member in ipairs(members) do
     actors.place {zone = zone, id = id, sprite = member.sprite, x = 6, z = centerZ, dir = 1, talk = challenge}
     actors.onEnter(zone, gates)
     map:onInteract(6, 4, function()
-        if closed() then Q.say("The north gate opens only after a victory.") else open() end
+        if closed() then Q.say(L("elite_four.the_north_gate_opens_only_after")) else open() end
     end)
     map:onStep(function(e)
         if league.idle() then return Q.run(id .. "-return", plateau.returnToHall) end
         if e.z == exitZ - 1 and e.x == 6 then
             Q.run(id .. "-lock", function()
-                Q.say("The entrance is sealed. The only way through is north.")
+                Q.say(L("elite_four.the_entrance_is_sealed_the_only"))
                 Q.player:walkTo(e.x, exitZ - 2)
             end)
         end

@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local effects = require("mods.visual-effects.field")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local build = require("mods.adventure.field_moves")
@@ -6,6 +7,10 @@ local region = require("region")
 ---@field strength fun(prompt:string, hint?:string, badgeHint?:string, partyHint?:string):boolean?
 local moves = build(region --[[@as FieldMoveRegion]], require("scene_retry")(600))
 moves.cutTreeSprite = 108
+function moves.usedText(user, move)
+    return L("field_moves.used", user or L("field_moves.your_pokemon"), move)
+end
+moves.flyText = {empty=L("fly.empty"), prompt=L("fly.prompt"), failed=L("fly.failed")}
 
 local function check(move, hint, badgeHint, partyHint)
     local mon, slot = moves.user(move)
@@ -18,23 +23,23 @@ local function check(move, hint, badgeHint, partyHint)
 end
 
 function moves.cut(prompt, hint)
-    local mon, slot = check(15, hint or "A Pokémon can use Cut to clear the way.",
-        "You'll need the Cascade Badge from Cerulean to use Cut here.",
-        "You'll need HM01 and a Pokémon that can learn Cut.")
+    local mon, slot = check(15, hint or L("field_moves.a_pok_mon_can_use_cut"),
+        L("field_moves.youll_need_the_cascade_badge_from"),
+        L("field_moves.youll_need_hm01_and_a_pok"))
     ---@cast slot integer
-    return mon and moves.use(mon, slot, "Cut", prompt or "Use Cut?")
+    return mon and moves.use(mon, slot, L("field_moves.cut"), prompt or L("field_moves.use_cut"))
 end
 
 function moves.strength(prompt, hint, badgeHint, partyHint)
-    local mon, slot = check(70, hint or "This boulder needs Strength.",
-        badgeHint or "You need the Rainbow Badge to use Strength.",
-        partyHint or "You'll need HM04 and a Pokémon that can learn Strength.")
+    local mon, slot = check(70, hint or L("field_moves.this_boulder_needs_strength"),
+        badgeHint or L("field_moves.you_need_the_rainbow_badge_to"),
+        partyHint or L("field_moves.youll_need_hm04_and_a_pok"))
     ---@cast slot integer
-    return mon and moves.use(mon, slot, "Strength", prompt)
+    return mon and moves.use(mon, slot, L("field_moves.strength"), prompt)
 end
 
 function moves.fly(mon, slot, destination)
-    return moves.use(mon, slot, "Fly", "Fly to " .. destination .. "?")
+    return moves.use(mon, slot, L("field_moves.fly"), L("field_moves.fly_to_1", destination))
 end
 
 function moves.flashUser()
@@ -45,7 +50,7 @@ function moves.flash(prompt)
     local mon, slot = moves.flashUser()
     -- Lift the overlay when the event begins so it cannot hide the Pokémon.
     ---@cast slot integer
-    return mon and moves.use(mon, slot, "Flash", prompt, function()
+    return mon and moves.use(mon, slot, L("field_moves.flash"), prompt, function()
         return effects.radialLight()
     end)
 end

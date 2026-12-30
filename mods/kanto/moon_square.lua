@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, Patrol = require("actors"), require("mods.actors.patrol")
 local speak = require("mods.actors.speaker")
@@ -12,7 +13,7 @@ local function open()
     return hour and hour >= 10 and hour < 18
 end
 local function notice()
-    Q.say("Mt. Moon Gift Shop - Open daily from 10 a.m. to 6 p.m.")
+    Q.say(L("moon_square.mt_moon_gift_shop_open_daily"))
 end
 map:onInteract(22, 10, notice)
 -- Block the actual transition so the doorstep stays walkable after closing.
@@ -28,17 +29,17 @@ actors.onEnter(square, function() blocked = nil return door() end)
 map:onIdle(door)
 map:onInteract(doorX, doorZ, notice, function() return not open() end)
 local counter = Shop.counter{
-    prompt = "Welcome! What would you like to take home?",
+    prompt = L("moon_square.welcome_what_would_you_like_to"),
     offers = {
-        {item=30, label="Fresh Water", price=200},
-        {item=32, label="Lemonade", price=350},
-        {item=31, label="Soda Pop", price=300},
-        {item=items.heartMail, label="Heart Mail", price=50},
-        {item=79, label="Repel", price=350},
-        {item=items.pokeDoll, label="Poké Doll", price=1000},
+        {item=30, label=L("moon_square.fresh_water"), price=200},
+        {item=32, label=L("moon_square.lemonade"), price=350},
+        {item=31, label=L("moon_square.soda_pop"), price=300},
+        {item=items.heartMail, label=L("moon_square.heart_mail"), price=50},
+        {item=79, label=L("moon_square.repel"), price=350},
+        {item=items.pokeDoll, label=L("moon_square.pok_doll"), price=1000},
     },
-    success = "Thank you! Have a safe trip down the mountain.",
-    funds = "You don't have enough money.", failed = "Your Bag is full.",
+    success = L("moon_square.thank_you_have_a_safe_trip"),
+    funds = L("moon_square.you_dont_have_enough_money"), failed = L("moon_square.your_bag_is_full"),
 }
 local function browse()
     if open() then counter() else notice() end
@@ -47,12 +48,12 @@ actors.place{zone=shop, id="moon-clerk", sprite=77, x=5, z=5, dir=1, talk=browse
 Q.map(shop):onInteract(5, 6, function() speak("moon-clerk", browse) end)
 actors.place{zone=shop, id="moon-hiker", sprite=64, x=9, z=7, dir=2, talk=function()
     if state.leagueChampion then
-        Q.say("I saw a Clefable in the flowers by the pond. Just for a second, before it slipped away!")
+        Q.say(L("moon_square.i_saw_a_clefable_in_the"))
     else
-        Q.say("On Monday nights, I hear little feet tapping by the pond. It starts at eight, like clockwork.")
+        Q.say(L("moon_square.on_monday_nights_i_hear_little"))
     end
 end}
-require("pickup")(square, "squareMaxRevive", 35, 9, 29, "a Max Revive", {hidden=true})
+require("pickup")(square, "squareMaxRevive", 35, 9, 29, L("moon_square.a_max_revive"), {hidden=true})
 
 -- Count the hours after midnight as part of Monday's visit.
 local function monday()
@@ -70,11 +71,11 @@ local function currentVisit()
 end
 local function takeStone(actor)
     if not state.squareStone or not currentVisit() then return end
-    if not Q.player:receiveItem(81) then return Q.say("Your Bag is full.") end
+    if not Q.player:receiveItem(81) then return Q.say(L("moon_square.your_bag_is_full")) end
     state.squareStone = nil
     actor:Despawn()
-    Q.say("You found a Moon Stone!")
-    Q.reward(81, "Moon Stone", "Left by the Clefairy")
+    Q.say(L("moon_square.you_found_a_moon_stone"))
+    Q.reward(81, L("moon_square.moon_stone"), L("moon_square.left_by_the_clefairy"))
 end
 local refreshStone = actors.place{zone=square, id="moon-gift", sprite=110, x=8, z=11, dir=1,
     when=function() return state.squareStone and currentVisit() end, talk=takeStone}
@@ -145,12 +146,12 @@ local function dance()
     end
     for _, actor in ipairs(group) do actor:Face(1) end
     group[2]:Alert()
-    Q.say("Clefairy: Pi… Pi?!")
+    Q.say(L("moon_square.clefairy_pi_pi"))
     for i, path in ipairs(escape) do group[i]:Play(M.sequence(path)) end
     for _, actor in ipairs(group) do Q.waitForWalk(actor) actor:Despawn() end
     state.squareMonday, state.squareReflection, state.squareStone = night, true, true
     refreshStone()
-    Q.say("The Clefairy left something by the pond!")
+    Q.say(L("moon_square.the_clefairy_left_something_by_the"))
 end
 
 map:onStep(function(e)

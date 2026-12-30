@@ -1,6 +1,7 @@
+local L = require("kanto_text")
 local rules = require("mods.adventure.safari_rules")
 local safari = require("mods.adventure.safari")
 local Q = require("mods.scenario-kit.quest")
 return safari(rules, "safariBalls", require("battles").safari, function()
-    Q.say("Your party and PC are full. Make room before catching more Pokémon.")
+    Q.say(L("safari_battle.your_party_and_pc_are_full"))
 end)

@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local cutscene = require("mods.cutscene-kit.cutscene")
 local classes = require("classes")
 local onEnd = require("mods.scenario-kit.scene").onEnd
@@ -16,11 +17,11 @@ end
 
 local function status()
     if open() then
-        Q.say("The power is off. You can walk through the middle now.")
+        Q.say(L("vermilion.the_power_is_off_you_can"))
     elseif state.vermilionLocks == 1 then
-        Q.say("One electric fence is still up. Try a bin right next to the first switch.")
+        Q.say(L("vermilion.one_electric_fence_is_still_up"))
     else
-        Q.say("Two electric fences block the aisle. Search the fifteen bins for a hidden switch.")
+        Q.say(L("vermilion.two_electric_fences_block_the_aisle"))
     end
 end
 
@@ -84,21 +85,21 @@ end)
 local function inspectBin(x, z)
     local index = (z-12)//2*5 + x//2
     if open() then
-        Q.say("Both electric fences are off.")
+        Q.say(L("vermilion.both_electric_fences_are_off"))
     elseif state.vermilionLocks == 1 then
         if index == state.vermilionSecond then
             switch(2, 1369)
-            Q.say("Click! Both fences are off. The path is clear!")
+            Q.say(L("vermilion.click_both_fences_are_off_the"))
         else
             switch(0, 1370)
             wireBins()
-            Q.say("Buzz! Both fences are back on. The switches moved!")
+            Q.say(L("vermilion.buzz_both_fences_are_back_on"))
         end
     elseif index == state.vermilionFirst then
         switch(1, 1365)
-        Q.say("Click! One fence down. Try a bin next to this one!")
+        Q.say(L("vermilion.click_one_fence_down_try_a"))
     else
-        Q.say("Just trash. No switch under this lid.")
+        Q.say(L("vermilion.just_trash_no_switch_under_this"))
     end
 end
 
@@ -110,8 +111,8 @@ end
 
 actors.place {id = "verm-guide", zone = ZONE, x = 9, z = 20, sprite = 82, dir = 2,
     talk = function()
-        if state.beatSurge then Q.say("The whole port heard that last hit!") return end
-        Q.say("The crew hid two switches under the bin lids. A wrong second pick resets both locks.")
+        if state.beatSurge then Q.say(L("vermilion.the_whole_port_heard_that_last")) return end
+        Q.say(L("vermilion.the_crew_hid_two_switches_under"))
         status()
     end}
 
@@ -122,41 +123,41 @@ local function trainer(flag, x, z, dir, range, sprite, name, class, party, befor
         before = before, after = after, leader = "beatSurge"}
 end
 
-trainer("beatVermilionWorker", 1, 17, 3, 3, 67, "Finn", 44, {{25,21,9,86,98,104,21}, {25,21,9,86,98,104,21}},
-    "Finn: My two partners light up the docks at night. Let's see what they can do indoors!",
-    "Finn: Try the bins beside the first switch. Diagonals don't count.")
-trainer("beatVermilionMusician", 5, 15, 2, 2, 56, "Kit", 30,
+trainer("beatVermilionWorker", 1, 17, 3, 3, 67, L("vermilion.finn"), 44, {{25,21,9,86,98,104,21}, {25,21,9,86,98,104,21}},
+    L("vermilion.finn_my_two_partners_light_up"),
+    L("vermilion.finn_try_the_bins_beside_the"))
+trainer("beatVermilionMusician", 5, 15, 2, 2, 56, L("vermilion.kit"), 30,
     {{100,21,43,33,103,49,209}, {81,21,42,84,48,49,86}},
-    "Kit: My amp just blew a fuse. Want to hear the acoustic version?",
-    "Kit: Hear that hum? Each lock you open cuts out one note.")
-trainer("beatVermilionGentleman", 11, 11, 2, 3, 44, "Hugh", 76, {{25,23,9,86,98,104,21}},
-    "Hugh: One small spark can start a mighty engine. Shall I demonstrate?",
-    "Hugh: A wrong guess rewires the whole grid. Even the first switch moves!")
+    L("vermilion.kit_my_amp_just_blew_a"),
+    L("vermilion.kit_hear_that_hum_each_lock"))
+trainer("beatVermilionGentleman", 11, 11, 2, 3, 44, L("vermilion.hugh"), 76, {{25,23,9,86,98,104,21}},
+    L("vermilion.hugh_one_small_spark_can_start"),
+    L("vermilion.hugh_a_wrong_guess_rewires_the"))
 
 local surge = gym:npc(0)
 surge:visibleWhen(require("vs_seeker").home(3))
 actors.onTalk(surge, function()
     if not open() then status() return end
     if not state.beatSurge then
-        Q.say("Lt. Surge: You cut the power to my Gym. Now let's see you stop my Raichu!")
-        if not Trainer.fight(surge, "Lt. Surge", classes.surge, {{100,21,43,49,33,103,351}, {25,18,9,98,86,104,351}, {26,24,9,98,86,104,351}}) then return end
+        Q.say(L("vermilion.lt_surge_you_cut_the_power"))
+        if not Trainer.fight(surge, L("vermilion.lt_surge"), classes.surge, {{100,21,43,49,33,103,351}, {25,18,9,98,86,104,351}, {26,24,9,98,86,104,351}}) then return end
         state.beatSurge = true
-        Q.say("Lt. Surge: Quick on your feet, cool under fire. You earned this!")
+        Q.say(L("vermilion.lt_surge_quick_on_your_feet"))
     end
     local granted, received = registry.receiveBadge(region, THUNDER)
-    if not granted then return Q.say("Lt. Surge: Give me a moment. Come back for your Badge.") end
+    if not granted then return Q.say(L("vermilion.lt_surge_give_me_a_moment")) end
     if received then
-        Q.say("You received the Thunder Badge!")
-        Q.say("Lt. Surge: That's your clearance to use Fly outside battle once you learn it.")
+        Q.say(L("vermilion.you_received_the_thunder_badge"))
+        Q.say(L("vermilion.lt_surge_thats_your_clearance_to"))
     end
     if not state.gotTM24 then
         if not Q.player:receiveItem(TM24) then
-            Q.say("Lt. Surge: Free up some space in your Bag. I'll hold on to your TM.")
+            Q.say(L("vermilion.lt_surge_free_up_some_space"))
             return
         end
         state.gotTM24 = true
-        Q.reward(TM24, "TM24", "Thunderbolt", items.keyItemJingle)
-        Q.say("You received TM24, Thunderbolt!")
+        Q.reward(TM24, L("vermilion.tm24"), L("vermilion.thunderbolt"), items.keyItemJingle)
+        Q.say(L("vermilion.you_received_tm24_thunderbolt"))
     end
-    Q.say("Lt. Surge: Thunderbolt can paralyze its target. That's your chance to take the lead!")
+    Q.say(L("vermilion.lt_surge_thunderbolt_can_paralyze_its"))
 end)

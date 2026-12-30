@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local classes = require("classes")
 local Patrol = require("mods.actors.patrol")
@@ -19,7 +20,7 @@ end
 -- Native transitions take priority over collision on the warp tile itself.
 -- Close the approach instead. The casino stair also has a walkable back row.
 local function hidden() return not state.hideoutOpen end
-local notice = "A wire runs under the floor to the poster on the back wall."
+local notice = L("hideout.a_wire_runs_under_the_floor")
 local stairs = shutter(casino, 17, 5, hidden, notice)
 local backRow = shutter(casino, 17, 4, hidden, notice)
 -- Kenon's draw_z shifts this stair 3/8 tile toward the back wall.
@@ -30,7 +31,7 @@ local function hideStairs()
 end
 actors.onEnter(casino, hideStairs)
 local function needsKey() return not Q.player:hasItem(items.liftKey) end
-local locked = "The lift needs a key. The mechanic took the stairs to B4."
+local locked = L("hideout.the_lift_needs_a_key_the")
 local function lift(zone, x, z)
     shutter(zone, x-1, z, needsKey, locked)
     shutter(zone, x+1, z, needsKey, locked)
@@ -39,8 +40,8 @@ end
 lift(b1, 26, 28)
 lift(b2, 28, 19)
 local function sealed() return not (state.hideoutRocket11 and state.hideoutRocket12) end
-local lockA = shutter(b4, 19, 13, sealed, "Two security lights. Each guard controls one.")
-local lockB = shutter(b4, 20, 13, sealed, "Two security lights. Each guard controls one.")
+local lockA = shutter(b4, 19, 13, sealed, L("hideout.two_security_lights_each_guard_controls"))
+local lockB = shutter(b4, 20, 13, sealed, L("hideout.two_security_lights_each_guard_controls"))
 
 local function pan(x, z, frames)
     if not G.FocusCamera(x, z, frames) then return false end
@@ -54,9 +55,9 @@ local function pan(x, z, frames)
 end
 
 Q.map(casino):onInteract(9, 3, function()
-    if state.hideoutOpen then Q.say("The stairs to the east are open.") return end
-    if not state.hideoutRocket1 then Q.say("A Rocket is watching the poster.") return end
-    if Q.ask("There's a switch behind the poster. Press it?") ~= 1 then return end
+    if state.hideoutOpen then Q.say(L("hideout.the_stairs_to_the_east_are")) return end
+    if not state.hideoutRocket1 then Q.say(L("hideout.a_rocket_is_watching_the_poster")) return end
+    if Q.ask(L("hideout.theres_a_switch_behind_the_poster")) ~= 1 then return end
     local player = Q.player:position()
     G.PlaySound(1365) -- SEQ_SE_OPEN2
     local camera = player and pan(16, 6, 26)
@@ -76,7 +77,7 @@ Q.map(casino):onInteract(9, 3, function()
     state.hideoutOpen = true
     stairs()
     backRow()
-    Q.say("A hidden staircase appeared behind the slot machines!")
+    Q.say(L("hideout.a_hidden_staircase_appeared_behind_the"))
     if camera then
         pan(player.x, player.z, 20)
         G.FollowPlayer()
@@ -93,21 +94,21 @@ local function drop(flag, visible, x, z, item, name)
         if not info then return false end
         Q.map(b4):npc(info.object):onTalk(function()
             if not Q.player:hasItem(item) and not Q.player:receiveItem(item) then
-                Q.say("Your Bag is full. The item is still here.")
+                Q.say(L("hideout.your_bag_is_full_the_item"))
                 return
             end
             state[flag] = true
             ball:Despawn()
-            Q.say("You picked up the " .. name .. "!")
-            Q.reward(item, name, "Key Items", items.keyItemJingle)
+            Q.say(L("hideout.you_picked_up_the_1", name))
+            Q.reward(item, name, L("hideout.key_items"), items.keyItemJingle)
         end, function() return ball:IsValid() and not state[flag] end)
         return true
     end
     actors.onEnter(b4, put)
     return put
 end
-local key = drop("gotLiftKey", "liftKeyDropped", 12, 8, items.liftKey, "Lift Key")
-local scope = drop("gotSilphScope", "beatHideoutBoss", 21, 11, items.silphScope, "Silph Scope")
+local key = drop("gotLiftKey", "liftKeyDropped", 12, 8, items.liftKey, L("hideout.lift_key"))
+local scope = drop("gotSilphScope", "beatHideoutBoss", 21, 11, items.silphScope, L("hideout.silph_scope"))
 
 local function trainer(n, zone, x, z, dir, distance, party, before, after)
     local grunt = n % 2 == 0 and rocket.female or rocket.male
@@ -120,7 +121,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
     local function challenge(actor)
         if state[flag] then
             if n == 10 then
-                Q.say("Wait. Where's my lift key? I must have dropped it!")
+                Q.say(L("hideout.wait_wheres_my_lift_key_i"))
                 local a, p = actor:Inspect(), Q.player:position()
                 local path = p.x == 13 and p.z == a.z and {M.down(18 - a.z)}
                     or {M.right(1), M.down(18 - a.z)}
@@ -128,12 +129,12 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
             else Q.say(after) end
             return
         end
-        if n == 13 and (needsKey() or sealed()) then Q.say("You need both guards' clearance.") return end
+        if n == 13 and (needsKey() or sealed()) then Q.say(L("hideout.you_need_both_guards_clearance")) return end
         local info = actor:Inspect()
         if not info then return end
         Q.say(before)
         local profile = n ~= 13 and {id = flag} or nil
-        if not Trainer.fight(map:npc(info.object), n == 13 and "Giovanni" or "Grunt",
+        if not Trainer.fight(map:npc(info.object), n == 13 and L("hideout.giovanni") or L("hideout.grunt"),
             n == 13 and classes.giovanni or grunt[2], party, profile) then return end
         -- Battles rebuild the field props without firing a zone entry.
         if n == 1 then
@@ -157,7 +158,7 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
         elseif (n == 11 or n == 12) and not sealed() then
             lockA()
             lockB()
-            Q.say("Both lights go out. The office is open!")
+            Q.say(L("hideout.both_lights_go_out_the_office"))
         end
     end
     actors.place {zone = zone, id = flag, sprite = n == 13 and 12556 or grunt[1],
@@ -166,32 +167,32 @@ local function trainer(n, zone, x, z, dir, distance, party, before, after)
 end
 
 trainer(1,casino,9,4,1,0,{{20,20,50,39,98,158,184}, {41,20,39,141,310,48,44}},
-    "Back off! That poster is worth more than this whole casino.", "You win. Leave that poster alone!")
+    L("hideout.back_off_that_poster_is_worth"), L("hideout.you_win_leave_that_poster_alone"))
 trainer(2,b1,15,9,3,3,{{96,21,15,50,93,29,139}, {66,21,62,43,116,2,69}},
-    "You followed the wire down here?", "The lift is down the east hall.")
+    L("hideout.you_followed_the_wire_down_here"), L("hideout.the_lift_is_down_the_east"))
 trainer(3,b1,6,16,3,2,{{20,21,50,39,98,158,184}, {20,21,50,39,98,158,184}},
-    "Two sets of teeth, one intruder!", "No more chewing through the cables.")
+    L("hideout.two_sets_of_teeth_one_intruder"), L("hideout.no_more_chewing_through_the_cables"))
 trainer(4,b1,16,17,0,3,{{88,20,1,107,124,50,106}, {109,20,26,123,33,139}, {109,20,26,123,33,139}},
-    "Nobody comes near our stock!", "That smell stays on your clothes.")
+    L("hideout.nobody_comes_near_our_stock"), L("hideout.that_smell_stays_on_your_clothes"))
 trainer(5,b1,24,28,2,2,{{19,19,50,33,39,98,158}, {20,19,50,33,39,98,158}, {20,19,50,33,39,98,158}, {19,19,50,33,39,98,158}},
-    "Show me your pass!", "The lift key works on every floor.")
+    L("hideout.show_me_your_pass"), L("hideout.the_lift_key_works_on_every"))
 trainer(6,b1,15,28,2,2,{{88,22,1,107,124,50,106}, {109,22,26,124,123,33,139}},
-    "How did you get behind the storage room?", "Those stairs take you back to the belts.")
+    L("hideout.how_did_you_get_behind_the"), L("hideout.those_stairs_take_you_back_to"))
 trainer(7,b2,21,8,3,3,{{41,17,39,44,310,48,141}, {109,17,26,123,33,139}, {88,17,1,124,50,106,1}, {41,17,39,44,310,48,141}, {20,17,50,158,98,39,33}},
-    "Five scouts have you surrounded!", "The gold squares stop the belts.")
+    L("hideout.five_scouts_have_you_surrounded"), L("hideout.the_gold_squares_stop_the_belts"))
 trainer(8,b3,18,10,3,3,{{19,20,50,39,98,158,116}, {20,20,50,39,98,158,184}, {96,20,15,95,50,93,29}},
-    "This is a restricted work area.", "Take the passage west to reach the belts.")
+    L("hideout.this_is_a_restricted_work_area"), L("hideout.take_the_passage_west_to_reach"))
 trainer(9,b3,15,24,3,2,{{66,21,62,43,116,2,69}, {66,21,62,43,116,2,69}},
-    "We haul all the machines down here.", "The mechanic is down one more floor.")
+    L("hideout.we_haul_all_the_machines_down"), L("hideout.the_mechanic_is_down_one_more"))
 trainer(10,b4,12,8,1,3,{{109,21,26,33,123,120,124}, {41,21,39,310,48,44,17}},
-    "You want the key? Then face my team!", "I had it a moment ago. Let me check my pockets.")
+    L("hideout.you_want_the_key_then_face"), L("hideout.i_had_it_a_moment_ago"))
 trainer(11,b4,18,16,3,2,{{27,23,8,111,28,40,163}, {23,23,22,43,40,44,137}, {28,23,8,10,111,28,40}},
-    "My switch keeps the office sealed.", "My half of the lock is off.")
+    L("hideout.my_switch_keeps_the_office_sealed"), L("hideout.my_half_of_the_lock_is"))
 trainer(12,b4,21,15,2,2,{{23,23,22,43,40,44,137}, {27,23,8,111,28,40,163}, {24,23,22,43,40,44,137}},
-    "Nobody gets a meeting without my say!", "I've released my switch.")
+    L("hideout.nobody_gets_a_meeting_without_my"), L("hideout.ive_released_my_switch"))
 trainer(13,b4,21,11,1,0,{{95,25,69,20,88,106,99}, {111,24,31,39,23,31,184}, {115,29,48,44,39,252,5}},
-    "Giovanni: I built this place to keep our research private. Let's see what you can do.",
-    "Giovanni: Take the Scope. You may find it useful in Lavender Town.")
+    L("hideout.giovanni_i_built_this_place_to"),
+    L("hideout.giovanni_take_the_scope_you_may"))
 
 -- Rows mirror the floor panels of the two Kenon plans, starting at column 1.
 -- Only arrows start a ride. A gold square ("o") always returns control.

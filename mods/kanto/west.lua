@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local Trainer = require("trainer")
 local Q = require("mods.scenario-kit.quest")
 local state, actors = Q.data, require("actors")
@@ -5,35 +6,35 @@ local moves = require("field_moves")
 local road = Q.map(495)
 
 road:onInteract(198, 171, function()
-    Q.say("Route 8 - Take the stairs inside to reach Celadon City without passing through Saffron.")
+    Q.say(L("west.route_8_take_the_stairs_inside"))
 end)
 Q.map(518):onInteract(129, 180, function()
-    Q.say("Route 7 - Celadon City lies to the west. The Underground Path leads east to Lavender Town.")
+    Q.say(L("west.route_7_celadon_city_lies_to"))
 end)
 actors.place {zone = 705, id = "west-shopper", sprite = 31, x = 8, z = 6, dir = 2,
     talk = function()
-        Q.say("I'm taking the tunnel to the big store in Celadon. They even sell drinks on the roof!")
+        Q.say(L("west.im_taking_the_tunnel_to_the"))
     end}
 actors.place {zone = 704, id = "west-hiker", sprite = 44, x = 8, z = 6, dir = 2,
     talk = function()
-        Q.say("I could hear snoring all the way from the far side of Celadon. Who sleeps in the middle of a road?")
+        Q.say(L("west.i_could_hear_snoring_all_the"))
     end}
 
 local groundItem = require("pickup")
 local function hiddenItem(x, z, flag, item, name)
     groundItem(706, flag, x, z, item, name, {
-        hidden = true, location = "Underground Path", message = "You found " .. name .. " under a loose tile!",
+        hidden = true, location = L("west.underground_path"), message = L("west.you_found_1_under_a_loose", name),
     })
 end
-hiddenItem(20, 3, "westTunnelNugget", require("items").nugget, "a Nugget")
-hiddenItem(44, 3, "westTunnelElixir", 40, "an Elixir")
+hiddenItem(20, 3, "westTunnelNugget", require("items").nugget, L("west.a_nugget"))
+hiddenItem(44, 3, "westTunnelElixir", 40, L("west.an_elixir"))
 
 -- Only the fenced grass requires Cut. The path around it stays open.
 local function tree(flag, x, z)
     actors.place {zone = 495, id = flag, sprite = moves.cutTreeSprite, x = x, z = z, dir = 1,
         when = function() return not state[flag] end,
         talk = function(actor)
-            if moves.cut("Use Cut on this tree?") and actor:Despawn() then state[flag] = true end
+            if moves.cut(L("west.use_cut_on_this_tree")) and actor:Despawn() then state[flag] = true end
         end}
 end
 tree("cutRoute8West", 215, 181)
@@ -49,21 +50,21 @@ local function trainer(index, kind, name, x, z, dir, range, party, before, after
 end
 
 local researcher, gentleman, girl = {73,52}, {44,76}, {31,49}
-trainer(1, researcher, "Vic", 32,12, 3,3, {{100,20,43,49,103,33,268}, {109,20,26,124,123,33,139}, {100,20,43,49,103,33,268}, {81,20,42,49,48,84,33}},
-    "My detector keeps buzzing. Can we run a quick test?", "It was picking up Magnemite the whole time!")
-trainer(2, gentleman, "Cyril", 37,20, 0,4, {{60,22,11,145,95,55,3}, {60,22,11,145,95,55,3}, {61,22,11,145,95,55,3}},
-    "Which way do the spirals turn? Take a good look!", "You spotted the one that turns the other way.")
-trainer(3, researcher, "Emil", 73,15, 0,4, {{88,22,1,106,50,124,107}, {89,22,1,106,50,124,107}, {88,22,1,106,50,124,107}},
-    "I took three samples from a drain. All three wriggled away!", "I think we owe the city a new drain.")
-trainer(4, girl, "Iris", 61,10, 2,3, {{29,23,38,24,40,44,270}, {30,23,38,39,24,40,44}},
-    "These two can hear footsteps over the ridge.", "They heard you coming before I did!")
-trainer(5, researcher, "Otis", 61,11, 3,3, {{109,26,26,124,108,123,120}},
-    "Which way is the wind blowing? This matters!", "Keep Koffing out of the tunnel. Lesson learned.")
-trainer(6, girl, "Nell", 61,12, 2,3, {{52,24,53,10,45,44,6}, {52,24,53,10,45,44,6}, {52,24,53,10,45,44,6}},
-    "Three hungry mouths and only one tin of food!", "Maybe I can buy a few more tins in Celadon.")
-trainer(7, girl, "Faye", 61,13, 3,3, {{16,19,51,28,16,98,18}, {19,19,50,33,39,98,158}, {32,19,38,64,116,24,40}, {52,19,53,10,45,44,6}, {25,19,9,39,86,98,104}},
-    "My friends each picked a partner for me. Ready to meet them?", "Five partners, five different ways to make me smile.")
-trainer(8, gentleman, "Roy", 81,20, 1,3, {{58,24,22,46,52,43,316}, {37,24,18,46,98,261,109}},
-    "Two warm tails are all I need to camp out here.", "We keep well away from the dry grass.")
-trainer(9, girl, "Lily", 86,16, 2,4, {{35,22,56,47,3,266,107}, {35,22,56,47,3,266,107}},
-    "My Clefairy found each other under a full moon.", "Take the path above the fence for the tunnel.")
+trainer(1, researcher, L("west.vic"), 32,12, 3,3, {{100,20,43,49,103,33,268}, {109,20,26,124,123,33,139}, {100,20,43,49,103,33,268}, {81,20,42,49,48,84,33}},
+    L("west.my_detector_keeps_buzzing_can_we"), L("west.it_was_picking_up_magnemite_the"))
+trainer(2, gentleman, L("west.cyril"), 37,20, 0,4, {{60,22,11,145,95,55,3}, {60,22,11,145,95,55,3}, {61,22,11,145,95,55,3}},
+    L("west.which_way_do_the_spirals_turn"), L("west.you_spotted_the_one_that_turns"))
+trainer(3, researcher, L("west.emil"), 73,15, 0,4, {{88,22,1,106,50,124,107}, {89,22,1,106,50,124,107}, {88,22,1,106,50,124,107}},
+    L("west.i_took_three_samples_from_a"), L("west.i_think_we_owe_the_city"))
+trainer(4, girl, L("west.iris"), 61,10, 2,3, {{29,23,38,24,40,44,270}, {30,23,38,39,24,40,44}},
+    L("west.these_two_can_hear_footsteps_over"), L("west.they_heard_you_coming_before_i"))
+trainer(5, researcher, L("west.otis"), 61,11, 3,3, {{109,26,26,124,108,123,120}},
+    L("west.which_way_is_the_wind_blowing"), L("west.keep_koffing_out_of_the_tunnel"))
+trainer(6, girl, L("west.nell"), 61,12, 2,3, {{52,24,53,10,45,44,6}, {52,24,53,10,45,44,6}, {52,24,53,10,45,44,6}},
+    L("west.three_hungry_mouths_and_only_one"), L("west.maybe_i_can_buy_a_few"))
+trainer(7, girl, L("west.faye"), 61,13, 3,3, {{16,19,51,28,16,98,18}, {19,19,50,33,39,98,158}, {32,19,38,64,116,24,40}, {52,19,53,10,45,44,6}, {25,19,9,39,86,98,104}},
+    L("west.my_friends_each_picked_a_partner"), L("west.five_partners_five_different_ways_to"))
+trainer(8, gentleman, L("west.roy"), 81,20, 1,3, {{58,24,22,46,52,43,316}, {37,24,18,46,98,261,109}},
+    L("west.two_warm_tails_are_all_i"), L("west.we_keep_well_away_from_the"))
+trainer(9, girl, L("west.lily"), 86,16, 2,4, {{35,22,56,47,3,266,107}, {35,22,56,47,3,266,107}},
+    L("west.my_clefairy_found_each_other_under"), L("west.take_the_path_above_the_fence"))

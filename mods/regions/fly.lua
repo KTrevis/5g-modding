@@ -6,6 +6,7 @@ local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 -- Keep the native map and the script picker on the same route snapshot.
 local function install(region, moves, routes)
     local towns = region.towns
+    local text = moves.flyText or {}
     for _, town in ipairs(towns) do
         Q.map(town.zone):onEnter(function()
             Q.data[region.visits] = (Q.data[region.visits] or region.initialVisits) | town.bit
@@ -25,11 +26,11 @@ local function install(region, moves, routes)
                 end
             end
         end
-        if #choices == 0 then return Q.say("Visit another town first!") end
-        local town = choices[Q.choose("Fly to where?", labels)]
+        if #choices == 0 then return Q.say(text.empty or "Visit another town first!") end
+        local town = choices[Q.choose(text.prompt or "Fly to where?", labels)]
         if not town then return end
         if moves.fly(mon, slot, town.name) and not G.Warp(town.zone, town.x, town.z, 1) then
-            Q.say("You can't land there right now.")
+            Q.say(text.failed or "You can't land there right now.")
         end
     end
 

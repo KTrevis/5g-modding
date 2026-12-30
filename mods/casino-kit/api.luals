@@ -17,6 +17,7 @@
 ---@alias CasinoScreen fun():fun(spin:table, offsets:integer[], tick:integer):string
 
 ---@class CasinoOptions
+---@field words? table
 ---@field zone integer
 ---@field price integer Money per coin.
 ---@field pack integer Coins per purchase at a machine.
@@ -28,5 +29,5 @@
 ---@field retry fun(action:function, ...):any
 
 ---@alias BuildCasinoSlots fun(config:CasinoOptions):CasinoMachine
----@alias BuildCasinoRules fun(strips:table, starters:string[]):CasinoRules
----@alias BuildCasinoScreen fun(rules:CasinoRules, panel:table, tiles:table, painter:table, labels:string[]):CasinoScreen
+---@alias BuildCasinoRules fun(strips:table, starters:string[], words?:table):CasinoRules
+---@alias BuildCasinoScreen fun(rules:CasinoRules, panel:table, tiles:table, painter:table, labels:string[], words?:table):CasinoScreen

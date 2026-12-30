@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 -- Professor Oak's challenge, once the eight Gym Leaders of the VS Seeker are
 -- beaten. The first win adds a gold star to the Champion's diploma. He can be
 -- fought again with the same team.
@@ -15,41 +16,41 @@ local CALL = 1327 -- SEQ_ME_CALL, the Xtransceiver of Black.
 function Oak.waiting() return s.vsBeaten == LEADERS and not s.oakBeaten end
 
 function Oak.invite()
-    Q.reward(items.vsSeeker, "Incoming call", "Prof. Oak", CALL)
-    Q.say("Oak: All eight Gym Leaders at full strength? I haven't been this excited in years! Come see me at my lab. Bring your best team!")
+    Q.reward(items.vsSeeker, L("oak_challenge.incoming_call"), L("oak_challenge.prof_oak"), CALL)
+    Q.say(L("oak_challenge.oak_all_eight_gym_leaders_at"))
 end
 
 local function diploma(stamp)
     local name = G.GetPlayer().name
-    if not name or name == "" then name = "Trainer" end
-    return G.PixelScreen and certificate.show({title = "Kanto Champion Diploma", name = name,
-        lines = {"For beating the 8 Gym Leaders", "and Professor Oak"}, signature = "Prof. Oak"}, true, stamp)
+    if not name or name == "" then name = L("oak_challenge.trainer") end
+    return G.PixelScreen and certificate.show({title = L("oak_challenge.kanto_champion_diploma"), name = name,
+        lines = {L("oak_challenge.for_beating_the_8_gym_leaders"), L("oak_challenge.and_professor_oak")}, signature = L("oak_challenge.prof_oak")}, true, stamp)
 end
 
 local function battle(oak)
     while not team(s.starterChoice1g) do
-        s.starterChoice1g = Q.choose("Oak: Remind me, which Pokémon did you choose that day?",
-            {"Bulbasaur", "Charmander", "Squirtle"})
+        s.starterChoice1g = Q.choose(L("oak_challenge.oak_remind_me_which_pok_mon"),
+            {L("oak_challenge.bulbasaur"), L("oak_challenge.charmander"), L("oak_challenge.squirtle")})
     end
-    Q.say("Oak: I was a serious Trainer once, you know. Don't go easy on an old man!")
-    local won = Trainer.fight(oak, "Oak", classes.oak, team(s.starterChoice1g), {
-        id = "vs-oak", ai = 7, moneyRate = 25, defeat = "Oak: Ah! So this is what your Pokédex could never tell me!",
+    Q.say(L("oak_challenge.oak_i_was_a_serious_trainer"))
+    local won = Trainer.fight(oak, L("oak_challenge.oak"), classes.oak, team(s.starterChoice1g), {
+        id = "vs-oak", ai = 7, moneyRate = 25, defeat = L("oak_challenge.oak_ah_so_this_is_what"),
         onDefeat = function()
             Q.player:heal()
-            Q.say("Oak: I've still got it! Your Pokémon are rested. Come back whenever you like.")
+            Q.say(L("oak_challenge.oak_ive_still_got_it_your"))
         end,
     })
     if not won then return end
     if s.oakBeaten then
-        return Q.say("Oak: You win again! I never get tired of watching you battle.")
+        return Q.say(L("oak_challenge.oak_you_win_again_i_never"))
     end
     s.oakBeaten = true
-    Q.say("Oak: The day you picked your first partner, right here, I never imagined this. I'm proud of you!")
-    Q.say("Oak: You deserve more than words. Here!")
+    Q.say(L("oak_challenge.oak_the_day_you_picked_your"))
+    Q.say(L("oak_challenge.oak_you_deserve_more_than_words"))
     if diploma(true) then
-        Q.say("Oak: That star is the only one I've ever given. Ask me if you want to see your diploma again.")
+        Q.say(L("oak_challenge.oak_that_star_is_the_only"))
     else
-        Q.say("You received the Kanto Champion Diploma, with Prof. Oak's gold star!")
+        Q.say(L("oak_challenge.you_received_the_kanto_champion_diploma"))
     end
 end
 
@@ -57,17 +58,17 @@ end
 function Oak.talk(oak)
     if s.vsBeaten ~= LEADERS then return false end
     if not s.oakBeaten then
-        if Q.ask("Oak: You beat all eight Gym Leaders at full strength! Would you battle me, too?") ~= 1 then
-            Q.say("Oak: Take your time. I'll keep my Poké Balls close.")
+        if Q.ask(L("oak_challenge.oak_you_beat_all_eight_gym")) ~= 1 then
+            Q.say(L("oak_challenge.oak_take_your_time_ill_keep"))
             return false
         end
         battle(oak)
         return true
     end
-    local choice = Q.choose("Oak: Good to see you! What can I do for you?", {"Battle", "Diploma", "Records"})
+    local choice = Q.choose(L("oak_challenge.oak_good_to_see_you_what"), {L("oak_challenge.battle"), L("oak_challenge.diploma"), L("oak_challenge.records")})
     if choice == 1 then battle(oak) return true end
     if choice == 2 then
-        if not diploma() then Q.say("Your Kanto Champion Diploma bears Prof. Oak's gold star.") end
+        if not diploma() then Q.say(L("oak_challenge.your_kanto_champion_diploma_bears_prof")) end
         return true
     end
     return choice ~= 3

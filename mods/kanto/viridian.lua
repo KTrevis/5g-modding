@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local Q = require("mods.scenario-kit.quest")
 local battles = require("battles")
@@ -5,53 +6,53 @@ local state, player = Q.data, Q.player
 local items, actors = require("items"), require("actors")
 local route, city = Q.map(429), Q.map(434)
 local P = require("mods.progression-kit.progression")
-local delivered = P.define("viridian.north", {{label="Deliver Oak's parcel", test=Q.completed("parcel")}})
+local delivered = P.define("viridian.north", {{label=L("viridian.deliver_oaks_parcel"), test=Q.completed("parcel")}})
 
 -- Route 1. Leave the sample available when the bag refuses it.
 local function sample()
     if state.route1Potion then
-        Q.say("We also carry Poké Balls for catching Pokémon!")
+        Q.say(L("viridian.we_also_carry_pok_balls_for"))
         return
     end
-    Q.say("Hi! I work at a Pokémon Mart. It's a convenient shop, so please visit us in Viridian City.")
-    Q.say("I know, I'll give you a sample! Here you go!")
+    Q.say(L("viridian.hi_i_work_at_a_pok"))
+    Q.say(L("viridian.i_know_ill_give_you_a"))
     if not player:receiveItem(items.potion) then
-        Q.say("You have too much stuff with you!")
+        Q.say(L("viridian.you_have_too_much_stuff_with"))
         return
     end
     state.route1Potion = true
-    Q.reward(items.potion, "Potion", "Medicine", 1302)
-    Q.say("You got a Potion!")
+    Q.reward(items.potion, L("viridian.potion"), L("viridian.medicine"), 1302)
+    Q.say(L("viridian.you_got_a_potion"))
 end
 
 actors.place {id = "sample", behavior = "still", zone = 429, sprite = 77, x = 42, z = 235, dir = 3, talk = sample}
 actors.place {id = "ledges", behavior = "horizontal", zone = 429, sprite = 11, x = 53, z = 217, dir = 2, talk = function()
-    Q.say("See those ledges along the road? It's a bit scary, but you can jump from them.")
-    Q.say("You can get back to Pallet Town quicker that way.")
+    Q.say(L("viridian.see_those_ledges_along_the_road"))
+    Q.say(L("viridian.you_can_get_back_to_pallet"))
 end}
-route:onInteract(45, 236, function() Q.say("Route 1 — Pallet Town to Viridian City") end)
+route:onInteract(45, 236, function() Q.say(L("viridian.route_1_pallet_town_to_viridian")) end)
 
 local moves, groundItem = require("field_moves"), require("pickup")
 actors.place {id = "viridianTree", zone = 434, sprite = moves.cutTreeSprite, x = 41, z = 164, dir = 1,
     when = function() return not state.viridianTreeCut end,
     talk = function(actor)
-        if moves.cut("Use Cut on this tree?") and actor:Despawn() then
+        if moves.cut(L("viridian.use_cut_on_this_tree")) and actor:Despawn() then
             state.viridianTreeCut = true
         end
     end}
-groundItem(434, "viridianPotion", 40, 164, items.potion, "a Potion", {location = "Medicine"})
+groundItem(434, "viridianPotion", 40, 164, items.potion, L("viridian.a_potion"), {location = L("viridian.medicine")})
 
 -- Viridian's north exit has two paved lanes and two grass tiles.
 -- Guard all four tiles as a fallback for saves made behind the old man or a blocked return step.
 local function sleepy()
-    Q.say("You can't go through here! This is private property!")
+    Q.say(L("viridian.you_cant_go_through_here_this"))
 end
 
 local gymOpen = P.define("viridian.gym", P.badges(require("region").badgeNames, 7))
 local function gymLocked() return not gymOpen() end
 
 city:onInteract(56, 168, function()
-    Q.say("The Gym's doors are locked...")
+    Q.say(L("viridian.the_gyms_doors_are_locked"))
 end, gymLocked)
 
 city:onStep(function(e)
@@ -73,67 +74,67 @@ actors.place {id = "sleepy", zone = 434, sprite = 69, x = 43, z = 165, dir = 1,
 actors.place {id = "coffee", zone = 434, sprite = 69, x = 42, z = 163, dir = 3,
     when = delivered, talk = function()
         if state.beatBrock then
-            Q.say("A Boulder Badge! Remember our catching lesson? A sleeping Pokémon is easier to catch. I can show you the basics again.")
+            Q.say(L("viridian.a_boulder_badge_remember_our_catching"))
         else
-            Q.say("Ahh, I've had my coffee now and I feel great! Sure you can go through!")
+            Q.say(L("viridian.ahh_ive_had_my_coffee_now"))
         end
-        if Q.ask("Are you in a hurry?") == 1 then
-            Q.say("Time is money... Go along then.")
+        if Q.ask(L("viridian.are_you_in_a_hurry")) == 1 then
+            Q.say(L("viridian.time_is_money_go_along_then"))
             return
         end
-        Q.say("I see you're using a Pokédex. When you catch a Pokémon, your Pokédex is automatically updated.")
-        Q.say("Watch closely! I'll use one of my own Poké Balls.")
+        Q.say(L("viridian.i_see_youre_using_a_pok"))
+        Q.say(L("viridian.watch_closely_ill_use_one_of"))
         -- Skin 6 shares Black's throw animation, without a partner or a Bag menu.
         if not Q.wildBattle(13, 5, battles.lesson) then
-            return Q.say("Looks like the Pokémon got away. Let's try again later!")
+            return Q.say(L("viridian.looks_like_the_pok_mon_got"))
         end
-        Q.say("Got it! If a Pokémon keeps breaking free, weaken it a little before you throw.")
+        Q.say(L("viridian.got_it_if_a_pok_mon"))
     end}
 actors.place {id = "granddaughter", zone = 434, sprite = 14, x = 42, z = 166, dir = 3, talk = function()
-    Q.say(delivered() and "When I go shop in Pewter City, I have to take the winding trail in Viridian Forest."
-        or "Oh Grandpa! Don't be so mean! He hasn't had his coffee yet.")
+    Q.say(delivered() and L("viridian.when_i_go_shop_in_pewter")
+        or L("viridian.oh_grandpa_dont_be_so_mean"))
 end}
 
-city:onInteract(42, 174, function() Q.say("Viridian City — The Eternally Green Paradise") end)
-city:onInteract(50, 169, function() Q.say("Viridian City Pokémon Gym") end)
+city:onInteract(42, 174, function() Q.say(L("viridian.viridian_city_the_eternally_green_parad")) end)
+city:onInteract(50, 169, function() Q.say(L("viridian.viridian_city_pok_mon_gym")) end)
 city:onInteract(42, 187, function()
-    Q.say("Trainer Tips: The battle moves of Pokémon are limited by their Power Points, PP.")
-    Q.say("To replenish PP, rest your tired Pokémon at a Pokémon Center!")
+    Q.say(L("viridian.trainer_tips_the_battle_moves_of"))
+    Q.say(L("viridian.to_replenish_pp_rest_your_tired"))
 end)
 city:onInteract(45, 162, function()
-    Q.say("Trainer Tips: Catch Pokémon and expand your collection! The more you have, the easier it is to fight!")
+    Q.say(L("viridian.trainer_tips_catch_pok_mon_and"))
 end)
 
 -- Local interiors reuse the residents already placed in Kenon.
 local house, school = Q.map(435), Q.map(436)
 actors.onTalk(house:npc(0), function()
-    Q.say("Coming up with nicknames is fun, but hard. Simple names are the easiest to remember.")
+    Q.say(L("viridian.coming_up_with_nicknames_is_fun"))
 end)
-actors.onTalk(house:npc(1), function() Q.say("My daddy loves Pokémon too.") end)
-actors.onTalk(Q.map(437):npc(0), function() Q.say("The Poké Mart in the Pokémon Center sells Antidotes.") end)
+actors.onTalk(house:npc(1), function() Q.say(L("viridian.my_daddy_loves_pok_mon_too")) end)
+actors.onTalk(Q.map(437):npc(0), function() Q.say(L("viridian.the_pok_mart_in_the_pok")) end)
 actors.onTalk(Q.map(439):npc(7), function()
-    Q.say("There's a Pokémon Center in every town ahead. They don't charge any money either!")
+    Q.say(L("viridian.theres_a_pok_mon_center_in"))
 end)
 
-actors.onTalk(school:npc(0), function() Q.say("Okay! Be sure to read the blackboard carefully!") end)
-actors.onTalk(school:npc(1), function() Q.say("Whew! I'm trying to memorize all my notes.") end)
+actors.onTalk(school:npc(0), function() Q.say(L("viridian.okay_be_sure_to_read_the")) end)
+actors.onTalk(school:npc(1), function() Q.say(L("viridian.whew_im_trying_to_memorize_all")) end)
 local function caterpillars()
-    if Q.ask("You want to know about the two kinds of caterpillar Pokémon?") == 1 then
-        Q.say("Caterpie has no poison, but Weedle does. Watch out for its Poison Sting!")
+    if Q.ask(L("viridian.you_want_to_know_about_the")) == 1 then
+        Q.say(L("viridian.caterpie_has_no_poison_but_weedle"))
     else
-        Q.say("Oh, OK then!")
+        Q.say(L("viridian.oh_ok_then"))
     end
 end
 actors.onTalk(school:npc(2), caterpillars)
 actors.place {id = "viridian-bugs", zone = 434, sprite = 12, x = 57, z = 183, dir = 2, talk = caterpillars}
 actors.place {id = "viridian-boy", zone = 434, sprite = 11, x = 41, z = 179, dir = 1,
     talk = function()
-        Q.say("Those Poké Balls at your waist! You have Pokémon! Isn't it great to have them with you anywhere you go?")
+        Q.say(L("viridian.those_pok_balls_at_your_waist"))
     end}
 actors.place {id = "viridian-elder", zone = 434, sprite = 69, x = 59, z = 169, dir = 2,
     talk = function()
-        Q.say(gymOpen() and "Viridian Gym's Leader has returned!"
-            or "This Pokémon Gym is always closed. I wonder who the Leader is?")
+        Q.say(gymOpen() and L("viridian.viridian_gyms_leader_has_returned")
+            or L("viridian.this_pok_mon_gym_is_always"))
     end}
 
 -- Black teaches Dream Eater with its native TM85, not Kanto's TM42.
@@ -141,49 +142,49 @@ local dreamEater = 412
 actors.place {id = "viridian-dreamer", zone = 434, sprite = 63, x = 36, z = 183, dir = 1,
     talk = function()
         if not state.gotDreamEater then
-            Q.say("Yawn! I must have dozed off in the sun. I dreamed a Drowzee was eating my dream!")
-            Q.say("Where did this TM come from? Spooky! Here, you can have it.")
-            if not player:receiveItem(dreamEater) then return Q.say("You have too much stuff already.") end
+            Q.say(L("viridian.yawn_i_must_have_dozed_off"))
+            Q.say(L("viridian.where_did_this_tm_come_from"))
+            if not player:receiveItem(dreamEater) then return Q.say(L("viridian.you_have_too_much_stuff_already")) end
             state.gotDreamEater = true
-            Q.reward(dreamEater, "TM85", "Dream Eater", items.keyItemJingle)
+            Q.reward(dreamEater, L("viridian.tm85"), L("viridian.dream_eater"), items.keyItemJingle)
         end
-        Q.say("TM85 contains Dream Eater... Snore...")
+        Q.say(L("viridian.tm85_contains_dream_eater_snore"))
     end}
 actors.place {id = "viridian-speary", zone = 435, sprite = 4117, x = 9, z = 8, dir = 2,
     talk = function()
         Mod.Game.PlayCry(21)
-        Q.say("Speary: Tetweet!")
+        Q.say(L("viridian.speary_tetweet"))
     end}
-house:onInteract(7, 3, function() Q.say("Spearow named Speary") end)
+house:onInteract(7, 3, function() Q.say(L("viridian.spearow_named_speary")) end)
 
 school:onInteract(5, 7, function()
-    Q.say("You looked at the notebook!")
-    Q.say("First page... Poké Balls are used to catch Pokémon. Up to 6 Pokémon can be carried.")
-    Q.say("People who raise and make Pokémon fight are called Pokémon trainers.")
-    if Q.ask("Turn the page?") ~= 1 then return end
-    Q.say("Second page... A healthy Pokémon may be hard to catch, so weaken it first!")
-    Q.say("Poison, burns and other damage are effective!")
-    if Q.ask("Turn the page?") ~= 1 then return end
-    Q.say("Third page... Pokémon trainers seek others to engage in Pokémon fights.")
-    Q.say("Battles are constantly fought at Pokémon Gyms.")
-    if Q.ask("Turn the page?") ~= 1 then return end
-    Q.say("Fourth page... The goal for Pokémon trainers is to beat the top 8 Pokémon Gym Leaders.")
-    Q.say("Do so to earn the right to face... The Elite Four of Pokémon League!")
-    Q.say("Girl: Hey! Don't look at my notes!")
+    Q.say(L("viridian.you_looked_at_the_notebook"))
+    Q.say(L("viridian.first_page_pok_balls_are_used"))
+    Q.say(L("viridian.people_who_raise_and_make_pok"))
+    if Q.ask(L("viridian.turn_the_page")) ~= 1 then return end
+    Q.say(L("viridian.second_page_a_healthy_pok_mon"))
+    Q.say(L("viridian.poison_burns_and_other_damage_are"))
+    if Q.ask(L("viridian.turn_the_page")) ~= 1 then return end
+    Q.say(L("viridian.third_page_pok_mon_trainers_seek"))
+    Q.say(L("viridian.battles_are_constantly_fought_at_pok"))
+    if Q.ask(L("viridian.turn_the_page")) ~= 1 then return end
+    Q.say(L("viridian.fourth_page_the_goal_for_pok"))
+    Q.say(L("viridian.do_so_to_earn_the_right"))
+    Q.say(L("viridian.girl_hey_dont_look_at_my"))
 end)
 
 local function blackboard()
-    local topics = {"Sleep", "Poison", "Paralysis", "Burn", "Frozen", "Exit"}
+    local topics = {L("viridian.sleep"), L("viridian.poison"), L("viridian.paralysis"), L("viridian.burn"), L("viridian.frozen"), L("viridian.exit")}
     local notes = {
-        "A Pokémon can't attack if it's asleep! Use an Awakening to wake it up!",
-        "When poisoned, a Pokémon's health steadily drops. Use an Antidote to cure poison!",
-        "Paralysis could make Pokémon moves misfire! Use a Parlyz Heal for treatment!",
-        "A burn reduces power. It also causes ongoing damage. Use a Burn Heal to cure a burn!",
-        "If frozen, a Pokémon becomes totally immobile! Use an Ice Heal to thaw it out!",
+        L("viridian.a_pok_mon_cant_attack_if"),
+        L("viridian.when_poisoned_a_pok_mons_health"),
+        L("viridian.paralysis_could_make_pok_mon_moves"),
+        L("viridian.a_burn_reduces_power_it_also"),
+        L("viridian.if_frozen_a_pok_mon_becomes"),
     }
-    Q.say("The blackboard describes Pokémon status changes during battles.")
+    Q.say(L("viridian.the_blackboard_describes_pok_mon_status"))
     while true do
-        local index = Q.choose("Which heading do you want to read?", topics)
+        local index = Q.choose(L("viridian.which_heading_do_you_want_to"), topics)
         if not notes[index] then return end
         Q.say(notes[index])
     end

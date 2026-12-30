@@ -1,4 +1,5 @@
-local function build(rules, panel, tiles, painter, labels)
+local function build(rules, panel, tiles, painter, labels, words)
+    words = words or {}
     local function put(rows,x,y,pixels)
         rows[y] = rows[y]:sub(1,x)..pixels..rows[y]:sub(x+#pixels+1)
     end
@@ -18,7 +19,7 @@ local function build(rules, panel, tiles, painter, labels)
         end
     end
     local function label(list,x,y,text,c,w,font,scale)
-        list[#list+1] = string.pack("<BBBBi2i2I2I2I2c34",3,scale or 1,font or 1,c,x,y,0,216,w,text)
+        list[#list+1] = string.pack("<BBBBi2i2I2I2I2c34",3,scale or 1,font or 0,c,x,y,0,216,w,text)
     end
     local function keycap(list,x,y,key,w)
         list[#list+1] = string.pack("<BBBBi2i2I2I2I2c34",4,1,0,0,x,y,0,216,w,key)
@@ -132,13 +133,13 @@ local function build(rules, panel, tiles, painter, labels)
             local bubble = s.mood<0 and (s.mood<-7 and 7 or 3) or s.mood>5 and 6 or 4
             sprite(rows,340,15,painter["actor"..bubble])
         end
-        local status = s.buying and s.offer or s.leaving and "Forfeit and leave?"
+        local status = s.buying and s.offer or s.leaving and (words.leave or "Forfeit and leave?")
             or s.notice or s.bonus and rules.starters[s.bonus.starter]
-            or s.spinning and ("Stop reel "..math.min(3,s.next))
-            or s.coins<s.cost and "Buy coins"
+            or s.spinning and (words.reel and words.reel(math.min(3,s.next)) or "Stop reel "..math.min(3,s.next))
+            or s.coins<s.cost and (words.buy or "Buy coins")
             or labels[s.paint+1]
         rect(rows,264,68,112,21,8)
-        label(art,320,78,status,s.win>0 and 3 or 4,110,1)
+        label(art,320,78,status,s.win>0 and 3 or 4,110,0)
     end
 
     local function reels(rows,s,offsets,t,faces,edge)
@@ -181,16 +182,16 @@ local function build(rules, panel, tiles, painter, labels)
         button(rows,228,70,active and gold or off)
         button(rows,304,64,s.spinning and off or red)
         if stoppable then keycap(art,34,203,"A",24) end
-        label(art,82,203,prompt and "YES" or s.spinning and "STOP" or "SPIN",4,68)
+        label(art,82,203,prompt and (words.yes or "YES") or s.spinning and (words.stop or "STOP") or (words.spin or "SPIN"),4,68)
         if bet then keycap(art,146,203,"LEFT",18) keycap(art,210,203,"RIGHT",18) end
-        label(art,166,203,s.replay and "FREE" or "BET",4,24)
+        label(art,s.replay and 178 or 166,203,s.replay and (words.free or "FREE") or (words.bet or "BET"),4,s.replay and 44 or 24)
         if not s.replay then
             for i=1,3 do disc(rows,174+i*7,202,3,i<=s.cost and coin or slot) end
         end
         if active then keycap(art,241,203,"X",22) end
-        label(art,273,203,"COINS",active and 4 or 9,40)
+        label(art,273,203,(words.coins or "COINS"),active and 4 or 9,40)
         if not s.spinning then keycap(art,318,203,"B",22) end
-        label(art,346,203,prompt and "NO" or "EXIT",s.spinning and 9 or 4,34)
+        label(art,346,203,prompt and (words.no or "NO") or (words.exit or "EXIT"),s.spinning and 9 or 4,34)
     end
 
     return function()
@@ -215,14 +216,14 @@ local function build(rules, panel, tiles, painter, labels)
                 rect(rows,264,90,112,100,13)
                 sprite(rows,296,95,guides[bonus.starter])
                 label(art,320,143,rules.starters[bonus.starter],3,108)
-                label(art,293,161,"Left",9,53)
-                label(art,347,161,"Prize",9,53)
+                label(art,293,161,(words.left or "Left"),9,53)
+                label(art,347,161,(words.prize or "Prize"),9,53)
                 label(art,293,177,tostring(bonus.left),4,53,0)
                 label(art,347,177,tostring(rules.bonusPrize(bonus)),3,53,0)
             else
                 for i=0,5 do
                     local prize = rules.payouts[5-i]+math.max(0,2-i)*s.extra
-                    label(art,356,100+i*16,i==5 and "Free" or tostring(prize),3,36,0)
+                    label(art,356,100+i*16,i==5 and (words.freePrize or "Free") or tostring(prize),3,36,0)
                 end
             end
             controls(rows,art,s)

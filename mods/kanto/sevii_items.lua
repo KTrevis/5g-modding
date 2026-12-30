@@ -1,20 +1,21 @@
+local L = require("kanto_text")
 -- Only the first load of a pre-inventory save reconstructs possessions.
 -- From then on the bag is authoritative, including for the ferry.
 local Q, I = require("mods.scenario-kit.quest"), require("items")
 local s, player = Q.data, Q.player
 local M = {}
 local names = {
-    [I.meteorite]="Meteorite", [I.triPass]="Tri-Pass", [I.rainbowPass]="Rainbow Pass",
-    [I.ruby]="Ruby", [I.sapphire]="Sapphire",
-    [I.mysticTicket]="MysticTicket", [I.auroraTicket]="AuroraTicket",
+    [I.meteorite]=L("sevii_items.meteorite"), [I.triPass]=L("sevii_items.tri_pass"), [I.rainbowPass]=L("sevii_items.rainbow_pass"),
+    [I.ruby]=L("sevii_items.ruby"), [I.sapphire]=L("sevii_items.sapphire"),
+    [I.mysticTicket]=L("sevii_items.mysticticket"), [I.auroraTicket]=L("sevii_items.auroraticket"),
 }
 function M.show(id)
-    Q.reward(id,names[id],"Key Items",I.keyItemJingle)
+    Q.reward(id,names[id],L("sevii_items.key_items"),I.keyItemJingle)
 end
 function M.give(id)
     if player:hasItem(id) then return true end
     if player:receiveItem(id) then return true end
-    Q.say("There's no room for the "..names[id]..". Make room in your Bag and try again.")
+    Q.say(L("sevii_items.theres_no_room_for_the_1", names[id]))
     return false
 end
 
@@ -22,7 +23,7 @@ end
 function M.exchange(ids, replacement)
     for _,id in ipairs(ids) do
         if not player:hasItem(id) then
-            Q.say("You'll need to bring the "..names[id]..".")
+            Q.say(L("sevii_items.youll_need_to_bring_the_1", names[id]))
             return false
         end
     end
@@ -36,7 +37,7 @@ function M.exchange(ids, replacement)
     for i=1,removed do
         if not player:receiveItem(ids[i]) then s.seviiBagReady = nil end
     end
-    Q.say("I couldn't complete the exchange. Check your Bag and try again.")
+    Q.say(L("sevii_items.i_couldnt_complete_the_exchange_check"))
     return false
 end
 

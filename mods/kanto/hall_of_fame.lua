@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local World = require("mods.world-kit.world")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, hall = Q.data, Q.map(761)
@@ -37,9 +38,9 @@ end)
 local function home()
     if returnHome() then return end
     if G.Zone() == 761 then
-        Q.say("Oak: Your team is registered. Talk to me again to return to Pallet Town.")
+        Q.say(L("hall_of_fame.oak_your_team_is_registered_talk"))
     else
-        Q.say("The trip to Pallet Town was interrupted. Take a step to try again.")
+        Q.say(L("hall_of_fame.the_trip_to_pallet_town_was"))
     end
 end
 
@@ -62,7 +63,7 @@ local function register()
         if state.leagueReturn and not queued then return home() end
         state.leagueReturn, queued, saving = nil, nil, nil
     end
-    Q.say("Oak: The recorder stopped. Talk to me when you're ready to try again.")
+    Q.say(L("hall_of_fame.oak_the_recorder_stopped_talk_to"))
 end
 
 local function ceremony()
@@ -73,7 +74,7 @@ local function ceremony()
     end
     World.block(7, 13, true)
     if not Q.player:walkTo(7, 8) then
-        Q.say("Oak: Come stand beside me when you're ready.")
+        Q.say(L("hall_of_fame.oak_come_stand_beside_me_when"))
         return
     end
     oak:face(3)
@@ -84,13 +85,13 @@ local function ceremony()
     end
     G.HoldDirections()
     if state.leagueChampion then
-        Q.say("Oak: Back again, Champion! Let's give this team a page of its own.")
+        Q.say(L("hall_of_fame.oak_back_again_champion_lets_give"))
     else
-        Q.say("Oak: Do you remember how quiet the lab got when you chose your first partner?")
-        Q.say("Oak: I was holding my breath. I wanted to know which of you would take the first step.")
+        Q.say(L("hall_of_fame.oak_do_you_remember_how_quiet"))
+        Q.say(L("hall_of_fame.oak_i_was_holding_my_breath"))
     end
-    Q.say("Oak: Look how far you've come together. Every Pokémon beside you has earned a place in the Hall of Fame.")
-    Q.say("Oak: I'll record your team now. When you're home in Pallet Town, come tell me the parts the numbers leave out.")
+    Q.say(L("hall_of_fame.oak_look_how_far_youve_come"))
+    Q.say(L("hall_of_fame.oak_ill_record_your_team_now"))
     register()
 end
 

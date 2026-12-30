@@ -1,3 +1,4 @@
+local L = require("kanto_text")
 local slidingGate = require("sliding_gate")
 local classes = require("classes")
 local World = require("mods.world-kit.world")
@@ -10,7 +11,7 @@ local Trainer, items = require("trainer"), require("items")
 local VOLCANO, TM38 = 6, 365 -- Native Fire Blast
 
 local P = require("mods.progression-kit.progression")
-local unlocked = P.define("cinnabar.gym", {{label="Find the Secret Key", test=function()
+local unlocked = P.define("cinnabar.gym", {{label=L("blaine.find_the_secret_key"), test=function()
     return Q.player:hasItem(items.secretKey)
 end}})
 local function gymLocked() return not unlocked() end
@@ -18,18 +19,18 @@ actors.onEnter(726, function()
     return World.block(55, 394, gymLocked())
 end)
 Q.map(726):onInteract(55, 394, function()
-    Q.say("The Gym is locked. The keyhole bears the same crest as the old mansion.")
+    Q.say(L("blaine.the_gym_is_locked_the_keyhole"))
 end, gymLocked)
 
 actors.place {id = "cinnabarGuide", zone = 739, sprite = 82, x = 18, z = 27, dir = 1,
     talk = function()
-        if state.beatBlaine then return Q.say("I could hear Blaine laughing all the way down here!") end
-        Q.say("Check the terminal beside each gate. Get the answer right and you can skip a battle.")
-        Q.say("Miss one and the Trainer takes over. You can also challenge them directly.")
+        if state.beatBlaine then return Q.say(L("blaine.i_could_hear_blaine_laughing_all")) end
+        Q.say(L("blaine.check_the_terminal_beside_each_gate"))
+        Q.say(L("blaine.miss_one_and_the_trainer_takes"))
     end}
 local function plaque()
-    Q.say("Cinnabar Island Gym. Leader: Blaine. Specialty: Fire Pokémon.")
-    if state.beatBlaine then Q.say("Your name is etched into the brass beside your rival's!") end
+    Q.say(L("blaine.cinnabar_island_gym_leader_blaine_speci"))
+    if state.beatBlaine then Q.say(L("blaine.your_name_is_etched_into_the")) end
 end
 gym:onInteract(12, 28, plaque)
 gym:onInteract(18, 28, plaque)
@@ -41,7 +42,7 @@ local function station(i, name, party, before, after, question, answer)
     local open
     local function unlock()
         open()
-        Q.say("Gate " .. i .. " slides open!")
+        Q.say(L("blaine.gate_1_slides_open", i))
     end
     local function challenge(actor)
         if not state[flag] and not state.beatBlaine then
@@ -59,59 +60,59 @@ local function station(i, name, party, before, after, question, answer)
         key=gate, zone=739, x=15, z=z-1, cleared="beatBlaine",
         panels={{15.5,z-.375,-1.25,0}}, reader={16,z-1},
         inspect = function()
-            local choice = Q.choose(question, {"Yes", "No"})
+            local choice = Q.choose(question, {L("blaine.yes"), L("blaine.no")})
             if not choice then return end
             if choice == answer then
-                Q.say("Correct!")
+                Q.say(L("blaine.correct"))
                 unlock()
             else
-                Q.say("Wrong! " .. name .. " steps in for a battle!")
+                Q.say(L("blaine.wrong_1_steps_in_for_a", name))
                 challenge(Patrol.GetNPC(flag))
             end
         end}
 end
 
-station(0, "Avery", {{77,34,50,52,23,83,36}, {4,34,66,232,108,184,53}, {37,34,18,109,286,53,219}, {58,34,22,43,316,36,172}},
-    "Can you keep track of four Fire types?", "Even my Ponyta has trouble keeping up!")
-station(1, "Quinn", {{58,36,18,43,316,36,172}, {37,36,18,109,286,53,219}, {38,36,18,52,98,109,219}},
-    "I used to pick locks. Now I set the questions.", "That first one takes two steps.",
-    "Can a Caterpie eventually become a Butterfree?", 1)
-station(2, "Erik", {{37,36,18,109,286,53,219}, {37,36,18,109,286,53,219}, {38,36,18,52,98,109,219}},
-    "My team keeps the lab warm all winter.", "Eight Badges fit in a Kanto case.",
-    "Does Kanto issue nine different Gym Badges?", 2)
-station(3, "Ramon", {{77,41,50,23,83,36,97}},
-    "See those hoofprints? That's my starting line!", "Two evolutions take Poliwag to Poliwrath.",
-    "Does Poliwag evolve three times to reach Poliwrath?", 2)
-station(4, "Derek", {{78,41,50,83,36,97,31}},
-    "My stopwatch broke trying to time Rapidash.", "Ground types can shrug off a Thunderbolt.",
-    "Can Thunderbolt hit an ordinary Diglett?", 2)
-station(5, "Dusty", {{37,37,18,286,53,219,288}, {58,37,18,316,36,172,270}},
-    "Two flames never flicker quite the same way.", "How you train makes a difference.",
-    "Can two Vulpix at the same level have different stats?", 1)
-station(6, "Zac", {{58,37,18,316,36,172,270}, {37,37,18,286,53,219,288}},
-    "Blaine let me write the last question.", "He made me cross out my invented move.",
-    "Is Tombstoner a real Pokémon move?", 2)
+station(0, L("blaine.avery"), {{77,34,50,52,23,83,36}, {4,34,66,232,108,184,53}, {37,34,18,109,286,53,219}, {58,34,22,43,316,36,172}},
+    L("blaine.can_you_keep_track_of_four"), L("blaine.even_my_ponyta_has_trouble_keeping"))
+station(1, L("blaine.quinn"), {{58,36,18,43,316,36,172}, {37,36,18,109,286,53,219}, {38,36,18,52,98,109,219}},
+    L("blaine.i_used_to_pick_locks_now"), L("blaine.that_first_one_takes_two_steps"),
+    L("blaine.can_a_caterpie_eventually_become_a"), 1)
+station(2, L("blaine.erik"), {{37,36,18,109,286,53,219}, {37,36,18,109,286,53,219}, {38,36,18,52,98,109,219}},
+    L("blaine.my_team_keeps_the_lab_warm"), L("blaine.eight_badges_fit_in_a_kanto"),
+    L("blaine.does_kanto_issue_nine_different_gym"), 2)
+station(3, L("blaine.ramon"), {{77,41,50,23,83,36,97}},
+    L("blaine.see_those_hoofprints_thats_my_starting"), L("blaine.two_evolutions_take_poliwag_to_poliwrat"),
+    L("blaine.does_poliwag_evolve_three_times_to"), 2)
+station(4, L("blaine.derek"), {{78,41,50,83,36,97,31}},
+    L("blaine.my_stopwatch_broke_trying_to_time"), L("blaine.ground_types_can_shrug_off_a"),
+    L("blaine.can_thunderbolt_hit_an_ordinary_diglett"), 2)
+station(5, L("blaine.dusty"), {{37,37,18,286,53,219,288}, {58,37,18,316,36,172,270}},
+    L("blaine.two_flames_never_flicker_quite_the"), L("blaine.how_you_train_makes_a_difference"),
+    L("blaine.can_two_vulpix_at_the_same"), 1)
+station(6, L("blaine.zac"), {{58,37,18,316,36,172,270}, {37,37,18,286,53,219,288}},
+    L("blaine.blaine_let_me_write_the_last"), L("blaine.he_made_me_cross_out_my"),
+    L("blaine.is_tombstoner_a_real_pok_mon"), 2)
 
 actors.place {id = "blaine", zone = 739, x = 15, z = 3, dir = 1, sprite = 12557,
     when = require("vs_seeker").home(7), talk = function(actor)
     if not state.beatBlaine then
-        Q.say("Blaine: Six clicks! I can tell when a challenger is coming without looking up.")
-        Q.say("Blaine: One last question. What burns hotter than a volcano? Show me your answer!")
-        if not Trainer.fight(gym:npc(actor:Inspect().object), "Blaine", classes.blaine, {{58,42,18,44,46,36,126}, {77,40,50,23,340,83,126}, {78,42,50,23,340,83,126}, {59,47,22,44,46,36,126}}) then return end
+        Q.say(L("blaine.blaine_six_clicks_i_can_tell"))
+        Q.say(L("blaine.blaine_one_last_question_what_burns"))
+        if not Trainer.fight(gym:npc(actor:Inspect().object), L("blaine.blaine"), classes.blaine, {{58,42,18,44,46,36,126}, {77,40,50,23,340,83,126}, {78,42,50,23,340,83,126}, {59,47,22,44,46,36,126}}) then return end
         state.beatBlaine = true
-        Q.say("Blaine: Ha! That look in your eyes when Arcanine came out. There's my answer!")
+        Q.say(L("blaine.blaine_ha_that_look_in_your"))
     end
     local granted, received = registry.receiveBadge(region, VOLCANO)
-    if not granted then return Q.say("Blaine: Come talk to me again for your Badge.") end
+    if not granted then return Q.say(L("blaine.blaine_come_talk_to_me_again")) end
     if received then
-        Q.say("You received the Volcano Badge!")
+        Q.say(L("blaine.you_received_the_volcano_badge"))
     end
-    if state.gotTM38 then return Q.say("Blaine: Keep that fire alive all the way to the League!") end
+    if state.gotTM38 then return Q.say(L("blaine.blaine_keep_that_fire_alive_all")) end
     if not Q.player:hasItem(TM38) and not Q.player:receiveItem(TM38) then
-        return Q.say("Blaine: Make room in your Bag. I'll keep your TM safe.")
+        return Q.say(L("blaine.blaine_make_room_in_your_bag"))
     end
     state.gotTM38 = true
-    Q.reward(TM38, "TM38", "Fire Blast", items.keyItemJingle)
-    Q.say("You received TM38, Fire Blast!")
-    Q.say("Blaine: Watch the flames spread into five points. That's my signature!")
+    Q.reward(TM38, L("blaine.tm38"), L("blaine.fire_blast"), items.keyItemJingle)
+    Q.say(L("blaine.you_received_tm38_fire_blast"))
+    Q.say(L("blaine.blaine_watch_the_flames_spread_into"))
 end}

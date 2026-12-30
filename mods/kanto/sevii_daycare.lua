@@ -1,20 +1,21 @@
+local L = require("kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, s = require("actors"), Q.data
 
 local function togepi()
-    if s.seviiEgg then return Q.say("It was a Togepi Egg. Raise it with the same care you give your other Pokémon!") end
+    if s.seviiEgg then return Q.say(L("sevii_daycare.it_was_a_togepi_egg_raise")) end
     if not s.seviiEggReserved then
         local first = G.GetPartyMember(1)
         if not first or first.isEgg == 1 or first.friendship ~= 255 then
-            return Q.say("Let me see your lead Pokémon. Travel together a little longer, then come see me again.")
+            return Q.say(L("sevii_daycare.let_me_see_your_lead_pok"))
         end
-        Q.say("You treat your Pokémon right. I think you can be entrusted with this.")
+        Q.say(L("sevii_daycare.you_treat_your_pok_mon_right"))
         s.seviiEggReserved = true
     end
-    if G.PartyCount() >= 6 then return Q.say("Your party is full. I'll keep this Egg for you.") end
-    if not G.GiveEgg(175) then return Q.say("I can't hand it over just now. Come back in a moment.") end
+    if G.PartyCount() >= 6 then return Q.say(L("sevii_daycare.your_party_is_full_ill_keep")) end
+    if not G.GiveEgg(175) then return Q.say(L("sevii_daycare.i_cant_hand_it_over_just")) end
     s.seviiEgg, s.seviiEggReserved = true, nil
-    Q.say("You received an Egg from the gentleman! Keep it in your party and walk with it.")
+    Q.say(L("sevii_daycare.you_received_an_egg_from_the"))
 end
 
 local daycare = require("daycare")
