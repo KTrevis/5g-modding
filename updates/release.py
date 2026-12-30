@@ -19,12 +19,11 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import changelog
 import generators
 import roms
-from native import imported_files, maps, theme
+from native import DEFAULT_MODS, imported_files, maps, mod_catalog, theme, validate_mods
 import model_patches
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-DEFAULT_MODS = (HERE / "mods.txt").read_text().split()
 
 
 def signing_key(home):
@@ -49,27 +48,6 @@ def package(public, files):
         tmp.write_bytes(blob)
         tmp.replace(dest)
     return {"sha256": digest, "size": len(blob), "files": sorted(files)}
-
-
-def mod_catalog(root=ROOT):
-    paths = sorted((root / "mods").glob("*/eidos_mod.json"))
-    catalog = {p.parent.name: json.loads(p.read_bytes()) for p in paths}
-    # Keep the existing Kanto load order, then list other mods alphabetically.
-    return {name: catalog[name] for name in dict.fromkeys([*DEFAULT_MODS, *catalog]) if name in catalog}
-
-
-def validate_mods(mods, catalog):
-    if not mods:
-        return "Select at least one mod."
-    if len(set(mods)) != len(mods):
-        return "Duplicate mod selection."
-    for name in mods:
-        if name not in catalog:
-            return f"Unknown mod - {name}"
-        missing = sorted(set(catalog[name].get("dependencies", [])) - set(mods))
-        if missing:
-            return f"{name} requires " + ", ".join(missing)
-    return True
 
 
 def follower_assets(folder, table):

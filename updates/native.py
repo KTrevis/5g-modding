@@ -12,6 +12,28 @@ from client_config import deploy_home, glitchtip_dsn, verify_client
 
 ROOT = Path(__file__).resolve().parents[1]
 EIDOS = ROOT / "eidos"
+DEFAULT_MODS = (ROOT / "updates/mods.txt").read_text().split()
+
+
+def mod_catalog(root=ROOT):
+    paths = sorted((root / "mods").glob("*/eidos_mod.json"))
+    catalog = {p.parent.name: json.loads(p.read_bytes()) for p in paths}
+    # Keep the existing Kanto load order, then list other mods alphabetically.
+    return {name: catalog[name] for name in dict.fromkeys([*DEFAULT_MODS, *catalog]) if name in catalog}
+
+
+def validate_mods(mods, catalog):
+    if not mods:
+        return "Select at least one mod."
+    if len(set(mods)) != len(mods):
+        return "Duplicate mod selection."
+    for name in mods:
+        if name not in catalog:
+            return f"Unknown mod - {name}"
+        missing = sorted(set(catalog[name].get("dependencies", [])) - set(mods))
+        if missing:
+            return f"{name} requires " + ", ".join(missing)
+    return True
 
 
 def imported_files():

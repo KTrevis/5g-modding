@@ -1,0 +1,19 @@
+---
+import { visibleDoc } from '../visibleDoc';
+import Icon from './Icon.astro';
+
+interface Props {
+  current: 'guide' | 'modding' | 'download' | 'play';
+}
+const { current } = Astro.props;
+const showDownloads = await visibleDoc('download');
+const target = current === 'play' ? '_blank' : undefined;
+---
+<a class="brand" href="/" aria-label="Home" target={target}>
+  <Icon name="dex" />
+</a>
+<nav class="spaces" aria-label="Wiki">
+  <a href="/" aria-current={current === 'guide' ? 'page' : undefined} target={target}>Guide</a>
+  <a href="/modding/" aria-current={current === 'modding' ? 'page' : undefined} target={target}>Modding</a>
+  {showDownloads && <a href="/download/" aria-current={current === 'download' ? 'page' : current === 'play' ? 'true' : undefined} target={target}>Play</a>}
+</nav>

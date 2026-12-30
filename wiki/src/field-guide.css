@@ -858,3 +858,23 @@ article .sl-anchor-link {
   padding: 9px 5px;
   border-bottom: 1px solid #34393e;
 }
+
+#shell.downloading main > .sl-flex {
+  max-width: 100%;
+}
+#shell.downloading {
+  grid-template-columns: minmax(0, 1fr);
+}
+.downloading :is(aside, .mobile, .find) {
+  display: none;
+}
+@media (max-width: 410px) {
+  header:has(.spaces a:nth-child(3)) {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .spaces:has(a:nth-child(3)) {
+    gap: 9px;
+    font-size: 17px;
+  }
+}

@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/check-public.mjs",
+    "build:play": "npm run generate && astro build --mode development --outDir ../build-web/wiki-local",
+    "test:public": "node --test scripts/public-output.test.mjs",
+    "play": "cd .. && ./scripts/assets/game-assets prepare && python3 eidos/web/prepare_import.py && cd wiki && npm run build:play && python3 ../eidos/web/serve.py --wiki",
     "preview": "astro preview",
     "generate": "node scripts/encounters.mjs && node scripts/modding.mjs",
     "predev": "npm run generate",

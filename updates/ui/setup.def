@@ -1,0 +1,8 @@
+// Shared by the SDL launcher, the artwork generator and the wiki.
+// Keep arguments JSON-compatible. Coordinates are in the 1080 x 640 artwork.
+K5_SLOT("black", "Black or White", "EN FR DE IT ES", 61, 474, 0)
+K5_SLOT("gold", "HeartGold or SoulSilver", "Japan", 405, 474, 1)
+K5_SLOT("sequel", "Black 2 or White 2", "EN FR DE IT ES", 749, 474, 9)
+K5_ROW(IMPORTED, 2)
+K5_ROW(IMPORTING, 5)
+K5_ROW(CHECKING, 6)

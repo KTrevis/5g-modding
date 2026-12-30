@@ -43,8 +43,27 @@ void kanto_close(KantoUI *ui)
     SDL_Quit();
 }
 
-static const SDL_FRect boxes[] = {
-    {0}, {61,474,270,76}, {405,474,270,76}, {749,474,270,76}, {754,508,270,76}
+/* The wiki reads the same coordinates and sprite rows as SDL. */
+static const struct {
+    SDL_FRect box;
+    int row;
+} buttons[] = {
+    {{0}, 0},
+#define K5_SLOT(key, name, region, x, y, row) {{x, y, 270, 76}, row},
+#define K5_ROW(key, row)
+#include "../../updates/ui/setup.def"
+#undef K5_SLOT
+#undef K5_ROW
+    {{754, 508, 270, 76}, 4}
+};
+_Static_assert(SDL_arraysize(buttons) == PLAY + 1, "Missing launcher slot");
+
+enum {
+#define K5_SLOT(key, name, region, x, y, row)
+#define K5_ROW(key, row) ROW_##key = row,
+#include "../../updates/ui/setup.def"
+#undef K5_SLOT
+#undef K5_ROW
 };
 
 static bool available(const KantoUI *ui, int id)
@@ -68,13 +87,13 @@ static int hit(KantoUI *ui, float x, float y)
 {
     SDL_FPoint point = {x, y};
     for (int id = PICK_BLACK; id <= PLAY; ++id)
-        if (available(ui, id) && SDL_PointInRectFloat(&point, boxes + id)) return id;
+        if (available(ui, id) && SDL_PointInRectFloat(&point, &buttons[id].box)) return id;
     return CHECK;
 }
 
 static void button(KantoUI *ui, int id, int row)
 {
-    SDL_FRect src = {0, 76.f * row, 270, 76}, dst = boxes[id];
+    SDL_FRect src = {0, 76.f * row, 270, 76}, dst = buttons[id].box;
     if (!ui->busy && ui->focus == id) {
         dst.x -= 6;
         dst.y -= 3;
@@ -150,13 +169,13 @@ int kanto_frame(KantoUI *ui)
         SDL_RenderFillRect(ui->renderer, NULL);
         button(ui, PLAY, 8);
     } else if (ui->ready) {
-        button(ui, PLAY, ui->updating ? 7 : ui->busy ? 6 : 4);
+        button(ui, PLAY, ui->updating ? 7 : ui->busy ? ROW_CHECKING : buttons[PLAY].row);
     } else {
         for (int id = PICK_BLACK; id <= PICK_SEQUEL; ++id) {
-            int row = id == PICK_BLACK ? 0 : id == PICK_GOLD ? 1 : 9;
-            if (!available(ui, id)) row = 2;
-            if (ui->busy == id) row = 5;
-            if (ui->busy == -1) row = 6;
+            int row = buttons[id].row;
+            if (!available(ui, id)) row = ROW_IMPORTED;
+            if (ui->busy == id) row = ROW_IMPORTING;
+            if (ui->busy == -1) row = ROW_CHECKING;
             button(ui, id, row);
         }
     }

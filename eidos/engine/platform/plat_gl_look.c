@@ -845,6 +845,11 @@ static int rt_of(EidosGl *g, Rt *r, int w, int h, int deep)
         glGenTextures(1, &r->tex);
         g->glGenFramebuffers(1, &r->fbo);
     }
+#ifdef EIDOS_WEB
+    /* Allocate on the source unit, rebound before each pass. Otherwise
+     * the first allocation can replace the integer ID sampler on unit 8. */
+    g->glActiveTexture(GL_TEXTURE0);
+#endif
     glBindTexture(GL_TEXTURE_2D, r->tex);
     if (deep) {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_R32F, w, h, 0, GL_RED, GL_FLOAT, NULL);

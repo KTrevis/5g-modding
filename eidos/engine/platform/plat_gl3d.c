@@ -1784,6 +1784,11 @@ static void backdrop_draw(EidosGl *g, const G3dBackdrop *b, int what)
     }
     g->glActiveTexture(GL_TEXTURE0);
     g->glUniform1i(g_bd.u_texture, 0);
+#ifdef EIDOS_WEB
+    /* The first batch can be untextured. WebGL checks even inactive
+     * branches for feedback from a newly allocated render target. */
+    glBindTexture(GL_TEXTURE_2D, 0);
+#endif
     glDisable(GL_STENCIL_TEST);
     if (v.front == 1 || what == BD_LEAVES) {
         front_depth_clear(&v);

@@ -56,3 +56,37 @@ functions, events, types, methods and constants.
 Both development and production builds compile each fenced Lua example with
 Lua 5.4 via Wasmoon. This checks syntax without running the examples. Use
 the Eidos mod checker for SDK initialization and dependency validation.
+
+## Downloads
+
+The local Play tab at `/download/` links to the five native installers on
+`https://mc.nikev.fr`. Set `K5_DOWNLOAD_URL` to preview another host.
+The Linux x86_64 installer uses the case-sensitive filename `linux.AppImage`.
+Keep installers outside `wiki/public/`. Every `npm run build` checks `dist/` for
+local game files, links and symlinks. Run `npm run test:public` to test the guard.
+
+## Local browser game
+
+Run `./eidos/web/build.sh` from the repository root, then `npm ci` and
+`npm run play` in this directory. Open http://127.0.0.1:8766/play/ and
+choose three local .nds files on first use. Select Black or White, Japanese
+HeartGold or SoulSilver, and Black 2 or White 2. Both Unova games support
+English, French, German, Italian and Spanish. Select Start game after import.
+Use Game files to replace a cartridge. The game and browser saves are separate.
+Clearing site data deletes both. A different installer recipe requires reimport. Guide, Modding and Play open in new tabs to keep the game alive.
+Use the expand button for a larger view and Escape to leave it.
+
+Keep `draft: true` in both `src/content/docs/download.mdx` and
+`src/content/docs/play.mdx`. The Play tab follows the downloads draft.
+The browser button follows the game draft.
+`npm run build:play` uses development mode to include drafts and writes
+`../build-web/wiki-local/`. The loopback server supplies the player,
+worker, Wasm module, mod files and conversion recipes. Play never mounts
+the host extraction. The browser runs the native Black/White installer and
+the update generators in a worker. It keeps extracted files and generated
+outputs in IndexedDB. A failed replacement leaves the previous import intact. Never expose this server or
+publish this build. The public build excludes both routes and their links.
+Browser saves are scoped to this origin, separate from the test harness on
+port 8765. For a disposable walking test, open
+http://127.0.0.1:8766/play/?test=wiki&pallet and start the game. Check that
+the player reaches Pallet Town and responds to keyboard or touch input.

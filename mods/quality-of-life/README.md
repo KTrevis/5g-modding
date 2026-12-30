@@ -4,7 +4,7 @@ Open **Settings → QoL** from the title screen. All switches except Infinite Ra
 
 - **Masuda Ditto** gives up to five extra shiny rolls when either parent is a Ditto from another Trainer. Different languages still grant the usual bonus when this switch is off. The bonuses never stack.
 - **Better Shinies** applies [350 custom shiny palettes](../better-shinies/README.md) to battles and matching followers. On by default. Restart after changing it. It does not affect shiny odds.
-- **Infinite Rare Candy** gives you one reusable Rare Candy (ID 677) per save when you regain control in the field. Look in Medicine. Switching it off prevents new grants and keeps existing items. Giving it to a Pokémon or discarding it does not grant another.
+- **Infinite Rare Candy** gives you one reusable Rare Candy (ID 677) per save when you regain control in the field. Look in Medicine. Switch it off and restart to remove it from the bag. Switch it back on and restart to restore it. A held or stored candy is removed when it returns to the bag while the option is off. Discarded candies are not replaced.
 - **Normal menu speed** pauses fast-forward in menus and choice prompts.
 - **Toggle running** makes B toggle running when no preference is saved.
 
