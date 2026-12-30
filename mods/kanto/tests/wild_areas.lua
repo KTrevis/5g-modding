@@ -29,7 +29,8 @@ end
 for line in io.lines("mods/kanto/kanto.txt") do
     local zone, name = line:match("^(%d+) %d+ %d+ (.*)")
     if name:match("^Route %d+$") or name:match("^Route %d+ %- %a+$") then
-        assert(shapes[tonumber(zone)], name .. " has no road")
+        -- The map draws Route 28 as a marker without a road.
+        assert(shapes[tonumber(zone)] or name == "Route 28", name .. " has no road")
     end
 end
 
