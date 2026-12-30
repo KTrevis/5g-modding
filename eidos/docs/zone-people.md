@@ -51,7 +51,27 @@ different, is removed and the game adds its own.
 
 A warp deletes every person, copies too. A battle keeps them where they are.
 
+## Characters a mod places
+
+The event files do not list the characters of `mods/actors/placement.lua`. `sdk/lua/actors.inc` shows them the same
+way, as guests:
+
+- `Patrol.Watch(spec)`, which `placement.place` calls, names the ones of the other zones within 34 tiles across and
+  24 up or down every 8 ticks, if their `when` allows it. The engine checks that the zone is on the player's map and
+  adds the guest off screen, or in view while the field opens.
+- A guest has no lease: no script moves it, and it cannot be talked to. Entering its zone gives it back to its
+  `SpawnNPC` call, in place. One with a `behavior` keeps the tile it had walked to.
+- A placed actor whose zone the player leaves on foot becomes a guest instead of being deleted.
+- A guest the mod no longer names goes after 60 ticks, once off screen. There are 24 at most, 24 people slots stay
+  free, and the actors of the player's zone take a guest's slot when there is no other.
+
+Actors a scene spawns by itself still go at the zone line.
+
 ## Tests
+
+`mods/actors/tests/guests.lua` checks which characters are named.
 
 `EIDOS_ZONE_PEOPLE_TRACE=1` logs each copy made, kept, handed back and
 removed, and the number of people when the field opens.
+
+Pressing A on a character of the next zone runs the `onInteract` of the tile it stands on, registered for the zone the player is in. A character whose `when` stops holding leaves at once.

@@ -73,7 +73,7 @@
 #define T_POOL_RESERVE 8
 
 /* How many avatars the port holds at once. */
-#define T_AVATAR_MAX 32
+#define T_AVATAR_MAX 48
 
 /* The first object's id the port gives its avatars. */
 #define T_OBJ_ID_BASE 0x8000u
@@ -919,7 +919,7 @@ int main(void)
         handle = bw_mod_avatar_create(T_SPRITE_HERO, 30, 30, T_DIR_DOWN);
         BW_REQUIRE("an avatar is made", handle != 0u);
     }
-    BW_CHECK_EQ("the port holds thirty-two",
+    BW_CHECK_EQ("the port holds forty-eight",
                 (long)bw_mod_avatar_count(), (long)T_AVATAR_MAX);
     BW_CHECK_EQ("and the pool has room for more",
                 (long)bw_mod_avatar_pool_free(),

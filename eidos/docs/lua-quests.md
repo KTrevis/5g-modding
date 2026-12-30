@@ -573,8 +573,9 @@ Store quest progress in `save.begin`. A terminal `save.done` reports
 `ok == 1` only after the native save and staged mod files have succeeded.
 Zero also covers intermediate steps. See [save recovery](mod-state.md#2-the-lifecycle).
 
-Initialization and game.new, save.load, save.begin and menu.open handlers
-get one million instructions each. Ordinary callbacks still get 200,000.
+Initialization gets four million instructions. The game.new, save.load,
+save.begin and menu.open handlers get one million each. Ordinary callbacks
+still get 200,000.
 Test the full quest snapshot and per-step callbacks separately.
 For an existing namespace supply both `decode(bytes)` and `encode(data)`.
 Empty bytes mean a new game. Hot reload keeps the current session.
