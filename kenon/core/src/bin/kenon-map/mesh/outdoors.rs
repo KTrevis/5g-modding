@@ -2,9 +2,10 @@ use super::*;
 
 #[cfg(test)]
 pub(super) fn geometry(rows: &[Row], origin: [usize; 2], atlas: &Atlas) -> Mesh {
-    outdoor_geometry(rows, origin, atlas, None, false, None, &|x, z| details::heading(ZONE, x, z))
+    outdoor_geometry(rows, origin, atlas, None, false, None, None, &|x, z| details::heading(ZONE, x, z))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn outdoor_geometry(
     rows: &[Row],
     [first, start]: [usize; 2],
@@ -12,6 +13,7 @@ pub(super) fn outdoor_geometry(
     road: Option<&RingRoad>,
     ice_cave: bool,
     margin: Option<PassMargin>,
+    trees: Option<TreeKind>,
     // Heading of the rock on a tile, counted from the corner of the block.
     heading: &dyn Fn(usize, usize) -> f32,
 ) -> Mesh {
@@ -325,7 +327,8 @@ pub(super) fn outdoor_geometry(
                 }
                 Tree | ForestTree => {
                     for col in x..end {
-                        m.tree(col as f32, top, if tile == ForestTree { 3. } else { 2. })
+                        let kind = trees.unwrap_or(TreeKind::Green);
+                        m.plant(col as f32, top, if tile == ForestTree { 3. } else { 2. }, kind);
                     }
                 }
                 _ => {}

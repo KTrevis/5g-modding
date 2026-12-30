@@ -1,5 +1,6 @@
 {
   "zone": 818,
+  "trees": "green",
   "details": [
     {"texture": "km154_091", "density": 0.015},
     {"texture": "ue_grass00", "density": 0.1},

@@ -28,7 +28,7 @@ impl Mesh {
                     if patch.terrain == Surface::Forest {
                         for row in (t..b).step_by(2) {
                             for col in (l..r).step_by(2) {
-                                self.tree(col as f32, row as f32, 2.);
+                                self.plant(col as f32, row as f32, 2., plan.dominant_tree());
                             }
                         }
                     }

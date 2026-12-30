@@ -22,6 +22,7 @@ mod tomb;
 mod vegetation;
 
 pub use block::block;
+pub use vegetation::TreeKind;
 use encoding::{display_list, encode_faces, encode_terrain};
 use outdoors::outdoor_geometry;
 #[cfg(test)]

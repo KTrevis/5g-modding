@@ -741,6 +741,7 @@ fn block_with(
             plan.ring_road.as_ref(),
             plan.ice_cave,
             plan.pass_margin,
+            plan.trees,
             &|x, z| details::heading(plan.zone, left + x, top + z),
         )
     };
@@ -869,7 +870,7 @@ fn block_with(
         mesh.margins(plan, index);
     }
     if plan.forest_edges {
-        mesh.forest_edges();
+        mesh.forest_edges(plan.dominant_tree());
     }
     if let Some([x, z]) = plan.double_gate {
         if z / 32 * (plan.width() / 32) + x / 32 == index {
@@ -1001,7 +1002,15 @@ fn block_with(
         bindings.push((draw.material, old, id, info));
     }
     let mut body = nsbmd::replace_map_lists(bmd, &lists).ok_or("Cannot re-encode block 3")?;
-    if template != TEMPLATES[0] {
+    // Keep tree cards double-sided and lit like the original, even when
+    // the available material slot previously held opaque ground.
+    let tree_layer = |id: &str| {
+        use kenon_core::trees::*;
+        [FIR, ROUND, AMBER, BLUE, FLOCCESY, GREEN].iter().find_map(|layers| {
+            layers.iter().position(|name| *name == id).map(|i| GREEN[i])
+        })
+    };
+    if template != TEMPLATES[0] || bindings.iter().any(|(_, _, id, _)| tree_layer(id).is_some()) {
         // Give every material the look it has in the usual template, or its
         // plain ground look, so the block matches its neighbours.
         let raw = b.member(Member { arc: 8, index: TEMPLATES[0] })?;
@@ -1013,6 +1022,10 @@ fn block_with(
                 continue;
             };
             let id = bindings.iter().find(|(m, ..)| *m == at).map_or(old, |(.., id, _)| id.as_str());
+            let layer = tree_layer(id);
+            if template == TEMPLATES[0] && layer.is_none() {
+                continue;
+            }
             // Water draws the same picture twice.
             let pass = passes.entry(id).or_default();
             let look = |id: &str, pass| {
@@ -1020,7 +1033,7 @@ fn block_with(
                     .filter(|&i| looks.materials[i].texture.as_deref() == Some(id));
                 same.nth(pass)
             };
-            let source = look(id, *pass).or_else(|| look("michi01b", 0)).ok_or("Missing ground look")?;
+            let source = look(layer.unwrap_or(id), *pass).or_else(|| look("michi01b", 0)).ok_or("Missing ground look")?;
             *pass += 1;
             nsbmd::copy_map_material(&mut body, at, usual, source)
                 .ok_or_else(|| format!("Cannot copy the look of {id}"))?;

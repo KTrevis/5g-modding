@@ -41,9 +41,12 @@ def publish(home, mode, bundle):
         holes.write_text(holes.read_text().replace("icon[(v*24+u)*4+3]=255", "icon[(v*24+u)*4+3]=128"))
     elif mode == "broken":
         holes.write_text('#include "input.h"\nint generate(const u8 *p,u32 n,u8 *o,u32 c){__builtin_trap();}\n')
-    # Only the optional sequel pass uses a local commercial cartridge.
+    # Exercise the tree bank from the local extraction until the sequel import test.
     jobs = json.loads((folder / "recipes.json").read_bytes())
     if mode != "sequel":
+        bank = jobs["champion_bank"]["inputs"]
+        bank[bank.index("rom/black2/361")] = "black/floccesy"
+        shutil.copyfile(generators.ROOT / "extract/black2/raw/361", home / "extract/floccesy")
         jobs = {k: v for k, v in jobs.items() if not any(i.startswith("rom/") for i in v.get("inputs", []))}
     (folder / "recipes.json").write_text(json.dumps(jobs))
     required = json.loads(roms.CONFIG.read_bytes()) if mode == "sequel" else []
