@@ -61,10 +61,40 @@ fn league_arch_leaves_three_tiles_clear_over_land_or_water() {
 }
 
 #[test]
+fn tree_groups_keep_both_widths_and_all_layers_across_blocks() {
+    let mut plan = Plan::blank();
+    plan.trees = Some(TreeKind::Floccesy);
+    plan.rows = vec![vec![Cell::Auto(Grass); 64]; 32];
+    for x in (16..56).step_by(4) {
+        plan.rows[8][x] = Cell::Auto(if x % 8 == 0 { Tree } else { ForestTree });
+    }
+    for z in (12..32).step_by(2) {
+        for x in (0..60).step_by(4) {
+            plan.rows[z][x] = Cell::Auto(Tree);
+        }
+    }
+    for left in [0, 32] {
+        let mesh = outdoor_geometry(
+            &plan.rows, [left, 0], &Atlas::new(), None, false, None,
+            plan.trees, &|_, _| 0.,
+        );
+        assert!(!mesh.0.contains_key(TreeKind::Green.layers()[0]));
+        for x in (16..56).step_by(4).filter(|x| (left..left + 32).contains(x)) {
+            let [side, crown, top] = TreeKind::Floccesy.layers();
+            let start = (x - left) as f32;
+            let width = if x % 8 == 0 { 2. } else { 3. };
+            for layer in [side, crown, top, "ki02c"] {
+                assert!(mesh.0[layer].iter().any(|(q, _)| q[0][0] == start && q[1][0] == start + width));
+            }
+        }
+    }
+}
+
+#[test]
 fn forest_edges_leave_the_northern_approach_and_paths_clear() {
     let mut mesh = Mesh::default();
-    mesh.forest_edges();
-    let crowns = &mesh.0["ki02dx"];
+    mesh.forest_edges(TreeKind::Round);
+    let crowns = &mesh.0["ki03dx"];
     assert_eq!(crowns.len(), 16 * 8);
     for (points, _) in crowns {
         let [x, _, z] = points[0];
@@ -83,8 +113,8 @@ fn plateau_steps_meet_the_landing_across_a_block_boundary() {
     rows[31][31..33].fill(Cell::Auto(Plateau));
     rows[32][31..33].fill(Cell::Auto(StairsNorth));
     for first in [0, 32] {
-        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None, false, None, &|_, _| 0.);
-        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None, false, None, &|_, _| 0.);
+        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None, false, None, None, &|_, _| 0.);
+        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None, false, None, None, &|_, _| 0.);
         let x = if first == 0 { 31. } else { 0. };
         let steps = &lower.0[STAIR_STONE];
         assert_eq!(steps.len(), 16);
@@ -185,7 +215,7 @@ fn pass_margin_extends_only_the_outer_block() {
         (PassMargin::South, 0, (0, 32)),
         (PassMargin::South, 32, (0, 38)),
     ] {
-        let mesh = outdoor_geometry(&rows, [0, start], &Atlas::new(), None, false, Some(margin), &|_, _| 0.);
+        let mesh = outdoor_geometry(&rows, [0, start], &Atlas::new(), None, false, Some(margin), None, &|_, _| 0.);
         let z = mesh.0["grass01ax"]
             .iter()
             .flat_map(|(points, _)| points.map(|p| p[2] as i32));
@@ -711,7 +741,7 @@ fn pit_rims_follow_cave_materials_without_changing_the_opening() {
     rows[8][11] = Cell::Auto(CavePit);
     let mut stone = geometry(&rows, [0, 0], &Atlas::new());
     stone.cave_palette(CavePalette::Slate);
-    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, &|_, _| 0.);
+    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, None, &|_, _| 0.);
     assert_eq!(stone.0[PIT_WALL], ice.0[PIT_WALL]);
     assert_eq!(stone.0[BACKDROP], ice.0[BACKDROP]);
     let rim = &stone.0[CavePalette::Slate.materials()[2]];
@@ -742,7 +772,7 @@ fn ice_cave_keeps_the_water_and_walk_plane() -> Result<()> {
     rows[6][8] = Cell::Auto(CaveRock);
     rows[7][9] = Cell::Auto(Water);
     let stone = geometry(&rows, [0, 0], &Atlas::new());
-    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, &|_, _| 0.);
+    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, None, &|_, _| 0.);
     assert_eq!(stone.0[CAVE_FLOOR], ice.0[btx::FROST]);
     assert_eq!(stone.0["sea_mizu1"], ice.0["sea_mizu1"]);
     assert!(!ice.0.contains_key(ROCK_FACE));
@@ -1186,7 +1216,7 @@ fn rocks_turn_by_tile_and_stay_on_it() {
             row[36..44].fill(Cell::Auto(terrain));
         }
         let build = |rows: &[Row], first| {
-            outdoor_geometry(rows, [first, 0], &Atlas::new(), None, ice, None, &heading)
+            outdoor_geometry(rows, [first, 0], &Atlas::new(), None, ice, None, None, &heading)
         };
         let mesh = build(&rows, 32);
         // Side by side rocks touch at most: each one keeps every face on its tile.

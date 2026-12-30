@@ -69,6 +69,17 @@ pub fn load(b: &Bridge) -> Result<Atlas> {
     if atlas.is_empty() {
         return Err("No texture supports all four seasons".into());
     }
+    use kenon_core::trees::*;
+    let sheets = packs::tree_sheets(b)?;
+    for (index, names, aliases) in SHEETS {
+        let bytes = &sheets[&(index, aliases == FLOCCESY)];
+        let sheet = g3d::Tex0::parse(g3d::container_block(bytes, b"TEX0").ok_or("Missing tree sheet")?)
+            .ok_or("Invalid tree sheet")?;
+        for (name, alias) in names.into_iter().zip(aliases) {
+            let slot = sheet.textures.iter().position(|t| t.name == name).ok_or("Missing tree layer")?;
+            atlas.insert(alias.into(), Surface::new(sheet.decode(slot).ok_or("Invalid tree layer")?));
+        }
+    }
     Ok(atlas)
 }
 

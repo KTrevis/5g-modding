@@ -1,4 +1,35 @@
 use super::*;
+use kenon_core::trees;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum TreeKind {
+    Green,
+    Round,
+    Fir,
+    Amber,
+    Blue,
+    Floccesy,
+}
+
+impl TreeKind {
+    pub(crate) fn layers(self) -> [&'static str; 3] {
+        match self {
+            Self::Green => trees::GREEN,
+            Self::Round => trees::ROUND,
+            Self::Fir => trees::FIR,
+            Self::Amber => trees::AMBER,
+            Self::Blue => trees::BLUE,
+            Self::Floccesy => trees::FLOCCESY,
+        }
+    }
+}
+
+impl Plan {
+    pub(super) fn dominant_tree(&self) -> TreeKind {
+        self.trees.unwrap_or(TreeKind::Green)
+    }
+}
 
 impl Mesh {
     pub(super) fn hedge(&mut self, rows: &[Row], x: usize, z: usize) {
@@ -52,7 +83,7 @@ impl Mesh {
 
     // Continue the forest beyond the playable block, including the corners
     // visible when looking north. The northern approach owns its full width.
-    pub(super) fn forest_edges(&mut self) {
+    pub(super) fn forest_edges(&mut self, kind: TreeKind) {
         for x in [-12., 32.] {
             self.floor("grass01ax", x, -10., 0., 12., 42.);
         }
@@ -60,8 +91,8 @@ impl Mesh {
             let west = if z < 0 { -2 } else { -1 };
             for offset in [0, 2, 4, 6] {
                 let x = west - offset;
-                self.tree(x as f32, z as f32, 2.);
-                self.tree((30 - x) as f32, z as f32, 2.);
+                self.plant(x as f32, z as f32, 2., kind);
+                self.plant((30 - x) as f32, z as f32, 2., kind);
             }
         }
     }
@@ -87,10 +118,15 @@ impl Mesh {
     }
 
     pub(super) fn tree(&mut self, x: f32, z: f32, width: f32) {
+        self.plant(x, z, width, TreeKind::Green);
+    }
+
+    pub(super) fn plant(&mut self, x: f32, z: f32, width: f32, kind: TreeKind) {
+        let [side, crown, top] = kind.layers();
         let depth = width.min(2.);
         let scale = if width == 1. { 0.3 } else { 1. };
         // Crossed vertical sheets and horizontal crowns, like ki02 on Route 1.
-        for (mat, y) in [("ki02c", 0.0625), ("ki02bx", 1.375), ("ki02dx", 2.90625)] {
+        for (mat, y) in [("ki02c", 0.0625), (crown, 1.375), (top, 2.90625)] {
             self.quad(
                 mat,
                 [
@@ -104,7 +140,7 @@ impl Mesh {
             );
         }
         self.quad(
-            "ki02ax",
+            side,
             [
                 [x, 0., z + depth / 2.],
                 [x + width, 0., z + depth / 2.],
@@ -115,7 +151,7 @@ impl Mesh {
             64.,
         );
         self.quad(
-            "ki02ax",
+            side,
             [
                 [x + width / 2., 0., z],
                 [x + width / 2., 0., z + depth],

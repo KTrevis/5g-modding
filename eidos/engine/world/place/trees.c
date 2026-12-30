@@ -12,6 +12,7 @@
  * k_tree_shadow_names: the shadow a card tree lays on the ground (ki00c2, ki02c). */
 static const char *const k_tree_names[] = {
     "ki00a2", "ki00b2", "ki00d2", "ki02ax", "ki02bx", "ki02dx", "ki03ax", "ki03bx", "ki03dx",
+    "ki04ax", "ki04bx", "ki04dx", "ki05ax", "ki05bx", "ki05dx", "ki06ax", "ki06bx", "ki06dx",
     "wf_tree_a", "wf_tree_a2", "wf_tree_b", "wf_tree_c", "wf_tree_k",
     "dtree_01_01", "dtree_02_01", "dtree_02_02", "stump_01_01", "stump_01_02", "stump_02_01", "stump_02_02",
 };

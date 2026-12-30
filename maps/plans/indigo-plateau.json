@@ -1,5 +1,6 @@
 {
   "zone": 754,
+  "trees": "fir",
   "details": [
     {"texture": "ue_grass00", "density": 0.08},
     {"texture": "michi_isi", "density": 0.06},
