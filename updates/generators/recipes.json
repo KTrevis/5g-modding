@@ -94,16 +94,39 @@
     "limit": 110600,
     "sha256": "b918d46989cdebe330b5d8b01bcf116e64a41259f2d9991c6f16e66671172b29"
   },
+  "trees_282": {
+    "module": "champion",
+    "inputs": [
+      "u32/282",
+      "base/a/0/1/4/282",
+      "black/data/a/0/1/4"
+    ],
+    "output": "a/0/1/4/282",
+    "limit": 262144,
+    "sha256": "03f6920b41f23af345d22394ba176e6e29b9224ca6f5c87716fab7679288f158"
+  },
+  "trees_283": {
+    "module": "champion",
+    "inputs": [
+      "u32/283",
+      "base/a/0/1/4/283",
+      "black/data/a/0/1/4"
+    ],
+    "output": "a/0/1/4/283",
+    "limit": 262144,
+    "sha256": "e152f1003bb37c4efca586f7a77b3b86e284cd823b6408dba0780325ecc17903"
+  },
   "champion_bank": {
     "module": "champion",
     "inputs": [
       "base/a/0/1/4/284",
       "raw/a/0/4/4",
-      "black/data/a/0/1/4"
+      "black/data/a/0/1/4",
+      "rom/black2/361"
     ],
     "output": "a/0/1/4/284",
     "limit": 262144,
-    "sha256": "0520bd573f3b54b7f6e6b9cb975af7cd59743fbf38ac2477a6bb405624411d7f"
+    "sha256": "382384c3637916daa68000c907e832825773e4f38cff7840a3f0c7704f650acb"
   },
   "station_hall": {
     "module": "station",
