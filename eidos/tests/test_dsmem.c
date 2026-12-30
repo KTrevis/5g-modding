@@ -61,6 +61,28 @@ static void vram_all_off(void)
 
 /* ------------------------------------------------------------------ */
 
+static int test_field_heap(void)
+{
+    static u8 occupied;
+    u8 *p;
+
+    bw_ds_register(BW_DS_FIELD_BASE + 0x20000u, &occupied, 1, "field conflict");
+    PTR_EQ("field rejects overlap", bw_ds_prepare_field_heap(), NULL);
+    BW_REQUIRE("no reservation on conflict", !bw_ds_game_ptr(bw_ds_ptr(BW_DS_FIELD_BASE)));
+    bw_ds_unregister(BW_DS_FIELD_BASE + 0x20000u);
+    p = bw_ds_prepare_field_heap();
+    BW_REQUIRE("field reserved", p != NULL);
+    PTR_EQ("field base", p, bw_ds_field_heap());
+    memset(p, 0xA5, BW_DS_FIELD_SIZE);
+    BW_CHECK_EQ("field address", bw_ds_addr_of(p), BW_DS_FIELD_BASE);
+    BW_REQUIRE("field bounds", bw_ds_game_ptr(p) && bw_ds_game_ptr(p + BW_DS_FIELD_SIZE - 1)
+               && !bw_ds_game_ptr(p - 1) && !bw_ds_game_ptr(p + BW_DS_FIELD_SIZE));
+    bw_ds_reset();
+    PTR_EQ("reset releases field", bw_ds_field_heap(), NULL);
+    BW_REQUIRE("old field invalid", !bw_ds_game_ptr(p));
+    return 0;
+}
+
 static int test_regions(void)
 {
     u8 *p;
@@ -578,7 +600,7 @@ int main(int argc, char **argv)
                bw_ds_try_ptr(0x04000000u) == NULL);
     bw_ds_reset();
 
-    if (test_regions() != 0 || test_registry() != 0 || test_hooks() != 0
+    if (test_field_heap() != 0 || test_regions() != 0 || test_registry() != 0 || test_hooks() != 0
         || test_vram() != 0 || test_reset() != 0 || test_contracts() != 0) {
         BW_REPORT("test_dsmem");
     }

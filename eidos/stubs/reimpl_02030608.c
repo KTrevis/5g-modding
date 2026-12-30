@@ -23,7 +23,8 @@
  * before the heaps.  cmake/boot.cmake lists the matched file as replaced.
  *
  * One addition: room for the two more map blocks the one-screen layout
- * loads on wide screens (sdk/map_edges.c).  Heap 1, which the field heap
+ * loads on wide screens (sdk/map_edges.c). Prefer a dedicated field heap
+ * in extended RAM. If unavailable, heap 1, which the field heap
  * is carved from, grows by that room.  The game's heaps leave about 150 KB
  * of arena 0 free, short of it, so arena 0 first reaches up to 0x023FF000
  * instead of 0x023E0000.  On the DS that 124 KB is the ARM7's part of main
@@ -51,7 +52,7 @@ int   OS_IsRunOnTwl(void);
 u16   sub_02030524(void);
 void  OS_Terminate(void);
 void  sub_02030608(const struct BwEnvRes *res, u32 count, u32 idCount, u32 extra);
-/* sdk/map_edges.c: the room of the two more map blocks, and whether heap 1 has it */
+/* sdk/map_edges.c: the room of the two more map blocks, and whether the field has it */
 unsigned eidos_map_edges_game_heap(void);
 void     eidos_map_edges_grant(int granted);
 
@@ -78,7 +79,8 @@ void sub_02030608(const struct BwEnvRes *res, u32 count, u32 idCount, u32 extra)
     int ok;
 
     if (more != 0u && count >= 2u && count <= 4u && !OS_IsRunOnTwl()
-        && OS_GetArenaHi(0) == bw_ds_try_ptr(ARENA_HI_NTR) && bw_ds_try_ptr(ARENA_HI_MORE) != NULL) {
+        && OS_GetArenaHi(0) == bw_ds_try_ptr(ARENA_HI_NTR)
+        && !bw_ds_prepare_field_heap() && bw_ds_try_ptr(ARENA_HI_MORE) != NULL) {
         u32 i;
 
         for (i = 0; i < count; i++) {
@@ -92,7 +94,7 @@ void sub_02030608(const struct BwEnvRes *res, u32 count, u32 idCount, u32 extra)
         }
     }
     ok = sub_0202FC48(use, (u16)count, (u16)idCount, extra);
-    eidos_map_edges_grant(ok != 0 && use == grown);
+    eidos_map_edges_grant(ok != 0 && (bw_ds_field_heap() || use == grown));
     (void)OS_GetArenaLo(0);
     (void)OS_GetArenaHi(0);
     if (ok != 0) {

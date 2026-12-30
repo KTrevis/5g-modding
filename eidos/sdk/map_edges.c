@@ -16,11 +16,9 @@
  *    map types (7, 8, 11).
  *
  *    Two more blocks need room the game's heaps do not have: their buffers
- *    are 0x1B008 bytes each.  The field heap grows by them
- *    (eidos_map_edges_heap), and so does heap 1, which it is carved from,
- *    at boot (stubs/reimpl_02030608.c: arena 0 reaches into the ARM7's part
- *    of main RAM for it).  When that room could not be had the window stays
- *    2 x 2.
+ *    are 0x1B008 bytes each.  The field uses extended RAM
+ *    or, as a fallback, a larger heap 1 (stubs/reimpl_02030608.c).
+ *    Without either the window stays 2 x 2.
  *  - Cells of the grid with no block at all, where the sky showed.  The
  *    game fills the space around its places with blocks of no zone
  *    (forest, sea, desert: the cells between Nacrene and Pinwheel, the sea
@@ -42,6 +40,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "dsmem.h"
 #include "plat_thread.h"
 #include "port.h"
 #include "vfs.h"
@@ -149,7 +148,7 @@ static const OutsideCell k_outside[] = {
  * longer allocate a full tile buffer (stubs/reimpl_02040B94.c). */
 #define FIELD_MENU_ROOM 0x10000u
 
-static int g_granted;                   /* heap 1 got both reserves at boot */
+static int g_granted;                   /* the field has both reserves */
 
 static int on(void)
 {
@@ -175,8 +174,8 @@ void eidos_map_edges_grant(int granted)
 {
     g_granted = granted;
     if (trace()) {
-        fprintf(stderr, "map edges: the game's heap 1 %s the room of two more map blocks\n",
-                granted ? "has" : "does not have");
+        fprintf(stderr, "map edges: field memory: %s\n", bw_ds_field_heap() ? "extended RAM" :
+                granted ? "expanded heap 1" : "original heap 1");
     }
 }
 

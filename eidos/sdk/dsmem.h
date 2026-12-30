@@ -54,8 +54,15 @@ void *bw_ds_ptr(u32 addr);
 /* As bw_ds_ptr, but returns NULL instead of panicking (for probes). */
 void *bw_ds_try_ptr(u32 addr);
 
-/* Whether `p` points into the game's main RAM as the NTR sees it (its first
- * 4 MiB), wherever the host keeps it: at 0x02000000 with identity mapping,
+/* The NTR field uses a separate block in extended RAM, above the badge
+ * case at 0x02800000..0x0287FFFF and below DTCM and the system area. */
+#define BW_DS_FIELD_BASE 0x02900000u
+#define BW_DS_FIELD_SIZE 0x00400000u
+void *bw_ds_prepare_field_heap(void);
+void *bw_ds_field_heap(void);
+
+/* Whether `p` points into the first 4 MiB or the active field reservation,
+ * wherever the host keeps it: at 0x02000000 with identity mapping,
  * in a movable host block otherwise (the Vita).  A game pointer read out of
  * the game's records passes; a stray number does not. */
 int bw_ds_game_ptr(const void *p);

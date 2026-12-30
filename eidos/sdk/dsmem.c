@@ -113,6 +113,7 @@
 /* ------------------------------------------------------------------ */
 
 static int g_ready;
+static u8 *g_field_heap;
 
 /* -1 before the first reset decided it, 0 movable blocks, 1 identity */
 static int g_identity = -1;
@@ -1013,6 +1014,26 @@ static u8 *main_ptr(u32 addr)
     return g_main + off;
 }
 
+void *bw_ds_prepare_field_heap(void)
+{
+    const u32 end = BW_DS_FIELD_BASE + BW_DS_FIELD_SIZE;
+    u32 addr;
+
+    /* Game allocations access the whole block directly. Movable RAM is
+     * committed in pieces, so probing the two endpoints is insufficient. */
+    if (!g_ready || bw_ds_registered(BW_DS_FIELD_BASE, BW_DS_FIELD_SIZE)) return NULL;
+    for (addr = BW_DS_FIELD_BASE; addr < end; addr += MAIN_PIECE_SIZE) {
+        if (main_ptr(addr) == NULL) return NULL;
+    }
+    g_field_heap = g_main + (BW_DS_FIELD_BASE - BW_DS_MAIN_BASE);
+    return g_field_heap;
+}
+
+void *bw_ds_field_heap(void)
+{
+    return g_field_heap;
+}
+
 void *bw_ds_try_ptr(u32 addr)
 {
     const struct RegEntry *e;
@@ -1070,7 +1091,8 @@ int bw_ds_game_ptr(const void *p)
 {
     uintptr_t a = (uintptr_t)p, base = (uintptr_t)g_main;
 
-    return g_main != NULL && a >= base && a - base < 0x00400000u;
+    return (g_main != NULL && a >= base && a - base < 0x00400000u)
+        || (g_field_heap != NULL && a - (uintptr_t)g_field_heap < BW_DS_FIELD_SIZE);
 }
 
 void *bw_ds_ptr(unsigned int addr);
@@ -1360,6 +1382,7 @@ void bw_ds_reset(void)
     } else {
         bw_vm_discard(g_main, BW_DS_MAIN_SIZE);
     }
+    g_field_heap = NULL;
     memset(g_main_committed, 0, sizeof(g_main_committed));
     if (g_identity == 1) {
         /* Every byte is reachable without bw_ds_ptr (a DS address read out

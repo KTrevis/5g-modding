@@ -19,12 +19,15 @@
  * writes r2, so the size reaches the child-heap constructor untouched.  A
  * host compiler passes what the C says: two arguments, and the callee reads
  * an indeterminate third.  So this file says the third argument out loud;
- * everything else is the matched C: the same guard, the same failure arm
+ * the normal allocator keeps the same guard and failure arm
  * (the manager's error code to 0x020306A0, which stops the console for any
  * code but 0).  cmake/boot.cmake lists the matched file as replaced.
  */
 
 #include "stubs.h"
+#include "dsmem.h"
+
+void sub_02030678(void *block, u32 size, u32 id);
 
 int  sub_0202FDC4(u32 src, u32 dst, u32 param);
 u16  sub_02030524(void);
@@ -33,6 +36,13 @@ void sub_0203064C(u32 parent, u32 child, u32 size);
 
 void sub_0203064C(u32 parent, u32 child, u32 size)
 {
+    /* FIELDMAP_ProcInit creates 0x15 from heap 1. Register the whole
+     * reservation so map assets and menus can share its free space.
+     * GFL_HEAP_Delete already handles externally backed heaps on exit. */
+    if (parent == 1 && child == 0x15 && size <= BW_DS_FIELD_SIZE && bw_ds_field_heap()) {
+        sub_02030678(bw_ds_field_heap(), BW_DS_FIELD_SIZE, child);
+        return;
+    }
     if (sub_0202FDC4(parent, child, size) != 0) {
         return;
     }
