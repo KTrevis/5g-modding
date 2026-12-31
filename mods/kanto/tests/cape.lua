@@ -4,7 +4,7 @@ local hooks, entries, state, actors, bag = {}, {}, {}, {}, {}
 local zone, saved, pos, facing, messages = 458, "", {}, 0, {}
 local tick, interact, battle, ask, answer, choices, failPod
 local outcome, whiteouts, starts, rewards = 0, 0, {}, {}
-local items = require("items")
+local items = require("data.items")
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -122,8 +122,8 @@ end, {playerIdle = yes, dexPage = function(id, t)
     return t == 16 and 1 or 0
 end})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("cape_fields")}
-require("cape")
+Q.state {fields = require("campaign.fields.cape_fields")}
+require("zones.cerulean.cape")
 Q.register()
 local function finish()
     for _ = 1, 200 do

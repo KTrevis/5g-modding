@@ -103,7 +103,7 @@ end, {playerIdle = yes, position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
 Q.state {fields = {beatGiovanniGym = "boolean", beatBrock = "boolean", chenParcel = "string",
     beatRoute22Early = "boolean", beatRoute22Final = "boolean", starterChoice1g = "number", rivalName = "string"}}
-require("route22")
+require("zones.viridian.route22")
 Q.register()
 local function enter(id)
     zone, actors, music = id, {}, 1018

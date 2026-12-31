@@ -165,7 +165,7 @@ class Atlas(unittest.TestCase):
                             self.assertTrue({"fence", "water"} & set(sides), (path.name, x, z))
 
     def test_trainers_look_somewhere_open(self):
-        script = ('package.path="mods/kanto/?.lua" for id,l in pairs(require("trainer_looks")) '
+        script = ('package.path="mods/kanto/?.lua" for id,l in pairs(require("data.trainer_looks")) '
                   'do print(id,l.sight,table.concat(l.dirs or {}," ")) end')
         lines = subprocess.check_output(["lua", "-e", script], cwd=ROOT, text=True)
         looks = {name: (int(sight), [int(d) for d in dirs.split()])

@@ -37,7 +37,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/vermilion_krabby.lua")
+dofile("mods/kanto/zones/vermilion/vermilion_krabby.lua")
 enter()
 idle()
 local first, second = live["krabby-1"], live["krabby-2"]

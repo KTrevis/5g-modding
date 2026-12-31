@@ -34,7 +34,7 @@ package.loaded["mods.actors.patrol"] = {
         return ghost
     end,
 }
-dofile("mods/kanto/lavender_gastly.lua")
+dofile("mods/kanto/zones/lavender/lavender_gastly.lua")
 enter()
 idle()
 assert(not next(live))

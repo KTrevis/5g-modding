@@ -12,7 +12,7 @@ Mod = {Game={
     SetTileBlocked=function(x,z,b) assert(x==18 and z==10) blocked=b return true end,
     MoveProp=yes, PlayCry=function(id) assert(id==35) cries=cries+1 end,
 }, On=function(name, fn) hooks[name]=fn end}
-local codec = require("mods.scenario-kit.storage")({moon={flat=true,fields=require("moon_fields")}})
+local codec = require("mods.scenario-kit.storage")({moon={flat=true,fields=require("campaign.fields.moon_fields")}})
 local Q = {data=state, active=function() return false end, say=noop, waitForWalk=noop,
     player={position=function() return player end, walkTo=function(_,x,z) player={x=x,z=z} return true end,
         receiveItem=function(_,id) if not full then item=id return true end end},
@@ -29,7 +29,7 @@ package.loaded["mods.actors.speaker"] = function(_,fn) fn() end
 package.loaded["mods.shop-kit.shop"] = function()
     return {counter=function(spec) stock=spec.offers return function() sale=true end end}
 end
-package.loaded.actors = {onEnter=function(zone,fn) if zone==983 then entered[#entered+1]=fn end end,
+package.loaded["characters.actors"] = {onEnter=function(zone,fn) if zone==983 then entered[#entered+1]=fn end end,
     place=function(spec)
         npcs[spec.id]=spec
         return noop
@@ -40,7 +40,7 @@ package.loaded["mods.actors.patrol"] = {Move=M, SpawnNPC=function(spec)
     spawned=spawned+1
     return {Play=yes,Face=yes,Alert=yes,Despawn=yes}
 end}
-require("moon_square")
+require("zones.moon.moon_square")
 local function load()
     local saved = codec.decode(codec.encode(state))
     for k in pairs(state) do state[k]=nil end

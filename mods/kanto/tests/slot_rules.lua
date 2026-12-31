@@ -1,5 +1,5 @@
 package.path = "mods/kanto/?.lua;" .. package.path
-local rules = require("slot_rules")
+local rules = require("systems.casino.slot_rules")
 -- Center row examples from the three independent HeartGold strips.
 local function prize(stops, cost, expected, jackpot, free)
     local gain,_,kind,replay = rules.score(stops,cost,6)

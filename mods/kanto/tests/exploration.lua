@@ -16,9 +16,9 @@ local Q = {
     reward = function(id) assert(id == 50) rewards = rewards + 1 end,
 }
 package.loaded["mods.scenario-kit.quest"] = Q
-package.loaded.actors = {place = function(p) placements[p.id] = p end}
-require("exploration")
-local journal = require("field_journal")
+package.loaded["characters.actors"] = {place = function(p) placements[p.id] = p end}
+require("campaign.exploration")
+local journal = require("systems.field.field_journal")
 local first = placements["journal-1"].talk
 first()
 assert(not s.fieldNotes)

@@ -51,11 +51,11 @@ end
 entries[6]={zone=zone,id="kenon_duel",x=96,z=47,sprite=11,dir=3,behavior="still",radius=1,
     name="Jo",class=2,range=3,before="Ready?",after="Hi!",defeat="Well played!",party={{21,14,51,64,45,31,43}}}
 package.loaded.kenon_npcs=entries
-require("trainer").fight=function(_, name, class, party)
+require("systems.trainers.trainer").fight=function(_, name, class, party)
     assert(name=="Jo" and class==2 and party[1][7]==43 and message=="Ready?")
     return true
 end
-local editor=require("editor_actors")
+local editor=require("characters.editor_actors")
 editor.declare(fields)
 assert(fields.kenon_duel=="boolean" and not fields.kenon_turn)
 assert(not pcall(editor.declare,fields))

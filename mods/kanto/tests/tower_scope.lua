@@ -62,8 +62,8 @@ end, {playerIdle = yes, startBattle = function(id, level, profile)
 end})
 local Q = require("mods.scenario-kit.quest")
 Q.state {fields = {beatGhostMarowak = "boolean", rescuedFuji = "boolean", beatSilphBoss = "boolean", gotSilphScope = "boolean"}}
-package.loaded.tower_floors = {purified = function(x, z) return x == 13 and z == 12 end}
-require("tower_scope")
+package.loaded["zones.lavender.tower_floors"] = {purified = function(x, z) return x == 13 and z == 12 end}
+require("zones.lavender.tower_scope")
 Q.register()
 local function step(x, z)
     pos = {x = x, z = z}

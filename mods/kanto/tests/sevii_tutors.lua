@@ -19,8 +19,8 @@ Mod={Game={
         return id<=2 and 2 or id<=4 and 4 or id<=12 and 1 or 0
     end,
 }}
-package.loaded.actors={place=function(a) actors[a.id]=a end}
-package.loaded.items={nugget=92}
+package.loaded["characters.actors"]={place=function(a) actors[a.id]=a end}
+package.loaded["data.items"]={nugget=92}
 package.loaded["mods.scenario-kit.quest"]={
     data=state, say=function(s) last=s end,
     ask=function() return table.remove(answers,1) end,
@@ -33,7 +33,7 @@ package.loaded["mods.scenario-kit.quest"]={
     reward=function(id) assert(id==92) bag[id]=bag:Count(id)+1 end,
     player={receiveItem=function(_,id) assert(id==92) return not fail end},
 }
-require("sevii_tutors")
+require("zones.sevii.sevii_tutors")
 local teach,remind=actors["brink-master"].talk,actors["island-reminder"].talk
 teach()
 assert(mon.move4==0 and last:match("Venusaur"))
@@ -82,5 +82,5 @@ fail=false
 after.talk()
 after.talk()
 assert(bag[92]==1)
-for k,t in pairs(require("sevii_tutors_fields")) do assert(type(state[k])==t,k) end
+for k,t in pairs(require("campaign.fields.sevii_tutors_fields")) do assert(type(state[k])==t,k) end
 print("Sevii tutors and prospecting OK")

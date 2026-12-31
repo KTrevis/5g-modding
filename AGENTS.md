@@ -17,7 +17,7 @@
 
 # Trainer pictures
 
-- Never replace a trainer picture, versus banner or class name of Black. Give each new trainer a class of its own in `mods/kanto/eidos/tables/trainer_classes.txt` and [classes.lua](mods/kanto/classes.lua). Its pictures and names use the numbers after the game's. See [the table's format](eidos/docs/game-tables.md#trainer_classestxt).
+- Never replace a trainer picture, versus banner or class name of Black. Give each new trainer a class of its own in `mods/kanto/eidos/tables/trainer_classes.txt` and [classes.lua](mods/kanto/data/classes.lua). Its pictures and names use the numbers after the game's. See [the table's format](eidos/docs/game-tables.md#trainer_classestxt).
 
 # Dialogue
 

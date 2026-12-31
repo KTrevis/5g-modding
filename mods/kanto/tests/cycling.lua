@@ -84,8 +84,8 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("cycling_fields")}
-require("cycling")
+Q.state {fields = require("campaign.fields.cycling_fields")}
+require("zones.routes.cycling")
 Q.register()
 local function finish()
     for _ = 1, 150 do
@@ -122,7 +122,7 @@ local function talk(id)
     finish()
 end
 
-local items = require("items")
+local items = require("data.items")
 enter(536)
 local function blocked()
     talk("cutRoute16")

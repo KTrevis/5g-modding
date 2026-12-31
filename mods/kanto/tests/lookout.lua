@@ -4,7 +4,7 @@ local zone, fallback = 523, nil
 local G = {Zone = function() return zone end, PlaySound = function(seq) assert(seq == 1351) end}
 package.loaded["mods.scenario-kit.quest"] = {say=function(text) fallback=text end}
 Mod = {Game=G}
-local observe = require("lookout")
+local observe = require("zones.routes.lookout")
 local size = 768 + 384*216
 local views = {
     sleep={524,4240}, pier={524,63,63}, cave={521,50}, fish={524,63,129},

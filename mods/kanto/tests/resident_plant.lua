@@ -25,7 +25,7 @@ package.loaded["mods.actors.patrol"] = {
         return ball
     end,
 }
-dofile("mods/kanto/resident_plant.lua")
+dofile("mods/kanto/zones/plant/resident_plant.lua")
 for slots=0,2 do
     capacity, actors, attempts = slots, {}, 0
     enter()

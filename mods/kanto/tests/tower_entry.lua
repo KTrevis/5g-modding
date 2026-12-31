@@ -89,10 +89,10 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
-local fields = require("rivals_fields")
+local fields = require("campaign.fields.rivals_fields")
 fields.starterChoice1g, fields.rescuedFuji = "number", "boolean"
 Q.state{fields = fields}
-require("tower_entry")
+require("zones.lavender.tower_entry")
 Q.register()
 
 local function finish()

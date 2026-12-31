@@ -56,22 +56,22 @@ function Q.walk(actor,actions)
 end
 package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.actors.patrol"] = Patrol
-package.loaded.actors = {place=function(spec) assert(not specs[spec.id]) specs[spec.id]=spec end,
+package.loaded["characters.actors"] = {place=function(spec) assert(not specs[spec.id]) specs[spec.id]=spec end,
     onEnter=function(zone,fn) entries[zone]=fn end, leave=function(actor) actor:Despawn() end}
-package.loaded.field_moves = {user=function(move)
+package.loaded["systems.field.field_moves"] = {user=function(move)
     assert(move==127)
     if party[1] and party[1].move1==127 then return party[1],1 end
     return nil,"party"
 end,strength=function() return strong end,use=function() return answer==1 end}
 package.loaded["mods.visual-effects.field"] = {run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
-package.loaded.rival_music = function() return function() end end
-package.loaded.trainer = {fight=function(id,_,class,partySpec,profile)
+package.loaded["systems.trainers.rival_music"] = function() return function() end end
+package.loaded["systems.trainers.trainer"] = {fight=function(id,_,class,partySpec,profile)
     assert(class==120 and profile.defeat and #partySpec==({emberBones=2,emberClaws=4,["ice-three"]=3})[id])
     count=count+1
     return win
 end,place=function(spec) trainers[spec.id]=spec end}
-require("sevii_ember")
-require("sevii_ruins")
+require("zones.sevii.sevii_ember")
+require("zones.sevii.sevii_ruins")
 local function talk(id)
     local spec=assert(specs[id])
     assert(not spec.when or spec.when(),id)

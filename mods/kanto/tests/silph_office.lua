@@ -132,14 +132,14 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes, position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
-local fields = require("silph_office_fields")
+local fields = require("campaign.fields.silph_office_fields")
 fields.starterChoice1g, fields.rivalName = "number", "string"
 Q.state {fields = fields}
-package.loaded.silph = {liberate = function()
+package.loaded["zones.saffron.silph"] = {liberate = function()
     assert(state.beatSilphBoss and not actors["silph-boss"])
     released = released + 1
 end}
-require("silph_office")
+require("zones.saffron.silph_office")
 Q.register()
 local function finish()
     for _ = 1, 200 do

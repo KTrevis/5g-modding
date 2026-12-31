@@ -74,15 +74,15 @@ package.loaded["mods.scenario-kit.quest"]={data=s,map=map,say=function(text) las
 package.loaded["mods.actors.patrol"]={GetNPC=function(id) return live[id] end,SpawnNPC=spawn,Move=M}
 package.loaded["mods.world-kit.world"]={block=function(x,z,b) blocks[x..","..z]=b return true end,
     warp=function(spec) return function() at(spec.x,spec.z) spec.accepted() return true end end}
-package.loaded.actors={place=place,onEnter=function(zone,fn) map(zone):onEnter(fn) end,
+package.loaded["characters.actors"]={place=place,onEnter=function(zone,fn) map(zone):onEnter(fn) end,
     leave=function(actor,steps,_,finish) walk(actor,steps) if finish then finish(actor) else actor:Despawn() end end}
-package.loaded.field_moves={cut=function() return cut end}
+package.loaded["systems.field.field_moves"]={cut=function() return cut end}
 package.loaded["mods.visual-effects.field"]={run=function(n,fn) for i=1,n do fn(i,function() end) end return true end}
-package.loaded.scene_retry=function() return function() end end
-package.loaded.rival_music=function() return function() end end
-package.loaded.trainer={place=place,fight=function(_,_,_,team) lastFight=team return won end}
-require("sevii_sapphire")
-require("sevii_resort")
+package.loaded["systems.field.scene_retry"]=function() return function() end end
+package.loaded["systems.trainers.rival_music"]=function() return function() end end
+package.loaded["systems.trainers.trainer"]={place=place,fight=function(_,_,_,team) lastFight=team return won end}
+require("zones.sevii.sevii_sapphire")
+require("zones.sevii.sevii_resort")
 
 s.seviiNetwork=3
 assert(specs.dottedGuard.when() and specs.blueSix.when())

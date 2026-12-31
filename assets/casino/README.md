@@ -21,6 +21,6 @@ python3 -m unittest maps.tests.test_music
 
 ## Adaptation
 
-The [controls](../../mods/kanto/casino.lua), credit balance and exchange counter use Kanto's existing systems. Each reel occupies 48 × 108 pixels on the left. The right panel shows Smeargle above the original pay table. During a bonus, the target picture and round details replace the table. The bottom strip shows contextual buttons and accepts touch input.
+The [controls](../../mods/kanto/zones/celadon/casino.lua), credit balance and exchange counter use Kanto's existing systems. Each reel occupies 48 × 108 pixels on the left. The right panel shows Smeargle above the original pay table. During a bonus, the target picture and round details replace the table. The bottom strip shows contextual buttons and accepts touch input.
 
 The [slot machine guide](https://bulbapedia.bulbagarden.net/wiki/Slot_machine#HeartGold_and_SoulSilver) and [Japanese gameplay notes](https://w.atwiki.jp/hgss/pages/133.html) document the jackpots, bonus scoring, mood and paint colors. Red favors sevens and Poké Balls. Blue favors Pikachu and Marill. Musical notes increase the next jackpot. Reel acceleration, slip, assistance, cue timing and mood probabilities are approximations. All sixteen machines currently use the same odds. The player keeps credited winnings on exit. Each visit starts with a new painter state.

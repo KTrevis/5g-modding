@@ -1,7 +1,7 @@
 -- Run from the repository root. Check every Kanto row, including shared
 -- graphics with different palettes and the two mod-only sprite pairs.
 package.path="mods/kanto/?.lua;"..package.path
-local items=require("items")
+local items=require("data.items")
 local function read(path)
     local f=assert(io.open("mods/kanto/"..path,"rb"))
     local bytes=f:read("a")

@@ -1,6 +1,6 @@
 -- Check the field, script and party-menu entry points without a ROM.
 package.path = "mods/kanto/?.lua;" .. package.path
-local items = require("items")
+local items = require("data.items")
 local zone, party, flags, bag, hooks, entries = 428, {}, {}, {}, {}, {}
 local answer, accept, chosen, flight, landing, enabled = 1, true, 1
 local starts, frames, busy = 0, 0, false
@@ -80,8 +80,8 @@ Mod = {
         Warp = function(z,x,y,d) landing = {z,x,y,d} return true end,
     },
 }
-local moves = require("field_moves")
-require("fly")
+local moves = require("systems.field.field_moves")
+require("systems.field.fly")
 ready()
 assert(#maps == 1 and maps[1].id == "kanto" and not maps[1].travel)
 assert(not entries[389] and not entries[28], "Unova visits must not unlock travel")

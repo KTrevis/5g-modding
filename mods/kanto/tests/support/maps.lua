@@ -30,7 +30,7 @@ return function(fullCampaign)
         local registry = require("mods.regions.registry")
         local Q = require("mods.scenario-kit.quest")
         Q.onReady(function()
-            registry.SetRegions({{id="kanto", name="Kanto", zones=require("region").zones}})
+            registry.SetRegions({{id="kanto", name="Kanto", zones=require("campaign.region").zones}})
         end)
     end
 end

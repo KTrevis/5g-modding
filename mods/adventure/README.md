@@ -20,7 +20,7 @@ See [Visual Effects](../visual-effects/README.md) for water currents and field o
 
 ## Checkpoints
 
-[The Kanto configuration](../kanto/field_services.lua) reads the campaign’s
+[The Kanto configuration](../kanto/systems/field/field_services.lua) reads the campaign’s
 [interiors and towns](../kanto/centers.txt). It preserves the saved ID
 `0x8000 | interior` for each Center. The recovery tile is (7, 12) in Kanto.
 A different layout can select a different tile per interior.
@@ -69,7 +69,7 @@ only when the new campaign instance loads successfully.
 
 `resolve(action, remaining, caught, flee)` returns a ball item (0 to skip capture, 1..16 for standard Balls) and an escape side (0 continue, 1 player leaves, 2 opponent leaves). A successful capture ends the turn before escape. Adventure uses item 5 on a throw and ends a visit after the last failed throw.
 
-The campaign passes a [Battle Kit](../battle-kit/README.md) menu factory to the handler. Adventure supplies the save counter and catch result. The [campaign profile](../kanto/battles.lua) provides commands, labels and animation timing. Both grass and fishing use a new profile for every encounter.
+The campaign passes a [Battle Kit](../battle-kit/README.md) menu factory to the handler. Adventure supplies the save counter and catch result. The [campaign profile](../kanto/systems/trainers/battles.lua) provides commands, labels and animation timing. Both grass and fishing use a new profile for every encounter.
 
 ## Roaming Pokémon
 
@@ -95,4 +95,4 @@ Call `refresh()` when the story changes eligibility. Loading a save, entering an
 - `enabled(state, species)` controls movement, encounters and icons for each species independently. A Pokémon with its own `prefix` needs separate `Route`, `Done` and `Identity` fields under that prefix. All slots share the graph’s route history.
 - `visible(state, species)` can hide individual icons. Use `Mod.Field.setMapRoamers({{zone=901,species=481}})` directly only for a campaign that manages its own roaming logic. This replaces the campaign's full list of up to 16 icons. An empty list clears them.
 
-See [Kanto](../kanto/sevii_roamer.lua) for a starter-dependent migration and a split route.
+See [Kanto](../kanto/zones/sevii/sevii_roamer.lua) for a starter-dependent migration and a split route.

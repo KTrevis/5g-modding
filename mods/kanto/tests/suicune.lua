@@ -17,8 +17,8 @@ Mod = {Game={OUTCOME_CAUGHT=3, DexCaught=function(species) assert(species==245) 
             cue="cry"
         end
     end}}
-save = require("save")
-package.loaded.actors = {place=function(spec) actors[spec.id]=spec end}
+save = require("campaign.save")
+package.loaded["characters.actors"] = {place=function(spec) actors[spec.id]=spec end}
 package.loaded["mods.actors.patrol"] = {
     GetNPC=function(id) if not mon or id=="suicune-port-eusine" or id=="suicune-coast" then return nil end assert(id==mon.id) return mon end,
     SpawnNPC=function(spec)
@@ -52,7 +52,7 @@ package.loaded["mods.cutscene-kit.cutscene"] = {wait=function(n)
     assert(cue=="panning" and n==48)
     cue="arrived"
 end, animate=function(n,fn) for i=1,n do fn(i) end end}
-package.loaded.field_lighting = {shot=function(x,z,_,fn)
+package.loaded["systems.field.field_lighting"] = {shot=function(x,z,_,fn)
     if x==213 and z==358 then
         assert(mon.removed and not cue)
         cue="panning"
@@ -79,7 +79,7 @@ package.loaded["mods.scenario-kit.quest"] = {
         return outcome
     end,
 }
-require("suicune")
+require("quests.suicune")
 local port, coast, cape = actors["suicune-port-eusine"], actors["suicune-coast-eusine"], actors["cape-suicune"]
 local function visit(spec)
     assert(spec.when() and spec.sprite==4374)

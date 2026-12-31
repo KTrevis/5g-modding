@@ -29,7 +29,7 @@ def check_trainer_text(data):
             return 616
         end}}
         package.path = "mods/kanto/?.lua;" .. package.path
-        local copy = require("trainer_rows")
+        local copy = require("data.trainer_rows")
         for _, key in ipairs(arg) do assert(copy(tonumber(key), "Test") == 616) end
     """, text=True, capture_output=True, check=True, cwd=ROOT)
     rows = iter(result.stdout.splitlines())

@@ -94,7 +94,7 @@ class BlackContent(unittest.TestCase):
         lua = (kanto / "tests/link_cable.lua").read_text()
         for species, item, to in trades:
             self.assertIn(f"{{{species},{item},{to}}}" if item else f"[{species}]={to}", lua)
-        self.assertNotRegex((kanto / "rod_migration.lua").read_text(), r"\b44[56]\b")
+        self.assertNotRegex((kanto / "campaign/rod_migration.lua").read_text(), r"\b44[56]\b")
 
     def test_tables(self):
         items = len(list(members(BLACK / "a/0/2/4")))
@@ -128,21 +128,21 @@ class BlackContent(unittest.TestCase):
         exports = {
             "adventure/checkpoints.lua": {"checkpoint_ids", "checkpoint_site", "checkpoint_tile", "checkpoint_mode"},
             "adventure/rods.lua": {"rod_items", "rod_members", "rod_shortcuts", "rod_codes", "rod_weights"},
-            "kanto/field_services.lua": {"encounter_grace"},  # added zones only
+            "kanto/systems/field/field_services.lua": {"encounter_grace"},  # added zones only
             "navdex/main.lua": {"item_shortcuts", "item_codes"},  # shortcut 200, item 676
             "visual-effects/field.lua": {"door_travel"},  # only SLID blocks
         }
         # Campaign unlocks are confined to the separate save checked above.
         flags = {"kanto/main.lua": ("runningShoes", "0x963"),
-                 "kanto/starter.lua": ("partyMenu", "0x961"),
-                 "kanto/parcel.lua": ("wirelessClub", "0x73")}
+                 "kanto/zones/pallet/starter.lua": ("partyMenu", "0x961"),
+                 "kanto/quests/parcel.lua": ("wirelessClub", "0x73")}
         # Campaign-specific unlocks and Hall of Fame use the campaign copy.
         writes = {
             "BadgeSet": {"regions/registry.lua"},
             "GivePokedex": {"scenario-kit/interactions.lua"},
-            "NationalDexSet": {"scenario-kit/interactions.lua", "kanto/parcel.lua"},
-            "StartGameClear": {"kanto/hall_of_fame.lua"},
-            "SetMoveReminder": {"kanto/field_services.lua"},  # intentional convenience
+            "NationalDexSet": {"scenario-kit/interactions.lua", "kanto/quests/parcel.lua"},
+            "StartGameClear": {"kanto/zones/league/hall_of_fame.lua"},
+            "SetMoveReminder": {"kanto/systems/field/field_services.lua"},  # intentional convenience
             "setMapRegions": {"regions/registry.lua"},  # campaign catalog
             "SetPokedexRegions": set(),
             "WorkSet": set(),
@@ -168,7 +168,7 @@ class BlackContent(unittest.TestCase):
                 self.assertEqual(flag.strip(), name, key)
                 self.assertRegex(src, rf"local\s+{name}\s*=\s*{value}\b", key)
             if re.search(r"""Mod\.On\s*\(\s*["']battle\.trainer_mon["']""", src):
-                self.assertIn(key, {"trainer-kit/trainer.lua", "kanto/blue.lua", "kanto/champion.lua"})
+                self.assertIn(key, {"trainer-kit/trainer.lua", "kanto/zones/pallet/blue.lua", "kanto/zones/league/champion.lua"})
                 self.assertIn("e.trainer_id ~=", src, key)
             for row in re.findall(r"(?:\.StartTrainerDuel|:battle)\s*\(\s*(\d+)\s*[,)]", src):
                 self.assertGreaterEqual(int(row), trainers, key)

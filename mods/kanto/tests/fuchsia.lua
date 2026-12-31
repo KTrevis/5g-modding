@@ -1,6 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/fuchsia.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
+package.loaded["data.trainer_looks"] = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, actors, state, starts, bag = {}, {}, {}, {}, {}, {}
 local zone, saved, outcome, whiteouts, badge, awards = 524, "", 0, 0, 0, 0
 local track, focused, cries, alerts, facing = 1161, false, 0, 0, 3
@@ -11,7 +11,7 @@ end
 local function yes() return true end
 function bag:Count(id) return self[id] or 0 end
 function bag:Add(id)
-    assert(id == require("items").tm06 or id == require("items").goodRod)
+    assert(id == require("data.items").tm06 or id == require("data.items").goodRod)
     if self.full then return false end
     self[id] = self:Count(id) + 1
     return true
@@ -51,7 +51,7 @@ local teams = {
 }
 local wild, blocked, wildStarts = false, {}, 0
 local fieldReady, overlay = true, ""
-local items = require("items")
+local items = require("data.items")
 local permits = {}
 Mod = {
     Session = state, DeferReload = function() end,
@@ -132,11 +132,11 @@ bindField(function(_, talk, update)
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
 require("mods.kanto.tests.support.maps")(false)
-local fields = require("fuchsia_fields")
-fields.clearedRoute12Snorlax = require("detour_fields").clearedRoute12Snorlax
+local fields = require("campaign.fields.fuchsia_fields")
+fields.clearedRoute12Snorlax = require("campaign.fields.detour_fields").clearedRoute12Snorlax
 Q.state {fields = fields}
-require("field_moves")
-require("fuchsia")
+require("systems.field.field_moves")
+require("zones.fuchsia.fuchsia")
 Q.register()
 local function finish()
     for _ = 1, 450 do

@@ -39,24 +39,24 @@ package.loaded["mods.progression-kit.progression"] = {
         end
     end,
 }
-package.loaded.actors = {
+package.loaded["characters.actors"] = {
     place = function(spec) assert(not specs[spec.id], spec.id) specs[spec.id] = spec end,
     onEnter = function(zone, fn) enter[zone] = enter[zone] or {} table.insert(enter[zone], fn) end,
 }
-package.loaded.field_moves = {
+package.loaded["systems.field.field_moves"] = {
     cutTreeSprite = 108, cut = function() return strong end, strength = function() asked = asked + 1 return strong end,
 }
 package.loaded["mods.visual-effects.field"] = {run = function(frames, draw)
     for t = 1, frames do draw(t, function(_, _, _, _, _, alpha) assert(alpha >= 0 and alpha <= 255) end) end
 end}
 local learns
-package.loaded.move_specialists = {tutor = function(key, move, _, _, compatible)
+package.loaded["characters.move_specialists"] = {tutor = function(key, move, _, _, compatible)
     assert(key == "silverSteelWing" and move == 211)
     learns = compatible
     return function() taught = taught + 1 state[key] = true end
 end}
 local items = {}
-package.loaded.pickup = function(zone, flag, x, z, item, label, opts)
+package.loaded["systems.field.pickup"] = function(zone, flag, x, z, item, label, opts)
     items[flag] = {zone = zone, x = x, z = z, item = item, label = label, hidden = opts.hidden}
 end
 local result, restored, blackout, removed
@@ -66,14 +66,14 @@ local red = {
     Despawn = function() assert(state.beatRedSummit) removed = true end,
 }
 package.loaded["mods.cutscene-kit.cutscene"] = {wait = function() end}
-package.loaded.rival_music = function(name)
+package.loaded["systems.trainers.rival_music"] = function(name)
     assert(name == "red")
     return function() assert(not restored) restored = true end
 end
 Mod.Game.Whiteout = function() assert(restored) blackout = true end
 local starters = {"9,86,67,56,58,396,430", "3,86,65,202,188,79,235", "6,86,66,53,403,411,337"}
-package.loaded.trainer = {fight = function(npc, name, class, party, options)
-    assert(npc == 22 and name == "Red" and class == require("classes").red and options.music == 2158)
+package.loaded["systems.trainers.trainer"] = {fight = function(npc, name, class, party, options)
+    assert(npc == 22 and name == "Red" and class == require("data.classes").red and options.music == 2158)
     assert(#party == 6 and #said == 1 and said[1] == "Red: ...")
     for i, row in ipairs({
         "25,88,9,344,85,231,98", "18,80,51,413,355,369,297",
@@ -85,7 +85,7 @@ package.loaded.trainer = {fight = function(npc, name, class, party, options)
     if result == "loss" then options.onDefeat() end
     return result == "win"
 end}
-require("mt_silver")
+require("zones.mt_silver.mt_silver")
 
 local function arrive(zone, x, z)
     hooks["route.change"]()
@@ -157,7 +157,7 @@ for zone, name in pairs({[970] = "mt-silver-1f", [971] = "mt-silver-upper-mounta
     assert(seen > 0)
 end
 
-local fields, total = require("mt_silver_fields"), 0
+local fields, total = require("campaign.fields.mt_silver_fields"), 0
 for flag, item in pairs(items) do
     assert(fields[flag] == "boolean" and item.zone >= 968 and item.zone <= 976)
     total = total + 1
@@ -165,7 +165,7 @@ end
 assert(total == 25 and fields.silverTreeCut == "boolean")
 local summit = specs["silver-red"]
 assert(fields.beatRedSummit == "boolean" and summit.zone == 977 and summit.dir == 0)
-assert(summit.x == 30 and summit.z == 11 and summit.sprite == require("rival_sprites").red.sprite)
+assert(summit.x == 30 and summit.z == 11 and summit.sprite == require("data.rival_sprites").red.sprite)
 state.leagueChampion = false
 assert(not summit.when())
 state.leagueChampion = true
@@ -180,7 +180,7 @@ for starter = 1, 3 do
     end
 end
 
-local save = require("save")
+local save = require("campaign.save")
 local restoredState = save.decode(save.encode(state))
 assert(restoredState.leagueChampion and restoredState.beatRedSummit)
 local previous = save.decode(save.encode({leagueChampion=true}))

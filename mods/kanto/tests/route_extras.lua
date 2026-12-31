@@ -1,6 +1,6 @@
 -- Run from the repository root with lua mods/kanto/tests/route_extras.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
-package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
+package.loaded["data.trainer_looks"] = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local specs, state, party, bag = {}, {}, {}, {}
 local count, full, yes, outcome, line, intro, battleCount, definitions, whiteouts = 0, false, 1, 0, "", "", 0, 0, 0
 local G = {
@@ -38,14 +38,14 @@ local Q = {
 }
 package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.actors.patrol"] = G
-package.loaded.actors = {place=function(spec)
+package.loaded["characters.actors"] = {place=function(spec)
     assert(not specs[spec.id])
     specs[spec.id] = spec
 end}
-package.loaded.encounter_music = function() end
-local fields = require("route_extras_fields")
+package.loaded["systems.trainers.encounter_music"] = function() end
+local fields = require("campaign.fields.route_extras_fields")
 package.loaded["mods.cutscene-kit.cutscene"]={wait=function() end}
-require("route_extras")
+require("zones.routes.route_extras")
 local actor = {Inspect=function() return {object=7} end}
 local function talk(id)
     assert(specs[id], id).talk(actor)

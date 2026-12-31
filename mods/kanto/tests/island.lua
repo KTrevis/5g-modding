@@ -1,8 +1,8 @@
 package.preload["mods.actors.patrol"] = function() return Mod.Game end
 -- From the repository root, run lua mods/kanto/tests/island.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
-local items, fields = require("items"), require("island_fields")
+package.loaded["data.trainer_looks"] = {} -- Fixed poses. Turning has its own test in trainer-kit.
+local items, fields = require("data.items"), require("campaign.fields.island_fields")
 local state, actors, steps, entries, bag = {}, {}, {}, {}, {}
 local answer, choice, selected, capacity, received, victory = 1, 1, nil, false, {}, false
 local zone, badge, permit, battle, full, rewarded = 428, 0
@@ -99,20 +99,20 @@ end, Game = {
         return capacity
     end,
 }}
-package.loaded.actors = {place = function(spec)
+package.loaded["characters.actors"] = {place = function(spec)
     assert(not actors[spec.id])
     actors[spec.id] = spec
     function spec:SightDistance() return 1 end
     function spec:ApproachPlayer() return true end
     function spec:Inspect() return {object = self.id} end
 end}
-require("trainer").fight = function(id, _, class, party)
+require("systems.trainers.trainer").fight = function(id, _, class, party)
     assert(class == 84 or class == 29)
     battle = {id, #party}
     return victory
 end
-require("field_moves")
-require("island")
+require("systems.field.field_moves")
+require("zones.cinnabar.island")
 local function surf(known)
     local e = {slot = 0, site = 0, move = 57, known = known}
     permit(e)

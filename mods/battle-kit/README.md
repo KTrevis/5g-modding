@@ -14,7 +14,7 @@ local mystery = battle.profile {
 local outcome = Q.wildBattle(25, 12, mystery)
 ```
 
-[The Kanto profiles](../kanto/battles.lua) use the same primitives for four presentations. Omit a profile for an ordinary encounter. `battle.text(key, fallback)` reads the campaign’s string catalog. Each text field accepts at most 127 bytes without NUL.
+[The Kanto profiles](../kanto/systems/trainers/battles.lua) use the same primitives for four presentations. Omit a profile for an ordinary encounter. `battle.text(key, fallback)` reads the campaign’s string catalog. Each text field accepts at most 127 bytes without NUL.
 
 ## Battles without a quest registry
 

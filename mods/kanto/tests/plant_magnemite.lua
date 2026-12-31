@@ -38,7 +38,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/plant_magnemite.lua")
+dofile("mods/kanto/zones/plant/plant_magnemite.lua")
 enter()
 idle()
 local a, b = live["plant-magnemite-1"], live["plant-magnemite-2"]

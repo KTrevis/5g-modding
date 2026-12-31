@@ -3,7 +3,7 @@ package.path = "mods/kanto/?.lua;" .. package.path
 local hooks, state, starts, bag, pos = {}, {}, {}, {}, {}
 local saved, outcome, whiteouts, badge, awards, rewards = "", 0, 0, 0, 0, 0
 local tick, interact, battle, rejectBadge, facing
-local items = require("items")
+local items = require("data.items")
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -93,8 +93,8 @@ end, {
 })
 local Q = require("mods.scenario-kit.quest")
 require("mods.kanto.tests.support.maps")(false)
-Q.state {fields = require("sabrina_fields")}
-require("sabrina")
+Q.state {fields = require("campaign.fields.sabrina_fields")}
+require("zones.saffron.sabrina")
 Q.register()
 local function finish()
     for _ = 1, 200 do

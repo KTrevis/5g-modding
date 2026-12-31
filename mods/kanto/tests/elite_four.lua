@@ -66,7 +66,7 @@ bindField(function(_, talk, update)
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
 Q.state {fields = {leagueStage = "number", leagueChampion = "boolean", seviiComplete = "boolean"}}
-require("elite_four")
+require("zones.league.elite_four")
 Q.register()
 local function finish()
     for _ = 1, 200 do

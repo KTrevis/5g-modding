@@ -2,13 +2,13 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local state, player, actor = {}, {}, {}
 local spec, full, pos, gift, reward, released, departed
-local config = require("eon_config")
-package.loaded.field_lighting = {shot=function(x,z,_,play)
+local config = require("quests.eon_config")
+package.loaded["systems.field.field_lighting"] = {shot=function(x,z,_,play)
     assert(x==pos.x and z==pos.z)
     play(nil,nil,function() end)
 end}
 package.loaded["mods.cutscene-kit.cutscene"] = {animate=function(n,fn) for t=1,n do fn(t) end end}
-package.loaded.actors = {
+package.loaded["characters.actors"] = {
     place=function(s) spec=s end,
     leave=function(npc,steps)
         assert(npc==actor and reward and released)
@@ -30,7 +30,7 @@ function player:receiveItem(id)
     gift=true
     return true
 end
-package.loaded.sevii_roamer = function()
+package.loaded["zones.sevii.sevii_roamer"] = function()
     assert(gift and state.eonIntro and not released)
     released=true
 end
@@ -39,7 +39,7 @@ package.loaded["mods.scenario-kit.quest"] = {
     data=state,player=player,say=function(text) assert(#text>0) end,
     reward=function(id) assert(gift and id==config.stone and not reward) reward=true end,
 }
-require("eon_intro")
+require("quests.eon_intro")
 assert(spec.zone==545 and spec.sprite==config.steven and not spec.when())
 state.leagueChampion=true
 assert(spec.when())

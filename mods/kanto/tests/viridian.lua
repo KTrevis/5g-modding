@@ -99,9 +99,9 @@ for _, id in ipairs({"starter", "blue"}) do
         objectives = {{id = id, kind = "scene", text = id}}}
     Q.data[id] = "REWARDED"
 end
-package.loaded.intro = {}
-require("parcel")
-require("viridian")
+package.loaded["zones.pallet.intro"] = {}
+require("quests.parcel")
+require("zones.viridian.viridian")
 Q.register()
 
 local function enter(id)

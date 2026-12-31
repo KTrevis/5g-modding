@@ -55,8 +55,8 @@ The snapshot contains no live tables or callbacks. Editing it cannot change
 game progress. A gate describes eligibility now. A completed round can
 become unavailable again.
 
-[Kanto's League](../kanto/league.lua) keeps its existing numeric stages.
+[Kanto's League](../kanto/zones/league/league.lua) keeps its existing numeric stages.
 Registration checks eight badges and a party member. Each victory advances
 one round. Stage 6 resumes the escort after a reload without another duel.
 The permanent Champion flag still depends on the Hall of Fame save.
-[Route 23](../kanto/route23.lua) tracks the badge and its inspection separately.
+[Route 23](../kanto/zones/league/route23.lua) tracks the badge and its inspection separately.

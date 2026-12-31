@@ -1,7 +1,7 @@
 local healSounds = 0
 -- From the repository root, run lua mods/kanto/tests/tower_floors.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
+package.loaded["data.trainer_looks"] = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 504, "", {name = "Ash"}
 local tick, interact, battle, expected
@@ -86,8 +86,8 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("tower_floors_fields")}
-local tower = require("tower_floors")
+Q.state {fields = require("campaign.fields.tower_floors_fields")}
+local tower = require("zones.lavender.tower_floors")
 Q.register()
 local function finish()
     for _ = 1, 150 do

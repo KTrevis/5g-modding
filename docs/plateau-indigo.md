@@ -19,6 +19,6 @@ Red’s defeat later in the Champion’s room.
   can visit the nurse and must confirm again before the door opens.
 - Returning Champions and players already facing the Elite Four skip this scene.
 
-The Pallet Town starter determines [Red’s team](../mods/kanto/red_duel.lua).
+The Pallet Town starter determines [Red’s team](../mods/kanto/zones/mt_silver/red_duel.lua).
 See the [lobby tests](../mods/kanto/tests/plateau.lua) and
 [Champion tests](../mods/kanto/tests/champion.lua) for the three variants.

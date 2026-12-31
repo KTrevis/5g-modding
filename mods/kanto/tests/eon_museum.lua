@@ -17,9 +17,9 @@ function player:handOverItem(id)
     bag[id] = bag[id]-1
     return true
 end
-package.loaded.eon_config = eon
-package.loaded.actors = {place=function(spec) actors[spec.id]=spec end}
-package.loaded.field_lighting = {shot=function(x,z,_,fn)
+package.loaded["quests.eon_config"] = eon
+package.loaded["characters.actors"] = {place=function(spec) actors[spec.id]=spec end}
+package.loaded["systems.field.field_lighting"] = {shot=function(x,z,_,fn)
     assert(x==15 and z==9 and reward)
     fn(nil,nil,function() end)
 end}
@@ -40,7 +40,7 @@ package.loaded["mods.scenario-kit.quest"] = {
         return outcome
     end,
 }
-local codec = require("mods.scenario-kit.storage")({eon={flat=true,fields=require("eon_fields")}})
+local codec = require("mods.scenario-kit.storage")({eon={flat=true,fields=require("campaign.fields.eon_fields")}})
 local function reload()
     local saved = codec.decode(codec.encode(state))
     for k in pairs(state) do state[k]=nil end
@@ -56,7 +56,7 @@ package.loaded["mods.scenario-kit.quest"].map = function(zone)
     assert(zone == 444)
     return {npc=function(_,id) assert(id==7) return id end}
 end
-package.loaded.trainer = {fight=function(npc,name,class,team,spec)
+package.loaded["systems.trainers.trainer"] = {fight=function(npc,name,class,team,spec)
     assert(npc==7 and name=="Steven" and class==126 and spec.ai==7)
     assert(state.eonCaught and #team==#expected)
     for i,mon in ipairs(team) do
@@ -66,7 +66,7 @@ package.loaded.trainer = {fight=function(npc,name,class,team,spec)
     challenges=challenges+1
     return wins
 end}
-require("eon_museum")
+require("quests.eon_museum")
 local steven, latios = actors["museum-steven"], actors["pewter-latios"]
 assert(steven.zone==444 and latios.zone==443 and not steven.when() and not latios.when())
 state.eonIntro=true

@@ -30,7 +30,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/resident_tower.lua")
+dofile("mods/kanto/zones/lavender/resident_tower.lua")
 for _, unavailable in ipairs({0, 1, 2, 3, 0}) do
     skip, attempts, actors = unavailable, 0, {}
     enter()

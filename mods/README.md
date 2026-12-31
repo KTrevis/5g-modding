@@ -20,7 +20,7 @@ The following directories are selected independently at launch.
 | [cutscene-kit](cutscene-kit/README.md) | Timed animation, camera control and cleanup. |
 | [progression-kit](progression-kit/README.md) | Inspectable prerequisites and ordered progression. |
 | [world-kit](world-kit/README.md) | Warps, exits, connections and persistent doors. |
-| [kanto](kanto/main.lua) | Campaign, maps, regional assets and progression. Requires the fourteen libraries above. |
+| [kanto](kanto/README.md) | Campaign, maps, regional assets and progression. Requires the fourteen libraries above. |
 | [campaign-debugger](campaign-debugger/README.md) | Optional developer diagnostics, event breakpoints and JSON field map. |
 | [cinematics](cinematics/README.md) | Optional opening track, orbit release and roof camera settings. |
 | [ui-kit](../eidos/docs/lua-pause.md) | Pause pages, lists, detail styles and icon palettes. |
@@ -80,9 +80,9 @@ python3 eidos/tests/test_lua_import_types.py
 | Mod | Entry point | What to check |
 | --- | --- | --- |
 | Kanto | [main.lua](kanto/main.lua) · [New game](kanto/new-game.txt) | With Cinematics, new games fly over Pallet Town and start in the player's bedroom. See the [map project](../maps/README.md). |
-| Kanto · Lab | [starter.lua](kanto/starter.lua) · [blue.lua](kanto/blue.lua) | Choose a starter at the lab (433) and battle Blue on the way out. Oak walks over to heal the team and returns to his desk before Blue leaves. Blue uses [trainer class 117](kanto/classes.lua) and [HeartGold field sprite 169](../assets/heartgold/sprites.tsv). |
-| Kanto · Intro | [intro.lua](kanto/intro.lua) | Mom is optional. Before the first visit to the grass on Route 1 (429), only Blue is waiting in the lab. Oak stops the player at the grass and leads them through Pallet Town (428) to the lab. |
-| Kanto · Parcel | [parcel.lua](kanto/parcel.lua) | After either duel outcome, Blue leaves the lab permanently. At the Viridian City Pokémon Center (439), the seller introduces the parcel at the shop counter (x=9, z=16 or 17). Face Oak at the lab (433) and press A for directions or to trade the parcel for the Kanto Pokédex. Unova stays locked until a future quest. Key item 627 (Oak's Parcel) copies item 459 and its icon. Oak takes one on delivery. |
+| Kanto · Lab | [starter.lua](kanto/zones/pallet/starter.lua) · [blue.lua](kanto/zones/pallet/blue.lua) | Choose a starter at the lab (433) and battle Blue on the way out. Oak walks over to heal the team and returns to his desk before Blue leaves. Blue uses [trainer class 117](kanto/data/classes.lua) and [HeartGold field sprite 169](../assets/heartgold/sprites.tsv). |
+| Kanto · Intro | [intro.lua](kanto/zones/pallet/intro.lua) | Mom is optional. Before the first visit to the grass on Route 1 (429), only Blue is waiting in the lab. Oak stops the player at the grass and leads them through Pallet Town (428) to the lab. |
+| Kanto · Parcel | [parcel.lua](kanto/quests/parcel.lua) | After either duel outcome, Blue leaves the lab permanently. At the Viridian City Pokémon Center (439), the seller introduces the parcel at the shop counter (x=9, z=16 or 17). Face Oak at the lab (433) and press A for directions or to trade the parcel for the Kanto Pokédex. Unova stays locked until a future quest. Key item 627 (Oak's Parcel) copies item 459 and its icon. Oak takes one on delivery. |
 
 Kanto registers four opening quests in order. The player meets Oak, chooses a starter, battles the rival and delivers Oak's parcel. [main.lua](kanto/main.lua) restores progress and registers the quests. The [Lua quest SDK](../eidos/docs/lua-quests.md) handles scenes, interruptions and rewards.
 

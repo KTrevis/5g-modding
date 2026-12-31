@@ -65,7 +65,7 @@ bindField(function(_, talk, update)
 end, {playerIdle = yes, position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
 Q.state {fields = {leagueChampion = "boolean", beatMewtwo = "boolean"}}
-require("mewtwo")
+require("zones.cerulean.mewtwo")
 Q.register()
 local function enter(id)
     local previous = zone

@@ -35,7 +35,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/ambient_magikarp.lua")(428, 44, 273, 47, 42, 269, 49, 274)
+dofile("mods/kanto/systems/wildlife/ambient_magikarp.lua")(428, 44, 273, 47, 42, 269, 49, 274)
 enter()
 idle()
 assert(not next(live))

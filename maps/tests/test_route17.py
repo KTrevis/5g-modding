@@ -36,7 +36,7 @@ class CyclingRoad(unittest.TestCase):
 
         signs = [p for p in route["props"] if p["model"] == 0xC000 + 31]
         self.assertEqual(len(signs), 5)
-        script = (plans.parents[1] / "mods/kanto/cycling.lua").read_text()
+        script = (plans.parents[1] / "mods/kanto/zones/routes/cycling.lua").read_text()
         for sign in signs:
             x, z, _, _ = sign["bounds"]
             self.assertEqual(route["rows"][z][x], "fence")

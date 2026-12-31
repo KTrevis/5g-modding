@@ -30,11 +30,11 @@ package.loaded["mods.world-kit.world"]={warp=function(dest) return function()
     result=dest
     return true
 end end}
-package.loaded.scene_retry=function() end
-local codec=require("mods.scenario-kit.storage")({travel={flat=true,fields=require("travel_fields")}})
+package.loaded["systems.field.scene_retry"]=function() end
+local codec=require("mods.scenario-kit.storage")({travel={flat=true,fields=require("campaign.fields.travel_fields")}})
 local function reload()
     local loaded=codec.decode(codec.encode(s))
-    for k in pairs(require("travel_fields")) do s[k]=loaded[k] end
+    for k in pairs(require("campaign.fields.travel_fields")) do s[k]=loaded[k] end
 end
 local active,cleanup
 Mod.Game.MoveProp=function(x,z,tx,tz)
@@ -54,7 +54,7 @@ package.loaded["mods.scenario-kit.scene"]={
     pause=function(reason) if reason=="elevator" then assert(active) frames=frames+1 end end,
 }
 package.loaded["mods.scenario-kit.quest"].onReady=function() end
-local keys=require("items")
+local keys=require("data.items")
 local hooks={}
 Mod.On=function(name,f) assert(name=="map.warp") hooks[#hooks+1]=f end
 local function leave(zone,default)
@@ -63,11 +63,11 @@ local function leave(zone,default)
     return event.dest_zone
 end
 local attendant
-package.loaded.actors={place=function(spec)
+package.loaded["characters.actors"]={place=function(spec)
     assert(spec.zone==583 and spec.x==1 and spec.z==6 and spec.dir==3)
     attendant=spec.talk
 end}
-require("elevators")
+require("systems.field.elevators")
 assert(attendant and not map(583)["3/2"])
 map(590).enter(586)
 choice=3
@@ -134,8 +134,8 @@ package.loaded["mods.visual-effects.field"]={run=function(n,draw)
     assert(camera and ship<10)
     sailings=sailings+1
 end}
-local sail=require("ferry_scene")
-package.loaded.ferry_scene=function(warp)
+local sail=require("systems.travel.ferry_scene")
+package.loaded["systems.travel.ferry_scene"]=function(warp)
     local ok=sail(warp)
     cleanup()
     if ok then
@@ -147,8 +147,8 @@ package.loaded.ferry_scene=function(warp)
     return ok
 end
 local pass=true
-package.loaded.sevii_items={migrate=function() return true end,hasPass=function() return pass end}
-local menu=require("ferry")(function(x)
+package.loaded["zones.sevii.sevii_items"]={migrate=function() return true end,hasPass=function() return pass end}
+local menu=require("systems.travel.ferry")(function(x)
     return x>=5 and x<=9 or s.late and x~=21
 end)
 local ferry=map(828)
@@ -174,7 +174,7 @@ choice=nil
 menu()
 assert(result.zone==650 and result.x==164 and result.z==325)
 local ports={726,810,811,812,813,814,815,816,817,818,650}
-local piers=require("piers")
+local piers=require("systems.travel.piers")
 for index,origin in ipairs(ports) do
     ferry.enter(origin)
     choice=nil

@@ -6,7 +6,7 @@ Run `npm run generate` after editing game data while the dev server is running.
 Use `npm run preview` after a build to test search.
 
 The generator reads `../maps/plans/*.json` and the Safari grass tables in
-`../mods/kanto/safari.lua`. Run it from a checkout containing those files.
+`../mods/kanto/zones/fuchsia/safari.lua`. Run it from a checkout containing those files.
 Species names in `scripts/species.txt` follow National
 Pokédex order starting at 1. Additional wild species use National IDs in
 `scripts/johto.json`. Slot weights follow the Eidos Lua SDK.

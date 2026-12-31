@@ -1,6 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/saffron.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-local items = require("items")
+local items = require("data.items")
 local presented = {}
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, tick, interact, asking, answer = 473, "", nil, nil, false, 1
@@ -91,11 +91,11 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes, position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
-local fields = require("saffron_fields")
+local fields = require("campaign.fields.saffron_fields")
 fields.beatSilphBoss, fields.leagueChampion = "boolean", "boolean"
-for k,v in pairs(require("exploration_fields")) do fields[k] = v end
+for k,v in pairs(require("campaign.fields.exploration_fields")) do fields[k] = v end
 Q.state {fields = fields}
-require("saffron")
+require("zones.saffron.saffron")
 require = nil -- The engine only allows it at load time.
 Q.register()
 local function finish()

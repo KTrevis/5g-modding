@@ -38,7 +38,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/ambient_meowth.lua")
+dofile("mods/kanto/systems/wildlife/ambient_meowth.lua")
 enter()
 idle()
 assert(not next(live))

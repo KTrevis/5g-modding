@@ -1,6 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/harbor.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-local items = require("items")
+local items = require("data.items")
 local people, stock, party, rewards, state = {}, {}, {}, {}, {}
 local answer, badge, reject, counter, clerk = 1, 0
 local player = {}
@@ -58,8 +58,8 @@ Mod = {On = function() end, Game = {
     GetParty = function() return party end,
     BadgeHas = function(id) assert(id == 1) return badge end,
 }}
-package.loaded.actors = {onTalk = function(npc, fn) npc:onTalk(fn) end, place = function(spec) people[spec.id] = spec end}
-require("harbor")
+package.loaded["characters.actors"] = {onTalk = function(npc, fn) npc:onTalk(fn) end, place = function(spec) people[spec.id] = spec end}
+require("zones.vermilion.harbor")
 local chair, angler = people["fan-chair"].talk, people["harbor-angler"].talk
 assert(clerk == counter)
 answer = 0
@@ -163,7 +163,7 @@ for i = 1, 8 do
         return i
     end
     native[459][0]()
-    assert(last:find(require("region").badgeNames[i]))
+    assert(last:find(require("campaign.region").badgeNames[i]))
 end
 local pika, seel = people["fan-pikachu-owner"].talk, people["fan-seel-owner"].talk
 pika()
@@ -184,12 +184,12 @@ for _, id in ipairs({"cerulean-coach", "cerulean-slowbro", "verm-machop", "verm-
     assert(last, id)
 end
 assert(cries[80] and cries[66] and cries[16] and cries[25] and cries[86])
-for key in pairs(state) do assert(require("harbor_fields")[key] == "boolean") end
+for key in pairs(state) do assert(require("campaign.fields.harbor_fields")[key] == "boolean") end
 print("Vermilion Cut tree, Fan Club, Bicycle and Old Rod OK")
 
 -- Newsletter, sample and milling are distinct steps. A full Bag never costs
 -- a reader their sample or the contents of their jar.
-require("early_visitors")
+require("characters.early_visitors")
 local club, editor, mill = people["pewter-club"].talk, people["berry-editor"].talk, native[467][0]
 answer = 0
 club()

@@ -8,14 +8,14 @@ local translations = {
     ["sevii_west.name.Amara"] = "Alix",
 }
 Mod = {GetString = function(key) return translations[key] or base(key) end}
-local L = dofile("mods/kanto/kanto_text.lua")
+local L = dofile("mods/kanto/campaign/kanto_text.lua")
 assert(L("intro.1_yo_2_gramps_isnt_around", "Blue", "A%{1}") == "A%{1}, where is Gramps? — Blue")
 assert(L("parcel.you_delivered_oaks_parcel") == "You delivered Oak's Parcel.")
 assert(L("vs_view.beaten_1_8", 3) == "Beaten 3/8")
 
 -- Register translated names with the same actor IDs and persistent fields.
-package.loaded.kanto_text = L
+package.loaded["campaign.kanto_text"] = L
 dofile("mods/kanto/tests/campaign.lua")
-assert(require("region").towns[1].name == "Test Town")
-local brock = require("vs_leaders")[1]
+assert(require("campaign.region").towns[1].name == "Test Town")
+local brock = require("systems.trainers.vs_leaders")[1]
 assert(brock.id == "vs-brock" and brock.name == "Stone")

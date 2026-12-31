@@ -2,7 +2,7 @@ local healSounds = 0
 local blocked, moves, signal = {}, 0, nil
 -- From the repository root, run lua mods/kanto/tests/silph.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
+package.loaded["data.trainer_looks"] = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, state, bag, actors = {}, {}, {}, {}, {}
 local zone, saved, player = 481, "", {name = "Ash"}
 local tick, interact, battle, expected
@@ -35,7 +35,7 @@ local function spawn(spec)
 end
 local levels = {26,28,29,25,28,29,29,33,28,33,26,29,33,29,25,28,26,29,29,29,26,29,28,28,28,28,33,29,25,32}
 local sizes = {4,3,2,5,3,2,2,1,3,1,4,2,1,2,5,3,4,2,2,2,4,2,3,3,3,3,1,2,5,3}
-local items = require("items")
+local items = require("data.items")
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -91,10 +91,10 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
-local fields = require("silph_fields")
+local fields = require("campaign.fields.silph_fields")
 fields.beatSilphBoss = "boolean"
 Q.state {fields = fields}
-local silph = require("silph")
+local silph = require("zones.saffron.silph")
 Q.register()
 local function finish()
     for _ = 1, 150 do

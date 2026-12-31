@@ -29,15 +29,9 @@ def probe(code, modules=None, expected=None, *, campaign=False):
             for table in manifest["tables"]:
                 filename = table.split(maxsplit=1)[1]
                 (mod / filename).write_bytes((kanto / filename).read_bytes())
-        if modules and "field_services.lua" in modules:
-            campaign = ROOT / "mods/kanto"
-            manifest["tables"] = json.loads((campaign / "eidos_mod.json").read_text())["tables"]
-            for row in manifest["tables"]:
-                filename = row.split()[1]
-                (mod / filename).write_bytes((campaign / filename).read_bytes())
         (mod / "eidos_mod.json").write_text(json.dumps(manifest))
         for filename, source in {"main.lua": code, **(modules or {})}.items():
-            (mod / filename).parent.mkdir(exist_ok=True)
+            (mod / filename).parent.mkdir(parents=True, exist_ok=True)
             (mod / filename).write_text(source)
         roots = [ROOT / "mods" / name for name in libraries]
         result = subprocess.run([PREVIEW, "--check", *roots, mod], cwd=work, text=True,
@@ -103,7 +97,8 @@ def limits():
     for name in (".route", "maps.", "maps..route", "../route", "maps/route"):
         probe(f'require("{name}")', expected="require expects a local module name")
     kanto = ROOT / "mods/kanto"
-    modules = {p.name: p.read_text() for p in kanto.glob("*.lua")}
+    modules = {p.relative_to(kanto).as_posix(): p.read_text() for p in kanto.rglob("*.lua")
+               if "tests" not in p.relative_to(kanto).parts}
     entry = modules.pop("main.lua")
     for code, files, spare in [("", {}, 128), (entry, modules, 94)]:
         for count in (spare, spare + 1):

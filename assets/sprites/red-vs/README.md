@@ -6,7 +6,7 @@
 
 ## Integration into Kanto
 
-The identifiers are in [rival_sprites.lua](../../../mods/kanto/rival_sprites.lua). The player retains both Black's back models. The old man retains model 6.
+The identifiers are in [rival_sprites.lua](../../../mods/kanto/data/rival_sprites.lua). The player retains both Black's back models. The old man retains model 6.
 
 | Trainer | Field | Class | VS | Back |
 | --- | --- | --- | --- | --- |

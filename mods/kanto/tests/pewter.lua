@@ -228,7 +228,7 @@ do
         assert(name == "Red" and source == 89 and #slots == 4 and intro == 38 and seed == 491)
         return 616
     end}}}, {__index = _G})
-    assert(assert(loadfile("mods/kanto/trainer_rows.lua", "t", env))()(491, "Red") == 616)
+    assert(assert(loadfile("mods/kanto/data/trainer_rows.lua", "t", env))()(491, "Red") == 616)
 end
 for choice, species in ipairs({7, 1, 4}) do
     state.starterChoice1g, state.foughtRedForest = choice, false
@@ -297,7 +297,7 @@ talk(actors.kenon_bug_catcher_3.object)
 assert(starts["Scout1"] == 1)
 
 enter(443)
-local moves = require("field_moves")
+local moves = require("systems.field.field_moves")
 local cut = moves.cut
 moves.cut = function() return false end
 talk(actors.museumTree.object)

@@ -36,7 +36,9 @@ def check(root):
             raise ValueError(f"{key}: reserved by Black")
         if native.get(key) != base.get(key):
             raise ValueError(f"{key}: catalog and native bank differ")
-    for path in root.glob("*.lua"):
+    for path in root.rglob("*.lua"):
+        if "tests" in path.relative_to(root).parts:
+            continue
         for key in re.findall(r'\bL\("([\w.-]+)"\s*[,)]', path.read_text(encoding="utf-8")):
             if not base.get(key):
                 raise ValueError(f"{path}: missing {key}")

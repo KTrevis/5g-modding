@@ -64,7 +64,7 @@ Keep indoor bikers on foot. Select sailors by role because Black's worker sprite
 
 ## Mt. Silver characters
 
-Cameron (code 12567, `gsmiddleman1.1`, member 126) and the retired idol (code 12568, `gsgirl1.1`, member 117) use the HeartGold archive `a/0/8/1`. The [recipes](../heartgold/sprites.tsv) write their sheets and [mt_silver.lua](../../mods/kanto/mt_silver.lua) places them.
+Cameron (code 12567, `gsmiddleman1.1`, member 126) and the retired idol (code 12568, `gsgirl1.1`, member 117) use the HeartGold archive `a/0/8/1`. The [recipes](../heartgold/sprites.tsv) write their sheets and [mt_silver.lua](../../mods/kanto/zones/mt_silver/mt_silver.lua) places them.
 
 ## Snorlax on the pontoon
 

@@ -73,7 +73,7 @@ The [DS Trainers 2.0 journal](https://forums.pokemmo.com/index.php?%2Ftopic%2F75
 
 The [Kenon scheme](../../kenon/core/src/schemas.json) and [Addresses per version](../../kenon/core/src/addresses.json) give Black US (IRBO) play keys. The `0x020A023C` table contains 106 lines for 95 distinct graphics. The 191 name bank only provides 105 names. Line 105 refers to the 0 graphic and has no name in this bank. [catalogue](battle-bw.csv) indicates the groups of eight members of the `a/0/7/2` front archive. The classes sharing a graphic also share its changes.
 
-In [laboratory duel](../../mods/kanto/blue.lua), class 103 refers to graphic 93. The mod replaces members 744, 745 and 751. These three files differ from Black. They correspond to the two graphic resources and palette. The role and files are checked. The rendering, animation and three variants of Blue remain to be visually controlled. Field code 202 is not enough to validate this portrait.
+In [laboratory duel](../../mods/kanto/zones/pallet/blue.lua), class 103 refers to graphic 93. The mod replaces members 744, 745 and 751. These three files differ from Black. They correspond to the two graphic resources and palette. The role and files are checked. The rendering, animation and three variants of Blue remain to be visually controlled. Field code 202 is not enough to validate this portrait.
 
 ## Sources
 

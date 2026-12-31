@@ -421,8 +421,8 @@ for choice = 1, 3 do
         local parcel = state.chenParcel
         reload()
         assert(state.metChen and state.starterChoice1g == choice)
-        assert(require("starter")().id == ({4, 7, 1})[choice])
-        assert(require("starter")("red").id == ({7, 1, 4})[choice])
+        assert(require("zones.pallet.starter")().id == ({4, 7, 1})[choice])
+        assert(require("zones.pallet.starter")("red").id == ({7, 1, 4})[choice])
         assert(state.blueBattleCompleted == (stage >= 2) and state.chenParcel == parcel)
     end
 end

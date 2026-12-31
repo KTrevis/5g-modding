@@ -28,19 +28,19 @@ Mod = {OnFieldItem = function(fn) use = fn end,
     end}}
 package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.actors.patrol"] = {Move = setmetatable({}, {__index = function(_, dir) return function(n) return dir .. n end end})}
-package.loaded.actors = {place = function(p) actors[p.id] = p return function() moved[p.id] = (moved[p.id] or 0) + 1 return room end end,
+package.loaded["characters.actors"] = {place = function(p) actors[p.id] = p return function() moved[p.id] = (moved[p.id] or 0) + 1 return room end end,
     leave = function(_, steps)
         left, path = left + 1, steps
         assert(actors[({"vs-brock", "vs-misty", "vs-ltsurge"})[s.vsLast]].when(), "the Leader vanishes before the farewell")
     end}
 local fought
-package.loaded.trainer = {fight = function(_, name, class, party, spec)
+package.loaded["systems.trainers.trainer"] = {fight = function(_, name, class, party, spec)
     fought = {name = name, class = class, party = party, spec = spec}
     if not outcome then spec.onDefeat() end
     return outcome
 end}
-local Seeker = require("vs_seeker")
-local leaders = require("vs_leaders")
+local Seeker = require("systems.trainers.vs_seeker")
+local leaders = require("systems.trainers.vs_leaders")
 Seeker.register()
 
 local A, B, RIGHT, DOWN = 1, 2, 16, 128

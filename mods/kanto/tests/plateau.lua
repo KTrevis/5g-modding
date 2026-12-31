@@ -76,10 +76,10 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
-local fields = require("league_fields")
+local fields = require("campaign.fields.league_fields")
 fields.starterChoice1g = "number"
 Q.state {fields = fields}
-local plateau = require("plateau")
+local plateau = require("zones.league.plateau")
 Q.register()
 local function finish()
     for _ = 1, 240 do
@@ -184,8 +184,8 @@ G.SpawnNPC = function(spec)
     return actor
 end
 local starters = {"9,53,67,57,58,399,182", "3,53,65,202,188,79,73", "6,53,66,53,403,337,355"}
-require("trainer").fight = function(_, name, class, party, options)
-    assert(name == "Red" and class == require("classes").red and music == 2157 and options.music == 2158)
+require("systems.trainers.trainer").fight = function(_, name, class, party, options)
+    assert(name == "Red" and class == require("data.classes").red and music == 2157 and options.music == 2158)
     assert(#party == 6 and not npcs["red-league"].inside)
     for i, row in ipairs({
         "25,51,9,85,98,231,86", "18,49,51,413,98,297,355",

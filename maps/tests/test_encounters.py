@@ -82,7 +82,7 @@ class WildEncounters(unittest.TestCase):
         rare = {1, 2, 3, 4, 5, 6, 7, 8, 9, 18, 26, 31, 34, 36, 38, 40, 45, 59, 68, 71,
                 103, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 149, 151}
         scripted = {144, 145, 146, 150}  # The birds and Mewtwo
-        safari = (MAPS.parent / "mods/kanto/safari.lua").read_text()
+        safari = (MAPS.parent / "mods/kanto/zones/fuchsia/safari.lua").read_text()
         rows = safari.split("local slots = {", 1)[1].split("\n}", 1)[0]
         wild = {int(n) for n in re.findall(r"\{(\d+),\d+\}", rows)}
         places = []

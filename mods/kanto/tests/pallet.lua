@@ -93,9 +93,9 @@ Q.state { fields = {
     leagueChampion = "boolean", groomingSteps = "number", readPalletSign = "boolean", metChen = "boolean", starterChoice1g = "number", blueBattleCompleted = "boolean",
     chenParcel = "string", rivalName = "string", townMapReceived = "boolean", daisyAdvice = "boolean", bedroomPotion = "boolean", pcPotions = "number", pcItems = "string",
 } }
-local names = require("intro")
-local rival = require("starter")
-require("blue")
+local names = require("zones.pallet.intro")
+local rival = require("zones.pallet.starter")
+require("zones.pallet.blue")
 Q.register()
 
 local function finish()

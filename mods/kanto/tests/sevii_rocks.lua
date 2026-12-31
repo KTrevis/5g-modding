@@ -9,20 +9,20 @@ local placement={
     onEnter=function(zone,fn) enter[zone]=fn end,
     place=function(spec) actors[spec.id]=spec end,
 }
-package.loaded.actors=placement
+package.loaded["characters.actors"]=placement
 package.loaded["mods.actors.placement"]=placement
 local accept,despawns,walks=false,0,0
 local who={Despawn=function() despawns=despawns+1 return true end}
 local hooks={}
 Mod={On=function(k,f) hooks[k]=f end,Game={GetPlayerFacing=function() return 2 end}}
 package.loaded["mods.actors.patrol"]={Move={left=function(n) return -n end}}
-package.loaded.field_moves={
+package.loaded["systems.field.field_moves"]={
     strength=function() return accept end,
     user=function(id) assert(id==249) return {},1 end,
     use=function(_,slot,name) assert(slot==1 and name=="Rock Smash") return accept end,
 }
 function Q.walk(actor,path) assert(actor==who and path[1]==-1) walks=walks+1 return true end
-require("sevii_rocks")
+require("zones.sevii.sevii_rocks")
 local zones={}
 for _,spec in pairs(actors) do
     hooks["route.change"]()
@@ -63,7 +63,7 @@ function placement.place(spec)
         end
     end
 end
-local place=require("sevii_nearby")
+local place=require("zones.sevii.sevii_nearby")
 local first=place({zone=810,id="first",x=0,z=0})
 local second=place({zone=810,id="second",x=25,z=0})
 pos={x=12,z=0}

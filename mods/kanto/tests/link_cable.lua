@@ -1,6 +1,6 @@
 -- Run from the repository root with lua mods/kanto/tests/link_cable.lua
 package.path="mods/kanto/?.lua;"..package.path
-local cable=require("items").linkCable
+local cable=require("data.items").linkCable
 local function read(path)
     local f=assert(io.open("mods/kanto/"..path,"rb"))
     local bytes=f:read("a")
@@ -16,7 +16,7 @@ end
 local on,party={},{}
 Mod={On=function(name,f) on[name]=f end,Game={EVOLVE_LEVEL=0,EVOLVE_ITEM=1,
     GetParty=function() return party end,GetPartyMember=function(i) return party[i] end}}
-dofile("mods/kanto/link_cable.lua")
+dofile("mods/kanto/systems/services/link_cable.lua")
 assert(read("trade_items.txt"):match("\n"..cable.." = 1\n"))
 -- Native trade targets are checked against the archive by test_black_content.
 local function use(slot,to)

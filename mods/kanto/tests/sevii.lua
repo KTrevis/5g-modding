@@ -19,10 +19,10 @@ local function map(zone)
     return maps[zone]
 end
 local messages,position,bag={},nil,{}
-local I=require("items")
+local I=require("data.items")
 Mod={Game={}}
-local codec = require("mods.scenario-kit.storage")({sevii={flat=true,fields=require("sevii_fields")}})
-local seviiFields = require("sevii_fields")
+local codec = require("mods.scenario-kit.storage")({sevii={flat=true,fields=require("campaign.fields.sevii_fields")}})
+local seviiFields = require("campaign.fields.sevii_fields")
 local function reload()
     local saved = codec.decode(codec.encode(s))
     for k in pairs(seviiFields) do assert(saved[k]==s[k],k) end
@@ -35,7 +35,7 @@ local G = {
     GetDaycare=function(pair) assert(pair) return nil,"empty" end,
 }
 Mod = {Game=G,On=function() end}
-package.loaded.actors = {place=function(spec)
+package.loaded["characters.actors"] = {place=function(spec)
     assert(not people[spec.id],spec.id)
     people[spec.id]=spec
 end,onEnter=function() end}
@@ -84,7 +84,7 @@ package.loaded["mods.actors.movement"]={escort=function(spec)
     for _,point in ipairs(spec.waypoints) do walkTo(nil,point[1],point[2]) end
 end}
 package.loaded["mods.cutscene-kit.cutscene"] = {wait=none}
-package.loaded.field_lighting = {shot=function(_,_,_,play) play(nil,none,none) end}
+package.loaded["systems.field.field_lighting"] = {shot=function(_,_,_,play) play(nil,none,none) end}
 G.PlaySound=none
 G.FieldOverlay=function(data) overlay=data end
 G.FieldReady=function() return true end
@@ -100,8 +100,8 @@ end end}
 package.loaded["mods.scenario-kit.scene"]={onEnd=function() end,
     onDisplay=function(f) display=f end}
 package.loaded["mods.visual-effects.field"]={run=none}
-package.loaded.encounter_music=function() end
-package.loaded.scene_retry=function() end
+package.loaded["systems.trainers.encounter_music"]=function() end
+package.loaded["systems.field.scene_retry"]=function() end
 package.loaded["mods.scenario-kit.quest"] = {
     onReady=function() end,onBeforeSave=function() end,
     walk=function() return true end,
@@ -116,12 +116,12 @@ package.loaded["mods.scenario-kit.quest"] = {
         handOverItem=function(_,id) if bag[id] then bag[id]=nil return true end end,
         position=function() return position end,walkTo=walkTo},
 }
-package.loaded.trainer = {fight=function() return ok end}
-package.loaded.heal_party = function() end
+package.loaded["systems.trainers.trainer"] = {fight=function() return ok end}
+package.loaded["systems.services.heal_party"] = function() end
 package.loaded["mods.shop-kit.shop"] = function() return {counter=function() return function() end end} end
-package.loaded.sevii_roamer=function() assert(s.seviiNetwork==7) end
-local network=require("sevii_network")
-require("sevii")
+package.loaded["zones.sevii.sevii_roamer"]=function() assert(s.seviiNetwork==7) end
+local network=require("zones.sevii.sevii_network")
+require("zones.sevii.sevii")
 require = nil -- The engine only allows it at load time.
 local function talk(id, ...)
     choices={...}

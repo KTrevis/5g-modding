@@ -121,7 +121,7 @@ Q.register()
   `start.after` surround its animation. At turn-in, `complete` runs before
   the grant. After commit, the optional `onGranted()` scene and `granted`
   lines run before the animation. The `after` lines follow the animation.
-  See [the parcel definition](../../mods/kanto/parcel.lua) and the
+  See [the parcel definition](../../mods/kanto/quests/parcel.lua) and the
   [LuaLS types](../../mods/scenario-kit/types/quest.lua) for all parameters.
 
 ### Public quest snapshots
@@ -243,7 +243,7 @@ end, function() return quest.duelOver and not quest.delivered end)
 ```
 
 This example needs a mod that provides item 627. The complete
-[Kanto scripts](../../mods/kanto/save.lua) include the original save format,
+[Kanto scripts](../../mods/kanto/campaign/save.lua) include the original save format,
 starter setup and both duel outcomes.
 
 ## Field lifecycle
@@ -402,7 +402,7 @@ See [Kanto’s marker table](../../mods/kanto/map_markers.txt).
 On the first idle tick after entering each allowed custom outdoor zone,
 call `Mod.Game.SetCustomFly(true)`. The registry supplies the landing cells and visits. The native Town Map handles confirmation and both
 flight animations. The current town and unvisited towns cannot be selected
-for landing. See [the Kanto campaign](../../mods/kanto/fly.lua).
+for landing. See [the Kanto campaign](../../mods/kanto/systems/field/fly.lua).
 
 For a script-only picker or missing map assets, consume
 `Mod.Game.TakeFlyRequest()` on idle after the party menu closes. It returns
@@ -552,7 +552,7 @@ names, run on older nonempty saves and precede defaults. Newer save versions
 block loading. Removed domains retain their raw records across saves and
 reloads. Keep fields declared until their data has been migrated. Use
 `flat = true` only to preserve existing unprefixed keys, as in
-[Kanto](../../mods/kanto/save.lua). Pass a legacy decoder as the second
+[Kanto](../../mods/kanto/campaign/save.lua). Pass a legacy decoder as the second
 argument to `storage` for older non-Q1 payloads.
 
 Declare at most one explicit `Q.state` per mod. Fields are optional booleans, numbers or
@@ -673,7 +673,7 @@ python3 tests/lua_pokedex.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   the Super Rod in rippling water, where it reads the zone's separate table.
 - Use [Battle Kit](../../mods/battle-kit/README.md) to compose a per-encounter
   profile. A profile can hide or reveal the opponent, provide four commands,
-  track stock and resolve turns in Lua. [Kanto’s profiles](../../mods/kanto/battles.lua)
+  track stock and resolve turns in Lua. [Kanto’s profiles](../../mods/kanto/systems/trainers/battles.lua)
   show the migration from the retired campaign-specific calls. There is no
   implicit profile. Use `catch.attempt` to protect a story opponent from capture.
 - `Q.attachBattle(profile, onReturn?)` attaches a profile to a native cast from

@@ -1,6 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/celadon.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-local items = require("items")
+local items = require("data.items")
 local presented, party, object = {}, {}, 0
 local function member(species, moves)
     local mon = {species=species, isEgg=0, Name=function() return "Partner" end, IsValid=function() return true end}
@@ -74,8 +74,8 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes, position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("celadon_fields")}
-require("celadon")
+Q.state {fields = require("campaign.fields.celadon_fields")}
+require("zones.celadon.celadon")
 Q.register()
 local function enter(id)
     zone, actors, object = id, {}, 0x7fff

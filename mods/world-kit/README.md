@@ -24,20 +24,20 @@ By default the request runs once. For a busy field supply a retry policy,
 such as `retry=require("mods.cutscene-kit.cutscene").retry(30)` when the
 campaign declares Cutscene Kit. The policy receives the native warp and its
 arguments. Stop on a permanent `"destination"` error. The [Safari
-gate](../kanto/safari.lua) preserves the paid ticket while the exit is busy.
+gate](../kanto/zones/fuchsia/safari.lua) preserves the paid ticket while the exit is busy.
 
 ## Native connections and map groups
 
 `World.connection(Q, from, to, arrive)` binds an entry callback to the
 destination. It runs only when the previous map matches the source. This
-lets the [ship](../kanto/ship.lua) respond to a disembarkation without
+lets the [ship](../kanto/zones/ship/ship.lua) respond to a disembarkation without
 triggering when the player enters the same dock from town. Existing map
 connections remain in the native map data.
 
 `World.group(zones, outside)` returns a membership predicate. The optional
 callback runs on every route change to a map outside the group, including
 a reload with no known origin. Use it to clear temporary progress while
-keeping [tunnel lighting](../kanto/tunnel.lua) across floors.
+keeping [tunnel lighting](../kanto/zones/routes/tunnel.lua) across floors.
 
 ## Doors and passages
 
@@ -47,7 +47,7 @@ with IDs `prefix-1` through `prefix-width`. They share the boolean
 to extend along Z. The campaign supplies `zone`, `x`, `z`, `sprite`, optional
 `dir`, and an `allow()` callback. When it returns true the kit unlocks the
 door, reacquires and removes each marker, then calls `opened()` if supplied.
-See [Silph Co.](../kanto/silph.lua) for the Card Key policy.
+See [Silph Co.](../kanto/zones/saffron/silph.lua) for the Card Key policy.
 
 `World.passage(gate, dx, dz, before)` returns a function for an adjacent
 interaction. Pass the player's position to it. The cardinal offset points
@@ -57,7 +57,7 @@ handled. The remaining results are the native warp result and reason.
 
 [Puzzle Kit](../puzzle-kit/README.md) handles area triggers and switches.
 Its teleporter uses the same World Kit destinations. See
-[Victory Road](../kanto/victory.lua) for both forms of travel.
+[Victory Road](../kanto/zones/league/victory.lua) for both forms of travel.
 
 Run `lua mods/world-kit/tests/world.lua` from the repository root.
 

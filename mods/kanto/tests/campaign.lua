@@ -18,8 +18,8 @@ Mod = {
 dofile("mods/kanto/tests/support/tables.lua")
 local Q = require("mods.scenario-kit.quest")
 local geography = require("geography")
-local report = validate(require("save").fields, geography)
-local region = require("region")
+local report = validate(require("campaign.save").fields, geography)
+local region = require("campaign.region")
 report.field(region.visits, "number", "visits")
 report.field(region.badges, "number", "badges")
 
@@ -36,8 +36,8 @@ observe(Q, "map", function(zone)
 end)
 observe(Q, "define", function() report.quests = report.quests+1 end)
 observe(require("mods.actors.placement"), "place", report.actor)
-observe(require("trainer"), "place", report.trainer)
-observe(require("trainer"), "watch", function(_, id, _, _, _, sight)
+observe(require("systems.trainers.trainer"), "place", report.trainer)
+observe(require("systems.trainers.trainer"), "watch", function(_, id, _, _, _, sight)
     -- Silph 5F has a one-tile corridor in front of the Card Key guard.
     assert(sight ~= 1 or id == "silphTrainer10", "Check the sight line for " .. id)
 end)
@@ -82,10 +82,10 @@ function puzzle.bind(...)
     end)
     return instance
 end
-require("pickup")
-require("legendary")
-observe(package.loaded, "pickup", function(_, flag) report.field(flag, "boolean", "pickup") end)
-observe(package.loaded, "legendary", function(spec) report.field(spec.flag, "boolean", spec.id) end)
+require("systems.field.pickup")
+require("quests.legendary")
+observe(package.loaded, "systems.field.pickup", function(_, flag) report.field(flag, "boolean", "pickup") end)
+observe(package.loaded, "quests.legendary", function(spec) report.field(spec.flag, "boolean", spec.id) end)
 dofile("mods/kanto/main.lua")
 -- Inspection reads live prerequisites without running a scene or saving.
 Mod.Game.BadgeHas = function() return 0 end
@@ -102,7 +102,7 @@ for _, id in ipairs({"lorelei", "bruno", "agatha", "lance", "champion", "hall"})
 end
 assert(not inspected["cerulean.cave"].ready and not Q.active())
 for name in pairs(package.loaded) do
-    if not name:find(".", 1, true) then
+    if not name:match("^mods%.") then
         local path = package.searchpath(name, "mods/kanto/?.lua")
         if path then
             local file = assert(io.open(path))

@@ -45,7 +45,7 @@ def declarations():
 
 
 def window_sizes():
-    script = 'for z,r in pairs(dofile("mods/kanto/sevii_radius.lua")) do print(z,r) end'
+    script = 'for z,r in pairs(dofile("mods/kanto/zones/sevii/sevii_radius.lua")) do print(z,r) end'
     lines = subprocess.check_output(["lua", "-e", script], cwd=ROOT, text=True)
     return dict(tuple(map(int, row.split())) for row in lines.splitlines())
 

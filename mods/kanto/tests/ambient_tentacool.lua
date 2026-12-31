@@ -40,10 +40,10 @@ package.loaded["mods.actors.patrol"] = {
     end,
 }
 Mod = {Game={}}
-dofile("mods/kanto/ambient_tentacool.lua")
+dofile("mods/kanto/systems/wildlife/ambient_tentacool.lua")
 assert(not next(maps))
 Mod.Game.PoseDecoration = function() end
-dofile("mods/kanto/ambient_tentacool.lua")
+dofile("mods/kanto/systems/wildlife/ambient_tentacool.lua")
 local enter, idle = maps[524].enter, maps[524].idle
 enter()
 idle()

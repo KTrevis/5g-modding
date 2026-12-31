@@ -119,8 +119,8 @@ bindField(function(_, talk, update)
 end, {position = function() end, spin = spin, playerIdle = function() return not finishing end})
 local Q = require("mods.scenario-kit.quest")
 require("mods.kanto.tests.support.maps")(false)
-Q.state {fields = require("viridian_gym_fields")}
-require("viridian_gym")
+Q.state {fields = require("campaign.fields.viridian_gym_fields")}
+require("zones.viridian.viridian_gym")
 Q.register()
 local function finish()
     for _ = 1, 200 do

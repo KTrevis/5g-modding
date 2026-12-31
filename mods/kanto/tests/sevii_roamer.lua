@@ -9,7 +9,7 @@ Mod={Field={setMapRoamers=function(rows) pins=rows return true end},On=function(
 Game={ENCOUNTER_GRASS=0,ENCOUNTER_SURF=2,OUTCOME_WIN=0,OUTCOME_CAUGHT=3,Zone=function() return zone end,
 DexCaught=function(id) return dex[id] or 0 end}}
 math.random=function(n) return math.min(roll,n) end
-require("sevii_roamer")
+require("zones.sevii.sevii_roamer")
 ready() assert(#pins==0)
 entries[429](428)
 assert(not s.roamerRoute)
@@ -34,7 +34,7 @@ assert(s.roamerRoute==741)
 entries[429](nil,"load")
 assert(s.roamerRoute==741)
 roll=1
-local codec=require("mods.scenario-kit.storage")({sevii={flat=true,fields=require("sevii_fields")}})
+local codec=require("mods.scenario-kit.storage")({sevii={flat=true,fields=require("campaign.fields.sevii_fields")}})
 for i,id in pairs({[1]=244,[3]=243}) do
     s.starterChoice1g,s.roamerRoute,s.roamerDone=i,429,nil
     local e={zone=429,method=3,double_=0,species=16,level=3}
@@ -120,7 +120,7 @@ math.random=function() return 1 end
 ready()
 assert(#pins==0 and not s.latiasRoute and encounter()==16)
 s.eonIntro=true
-local refresh=require("sevii_roamer")
+local refresh=require("zones.sevii.sevii_roamer")
 refresh()
 assert(#pins==1 and pins[1].species==380 and pins[1].zone==429)
 entries[440](429)
@@ -135,7 +135,7 @@ entries[440](440)
 latias.finished,latias.hp,latias.status=1,13,4
 events.roamer(latias)
 events["battle.end"]({wild=1,outcome=2})
-local campaign=require("save")
+local campaign=require("campaign.save")
 local function reload()
     local loaded=campaign.decode(campaign.encode(s))
     reset()

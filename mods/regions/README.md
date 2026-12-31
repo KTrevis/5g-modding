@@ -7,11 +7,11 @@ Declare `regions` as a dependency. For the registry and Fly, also declare `scena
 - `require("mods.regions.fly")(regions, moves, allow)` publishes the full regional catalog on each save load, records town visits and handles Fly requests from outdoor maps. Call it once during setup. The optional `allow(origin, destination, data)` selects interregional routes on save load. Both the native map and the fallback picker use the same result. By default both regions must enable `travel`. Local travel remains enabled. Supply `moves.user(move, slot)` and `moves.fly(mon, slot, townName)` for the campaign’s rules and prompts.
 - `require("mods.regions.progress")` exposes `hasBadges(count)` for the first badges in the current region and `caught(first, last)` for an inclusive species ID range. The counter uses permanent Pokédex bits and returns nil when unavailable.
 
-[Kanto](../kanto/region.lua) supplies the map data, badge names, permission rules, and save field names. [Adventure](../adventure/README.md) registers the campaign’s recovery destinations. The engine renders the map, Pokédex and Trainer Card. It also owns native Fly transitions and badge banks. Loading this library alone does not add a region.
+[Kanto](../kanto/campaign/region.lua) supplies the map data, badge names, permission rules, and save field names. [Adventure](../adventure/README.md) registers the campaign’s recovery destinations. The engine renders the map, Pokédex and Trainer Card. It also owns native Fly transitions and badge banks. Loading this library alone does not add a region.
 
 ## Seasons
 
-Set `seasons = false` in a region definition to turn the season cycle off in its zones, as [Kanto](../kanto/region.lua) does. They always play the spring season (maps, light, music, weather and encounters), and no season card appears on Continue or on a map change. Leave the field out to follow the clock. On the way back to a seasonal region, the game shows its usual season change. The zones are registered as the mod loads (`Mod.Game.DisableSeasons`), so call `prepareRegion` during setup.
+Set `seasons = false` in a region definition to turn the season cycle off in its zones, as [Kanto](../kanto/campaign/region.lua) does. They always play the spring season (maps, light, music, weather and encounters), and no season card appears on Continue or on a map change. Leave the field out to follow the clock. On the way back to a seasonal region, the game shows its usual season change. The zones are registered as the mod loads (`Mod.Game.DisableSeasons`), so call `prepareRegion` during setup.
 
 ## Campaign files
 

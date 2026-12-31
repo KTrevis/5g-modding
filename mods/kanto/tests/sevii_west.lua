@@ -16,7 +16,7 @@ end
 local function choose() return table.remove(answers,1) end
 local events={}
 Mod={On=function(id,fn) events[id]=fn end,Game={PlayCry=function(id) cry=id end}}
-local codec=require("mods.scenario-kit.storage")({west={flat=true,fields=require("sevii_west_fields")}})
+local codec=require("mods.scenario-kit.storage")({west={flat=true,fields=require("campaign.fields.sevii_west_fields")}})
 package.loaded["mods.scenario-kit.quest"]={map=map,data=state,choose=choose,ask=choose,
     say=function(line) last=line end,run=function(_,f) f() end,reward=function() end,
     player={heal=function() heal=heal+1 end,receiveItem=function(_,id)
@@ -25,8 +25,8 @@ package.loaded["mods.scenario-kit.quest"]={map=map,data=state,choose=choose,ask=
         return true
     end},
 }
-package.loaded.actors={place=function(t) assert(not people[t.id],t.id) people[t.id]=t end}
-package.loaded.trainer={
+package.loaded["characters.actors"]={place=function(t) assert(not people[t.id],t.id) people[t.id]=t end}
+package.loaded["systems.trainers.trainer"]={
     place=function(t) assert(not trainers[t.id]) trainers[t.id]=t return nil,function() last=t.name end end,
     watch=function() end,
 }
@@ -34,13 +34,13 @@ package.loaded["mods.shop-kit.shop"]=function()
     return {counter=function(spec) return function() stock[#stock+1]=#spec.offers end end}
 end
 package.loaded["mods.world-kit.world"]={warp=function(dest) return function() warped=dest return true end end}
-package.loaded.scene_retry=function() end
-package.loaded.ferry_boarding=function(stop,side)
+package.loaded["systems.field.scene_retry"]=function() end
+package.loaded["systems.travel.ferry_boarding"]=function(stop,side)
     assert(side==-1)
     return function() warped={zone=828,x=1+2*stop} return true end,808+stop,stop,0
 end
-package.loaded.field_moves={cutTreeSprite=108,cut=function() return not full end}
-require("sevii_west")
+package.loaded["systems.field.field_moves"]={cutTreeSprite=108,cut=function() return not full end}
+require("zones.sevii.sevii_west")
 local function talk(id,...)
     local p=assert(people["west-"..id])
     assert(not p.when or p.when())
@@ -49,7 +49,7 @@ local function talk(id,...)
 end
 local battles,doubles=0,0
 for id,t in pairs(trainers) do
-    assert(require("sevii_west_fields")[id]=="boolean")
+    assert(require("campaign.fields.sevii_west_fields")[id]=="boolean")
     if id=="west-garrett" then
         assert(t.x==53 and t.z==88 and t.dir==2 and t.stationary and t.x-t.sight==50)
     else
@@ -165,5 +165,5 @@ end
 events["route.change"]()
 assert(people["west-tree-1"].when())
 local save=codec.decode(codec.encode(state))
-for key in pairs(require("sevii_west_fields")) do assert(save[key]==state[key],key) end
+for key in pairs(require("campaign.fields.sevii_west_fields")) do assert(save[key]==state[key],key) end
 print("Sevii 1-3: routes, sailors, native centers, shop, spa, loot and persistence OK")

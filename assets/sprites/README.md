@@ -91,7 +91,7 @@ For a named character, first consult the role in [the reading by appearance](hgs
 ## Status of mod
 
 - The event files contain 209 static placements in 57 zones. This count includes objects and excludes actors created during execution. It does not measure progress against the 918 Gen I placements.
-- [laboratory](../../maps/plans/oaks-lab.json) already uses Oak (203) and Blue (202)-specific boards. [Blue](../../mods/kanto/blue.lua) uses Kanto class 117, which inherits the behavior of Black class 103. The same number in HGSS is Misty.
+- [laboratory](../../maps/plans/oaks-lab.json) already uses Oak (203) and Blue (202)-specific boards. [Blue](../../mods/kanto/zones/pallet/blue.lua) uses Kanto class 117, which inherits the behavior of Black class 103. The same number in HGSS is Misty.
 - Visual control priority for named characters, special poses and 91 analogies. Separately check directions of walking, scale, colors and portraits in combat.
 
 ## Check the readings

@@ -52,6 +52,6 @@ cleanup and reports whether it ran. Supply `onEnd` and a non-yielding
 `clear` callback to release an interrupted overlay and camera on cancellation,
 errors and warps. A normal return releases the camera immediately.
 
-[Kanto's field lighting](../kanto/field_lighting.lua) releases the camera
-and clears the light when a scene ends. [The Power Plant](../kanto/plant.lua)
+[Kanto's field lighting](../kanto/systems/field/field_lighting.lua) releases the camera
+and clears the light when a scene ends. [The Power Plant](../kanto/zones/plant/plant.lua)
 supplies its own timing and sound cues.

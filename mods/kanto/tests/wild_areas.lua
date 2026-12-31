@@ -62,7 +62,7 @@ local function same(zone, slots)
     for species in pairs(expected) do assert(listed[species], zone .. " misses " .. species) end
     for species in pairs(listed) do assert(expected[species], zone .. " has no " .. species) end
 end
-local safari, tower = read("mods/kanto/safari.lua"), read("mods/kanto/tower_scope.lua")
+local safari, tower = read("mods/kanto/zones/fuchsia/safari.lua"), read("mods/kanto/zones/lavender/tower_scope.lua")
 for zone = 680, 683 do same(zone, assert(safari:match("%[" .. zone .. "%] = ([^\n]+)"))) end
 local fourth = assert(tower:match("local fourth = ([^\n]+)"))
 for zone = 504, 508 do

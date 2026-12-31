@@ -2,7 +2,7 @@
 package.path="mods/kanto/?.lua;"..package.path
 -- Walk Z first, then X, like the player. Never cross the sailor's tile and
 -- never leave the paved quay.
-local piers=require("piers")
+local piers=require("systems.travel.piers")
 local position, sailor, warped, pier
 local function walkTo(_,x,z)
     while position.x~=x or position.z~=z do
@@ -20,12 +20,12 @@ package.loaded["mods.scenario-kit.quest"]={player={walkTo=walkTo,
     run=function(_,f) f() end,
     map=function(zone) maps[zone]={onEnter=function(self,f) self.enter=f end,
         onIdle=function(self,f) self.idle=f end} return maps[zone] end}
-package.loaded.scene_retry=function() end
+package.loaded["systems.field.scene_retry"]=function() end
 package.loaded["mods.world-kit.world"]={warp=function(dest) return function()
     warped=dest
     return ready
 end end}
-local boarding=require("ferry_boarding")
+local boarding=require("systems.travel.ferry_boarding")
 ready=true
 for stop=1,10 do
     pier=piers[stop]
@@ -45,7 +45,7 @@ for stop=1,10 do
     end
 end
 -- Saves on the old pier maps come ashore in town, even after a refused warp.
-require("old_piers")
+require("systems.travel.old_piers")
 for i,zone in ipairs({804,819,820,821,822,823,824,825,826,827}) do
     ready,warped=false,nil
     maps[zone].enter()

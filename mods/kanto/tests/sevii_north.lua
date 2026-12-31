@@ -21,8 +21,8 @@ Mod={Game={PlayCry=function(id) cry=id end,PlaySound=function() end,PartyCount=f
 package.loaded["mods.scenario-kit.quest"]=Q
 package.loaded["mods.world-kit.world"]={warp=function(dest) return function() warp=dest.zone return true end end}
 package.loaded["mods.actors.patrol"]={GetNPC=function() return actor end}
-package.loaded.scene_retry=function() end
-package.loaded.ferry_boarding=function(stop,side)
+package.loaded["systems.field.scene_retry"]=function() end
+package.loaded["systems.travel.ferry_boarding"]=function(stop,side)
     assert(side==-1 and (stop==5 or stop==8))
     return function() warp=828 return true end,808+stop,stop,0
 end
@@ -36,8 +36,8 @@ local function place(spec)
         assert(count<=16)
     end
 end
-package.loaded.actors={place=place,onEnter=function(zone,fn) assert(zone==816) entry=fn end}
-package.loaded.trainer={
+package.loaded["characters.actors"]={place=place,onEnter=function(zone,fn) assert(zone==816) entry=fn end}
+package.loaded["systems.trainers.trainer"]={
     place=function(spec)
         assert(spec.sight==2 and #spec.party>0)
         teams[spec.id]=spec
@@ -45,9 +45,9 @@ package.loaded.trainer={
     end,watch=function() end,
     fight=function(npc,name,_,team) assert(npc==7 and name=="Fern" and #team==3) return won end,
 }
-local fields=require("sevii_north_fields")
+local fields=require("campaign.fields.sevii_north_fields")
 local codec=require("mods.scenario-kit.storage")({north={flat=true,fields=fields}})
-require("sevii_north")
+require("zones.sevii.sevii_north")
 local function talk(id)
     local spec=assert(registry["north-"..id])
     local thread=coroutine.create(spec.talk)

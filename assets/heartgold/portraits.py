@@ -66,7 +66,7 @@ def palette(raw, lookup, delta, wide):
 
 # Kanto's sprite sets and versus pictures come after those of Black (95 sets,
 # 44 members). Class 105 + n owns battle members 760 + 8n to 767 + 8n and
-# versus members 44 + 2n and 45 + 2n. See mods/kanto/classes.lua.
+# versus members 44 + 2n and 45 + 2n. See mods/kanto/data/classes.lua.
 OAK, OAK_BUST, OAK_SCALE = 864, 70, 0.66
 # Lorelei and Agatha are external artwork. Only their cells are written here.
 EXTERNAL = (824, 840)

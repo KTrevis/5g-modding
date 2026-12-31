@@ -41,8 +41,8 @@ zone with `searches.list(zone, method, slots, limits, known)`. Call
 `searches.publish()` on entry. The optional predicate controls visibility.
 Skip normal rolls while `searches.active()` is true. When idle, pass the
 species, level and traits from `searches.take(zone)` to the campaign's
-battle handler. See Kanto's [Safari](../kanto/safari.lua) and
-[Tower](../kanto/tower_scope.lua). Native zones need no registration.
+battle handler. See Kanto's [Safari](../kanto/zones/fuchsia/safari.lua) and
+[Tower](../kanto/zones/lavender/tower_scope.lua). Native zones need no registration.
 
 Item 676 and shortcut 200 are persistent identifiers.
 Run `python3 mods/navdex/tools/item.py` to rebuild the item and its icon.

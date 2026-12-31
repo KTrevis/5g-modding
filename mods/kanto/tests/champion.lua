@@ -102,8 +102,8 @@ end, {playerIdle = yes, position = function() return nil end})
 local Q = require("mods.scenario-kit.quest")
 Q.state {fields = {foughtRedLeague = "boolean", leagueStage = "number", leagueChampion = "boolean",
     starterChoice1g = "number", rivalName = "string"}}
-package.loaded.intro = {rival = function() return state.rivalName or "Blue" end, player = function() return "Leaf" end}
-require("champion")
+package.loaded["zones.pallet.intro"] = {rival = function() return state.rivalName or "Blue" end, player = function() return "Leaf" end}
+require("zones.league.champion")
 require = nil -- The engine only allows it at load time.
 Q.register()
 

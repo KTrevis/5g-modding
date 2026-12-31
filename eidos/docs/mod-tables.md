@@ -81,5 +81,5 @@ An export never changes a source file or another mod’s private table.
 
 [Adventure](../../mods/adventure/README.md) compiles checkpoint destinations,
 recovery modes, rod registrations and shortcut pairs in the campaign’s VM.
-[Kanto](../../mods/kanto/field_services.lua) uses its own table names. It
+[Kanto](../../mods/kanto/systems/field/field_services.lua) uses its own table names. It
 keeps the existing tagged checkpoint IDs, item IDs and save layout.

@@ -32,7 +32,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/forest_butterfree.lua")
+dofile("mods/kanto/zones/forest/forest_butterfree.lua")
 enter()
 idle()
 assert(not next(live))

@@ -31,11 +31,11 @@ Mod={On=function(k,fn) hooks[k]=fn end,Game={
         return result
     end,
 }}
-local codec=require("mods.scenario-kit.storage")({tower={flat=true,fields=require("sevii_tower_fields")}})
+local codec=require("mods.scenario-kit.storage")({tower={flat=true,fields=require("campaign.fields.sevii_tower_fields")}})
 local function reload()
     save()
     local back=codec.decode(codec.encode(s))
-    for k in pairs(require("sevii_tower_fields")) do
+    for k in pairs(require("campaign.fields.sevii_tower_fields")) do
         assert(s[k]==back[k],k)
         s[k]=back[k]
     end
@@ -50,8 +50,8 @@ package.loaded["mods.scenario-kit.quest"]={data=s,player={walkTo=function(_,x,z)
         return true
     end,onReady=function(f) ready=f end,onBeforeSave=function(f) save=f end,choose=choose,ask=choose,map=map,say=function(text) last=text end}
 package.loaded["mods.world-kit.world"]={block=function(x,z,b) blocked[x..","..z]=b return true end,warp=function(dest) return function() zone=dest.zone return true end end}
-package.loaded.scene_retry=function() return function(f,...) return f(...) end end
-package.loaded.actors={place=function(spec)
+package.loaded["systems.field.scene_retry"]=function() return function(f,...) return f(...) end end
+package.loaded["characters.actors"]={place=function(spec)
     if spec.id:match("^tower%-official%-") then
         assert(spec.sprite==82 and spec.x==13 and spec.z==11 and spec.dir==2)
         assert(spec.id=="tower-official-"..(spec.zone-956))
@@ -59,15 +59,15 @@ package.loaded.actors={place=function(spec)
     end
     people[spec.id]=spec.talk
 end,onEnter=function(zone,f) map(zone).place=f end}
-package.loaded.encounter_music=function() end
+package.loaded["systems.trainers.encounter_music"]=function() end
 package.loaded["mods.scenario-kit.scene"]={onEnd=function() end,onDisplay=function(fn) hud=fn end}
-package.loaded.heal_party=function() end
+package.loaded["systems.services.heal_party"]=function() end
 package.loaded["mods.shop-kit.shop"]=function() return {counter=function(spec) assert(#spec.offers==9) return function() end end} end
 package.loaded["mods.actors.patrol"]={Move={up=function(n) return "up"..n end,right=function(n) return "right"..n end,
     down=function() end,left=function() end},GetNPC=function(id) return {guard=officials[id] and id,Face=function() end,ApproachPlayer=function() end,
     Inspect=function() return {object=15} end} end}
 package.loaded["mods.scenario-kit.quest"].run=function(_,fn) fn() end
-package.loaded.trainer={fight=function(floor,name,class,team,spec)
+package.loaded["systems.trainers.trainer"]={fight=function(floor,name,class,team,spec)
     assert(floor==957+s.towerWins and spec.moneyRate==0)
     for _,mon in ipairs(team) do
         assert(#mon==7 and mon[2]==88 and mon[3]>=1 and mon[3]<=164)
@@ -84,7 +84,7 @@ package.loaded.trainer={fight=function(floor,name,class,team,spec)
     if lose then spec.onDefeat() return false end
     return true
 end}
-require("sevii_tower")(function(_,id,_,_,_,talk) people[id]=talk end,function(id,_,key)
+require("zones.sevii.sevii_tower")(function(_,id,_,_,_,talk) people[id]=talk end,function(id,_,key)
     if full then return end
     if id==50 then
         assert(not s[key])
@@ -199,7 +199,7 @@ assert(last:find("Mixed") and bag[252] and bag[235] and bag[233] and bag[221])
 map(956)["7,10"]()
 assert(last:find("Mixed"))
 assert(duels==61 and lines[2]=="Alberto" and lines[9]=="Lily")
-local ui=require("sevii_clock")
+local ui=require("zones.sevii.sevii_clock")
 assert(ui.format(359999)=="59:59.99")
 -- Holding A on entry must not dismiss the records.
 local presses={1,1,0,2,0}

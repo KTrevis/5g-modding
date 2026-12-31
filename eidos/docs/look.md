@@ -4,7 +4,7 @@ A mod can light the 3D field: a sun with cast shadows, lamps, glowing textures, 
 field, bloom and colours. The game's own polygons, textures and baked light stay what they are. The player
 chooses between them in the settings: **Display > Lighting**, *Original* or *HD-2D* (the default).
 
-Kanto's looks are in `mods/kanto/ambiances.lua`. The Lua library is `mods/visual-effects/look.lua`, described
+Kanto's looks are in `mods/kanto/systems/field/ambiances.lua`. The Lua library is `mods/visual-effects/look.lua`, described
 in [its README](../../mods/visual-effects/README.md).
 
 | Part | File |

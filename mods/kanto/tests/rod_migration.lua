@@ -1,7 +1,7 @@
 -- Run from the repository root. Check the two added key items and the
 -- first-ready callback used for both initial loads and in-game save changes.
 package.path = "mods/kanto/?.lua;" .. package.path
-local items = require("items")
+local items = require("data.items")
 assert(items.oldRod == 665 and items.goodRod == 666 and items.superRod == 447)
 local function read(path)
     local f = assert(io.open("mods/kanto/" .. path, "rb"))
@@ -50,7 +50,7 @@ Mod = {Game = {GetInventory = function() return bag end, SetMoveReminder = funct
 local pick
 Mod.OnFishingSlot = function(fn) pick = fn end
 local snapshot = dofile("mods/kanto/tests/support/tables.lua")
-require("field_services")
+require("systems.field.field_services")
 assert(snapshot.checkpoint_ids[0] == 0x8000 and not snapshot.checkpoint_ids[430])
 assert(snapshot.checkpoint_site[0x8000] == (430 << 16 | 428))
 assert(snapshot.checkpoint_mode[0x8000] == 2 and snapshot.checkpoint_tile[0x8000] == (10 << 16 | 6))
@@ -68,7 +68,7 @@ for key, value in pairs(Mod.ReadTable("kanto_rods")) do
     if key & 65535 ~= 65535 then assert(snapshot.rod_members[key] == value) end
 end
 for key, value in pairs(Mod.ReadTable("kanto_weights")) do assert(snapshot.rod_weights[key] == value) end
-require("rod_migration")
+require("campaign.rod_migration")
 -- Check every published distribution, including empty and guaranteed slots.
 for packed in read("fishing_weights.txt"):gmatch(" = (%d+)") do
     local weights, total = tonumber(packed), 0

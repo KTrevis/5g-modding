@@ -130,8 +130,8 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("passages_fields")}
-require("passages")
+Q.state {fields = require("campaign.fields.passages_fields")}
+require("zones.routes.passages")
 Q.register()
 local function finish()
     for _ = 1, 150 do

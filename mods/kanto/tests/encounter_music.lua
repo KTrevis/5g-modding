@@ -19,7 +19,7 @@ for line in io.lines("mods/kanto/wb_sound_data.sdat/sdat.txt") do
     end
 end
 
-local encounter = require("encounter_music")
+local encounter = require("systems.trainers.encounter_music")
 local function check(sprite, class, expected)
     local restore = assert(encounter(sprite, class))
     assert(names[music] == expected)

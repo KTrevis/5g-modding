@@ -28,7 +28,7 @@ package.loaded["mods.actors.patrol"] = {
         return shell
     end,
 }
-dofile("mods/kanto/resident_seafoam.lua")
+dofile("mods/kanto/zones/seafoam/resident_seafoam.lua")
 for _, n in ipairs({3, 0, 1, 3}) do
     shells, attempts, capacity = {}, 0, n
     enter()

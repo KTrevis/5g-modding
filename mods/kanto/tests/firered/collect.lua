@@ -1,8 +1,8 @@
 -- Load map registrations with inert field APIs. No scene or battle is started.
 local root = "mods/kanto/"
 package.path = root .. "?.lua;" .. package.path
-local classes = dofile(root.."classes.lua")
-package.preload.classes = function() return classes end
+local classes = dofile(root.."data/classes.lua")
+package.preload["data.classes"] = function() return classes end
 local noop = {}
 setmetatable(noop, {__index=function(_,k) if type(k)~="number" then return noop end end, __call=function() return noop,noop end,
     __concat=function() return "" end, __add=function() return 0 end, __sub=function() return 0 end})
@@ -28,15 +28,15 @@ local function collect(file, src, record)
         record(spec.id,spec.name,spec.party)
         return noop,noop
     end}
-    local modules = {kanto_text=require("kanto_text"),classes=classes,trainer_rows=function(row) return row end,ferry_boarding=function() return noop,nil,0,0 end,trainer=trainer, ["mods.scenario-kit.quest"]=quest,
-        rival_sprites=dofile(root.."rival_sprites.lua"), rocket=dofile(root.."rocket.lua"), kenon_npcs=dofile(root.."kenon_npcs.lua"),
-        intro={rival=function() return "Blue" end},field_journal={notes={},interview=noop}}
+    local modules = {["campaign.kanto_text"]=require("campaign.kanto_text"),["data.classes"]=classes,["data.trainer_rows"]=function(row) return row end,["systems.travel.ferry_boarding"]=function() return noop,nil,0,0 end,["systems.trainers.trainer"]=trainer, ["mods.scenario-kit.quest"]=quest,
+        ["data.rival_sprites"]=dofile(root.."data/rival_sprites.lua"), ["characters.rocket"]=dofile(root.."characters/rocket.lua"), kenon_npcs=dofile(root.."kenon_npcs.lua"),
+        ["zones.pallet.intro"]={rival=function() return "Blue" end},["systems.field.field_journal"]={notes={},interview=noop}}
     local env = setmetatable({record=record,require=function(name) return modules[name] or noop end,
         Mod={Game=noop,On=function(event,fn) if event=="battle.trainer_mon" then listener=fn end end}}, {__index=_G})
-    if file=="blue" then modules.starter=assert(load(read(root.."starter.lua"),"@starter","t",env))() end
+    if file=="blue" then modules["zones.pallet.starter"]=assert(load(read(root.."zones/pallet/starter.lua"),"@starter","t",env))() end
     if file=="elite_four" then
-        modules.league={round=function() return function() return true end,function() return false end end}
-        modules.actors={onEnter=noop,place=function(spec)
+        modules["zones.league.league"]={round=function() return function() return true end,function() return false end end}
+        modules["characters.actors"]={onEnter=noop,place=function(spec)
             for i=1,2 do
                 state.leagueChampion,state.seviiComplete=i==2,i==2
                 trainer.fight=function(_,name,_,party) record(name..i,name,party) return false end
@@ -47,11 +47,11 @@ local function collect(file, src, record)
     if file=="sevii_tower" then
         -- Exercise the real floor selection and max-level rule. Stop at the
         -- last party submission, before the course timer and rewards.
-        modules.sevii_courses=dofile(root.."sevii_courses.lua")
+        modules["zones.sevii.sevii_courses"]=dofile(root.."zones/sevii/sevii_courses.lua")
         env.Mod.Game={GetParty=function()
             return {{level=24,hp=1,isEgg=0},{level=53,hp=1,isEgg=0},{level=90,hp=0,isEgg=1}}
         end}
-        modules.actors={onEnter=noop,place=function(spec)
+        modules["characters.actors"]={onEnter=noop,place=function(spec)
             local mode,round=spec.id:match("^trial%-(%d+)%-(%d+)%-1$")
             if not mode then return end
             state.towerMode,state.towerWins=tonumber(mode),tonumber(round)-1
@@ -60,7 +60,7 @@ local function collect(file, src, record)
                 leg=leg+1
                 assert(options.id=="trial-"..mode.."-"..round.."-"..leg)
                 record("course"..mode..round..leg,name,party)
-                return leg < #modules.sevii_courses[state.towerMode][tonumber(round)]
+                return leg < #modules["zones.sevii.sevii_courses"][state.towerMode][tonumber(round)]
             end
             spec.talk()
         end}
@@ -149,12 +149,12 @@ local function collect(file, src, record)
 end
 
 return function(record)
-    local files=assert(io.popen("ls mods/kanto/*.lua"))
+    local files=assert(io.popen("find mods/kanto -name '*.lua' ! -path '*/tests/*'"))
     for path in files:lines() do
         local file=path:match("([^/]+)%.lua$")
         local src=read(path)
         if file~="rematches" and file~="rematch_teams" and file~="oak_team" and file~="oak_challenge" and not file:match("^vs_")
-            and (src:find([=[require%s*%(?%s*["']trainer["']]=]) or src:find(":battle%s*%(") or src:find("battle.trainer_mon",1,true)) then
+            and (src:find([=[require%s*%(?%s*["']systems%.trainers%.trainer["']]=]) or src:find(":battle%s*%(") or src:find("battle.trainer_mon",1,true)) then
             collect(file,src,function(id,name,party) record(file,id,name,party) end)
         end
     end

@@ -1,6 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/safari.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-local items = require("items")
+local items = require("data.items")
 local hooks, entries, actors, bag, rewards = {}, {}, {}, {}, {}
 local zone, pos, money, saved, answer = 620, {}, 499, "", 1
 local tick, interact, asking, warp, badge, move, storageFull, caught, blocked
@@ -135,8 +135,8 @@ end, {
     end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("safari_fields")}
-require("safari")
+Q.state {fields = require("campaign.fields.safari_fields")}
+require("zones.fuchsia.safari")
 Q.register()
 local s = Q.data
 local function finish()

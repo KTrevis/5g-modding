@@ -10,7 +10,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 MAPS = ROOT / "maps"
 MIN_PERCENT = 0.2
-# mods/kanto/old_piers.lua redirects old saves to the integrated town piers.
+# mods/kanto/systems/travel/old_piers.lua redirects old saves to the integrated town piers.
 RETIRED_PIERS = {804, *range(819, 828)}
 
 

@@ -1,6 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/west.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
+package.loaded["data.trainer_looks"] = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 495, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, answer = nil, nil, nil, nil, 0, 1
@@ -77,8 +77,8 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("west_fields")}
-require("west")
+Q.state {fields = require("campaign.fields.west_fields")}
+require("zones.routes.west")
 Q.register()
 local function finish()
     for _ = 1, 150 do
@@ -114,7 +114,7 @@ local function talk(id)
     finish()
 end
 
-local items = require("items")
+local items = require("data.items")
 enter(495)
 local function blocked()
     talk("cutRoute8East")

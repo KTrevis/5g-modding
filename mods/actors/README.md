@@ -33,7 +33,7 @@ local ok, why = Movement.escort {
 }
 ```
 
-Omit `steps` to join a route that is already running. A guide crossing a map boundary must have a valid lease on the new map. Kanto [resumes Oak's existing route](../kanto/intro.lua) after entering the village. Set `optional = true` only when the player may continue without the guide.
+Omit `steps` to join a route that is already running. A guide crossing a map boundary must have a valid lease on the new map. Kanto [resumes Oak's existing route](../kanto/zones/pallet/intro.lua) after entering the village. Set `optional = true` only when the player may continue without the guide.
 
 ## Simultaneous movement
 
@@ -50,4 +50,4 @@ Every NPC starts in the same game tick. The optional foreground action then runs
 
 Cancellation and failure pause unfinished routes. The caller retains all actor leases. Do not assign new routes to participants until the group returns. Use `actor:Resume()`, `actor:Play(...)` or `actor:Despawn()` to recover as appropriate.
 
-See [the Silph guards](../kanto/silph_office.lua), [public types](api.luals) and [movement tests](tests/movement.lua).
+See [the Silph guards](../kanto/zones/saffron/silph_office.lua), [public types](api.luals) and [movement tests](tests/movement.lua).

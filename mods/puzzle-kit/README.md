@@ -55,7 +55,7 @@ Other floors restore their positions on entry. `slide` changes collisions
 after the last animation tick. It returns false if any collision update fails.
 
 For a separate latch use `puzzle.gate(zone, x, z, closed, move?, inspect?)`.
-See [the mansion](../kanto/mansion.lua) for moving multi-panel doors.
+See [the mansion](../kanto/zones/cinnabar/mansion.lua) for moving multi-panel doors.
 
 ## Pushable objects
 
@@ -69,5 +69,5 @@ save key only after success.
 
 `kit.group(state, keys, goal)` reads a shared live save table.
 `solved()` checks every key against the goal. `resetIncomplete()` removes only
-unfinished group progress. [Seafoam](../kanto/seafoam.lua) combines two
+unfinished group progress. [Seafoam](../kanto/zones/seafoam/seafoam.lua) combines two
 independent groups, current regions and floor-to-floor teleporters.

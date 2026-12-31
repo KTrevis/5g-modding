@@ -1,6 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/cerulean.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-local items = require("items")
+local items = require("data.items")
 local hooks, entries, actors, state, bag, starts, messages = {}, {}, {}, {}, {}, {}, {}
 local zone, pos, saved, outcome, whiteouts, badges, refuse = 458, {}, "", 0, 0, 0, false
 local tick, interact, battle
@@ -136,10 +136,10 @@ end, {
 })
 local Q = require("mods.scenario-kit.quest")
 require("mods.kanto.tests.support.maps")(false)
-local fields = require("cerulean_fields")
+local fields = require("campaign.fields.cerulean_fields")
 fields.gotSSTicket, fields.rivalName, fields.starterChoice1g = "boolean", "string", "number"
 Q.state{fields = fields}
-require("cerulean")
+require("zones.cerulean.cerulean")
 Q.register()
 
 local function finish()
@@ -227,7 +227,7 @@ assert(starts["Misty"] == 2 and starts["Diana"] == 1 and starts["Luis"] == 1)
 assert(state.gotTM11 and bag[items.tm11] == 1)
 enter(458)
 -- The tree closes the southern gap until Cut works, and stays down afterward.
-local cut, moves = false, require("field_moves")
+local cut, moves = false, require("systems.field.field_moves")
 moves.cut = function() return cut end
 talk("cerulean-tree")
 assert(actors["cerulean-tree"].x == 171 and actors["cerulean-tree"].z == 95 and not state.cutCerulean)

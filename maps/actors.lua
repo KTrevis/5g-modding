@@ -10,7 +10,7 @@ local Q = stub{
     completed = function() return noop end,
     map = function(zone) return stub{zone = zone, npc = function() return stub() end} end,
 }
-Mod = stub{Game = stub{Move = stub(), DisableSeasons = function() return true end}}
+Mod = stub{GetString = require("mods.kanto.tests.support.strings"), Game = stub{Move = stub(), DisableSeasons = function() return true end}}
 package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.scenario-kit.scene"] = stub()
 package.loaded["mods.actors.patrol"] = Mod.Game
@@ -20,9 +20,9 @@ local function collect(s)
     print("position", s.zone, s.x, s.z, s.id, s.talk and 1 or 0, s.sprite, s.dir or 1)
     return noop
 end
-package.loaded.save, package.loaded.field_services = {}, {}
-package.loaded.actors = stub{place = collect}
-require("trainer").watch = function(map, id, x, z, dir, range)
+package.loaded["campaign.save"], package.loaded["systems.field.field_services"] = {}, {}
+package.loaded["characters.actors"] = stub{place = collect}
+require("systems.trainers.trainer").watch = function(map, id, x, z, dir, range)
     if range > 0 then print("sight", map.zone, x, z, id, dir, range) end
 end
 require("main")

@@ -94,13 +94,13 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-local fields = require("mansion_fields")
+local fields = require("campaign.fields.mansion_fields")
 fields.beatSilphBoss, fields.leagueChampion, fields.starterChoice1g = "boolean", "boolean", "number"
 Q.state {fields = fields}
-require("trainer").fight = function(_, name, class, party, options)
+require("systems.trainers.trainer").fight = function(_, name, class, party, options)
     if name == "Red" then
         redDuels = redDuels + 1
-        assert(class == require("classes").red and music == 2157 and options.music == 2158)
+        assert(class == require("data.classes").red and music == 2157 and options.music == 2158)
         local starter = ({9, 3, 6})[Q.data.starterChoice1g]
         assert(#party == 6 and party[6].item == 236)
         for i, species in ipairs({18, 12, 131, 143, starter, 25}) do
@@ -113,7 +113,7 @@ require("trainer").fight = function(_, name, class, party, options)
     assert(#party >= 1 and #party <= 3)
     return win
 end
-require("mansion")
+require("zones.cinnabar.mansion")
 Q.register()
 local function finish()
     for _ = 1, 250 do

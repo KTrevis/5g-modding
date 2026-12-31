@@ -127,10 +127,10 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("moon_fields")}
-require("moon")
+Q.state {fields = require("campaign.fields.moon_fields")}
+require("zones.moon.moon")
 Q.register()
-local items = require("items")
+local items = require("data.items")
 local function finish()
     for _ = 1, 150 do
         tick()

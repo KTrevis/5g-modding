@@ -30,7 +30,7 @@ Mod = {On = function(k, fn) hooks[k] = fn end, Game = {
     FieldReady = function() return ready end,
     Warp = function(zone, x, z, dir) dst = {zone, x, z, dir} return true end,
 }}
-require("hall_of_fame")
+require("zones.league.hall_of_fame")
 hooks.enter()
 assert(dst[1] == 755 and calls == 0)
 state.leagueStage = 6

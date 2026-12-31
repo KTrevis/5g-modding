@@ -19,7 +19,7 @@ Mod = {Game={
         return compatible and 2 or -1
     end,
 }}
-local moves = require("move_specialists")
+local moves = require("characters.move_specialists")
 answer=0
 moves.forget()
 assert(mon.move2==85 and mon.ppUp2==3)

@@ -1,7 +1,7 @@
 -- From the repository root, run lua mods/kanto/tests/ship.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
-local items = require("items")
+package.loaded["data.trainer_looks"] = {} -- Fixed poses. Turning has its own test in trainer-kit.
+local items = require("data.items")
 local hooks, entries, actors, state, bag, blocked = {}, {}, {}, {}, {}, {}
 local zone, pos, facing, saved = 545, {}, 1, ""
 local tick, interact, battle, restChoice, pending
@@ -180,10 +180,10 @@ bindField(function(_, talk, update)
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
 Mod.Field.dexPage = function(id) page = id return nil end
-local fields = require("ship_fields")
+local fields = require("campaign.fields.ship_fields")
 fields.rivalName, fields.starterChoice1g = "string", "number"
 Q.state{fields = fields}
-require("ship")
+require("zones.ship.ship")
 Q.register()
 
 local function finish()

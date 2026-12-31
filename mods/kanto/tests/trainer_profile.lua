@@ -50,7 +50,7 @@ function npc:battle(row, name, class)
     return 0
 end
 
-local fight = require("trainer").fight
+local fight = require("systems.trainers.trainer").fight
 local team = {{21,14,51,64,45,31,43}}
 local a = {id="calvin", defeat="Just one wasn't enough."}
 local b = {id="other", after="Back to training!", ai=0, moneyRate=12}
@@ -61,7 +61,7 @@ assert(fight(npc, "Calvin", 2, team, b) and chosen == 617)
 assert(registered[2].ai == 0 and registered[2].rate == 12 and registered[2].line == b.after)
 assert(fight(npc, "Calvin", 2, team, a) and chosen == 616 and #registered == 2)
 assert(fight(npc, "Brock", 105, {team[1],team[1]}) and chosen == 711)
-assert(fight(npc, "Red", require("classes").red, {team[1],team[1],team[1],team[1],team[1],team[1]}) and chosen == 720)
+assert(fight(npc, "Red", require("data.classes").red, {team[1],team[1],team[1],team[1],team[1],team[1]}) and chosen == 720)
 G.DefineTrainer = nil
 won, spoke = fight(npc, "Calvin", 2, team, a)
 assert(won and not spoke and chosen == 726)

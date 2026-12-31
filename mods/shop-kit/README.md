@@ -17,7 +17,7 @@ actors.onTalk(npc, clerk)
 - `Shop.buy({item=17, price=2}, Shop.items(23))` exchanges two units of item 23 for one unit of item 17. On success, set any unique purchase flag before displaying dialogue.
 - `Q.shop(prompt, offers)` remains available to campaigns declaring Shop Kit. Native `Q.openShop()` and other dialogues work without it.
 
-See [Celadon](../kanto/celadon.lua), [Indigo Plateau](../kanto/plateau.lua), [the public types](api.luals) and [the isolated test](tests/counter.lua).
+See [Celadon](../kanto/zones/celadon/celadon.lua), [Indigo Plateau](../kanto/zones/league/plateau.lua), [the public types](api.luals) and [the isolated test](tests/counter.lua).
 
 ## Transactions and currencies
 
@@ -36,4 +36,4 @@ end)
 
 Keep the delivery to a single operation. The kit can restore the currency, but it cannot undo arbitrary side effects inside the callback. Return success immediately after granting the item or Pokémon. Do any dialogue, animation and save-flag updates after success. Both wallet methods must be synchronous and the balance reader must be reliable.
 
-See [the Magikarp seller](../kanto/moon.lua), [the shared casino wallet](../kanto/wallet.lua) and [the isolated tests](tests/economy.lua).
+See [the Magikarp seller](../kanto/zones/moon/moon.lua), [the shared casino wallet](../kanto/systems/services/wallet.lua) and [the isolated tests](tests/economy.lua).

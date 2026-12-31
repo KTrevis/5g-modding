@@ -34,7 +34,7 @@ package.loaded["mods.actors.patrol"] = {
         return a
     end,
 }
-dofile("mods/kanto/resident_gym.lua")
+dofile("mods/kanto/zones/cerulean/resident_gym.lua")
 for _, slots in ipairs({2, 0, 1, 2}) do
     actors, attempts, capacity = {}, 0, slots
     enter()

@@ -19,8 +19,8 @@ Mod = {Game = {
         return owned[id] or 0
     end,
 }}
-package.loaded.actors = {place = function(spec) designer = spec end}
-require("diploma")
+package.loaded["characters.actors"] = {place = function(spec) designer = spec end}
+require("zones.celadon.diploma")
 assert(designer.zone == 593 and designer.x == 4 and designer.z == 12)
 
 local function visit(count)

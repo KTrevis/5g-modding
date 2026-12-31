@@ -12,8 +12,8 @@ package.loaded["mods.scenario-kit.quest"] = {
     ask = function(text) said[#said+1] = text return reply() end,
     choose = function(text, options) said[#said+1] = text return reply() end,
 }
-package.loaded.actors = {place = function(spec) actors[spec.id] = spec end}
-package.loaded.trainer = {fight = function(npc, name, class, party, spec)
+package.loaded["characters.actors"] = {place = function(spec) actors[spec.id] = spec end}
+package.loaded["systems.trainers.trainer"] = {fight = function(npc, name, class, party, spec)
     fought = {npc = npc, name = name, class = class, party = party, spec = spec}
     if not outcome then spec.onDefeat() end
     return outcome
@@ -29,7 +29,7 @@ Mod = {Game = {
         return frame % 8 == 0 and 1 or 0, -1, -1
     end,
 }}
-local Oak = require("oak_challenge")
+local Oak = require("quests.oak_challenge")
 require = nil -- The engine only allows it at load time.
 local function talk(...)
     answers, said, images, fought = {...}, {}, {}, nil

@@ -19,7 +19,7 @@
 | [43, 49], [47, 49] and [55, 49] | Restaurant, house and hotel | 597-599 |
 
 - The two entrances of the residence remain separate. From the north, descend to the rear door. Go up through the west wing to reach the roof chamber.
-- Speak to the [lift attendant](../../mods/kanto/elevators.lua) for 1F through 5F at the store. In the hideout, choose B1F, B2F or B4F on entry. Walk south through the central doorway.
+- Speak to the [lift attendant](../../mods/kanto/systems/field/elevators.lua) for 1F through 5F at the store. In the hideout, choose B1F, B2F or B4F on entry. Walk south through the central doorway.
 - The SS2 serves both parts of the SS1. The SS3 stairway leads to the west wing of the SS4. The elevator provides access to the east wing.
 - The gym's dirt aisles and the grand store bearings use `room.floor_regions`. The engine repeats the pattern on each tile without altering the collisions.
 - The coordinates of `room.shrubs` place a tile-blocking bush in the mesh of the room. The Gym and SS4 use this list to limit the objects that the game must load.

@@ -36,7 +36,7 @@ All four Black seasons use the same theme.
 
 ## Professor Oak on Route 1
 
-The [intro script](../../mods/kanto/intro.lua) plays HeartGold's Professor Oak
+The [intro script](../../mods/kanto/zones/pallet/intro.lua) plays HeartGold's Professor Oak
 theme (1067) at sequence 2093. Pallet Town resumes at the boundary (2120).
 Sequences 2076–2092 use field silence (1001) to keep later IDs stable.
 
@@ -59,15 +59,15 @@ The 2110 sequence (`PARTY_RESTORED`) uses the provided `pokemon-restored.mp3` fi
 
 ## Kanto encounter music
 
-The [encounter script](../../mods/kanto/encounter_music.lua) checks that the map belongs to Kanto before changing the music. It uses Kanto variants for female trainers (HGSS 1113), male trainers (1114) and suspicious characters (1115). The grunts use the Rocket theme common to both regions (1112). The variants of Johto (1107 to 1109) remain available in the catalogue.
+The [encounter script](../../mods/kanto/systems/trainers/encounter_music.lua) checks that the map belongs to Kanto before changing the music. It uses Kanto variants for female trainers (HGSS 1113), male trainers (1114) and suspicious characters (1115). The grunts use the Rocket theme common to both regions (1112). The variants of Johto (1107 to 1109) remain available in the catalogue.
 
 The four sequences are added to positions 2153 to 2156 and use the laboratory's bank 700. Black's native sequences retain their identifiers and data. The [Lua](../../mods/kanto/tests/encounter_music.lua) test checks associations and regional boundaries.
 
 ## Red
 
-The two versions of the Champion’s theme come from the local HeartGold library. In the laboratory, in front of the northern gate of the Viridian Forest and at the bow of the S.S. Anne, [the encounter](../../mods/kanto/rival_music.lua) launches the GB Sounds version (1336, bank 701, sequence 2157). When Red leaves or in case of refusal, the script restores the previous music on the same map.
+The two versions of the Champion’s theme come from the local HeartGold library. In the laboratory, in front of the northern gate of the Viridian Forest and at the bow of the S.S. Anne, [the encounter](../../mods/kanto/systems/trainers/rival_music.lua) launches the GB Sounds version (1336, bank 701, sequence 2157). When Red leaves or in case of refusal, the script restores the previous music on the same map.
 
-The [duals of Red](../../mods/kanto/red_duel.lua) select the DS version (1124, bank 722, sequence 2158) with the optional `music` parameter of the combat profile. The other trainers retain their native theme. The winning sequence remains that of the game.
+The [duals of Red](../../mods/kanto/zones/mt_silver/red_duel.lua) select the DS version (1124, bank 722, sequence 2158) with the optional `music` parameter of the combat profile. The other trainers retain their native theme. The winning sequence remains that of the game.
 
 ## Mt. Silver
 

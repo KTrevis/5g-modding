@@ -33,7 +33,7 @@ package.loaded["mods.actors.patrol"] = {
         return pet
     end,
 }
-dofile("mods/kanto/resident_daycare.lua")
+dofile("mods/kanto/zones/cerulean/resident_daycare.lua")
 local function visit(slots, limit)
     boarders, live, capacity = slots, {}, limit
     enter()

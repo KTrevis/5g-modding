@@ -113,12 +113,12 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("victory_fields")}
-require("trainer").fight = function(_, _, _, party)
+Q.state {fields = require("campaign.fields.victory_fields")}
+require("systems.trainers.trainer").fight = function(_, _, _, party)
     assert(#party >= 1 and #party <= 5)
     return won
 end
-require("victory")
+require("zones.league.victory")
 Q.register()
 local function finish()
     for _ = 1, 200 do

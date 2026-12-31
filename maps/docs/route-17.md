@@ -1,6 +1,6 @@
 # Route 17 · Cycling Road
 
-[Zone 539](../plans/route-17.json) uses chunks 884–891. Its 64 × 128 tiles start at (0, 224) in matrix 281. The [Cycling Road scenario](../../mods/kanto/cycling.lua) keeps the bicycle checks in the two gatehouses.
+[Zone 539](../plans/route-17.json) uses chunks 884–891. Its 64 × 128 tiles start at (0, 224) in matrix 281. The [Cycling Road scenario](../../mods/kanto/zones/routes/cycling.lua) keeps the bicycle checks in the two gatehouses.
 
 ## HeartGold reference
 

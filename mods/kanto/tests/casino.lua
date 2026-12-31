@@ -39,11 +39,11 @@ Mod = {Game = {
         return destination
     end,
 }}
-package.loaded.actors = {place = function(spec)
+package.loaded["characters.actors"] = {place = function(spec)
     assert(not guests[spec.id] and spec.talk)
     guests[spec.id] = spec
 end}
-require("casino")
+require("zones.celadon.casino")
 local desk, exchange = tiles[584][5*32+4], tiles[585][5*32+6]
 assert(guests["casino-regular"].sprite == 12561 and not tiles[584][5*32+9])
 for _,z in ipairs({8,9,10,11}) do
@@ -102,7 +102,7 @@ end
 local thread = coroutine.create(tiles[584][10*32+5])
 repeat assert(coroutine.resume(thread)) until coroutine.status(thread) == "dead"
 math.random = random
-local rules = require("slot_rules")
+local rules = require("systems.casino.slot_rules")
 assert(rules.score({1,1,1},1) == 100)
 assert(rules.score({1,1,1},3) == 100)
 assert(rolls == 3 and state.casinoCoins == 157)
@@ -134,7 +134,7 @@ assert(state.casinoCoins==saved+118 and rolls==6)
 state.casinoCoins = saved
 -- Add the remaining coins needed for a prize.
 player.money = 1000
-assert(require("slots").buy(50))
+assert(require("systems.casino.slots").buy(50))
 exchange()
 assert(not reward and state.casinoCoins == 207)
 destination, answer = "box", 2

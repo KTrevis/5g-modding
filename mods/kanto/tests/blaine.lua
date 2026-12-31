@@ -39,7 +39,7 @@ local teams = {
     Blaine = {{58,42},{77,40},{78,42},{59,47}},
 }
 rewards, pos = 0, {}
-local items = require("items")
+local items = require("data.items")
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = { Load = function() return saved end, Store = function(s) saved = s return true end },
@@ -107,8 +107,8 @@ bindField(function(_, talk, update)
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
 require("mods.kanto.tests.support.maps")(false)
-Q.state {fields = require("blaine_fields")}
-require("blaine")
+Q.state {fields = require("campaign.fields.blaine_fields")}
+require("zones.cinnabar.blaine")
 Q.register()
 local function finish()
     for _ = 1, 200 do

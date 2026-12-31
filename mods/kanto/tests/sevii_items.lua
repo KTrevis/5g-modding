@@ -1,6 +1,6 @@
 -- Run from the repository root with lua mods/kanto/tests/sevii_items.lua
 package.path="mods/kanto/?.lua;"..package.path
-local I=require("items")
+local I=require("data.items")
 local function read(path)
     local f=assert(io.open("mods/kanto/"..path,"rb"))
     local bytes=f:read("a")
@@ -39,9 +39,9 @@ package.loaded["mods.scenario-kit.quest"]={
     onReady=function(f) ready=f end,reward=function(id) assert(bag[id]) shown=shown+1 end,
 }
 local entries={}
-package.loaded.actors={onEnter=function(zone,f) entries[zone]=f end,place=function(spec) people[spec.zone]=spec end}
-local keys=require("sevii_items")
-require("sevii_delivery")
+package.loaded["characters.actors"]={onEnter=function(zone,f) entries[zone]=f end,place=function(spec) people[spec.zone]=spec end}
+local keys=require("zones.sevii.sevii_items")
+require("zones.sevii.sevii_delivery")
 local function load(trip,stage)
     for k in pairs(state) do state[k]=nil end
     bag={}

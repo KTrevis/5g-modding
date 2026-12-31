@@ -39,7 +39,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/safari_tauros.lua")
+dofile("mods/kanto/zones/fuchsia/safari_tauros.lua")
 enter()
 idle()
 assert(not next(live))

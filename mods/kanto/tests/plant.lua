@@ -89,8 +89,8 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("plant_fields")}
-require("plant")
+Q.state {fields = require("campaign.fields.plant_fields")}
+require("zones.plant.plant")
 Q.register()
 local function finish()
     for _ = 1, 150 do

@@ -9,7 +9,7 @@ end
 local function yes() return true end
 function bag:Count(id) return self[id] or 0 end
 function bag:Add(id)
-    assert(id == require("items").tm21)
+    assert(id == require("data.items").tm21)
     if self.full then return false end
     self[id] = self:Count(id) + 1
     return true
@@ -34,7 +34,7 @@ local teams = {
     Dawn = {{1,24},{2,24}}, Rose = {{69,24},{69,24}}, Daisy = {{43,23},{44,23}},
     Hazel = {{102,24}}, Laurel = {{69,22},{43,22},{70,22},{44,22},{2,22}}, Erika = {{71,29},{114,24},{45,29}},
 }
-local items = require("items")
+local items = require("data.items")
 local party = {{isEgg = 0, move4 = 15, Name = function() return "Test" end}}
 Mod = {
     Session = state, DeferReload = function() end,
@@ -86,8 +86,8 @@ bindField(function(_, talk, update)
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
 require("mods.kanto.tests.support.maps")(false)
-Q.state {fields = require("garden_fields")}
-require("garden")
+Q.state {fields = require("campaign.fields.garden_fields")}
+require("zones.celadon.garden")
 Q.register()
 local function finish()
     for _ = 1, 200 do

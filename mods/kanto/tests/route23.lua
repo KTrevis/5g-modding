@@ -44,9 +44,9 @@ bindField(function(_, _, update)
     tick = update
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("route23_fields")}
-require("route23")
-require("field_moves")
+Q.state {fields = require("campaign.fields.route23_fields")}
+require("zones.league.route23")
+require("systems.field.field_moves")
 Q.register()
 local function step(x, z)
     pos = {x = x, z = z}

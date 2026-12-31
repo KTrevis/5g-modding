@@ -69,8 +69,8 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("tunnel_fields")}
-require("tunnel")
+Q.state {fields = require("campaign.fields.tunnel_fields")}
+require("zones.routes.tunnel")
 Q.register()
 local function finish()
     for _ = 1, 150 do

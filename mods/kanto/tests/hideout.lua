@@ -117,8 +117,8 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("hideout_fields")}
-require("hideout")
+Q.state {fields = require("campaign.fields.hideout_fields")}
+require("zones.celadon.hideout")
 Q.register()
 local function finish()
     for _ = 1, 150 do
@@ -163,7 +163,7 @@ local function tile(x, z)
     assert(interact({zone=zone, x=x, z=z}))
     finish()
 end
-local items = require("items")
+local items = require("data.items")
 enter(584)
 assert(actors.hideoutRocket1.x == 9 and actors.hideoutRocket1.z == 4)
 tile(9,3)

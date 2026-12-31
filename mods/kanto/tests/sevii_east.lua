@@ -1,6 +1,6 @@
 -- Run from the repository root with lua mods/kanto/tests/sevii_east.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
-local s, maps, specs, live, bag, party, flags = {}, {}, {}, {}, {}, {}, require("sevii_east_fields")
+local s, maps, specs, live, bag, party, flags = {}, {}, {}, {}, {}, {}, require("campaign.fields.sevii_east_fields")
 local p, last, full, yes, destination, strength, cut, step, challenge
 local function map(zone)
     if maps[zone] then return maps[zone] end
@@ -41,19 +41,19 @@ local Q={data=s,map=map,say=function(text) last=text end,reward=function() end,
         return true
     end}}
 package.loaded["mods.scenario-kit.quest"]=Q
-package.loaded.ferry_boarding=function(stop,side)
+package.loaded["systems.travel.ferry_boarding"]=function(stop,side)
     assert(side==2 and (stop==6 or stop==7))
     return function() destination={zone=828,x=1+2*stop} return true end,808+stop,stop,155
 end
-package.loaded.actors={place=place,onEnter=enter}
-package.loaded.trainer={place=trainer,watch=function() end}
-package.loaded.field_moves={cutTreeSprite=108,cut=function() return cut end,strength=function() return strength end}
+package.loaded["characters.actors"]={place=place,onEnter=enter}
+package.loaded["systems.trainers.trainer"]={place=trainer,watch=function() end}
+package.loaded["systems.field.field_moves"]={cutTreeSprite=108,cut=function() return cut end,strength=function() return strength end}
 local movement={}
 for _,dir in ipairs({"up","down","left","right"}) do movement[dir]=function(n) return dir..n end end
 package.loaded["mods.actors.patrol"]={Move=movement}
 package.loaded["mods.world-kit.world"]={warp=function(dest) return function() destination=dest return true end end}
-package.loaded.scene_retry=function() return function() end end
-require("sevii_east")
+package.loaded["systems.field.scene_retry"]=function() return function() end end
+require("zones.sevii.sevii_east")
 local function move(zone,x,z,group,n,first)
     p={x=x,z=z}
     if first then

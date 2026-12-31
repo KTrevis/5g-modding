@@ -29,7 +29,7 @@ Mod = {Game={
     GetItem=function(id) return {pocket=id == 442 and 4 or id == 328 and 2 or 0} end,
     ItemName=function(id) return "Item" .. id end,
 }}
-local pc = require("item_pc")
+local pc = require("systems.services.item_pc")
 local function run(...)
     last, choices = nil, {...}
     pc()

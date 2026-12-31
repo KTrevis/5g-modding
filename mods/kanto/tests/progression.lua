@@ -6,7 +6,7 @@ Mod = {Game={
     BadgeHas=function(i) return i == missing and 0 or 1 end,
 }}
 package.loaded["mods.scenario-kit.quest"] = {data=state}
-local league = require("league")
+local league = require("zones.league.league")
 local registry = require("mods.progression-kit.progression")
 local function inspect(id)
     for _, row in ipairs(registry.inspect()) do

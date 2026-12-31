@@ -23,7 +23,7 @@ Mod = {Game = {
     OnZoneEnter = function(_, callback) enter = callback end,
     GetNPC = function() return actor end,
 }}
-local actors = require("actors")
+local actors = require("characters.actors")
 for _, person in ipairs({npc, actor}) do
     person.x, person.z, person.valid = 18, 9, true
     local function bind(action)

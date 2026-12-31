@@ -22,7 +22,7 @@ const fishing = [40, 40, 15, 4, 1];
 
 // Safari grass is rolled in Lua. Read only the numeric literals, never run the mod.
 function safariGrass() {
-  const lua = read(join(root, 'mods/kanto/safari.lua'));
+  const lua = read(join(root, 'mods/kanto/zones/fuchsia/safari.lua'));
   const limits = lua
     .match(/local limits\s*=\s*\{([\d,\s]+)\}/)[1]
     .split(',')

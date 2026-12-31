@@ -116,7 +116,7 @@ def crowded(zone, first, second, moves):
 
 def published():
     """Moving trainers from the scripts: {id: {walk, area}}."""
-    script = ('package.path="mods/kanto/?.lua" for id,l in pairs(require("trainer_looks")) do '
+    script = ('package.path="mods/kanto/?.lua" for id,l in pairs(require("data.trainer_looks")) do '
               'if l.walk or l.area then print(id,l.walk or "",table.concat(l.area or {},"/")) end end')
     lines = subprocess.check_output(["lua", "-e", script], cwd=actors.ROOT, text=True)
     return {name: dict(walk=walk, area=area.split("/"))

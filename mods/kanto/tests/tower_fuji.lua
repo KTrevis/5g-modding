@@ -4,7 +4,7 @@ local hooks, entries, state, actors, bag = {}, {}, {}, {}, {}
 local zone, saved, pos, facing, messages = 496, "", {}, 0, {}
 local tick, interact, battle, ask, answer, warp, warpBlocked
 local outcome, whiteouts, starts, rewards = 0, 0, {}, {}
-local items = require("items")
+local items = require("data.items")
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -101,8 +101,8 @@ bindField(function(_, talk, update)
     interact, tick = talk, update
 end, {playerIdle = yes})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("tower_fuji_fields")}
-require("tower_fuji")
+Q.state {fields = require("campaign.fields.tower_fuji_fields")}
+require("zones.lavender.tower_fuji")
 Q.register()
 local function finish()
     for _ = 1, 200 do

@@ -24,4 +24,4 @@ Declare the win, retired trainer and prize flags as separate booleans in the cam
 
 A refused item stays available. A successful grant records the receipt before the animation, so an interrupted presentation cannot grant the item twice. Set `prize.unique` only when existing ownership also counts as delivery. A custom `prize.received` handles the first delivery dialogue in place of `after`.
 
-See [Brock](../kanto/pewter.lua), [Erika](../kanto/garden.lua), [the public types](api.luals) and [the isolated test](tests/leader.lua).
+See [Brock](../kanto/zones/pewter/pewter.lua), [Erika](../kanto/zones/celadon/garden.lua), [the public types](api.luals) and [the isolated test](tests/leader.lua).

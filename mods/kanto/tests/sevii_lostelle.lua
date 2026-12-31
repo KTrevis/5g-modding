@@ -68,7 +68,7 @@ Mod = {Game={
     GetPlayer=function() return {name="Test"} end,
     OUTCOME_WIN=1, OUTCOME_CAUGHT=2, OUTCOME_FLED=3,
 }}
-package.loaded.actors={place=actor}
+package.loaded["characters.actors"]={place=actor}
 package.loaded["mods.actors.patrol"]={
     Move={
         up=function(n) return {0,-n} end,down=function(n) return {0,n} end,
@@ -85,15 +85,15 @@ package.loaded["mods.world-kit.world"]={warp=function(spec)
     end
 end}
 package.loaded["mods.visual-effects.field"]={run=function() return false end}
-local items=require("items")
-package.loaded.scene_retry=function() end
-package.loaded.trainer={fight=function(a, name, class, roster)
+local items=require("data.items")
+package.loaded["systems.field.scene_retry"]=function() end
+package.loaded["systems.trainers.trainer"]={fight=function(a, name, class, roster)
     assert(a and class==72)
     for _,mon in ipairs(roster) do assert(#mon==7 and mon[3]>=1 and mon[3]<=164) end
     party[#party+1]=roster
     return name~=failure
 end}
-require("sevii_lostelle")
+require("zones.sevii.sevii_lostelle")
 local room, town=maps[835], maps[812]
 maps[812].enter()
 assert(not state.seviiDetour)
@@ -160,5 +160,5 @@ assert(not actors["lostelle-back"].when() and actors["lostelle-home"].when())
 state.seviiTrip,state.lostelleStage,state.lostelleEscorted,full,outcome=1,3,nil,163,3
 talk("forest")
 assert(bag[163]==1 and state.lostelleStage==4)
-for key,kind in pairs(require("sevii_lostelle_fields")) do assert(type(state[key])==kind,key) end
+for key,kind in pairs(require("campaign.fields.sevii_lostelle_fields")) do assert(type(state[key])==kind,key) end
 print("Lostelle OK")

@@ -48,7 +48,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-require("ambient_wildlife")
+require("systems.wildlife.ambient_wildlife")
 
 local function enter(id, ...)
     rolls, outcomes = 0, {...}
@@ -103,13 +103,13 @@ for _, first in ipairs({1, 2}) do
     assert(rolls == 2 and #calls == 1 and calls[1] == (first == 1 and 16 or 19))
 end
 
-require("ambient_tentacool")
-require("ambient_meowth")
-require("forest_butterfree")
-require("lavender_gastly")
-require("safari_tauros")
-require("vermilion_krabby")
-require("burrow")
+require("systems.wildlife.ambient_tentacool")
+require("systems.wildlife.ambient_meowth")
+require("zones.forest.forest_butterfree")
+require("zones.lavender.lavender_gastly")
+require("zones.fuchsia.safari_tauros")
+require("zones.vermilion.vermilion_krabby")
+require("zones.routes.burrow")
 local sites = 0
 for id, m in pairs(maps) do
     enter(id, 2, 2)

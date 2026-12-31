@@ -54,11 +54,11 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-local fields = require("cerulean_cave_fields")
+local fields = require("campaign.fields.cerulean_cave_fields")
 fields.leagueChampion, fields.seviiNetwork = "boolean", "number"
 Q.state {fields = fields}
-require("cerulean_cave")
-require("field_moves")
+require("zones.cerulean.cerulean_cave")
+require("systems.field.field_moves")
 Q.register()
 local function finish()
     for _ = 1, 150 do
@@ -114,7 +114,7 @@ local function surf(known)
 end
 for _, id in ipairs({468, 458, 763, 765}) do
     enter(id)
-    local hm = require("items").hm03
+    local hm = require("data.items").hm03
     badge, bag[hm] = 0, 1
     assert(surf(1) == 0)
     badge, bag[hm] = 1, 0

@@ -1,6 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/detour.lua
 package.path = "mods/kanto/?.lua;" .. package.path
-package.loaded.trainer_looks = {} -- Fixed poses. Turning has its own test in trainer-kit.
+package.loaded["data.trainer_looks"] = {} -- Fixed poses. Turning has its own test in trainer-kit.
 local hooks, entries, actors, state, bag = {}, {}, {}, {}, {}
 local zone, saved, pos = 521, "", {x = 0, z = 0}
 local tick, interact, battle, asking, result, choice, answer = nil, nil, nil, nil, 0, 1, 1
@@ -101,8 +101,8 @@ end, {
     playerIdle = yes, position = function() return nil end,
 })
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("detour_fields")}
-require("detour")
+Q.state {fields = require("campaign.fields.detour_fields")}
+require("zones.routes.detour")
 Q.register()
 local function finish()
     for _ = 1, 150 do

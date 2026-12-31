@@ -26,7 +26,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/ambient_pidgey.lua")(429, 48, 248, 3)
+dofile("mods/kanto/systems/wildlife/ambient_pidgey.lua")(429, 48, 248, 3)
 enter()
 idle()
 assert(cries == 0 and not live["pidgey-1"].y)

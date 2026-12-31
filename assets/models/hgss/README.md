@@ -108,7 +108,7 @@ the overhead cables and entrance lintel for Black's camera and adds a black back
 
 ## Elevators
 
-The [four Kanto cabins](../../../mods/kanto/elevators.lua) share the HeartGold elevator scene.
+The [four Kanto cabins](../../../mods/kanto/systems/field/elevators.lua) share the HeartGold elevator scene.
 All eight elevator headers in HeartGold point to matrix 262, land 372 and
 area 44. The source files below come from the supplied Japanese archive.
 
@@ -192,7 +192,7 @@ of the recessed entrance. Clips 100 and 101 from `a/1/0/6` animate both panels. 
 HeartGold matrix 255 uses land member 313. The two electric fences sit at
 (6.5, 1, 10.25) and (6.5, 1, 8.25). The [gym plan](../../../maps/plans/vermilion-gym.json)
 retains those pivots and the three collision tiles of each row. The
-[switch script](../../../mods/kanto/vermilion.lua) hides a disconnected fence
+[switch script](../../../mods/kanto/zones/vermilion/vermilion.lua) hides a disconnected fence
 and restores it on a reset. The original archive supplies each 120-frame
 texture transform, pattern and joint animation from `a/1/0/6`.
 
@@ -203,4 +203,4 @@ texture transform, pattern and joint animation from `a/1/0/6`.
 
 ## Security doors
 
-The [sliding gate controller](../../../mods/kanto/sliding_gate.lua) moves the original room models from HeartGold archive `a/1/4/8`. At Silph Co., member 108 (`door_pc01`) provides the blue panels and 135 (`card_key01`) the reader. Cinnabar Gym uses 109 (`door_wi01`) for the yellow panel and 136 (`pc03`) for the quiz terminal. Each side corridor uses one front-facing shutter that slides north into the wall. Its reader is on the wall one tile east of the shutter. The plans leave the tiles passable so the saved lock state can control collisions. Victory Road uses the same controller with Black’s steel door 40985.
+The [sliding gate controller](../../../mods/kanto/systems/field/sliding_gate.lua) moves the original room models from HeartGold archive `a/1/4/8`. At Silph Co., member 108 (`door_pc01`) provides the blue panels and 135 (`card_key01`) the reader. Cinnabar Gym uses 109 (`door_wi01`) for the yellow panel and 136 (`pc03`) for the quiz terminal. Each side corridor uses one front-facing shutter that slides north into the wall. Its reader is on the wall one tile east of the shutter. The plans leave the tiles passable so the saved lock state can control collisions. Victory Road uses the same controller with Black’s steel door 40985.

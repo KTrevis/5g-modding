@@ -37,7 +37,7 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
-dofile("mods/kanto/resident_port.lua")
+dofile("mods/kanto/zones/vermilion/resident_port.lua")
 enter()
 capacity = 1
 idle()

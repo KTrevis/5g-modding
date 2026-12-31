@@ -27,7 +27,7 @@ package.loaded["mods.actors.patrol"] = {
 }
 local random = math.random
 math.random = function(n) if n == 2 then return 1 end assert(n == 3) return bonus and 1 or 2 end
-dofile("mods/kanto/burrow.lua")
+dofile("mods/kanto/zones/routes/burrow.lua")
 local function begin(z, special)
     live, cries, bonus, p = {}, {}, special, {x=92,z=z}
     enter()
