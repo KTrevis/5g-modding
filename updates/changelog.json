@@ -2,6 +2,13 @@
   {
     "date": "2026-12-31",
     "changes": [
+      "Explore the refreshed streets of Vermilion City.",
+      "Fixed windows aboard the S.S. Anne."
+    ]
+  },
+  {
+    "date": "2026-12-31",
+    "changes": [
       "K5 now counts active games, including solo play.",
       "Play online together on web and native platforms."
     ]
@@ -27,13 +34,6 @@
       "Explore Route 28 and Mt. Silver after the League.",
       "See more scenery on wide screens.",
       "Fixed a crash when changing maps with a follower."
-    ],
-    "date": "2026-12-29"
-  },
-  {
-    "changes": [
-      "Install K5 separately on Android to keep Eidos.",
-      "Back up old saves before removing the previous app."
     ],
     "date": "2026-12-29"
   }

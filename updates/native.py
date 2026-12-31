@@ -128,6 +128,8 @@ def clients(platforms, channel, out, *, mobile_build=None, android_version=None,
         ]
         if os.getenv("GITHUB_ACTIONS"):
             args += ["--jobs", "3"]
+        if platform == "android" and os.environ.get("ANDROID_NDK_HOME"):
+            args.extend(["--ndk", os.environ["ANDROID_NDK_HOME"]])
         if platform == "ios":
             args.append("--device")
         target_env = env

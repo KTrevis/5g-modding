@@ -99,7 +99,10 @@ jobs:
       - if: matrix.platform == 'android'
         run: |
           rustup target add aarch64-linux-android
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.3.13750724'
+          if [[ ! -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || ! -d "$ANDROID_HOME/ndk/27.3.13750724" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.3.13750724'
+          fi
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
       - if: matrix.platform == 'windows'
         run: rustup target add x86_64-pc-windows-gnu
       - run: python updates/ci_release.py "${{ matrix.platform }}"
