@@ -196,9 +196,16 @@ async function extractGold(rom) {
   return { raw, base };
 }
 
-async function runJobs(sequel, sources, output) {
+function extractSequel(rom) {
+  const files = new Map();
+  for (const [name, id] of Object.entries(recipe.sequelInputs)) {
+    files.set(name, new Blob([rom.read(id, 32 << 20)]));
+  }
+  return files;
+}
+
+async function runJobs(sources, output) {
   for (const job of recipe.jobs) {
-    if ((job.module === "pwt") !== sequel) continue;
     const inputs = [];
     for (const path of job.inputs) {
       const kind = path.split("/")[0],
@@ -220,24 +227,22 @@ async function update(db, state, slot, file) {
   let value;
   if (slot === "black") value = await extractBlack(file);
   if (slot === "gold") value = await extractGold(rom);
-  if (slot === "sequel") {
-    value = new Map();
-    await runJobs(
-      true,
-      { rom: new Map([["black2/418", new Blob([rom.read(418, 2 << 20)])]]) },
-      value,
-    );
-  }
+  if (slot === "sequel") value = extractSequel(rom);
   const next = { ...state, [slot]: rom.code, revision: crypto.randomUUID() };
   let assets;
   if (slots.every((key) => next[key])) {
     progress("Preparing Kanto…");
     const [black, gold, sequel] = await readLibrary(db, ...slots);
     const { raw, base } = slot === "gold" ? value : gold;
-    assets = new Map([...base, ...(slot === "sequel" ? value : sequel)]);
+    assets = new Map(base);
     await runJobs(
-      false,
-      { black: slot === "black" ? value : black, raw, base, generated: assets },
+      {
+        black: slot === "black" ? value : black,
+        rom: slot === "sequel" ? value : sequel,
+        raw,
+        base,
+        generated: assets,
+      },
       assets,
     );
     next.version = recipe.version;

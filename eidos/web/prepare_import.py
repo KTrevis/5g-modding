@@ -3,6 +3,7 @@ from hashlib import sha256
 import io
 import json
 from pathlib import Path
+import re
 import runpy
 import struct
 import subprocess
@@ -88,7 +89,13 @@ def build():
         (OUT/"overworld").write_bytes(struct.pack("<II", len(ctrl), len(diff)) + ctrl + diff + extra)
     required = {i for ids in recipe["sources"].values() for i in ids}
     paths = {i[4:] for job in jobs for i in job["inputs"] if i.startswith("raw/")}
-    recipe.update(jobs=jobs, count=len(entries), inputs=[
+    sequel = {}
+    for path in sorted({i for job in jobs for i in job["inputs"] if i.startswith("rom/")}):
+        match = re.fullmatch(r"rom/black2/([0-9]+)", path)
+        if not match:
+            raise ValueError(f"Unsupported cartridge input: {path}")
+        sequel[path[4:]] = int(match[1])
+    recipe.update(sequelInputs=sequel, jobs=jobs, count=len(entries), inputs=[
         [e["id"], e["path"], e["sha256"]] for e in entries
         if e["id"] in required or e["path"] in paths])
     names = ({"extract.wasm", "convert.wasm"} | set(recipe["sources"]) |
