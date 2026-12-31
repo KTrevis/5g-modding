@@ -1,5 +1,13 @@
 [
   {
+    "date": "2027-01-01",
+    "changes": [
+      "Snorlax now lies down at the Route 11 junction.",
+      "HD-2D battles run faster in fast-forward mode.",
+      "Fixed flickering shop and dialogue boxes."
+    ]
+  },
+  {
     "date": "2026-12-31",
     "changes": [
       "Explore the refreshed streets of Vermilion City.",
@@ -26,14 +34,6 @@
       "Import a Black 2 or White 2 ROM when prompted.",
       "Explore Mt. Moon Square and new postgame quests.",
       "Look for wild Pokémon in towns and along routes."
-    ],
-    "date": "2026-12-29"
-  },
-  {
-    "changes": [
-      "Explore Route 28 and Mt. Silver after the League.",
-      "See more scenery on wide screens.",
-      "Fixed a crash when changing maps with a follower."
     ],
     "date": "2026-12-29"
   }
