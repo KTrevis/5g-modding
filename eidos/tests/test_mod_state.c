@@ -54,6 +54,20 @@
 #include "mod_v7.h"
 #include "port_test.h"
 
+/* A warp can unload overlay 21 before the map pointer is cleared. */
+static struct { u8 pad[0x20]; void *map; } warp_system;
+static void *game_system;
+void *bw_dsref__GameSystemGlobal = &game_system;
+static int position_reads;
+struct FieldPlayer;
+struct BwVecFx32;
+void FIELD_PLAYER_GetPos(struct FieldPlayer *player, struct BwVecFx32 *pos)
+{
+    (void)player;
+    (void)pos;
+    position_reads++;
+}
+
 /*
  * The port's own entry points into the state layer are declared at the
  * end of sdk/mod_state.h: the table the host table points at, the reset
@@ -449,6 +463,14 @@ int main(void)
     BW_CHECK_EQ("setting a flag fails", (long)(t->flag_set(1, 1) != 0), 1);
     BW_CHECK_EQ("the player's position fails",
                 (long)(t->player_pos(&x, &y, &z) != 0), 1);
+
+    game_system = &warp_system;
+    warp_system.map = &warp_system;
+    bw_mod_state_set_field_player(&warp_system);
+    BW_CHECK_EQ("no player position while overlay 21 is absent", t->player_pos(&x, &y, &z), -1);
+    BW_CHECK_EQ("do not enter the unloaded field overlay", position_reads, 0);
+    bw_mod_state_set_field_player(NULL);
+    game_system = NULL;
 
     /* The calls that answer with a value answer with a negative number
      * when there is no such thing. */

@@ -1325,8 +1325,8 @@ static u16 state_zone(void)
     return GAME_DATA_GetPlayerZoneId(player);
 }
 
-/* The bound field player is renewed once a frame. A door closes the field map
- * and unloads its code before that, so ask the game system itself. */
+/* A warp can unload overlay 21 while both the map and the player still
+ * look valid. Lua may request the position between any two field ticks. */
 static int field_map_open(void)
 {
     struct GameSystem *gs = &bw_dsref__GameSystemGlobal != NULL && bw_dsref__GameSystemGlobal != NULL
@@ -1340,7 +1340,7 @@ static int state_player_pos(s16 *x, s16 *y, s16 *z)
     struct BwVecFx32 pos;
 
     if (x == NULL || y == NULL || z == NULL || FIELD_PLAYER_GetPos == NULL ||
-        g_field_player == NULL || !field_map_open()) {
+        g_field_player == NULL || !field_map_open() || !bw_overlay_is_loaded(21u)) {
         return -1;
     }
     pos.x = 0;
