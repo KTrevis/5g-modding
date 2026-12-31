@@ -1,3 +1,4 @@
+require("campaign.services")
 local Q = require("mods.scenario-kit.quest")
 Q.state(require("campaign.save"))
 

@@ -844,11 +844,11 @@ async function boot(query) {
   if (!WebAssembly.Suspending || !WebAssembly.promising)
     throw Error("This browser lacks WebAssembly JSPI. Eidos cannot start.");
   const packaged = location.pathname === "/play/worker.js";
-  const [index, ids, mods, version] = await (
+  const [index, ids, mods, version, mounts] = await (
     await fetch(packaged ? "files.json" : "/index")
   ).json();
   if (version) importScripts("library.js");
-  const local = version ? await mountLibrary(version) : [];
+  const local = version ? await mountLibrary(version, mounts) : [];
   if (packaged) {
     // Preload the mod in one request instead of issuing synchronous reads over the network.
     const response = await fetch("mods.bin");

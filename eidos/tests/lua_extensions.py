@@ -8,9 +8,15 @@ import tempfile
 from lua_fixtures import ACTORS, MODS, SCENARIO_KIT, game_env, make_mod
 
 
-FIELD = """
-local Patrol = require("mods.actors.patrol")
+SERVICES = """
+local services = require("mods.scenario-kit.services")
+services.patrol = require("mods.actors.patrol")
+services.combat = require("mods.battle-kit.orchestrate")
+services.shop = require("mods.shop-kit.shop")
+local Patrol = services.patrol
 local G, Q = Mod.Game, require('mods.scenario-kit.quest')
+"""
+FIELD = SERVICES + """
 local started
 Mod.OnFrame(function(t)
     if started or G.Zone() ~= 391 or not G.FieldReady() then return end
@@ -208,9 +214,7 @@ BATTLE = FIELD + """
     end))
 end)
 """
-TERRAIN = """
-local Patrol = require("mods.actors.patrol")
-local G, Q = Mod.Game, require('mods.scenario-kit.quest')
+TERRAIN = SERVICES + """
 local hit, phase, held = false, "start", 0
 Q.define{id="gym", title="Badge", start={zone=391},
     objectives={{id="badge", kind="obtainBadge", badge=0, text="Earn a badge"}}}

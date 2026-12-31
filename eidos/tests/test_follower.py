@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """The follower's place after a load, its pace and its hops over ledges."""
 import pathlib
+import struct
+import sys
 import subprocess
 import tempfile
 import unittest
@@ -152,7 +154,70 @@ int main(void)
 """
 
 
+PACK_HARNESS = r"""
+#include "ow_sprites.c"
+#include <assert.h>
+
+u32 bw_mod_count(void) { return 2; }
+const char *bw_mod_root_at(u32 id) { return id ? "second" : "first"; }
+int bw_data_path(char *out, size_t size, const char *path)
+{
+    snprintf(out, size, "generated/%s", path);
+    return 0;
+}
+
+int main(void)
+{
+    read_lines();
+    assert(g_nlines == 4);
+    assert(!g_lines[1].hgss && g_lines[1].species == 494);
+    for (unsigned i = 0; i < g_nlines; i++) {
+        const Line *line = &g_lines[i];
+        if (i == 1) continue;
+        assert(line->hgss);
+        FILE *pack = open_follower_pack(line);
+        BwPng png;
+        assert(pack && hgss_follower(pack, line, &png));
+        assert(png.width == 96 && png.height == 128);
+        assert(png.palette[1][0] == (i+1)*8);
+        free(png.index);
+        fclose(pack);
+    }
+    return 0;
+}
+"""
+
+
 class Follower(unittest.TestCase):
+    def test_mod_packs(self):
+        with tempfile.TemporaryDirectory() as work:
+            folder = pathlib.Path(work)
+            for mod in ("first", "second"):
+                (folder / mod / "eidos/tables").mkdir(parents=True)
+            (folder / "first/eidos/tables/overworld.txt").write_text(
+                "0x3801 = local.bin like 180 follower 1 normal hgss\n"
+                "0x39EE = sheet.png like 180 follower 494 normal\n"
+                "0x3802 = ../other.bin like 180 follower 2 normal hgss\n"
+                "0x3803 = local.bin like 180 follower 3 normal unknown\n")
+            (folder / "second/eidos/tables/overworld.txt").write_text(
+                "0x3C01 = local.bin like 180 follower 1 shiny hgss\n"
+                "0x3804 = old.followers like 180 follower 1 normal\n")
+            # Pack the same species with distinct normal and shiny palettes in
+            # two mods. The legacy archive lives only in the generated layer.
+            (folder / "generated").mkdir()
+            for path, normal, shiny in (("first/local.bin", 1, 0), ("second/local.bin", 0, 3),
+                                        ("generated/old.followers", 4, 0)):
+                data = bytearray(8 + 4160)
+                struct.pack_into("<II", data, 0, 8, len(data))
+                struct.pack_into("<H", data, 8 + 4096 + 2, normal)
+                struct.pack_into("<H", data, 8 + 4096 + 34, shiny)
+                (folder / path).write_bytes(data)
+            (folder / "test.c").write_text(PACK_HARNESS)
+            strip = "-Wl,-dead_strip" if sys.platform == "darwin" else "-Wl,--gc-sections"
+            subprocess.run(["cc", "-std=c11", "-ffunction-sections", "-fdata-sections", strip,
+                            "-I", SDK, "test.c", "-o", "test"], cwd=folder, check=True)
+            subprocess.run([folder / "test"], cwd=folder, check=True)
+
     def test_place_and_pace(self):
         source = (SDK / "follower.inc").read_text()
         body = "\n".join(l for l in source.splitlines() if not l.startswith('#include "'))

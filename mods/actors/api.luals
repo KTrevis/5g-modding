@@ -1,4 +1,5 @@
 ---@alias Actors ActorPatrol
+---@alias ActorSpeaker fun(speaker:string|EidosNPC|EidosQuestNPC, talk:function, ...):any
 
 ---@class ActorPlacement
 ---@field onEnter fun(zone:integer, callback:fun(zone:integer):boolean?) Retry while any placement is busy or blocked.

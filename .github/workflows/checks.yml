@@ -13,6 +13,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check Lua dependencies and optional imports
+        run: python3 -m unittest discover -s eidos/tests -p test_mod_graph.py
+      - name: Check campaign language declarations and message banks
+        run: python3 -m unittest discover -s mods/kanto/tests -p test_localize.py
       - name: Test the translation editor
         run: python3 -m unittest discover -s translator -p test_translate.py
       - name: Validate the Kanto catalog and build the offline editor

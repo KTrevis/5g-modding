@@ -71,6 +71,16 @@ function Mod.Game.SetTileCollision(x, z, mode) end
 ---@param direction? integer 0 up, 1 down, 2 left, 3 right. Omit to stop.
 function Mod.Game.HoldDirections(direction) end
 
+---Set the direction and visual offsets of a non-solid decoration in 1/256 tiles.
+---@param token integer
+---@param direction integer
+---@param x integer
+---@param height integer
+---@param z integer
+---@param animate? boolean
+---@return integer status
+function Mod.Game.PoseDecoration(token, direction, x, height, z, animate) end
+
 ---All scene helpers below require a live callback.
 ---@return boolean ready True on the idle field with no queued messages.
 function Mod.Game.FieldReady() end

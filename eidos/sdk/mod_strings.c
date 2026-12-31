@@ -78,51 +78,88 @@ const char *bw_mod_lang_code(void)
     return "en";
 }
 
-const char *const bw_catalog_codes[BW_LANG_COUNT] = { "auto", "en", "it", "fr", "de", "es" };
+const char *bw_catalog_codes[BW_LANG_MAX + 1] = { "auto" };
+static struct { char code[3], label[64]; } languages[BW_LANG_MAX + 1];
 static char campaign_root[STRINGS_ROOT_MAX];
-static int installed[BW_LANG_COUNT];
-static int selected;
+static int installed, selected;
 
-int bw_catalog_available(int choice)
+int bw_catalog_index(const char *code)
 {
-    return choice >= 0 && choice < BW_LANG_COUNT && installed[choice];
+    for (int i = BW_LANG_BASE; i <= installed; ++i) {
+        if (!strcmp(code, bw_catalog_codes[i])) return i;
+    }
+    return BW_LANG_AUTO;
+}
+
+const char *bw_catalog_label(int choice)
+{
+    return choice >= BW_LANG_BASE && choice <= installed ? languages[choice].label : NULL;
 }
 
 int bw_catalog_select(int choice)
 {
-    int next = bw_catalog_available(choice) ? choice : BW_LANG_AUTO;
+    int next = bw_catalog_label(choice) ? choice : BW_LANG_AUTO;
     int changed = selected != next;
     selected = next;
     return changed;
 }
 
-void bw_catalog_open(const char *root, int choice)
+/* The first declaration names strings.txt. Keep later choices in the
+ * campaign's order, skipping translations not shipped with this install. */
+int bw_catalog_open(const char *root)
 {
-    char path[STRINGS_ROOT_MAX + 32];
-    memset(installed, 0, sizeof installed);
+    char path[STRINGS_ROOT_MAX + 32], line[256];
+    unsigned char seen[26][26] = {{0}};
+    int declared = 0;
+    installed = selected = 0;
     campaign_root[0] = 0;
-    selected = BW_LANG_AUTO;
-    if (!root || !*root || strlen(root) >= sizeof campaign_root) return;
-    snprintf(campaign_root, sizeof campaign_root, "%s", root);
-    installed[BW_LANG_AUTO] = installed[BW_LANG_EN] = 1;
-    for (int i = BW_LANG_IT; i < BW_LANG_COUNT; i++) {
-        snprintf(path, sizeof path, "%s/strings.%s.txt", root, bw_catalog_codes[i]);
-        installed[i] = bw_plat_path_kind(path) == BW_PATH_FILE;
+    if (!root || !*root || strlen(root) >= sizeof campaign_root) return 0;
+    snprintf(path, sizeof path, "%s/languages.txt", root);
+    FILE *f = fopen(path, "rb");
+    if (!f) return 0;
+    while (fgets(line, sizeof line, f)) {
+        char code[3], label[64], extra;
+        char *s = line + strspn(line, " \t");
+        s[strcspn(s, "\r\n")] = 0;
+        if (!*s || *s == '#') continue;
+        size_t len = strlen(s);
+        while (len && (s[len - 1] == ' ' || s[len - 1] == '\t')) s[--len] = 0;
+        if (sscanf(s, "%2[a-z] = %63[^\r\n]%c", code, label, &extra) != 2 ||
+            strlen(code) != 2 || seen[code[0] - 'a'][code[1] - 'a'] || declared == BW_LANG_MAX) {
+            fprintf(stderr, "eidos: invalid languages.txt in %s\n", root);
+            installed = 0;
+            break;
+        }
+        /* Missing translations still count toward the declaration limits. */
+        seen[code[0] - 'a'][code[1] - 'a'] = 1;
+        ++declared;
+        if (installed) {
+            snprintf(path, sizeof path, "%s/strings.%s.txt", root, code);
+            if (bw_plat_path_kind(path) != BW_PATH_FILE) continue;
+        }
+        ++installed;
+        strcpy(languages[installed].code, code);
+        strcpy(languages[installed].label, label);
+        bw_catalog_codes[installed] = languages[installed].code;
     }
-    bw_catalog_select(choice);
+    fclose(f);
+    if (installed) strcpy(campaign_root, root);
+    return installed;
+}
+
+const char *bw_catalog_base(const char *root)
+{
+    return installed && root && !strcmp(root, campaign_root) ? bw_catalog_codes[BW_LANG_BASE] : NULL;
 }
 
 const char *bw_catalog_language(const char *root)
 {
     const char *code = bw_mod_lang_code();
-    if (!*campaign_root || !root || strcmp(root, campaign_root)) return code;
-    if (selected != BW_LANG_AUTO) return bw_catalog_codes[selected];
-    for (int i = BW_LANG_EN; i < BW_LANG_COUNT; i++) {
-        if (installed[i] && !strcmp(code, bw_catalog_codes[i])) return code;
-    }
-    return "en";
+    const char *base = bw_catalog_base(root);
+    if (!base) return code;
+    int choice = selected ? selected : bw_catalog_index(code);
+    return choice ? bw_catalog_codes[choice] : base;
 }
-
 
 /* ------------------------------------------------------------------ */
 /* One file                                                            */
@@ -385,10 +422,13 @@ static StrTable *table_of(const char *root, const char *lang)
 const char *bw_catalog_credit(int choice)
 {
     const char *credit = NULL;
-    if (choice == BW_LANG_AUTO || !bw_catalog_available(choice)) return NULL;
+    if (!bw_catalog_label(choice)) return NULL;
     bw_shared_lock();
     StrTable *t = table_of(campaign_root, bw_catalog_codes[choice]);
-    if (t) credit = file_find(&t->local, "translation.credit");
+    if (t) {
+        credit = file_find(&t->local, "translation.credit");
+        if (!credit && choice == BW_LANG_BASE) credit = file_find(&t->plain, "translation.credit");
+    }
     bw_shared_unlock();
     return credit;
 }

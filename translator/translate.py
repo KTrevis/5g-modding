@@ -10,7 +10,8 @@ KANTO = HERE.parent / "mods/kanto"
 sys.path.insert(0, str(KANTO / "tools"))
 import localize
 
-NAMES = {"fr": "French", "de": "German", "it": "Italian", "es": "Spanish"}
+NAMES = localize.languages(KANTO)
+NAMES.pop("en")  # Kanto uses English source text for translation projects.
 
 
 def select(catalogs):
@@ -24,7 +25,7 @@ def select(catalogs):
         while True:
             screen.erase()
             height, width = screen.getmaxyx()
-            if height < 14 or width < 42:
+            if height < len(options) + 8 or width < 42:
                 raise ValueError("Enlarge the terminal or use --lang.")
             screen.addstr(1, 2, "KANTO  /  Translation toolkit", curses.A_BOLD)
             screen.addstr(3, 2, "Build offline HTML +", curses.A_DIM)
@@ -32,13 +33,13 @@ def select(catalogs):
                 if code in NAMES:
                     count = sum(bool(t) for t in catalogs[code].values())
                     detail = f"{count:,} translated" if count else "Not started"
-                    label = f"{code.upper()}  {NAMES[code]:12} {detail}"
+                    label = f"{code.upper()}  {NAMES[code]:12.12} {detail}"
                 else:
                     label = "All languages" if code == "all" else "HTML only"
                 prefix = "> " if index == i else "  "
                 screen.addstr(i + 4, 2, prefix + label.ljust(35),
                               curses.A_REVERSE if index == i else 0)
-            screen.addstr(11, 2, "Up/Down   Enter to build   Q to quit", curses.A_DIM)
+            screen.addstr(len(options) + 5, 2, "Up/Down   Enter to build   Q to quit", curses.A_DIM)
             key = screen.getch()
             if key in (ord("q"), 27):
                 return None

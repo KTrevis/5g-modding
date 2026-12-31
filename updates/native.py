@@ -36,6 +36,12 @@ def validate_mods(mods, catalog):
     return True
 
 
+def web_mounts(manifest):
+    """Route generated archives that belong to a mod outside the campaign."""
+    return {job["output"]: "mods/followers/" + job["output"]
+            for job in manifest["jobs"] if job["module"] == "followers"}
+
+
 def imported_files():
     """ROM outputs rebuilt by the player's import or by its generators."""
     jobs = json.loads((ROOT / "updates/generators/recipes.json").read_text()).values()

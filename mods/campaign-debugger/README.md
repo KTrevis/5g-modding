@@ -1,6 +1,7 @@
 # Campaign Debugger
 
 Use [eidosctl](../../eidos/docs/dev-cli.md) with a Scenario Kit campaign.
+[Register the debugger](../../eidos/docs/lua-quests.md#register-scenario-services) before loading scenes.
 The default development launcher includes this optional Lua library.
 It keeps a separate ring of 128 events in each campaign VM. It writes no save data.
 The non-development launcher skips directories marked `.dev-only`.

@@ -2,6 +2,6 @@
   "id": "training",
   "name": "Training",
   "api": 7,
-  "dependencies": ["scenario-kit", "trainer-kit"],
+  "dependencies": ["actors", "battle-kit", "scenario-kit", "trainer-kit"],
   "lua": "main.lua"
 }

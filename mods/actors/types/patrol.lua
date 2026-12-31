@@ -197,6 +197,7 @@ function NPC:Snapshot() end
 function Move.run(direction, tiles) end
 
 ---@class ActorPatrol
+---@field Watch fun(spec:table)
 ---@field Move EidosPatrolMoves
 local Patrol = {}
 

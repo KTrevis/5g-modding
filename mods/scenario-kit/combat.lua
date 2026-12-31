@@ -3,14 +3,14 @@ local S = vendored and require("scenario_kit.scene") or require("mods.scenario-k
 ---@cast S ScenarioScheduler
 
 local function unavailable()
-    error("declare the battle-kit dependency to orchestrate battles")
+    error("register battle-kit orchestration before loading scenarios")
 end
 
 local combat
 if vendored then
     combat = require("scenario_kit.orchestrate")(S)
-elseif S.hasLibrary("battle-kit") then
-    combat = require("mods.battle-kit.orchestrate")(S)
+elseif S.services.combat then
+    combat = S.services.combat(S)
 else
     combat = {trainer = unavailable, wildBattle = unavailable, attachBattle = unavailable}
 end

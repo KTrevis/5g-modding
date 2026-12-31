@@ -59,6 +59,63 @@ class LuaDependencies(unittest.TestCase):
         """)
         self.check(MODS / "scenario-kit", MODS / "adventure", probe)
 
+    def test_campaign_providers(self):
+        probe = make_mod(self.root, dependencies=["scenario-kit"], source="""
+            local services = require("mods.scenario-kit.services")
+            local scheduler
+            services.inspector = function(scene)
+                scheduler = scene
+                return {}
+            end
+            services.exploration = function(scene)
+                assert(scene == scheduler)
+                return function() return "exploring" end
+            end
+            services.combat = function(scene)
+                assert(scene == scheduler)
+                return {wildBattle = function() return "custom battle" end}
+            end
+            services.shop = function(dialogue)
+                assert(dialogue.say)
+                return {open = function() return "custom shop" end}
+            end
+            local q = require("mods.scenario-kit.quest")
+            assert(q.shop() == "custom shop" and q.wildBattle() == "custom battle")
+            assert(scheduler.explore() == "exploring")
+        """)
+        standalone = make_mod(self.root, "standalone", dependencies=["scenario-kit"], source="""
+            assert(not require("mods.scenario-kit.quest").shop)
+        """)
+        self.check(MODS / "scenario-kit", probe, standalone)
+
+    def test_optional_campaign_debugger(self):
+        manifest = json.loads((MODS / "kanto/eidos_mod.json").read_text())
+        libraries = [MODS / name for name in manifest["dependencies"]]
+        setup = (MODS / "kanto/campaign/services.lua").read_text()
+        probe = make_mod(self.root, dependencies=manifest["dependencies"], luaImports=manifest["luaImports"],
+                         source=setup + """
+            local scene = require("mods.scenario-kit.scene")
+            assert(not scene.inspector and not scene.explore)
+        """)
+        self.check(*libraries, probe)
+        (probe / "main.lua").write_text(setup + """
+            local scene = require("mods.scenario-kit.scene")
+            assert(scene.inspector and scene.explore)
+        """)
+        self.check(*libraries, MODS / "campaign-debugger", probe)
+
+    def test_vendored_scenarios(self):
+        probe = make_mod(self.root, source="""
+            local q = require("scenario_kit.quest")
+            assert(q.walk and q.wildBattle and not q.shop)
+        """)
+        local = probe / "scenario_kit"
+        local.mkdir()
+        for module in [*(MODS / "scenario-kit").glob("*.lua"),
+                       MODS / "actors/patrol.lua", MODS / "battle-kit/orchestrate.lua"]:
+            (local / module.name).write_bytes(module.read_bytes())
+        self.check(probe)
+
     def test_transitive_import_does_not_grant_direct_access(self):
         base = self.library("base", "return 42")
         helper = self.library("helper", 'return require("mods.base.api")', base="1.2.2")

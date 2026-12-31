@@ -16,6 +16,7 @@ Mod = {
     Game={GetInventory=function() return {Count=function() return 0 end} end, OnZoneEnter=noop, SetMoveReminder=noop},
 }
 dofile("mods/kanto/tests/support/tables.lua")
+require("campaign.services")
 local Q = require("mods.scenario-kit.quest")
 local geography = require("geography")
 local report = validate(require("campaign.save").fields, geography)

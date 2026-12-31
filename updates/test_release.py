@@ -47,6 +47,21 @@ class UpdateTests(unittest.TestCase):
         self.raw = self.manifest(2)
         (self.public / "manifest.json").write_bytes(self.raw)
 
+    def test_campaign_catalog_names(self):
+        data = json.loads(self.raw)["release"]
+        data["mods"] = ["sample"]
+        pkg = data["packages"]["sample"] = data["packages"].pop("kanto")
+
+        def verify(filename):
+            pkg["files"] = ["mods/sample/eidos_mod.json", f"mods/sample/{filename}"]
+            raw = client.encode({"release": data, "signature": self.key.sign(client.encode(data)).hex()})
+            return release.verify(raw, self.key.public_key())
+
+        self.assertEqual(verify("strings.pt.txt")["mods"], ["sample"])
+        for name in ("strings.portuguese.txt", "strings.pt.lua", "other.pt.txt", "../strings.pt.txt"):
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "Unsafe file name"):
+                verify(name)
+
     def test_previous_mods_only_channel(self):
         data = release.build(None, self.public, self.key, ["navdex"])
         legacy = {k: data[k] for k in ("api", "mods", "packages", "platform", "relay_port", "revision", "version")}
@@ -399,6 +414,17 @@ class UpdateTests(unittest.TestCase):
         self.assertFalse(any((folder / "sprites").iterdir()))
         self.assertTrue(colours.exists())
 
+    def test_follower_pack_name_follows_recipe(self):
+        recipe = {"module": "followers", "output": "custom.bin"}
+        self.assertEqual(native.web_mounts({"jobs": [recipe]}), {"custom.bin": "mods/followers/custom.bin"})
+        folder = self.root / "mods/followers"
+        self.write("recipes.json", json.dumps({"followers": recipe}).encode())
+        table = b"0x3801 = custom.bin like 180 follower 1 normal hgss"
+        with patch.object(release.generators, "HERE", self.root):
+            self.assertEqual(dict(release.follower_assets(folder, table)), {})
+            with self.assertRaisesRegex(ValueError, "Invalid follower sprite"):
+                dict(release.follower_assets(folder, table.replace(b"custom.bin", b"other.bin")))
+
     def test_follower_assets_reject_invalid_sources(self):
         folder = self.root / "mods/followers"
         table = b"0x3801 = sprites/0001-normal.png like 180 follower 1 normal"
@@ -638,8 +664,11 @@ class UpdateTests(unittest.TestCase):
         kanto = data["packages"]["kanto"]["files"]
         self.assertIn("mods/kanto/eidos/tables/battle_spots.txt", kanto)
         self.assertIn("mods/kanto/field_margins.txt", kanto)
+        self.assertIn("mods/kanto/languages.txt", kanto)
+        self.assertIn("mods/kanto/campaign/services.lua", kanto)
         self.assertIn("mods/navdex/main.lua", data["packages"]["navdex"]["files"])
         self.assertIn("mods/scenario-kit/quest.lua", data["packages"]["scenario-kit"]["files"])
+        self.assertIn("mods/scenario-kit/services.lua", data["packages"]["scenario-kit"]["files"])
 
 
 if __name__ == "__main__":

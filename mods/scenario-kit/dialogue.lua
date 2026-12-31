@@ -137,9 +137,7 @@ if field and field.catalog then
 end
 
 -- Existing Q.shop call sites use the same implementation as Shop.open.
-if not vendored and S.hasLibrary("shop-kit") then
-    D.shop = require("mods.shop-kit.shop")(D).open
-end
+if S.services.shop then D.shop = S.services.shop(D).open end
 
 function D.openShop(mode)
     S.running()

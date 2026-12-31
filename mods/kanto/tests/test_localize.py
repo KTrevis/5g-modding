@@ -15,6 +15,7 @@ class CatalogTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.base = localize.check(localize.ROOT)
+        shutil.copy(localize.ROOT / "languages.txt", self.root)
         self.catalog = self.root / "strings.fr.txt"
         self.banks = self.root / "a/0/0/2"
         shutil.copytree(localize.ROOT / "a/0/0/2", self.banks)
@@ -62,6 +63,18 @@ class CatalogTest(unittest.TestCase):
         self.assertFalse((self.banks / "44.fr.msg").exists())
         self.assertEqual(localize.read(self.banks / "44.it.msg")["33"], "Ciao!{BE01}")
         self.assertEqual((self.banks / "44.msg").read_bytes(), english)
+
+    def test_campaign_languages(self):
+        path = self.root / "languages.txt"
+        path.write_text("de = Deutsch\npt = Português\nes = Español\n")
+        (self.root / "strings.pt.txt").write_text("msg.44.33 = Olá!{BE01}\n")
+        active = localize.sync(self.root, self.base, True)
+        self.assertEqual(active, {"de": "de", "pt": "pt", "es": "de"})
+        self.assertEqual(localize.read(self.banks / "44.pt.msg")["33"], "Olá!{BE01}")
+        for invalid in ("", "pt = ", "por = Portuguese", "pt = PT\npt = PT", "pt = " + "é" * 32):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                path.write_text(invalid)
+                localize.languages(self.root)
 
     def test_invalid_translations(self):
         for line in ("msg.44.0 = Hello", "msg.44.33 = Hello", "intro.1_yo_2_gramps_isnt_around = {2}",

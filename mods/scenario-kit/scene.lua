@@ -1,14 +1,16 @@
 -- One scheduler per importing mod. The field consumes each direction
 -- override once, so stop renewing it whenever native UI owns the pad.
 local G, field = Mod.Game, Mod.Field
-local S = {}
+-- The campaign supplies optional services before loading its first scene.
+local services = ... == "scenario_kit.scene" and {} or require("mods.scenario-kit.services")
+local S = {services=services}
 local scene
 local inspector
-if ... ~= "scenario_kit.scene" and Mod.HasLibrary and Mod.HasLibrary("campaign-debugger") then
-    inspector = require("mods.campaign-debugger.inspector")(S)
+if services.inspector then
+    inspector = services.inspector(S)
     S.inspector = inspector
-    S.explore = require("mods.campaign-debugger.exploration")(S)
 end
+if services.exploration then S.explore = services.exploration(S) end
 local reason, pending = "load", true
 local listeners, displays = {}, {}
 
@@ -17,13 +19,6 @@ local listeners, displays = {}, {}
 function S.onDisplay(callback) displays[#displays + 1] = callback end
 
 function S.onReady(callback) listeners[#listeners + 1] = callback end
-function S.hasLibrary(id)
-    if Mod.HasLibrary then return Mod.HasLibrary(id) end
-    for _, dependency in ipairs(Mod.Manifest.dependencies or {}) do
-        if dependency == id then return true end
-    end
-    return false
-end
 
 function S.blocked() return false end
 function S.active() return scene and scene.name end
@@ -162,7 +157,7 @@ end
 local trainerName
 local function update()
     if Mod.ReportContext then
-        local p = G.FieldReady() and G.GetPlayer().position
+        local p = G.FieldReady() and G.GetPlayer().position or nil
         -- The local editor rejects comments that include the trainer name.
         if p and (pending or not trainerName) then trainerName = G.GetPlayer().name end
         local quest, flags

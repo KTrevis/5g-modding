@@ -23,21 +23,23 @@ def check_pack():
         for frame in range(8):
             pos = start + stride * frame
             assert any(pack[pos:pos+stride]), (species, frame)
+    return job["output"]
 
 
 def check():
-    check_pack()
+    archive = check_pack()
     credited = {line.split("\t")[0] for line in (ROOT / "credits.tsv").read_text().splitlines()[1:]}
     counts, codes, names, cells = Counter(), set(), set(), {}
     for line in (ROOT / "eidos/tables/overworld.txt").read_text().splitlines():
-        code, _, name, _, like, _, species, variant = line.split()
+        code, _, name, _, like, _, species, variant, *formats = line.split()
         assert int(code, 16) == (0x3C00 if variant == "shiny" else 0x3800) + int(species), line
         assert 1 <= int(species) <= 649 and variant in ("normal", "shiny"), line
         assert like == "180" and code not in codes, line
         codes.add(code)
         if int(species) <= 493:
-            assert name == "kanto.followers", line
+            assert name == archive and formats == ["hgss"], line
             continue
+        assert not formats, line
         assert name == f"sprites/{int(species):04}-{variant}.png" and name in credited, line
         names.add(name)
         image = Image.open(ROOT / name).convert("RGBA")

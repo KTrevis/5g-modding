@@ -1,4 +1,7 @@
 -- Isolated demo save. No campaign maps, party records or story scripts.
+local services = require("mods.scenario-kit.services")
+services.patrol = require("mods.actors.patrol")
+services.combat = require("mods.battle-kit.orchestrate")
 local Q = require("mods.scenario-kit.quest")
 local storage = require("mods.scenario-kit.storage")
 local Trainer = require("mods.trainer-kit.trainer")({})

@@ -6,8 +6,8 @@
  * the name inside: "{poke} used\nPound!" (bank 13, three a move: the
  * player's, a wild and a foe's Pokemon), the name in capitals (bank 286),
  * "a Potion" (bank 279, English only: the other languages leave it empty)
- * and "Potions" (bank 280).  A mod written in one language (its manifest's
- * `lang`, English when it has none) ships these in that language.  When the
+ * and "Potions" (bank 280). A mod ships these in its base language
+ * (campaign catalog, manifest `lang`, then English). When the
  * game is in another one and the mod has no `<bank>.<lang>.msg` line for an
  * entry it adds, the line is made here from the game's own line of a source
  * entry, with the source's name swapped for the mod's name in the game's
@@ -45,7 +45,6 @@
 #include "vfs_msg.h"
 
 extern int bw_mod_text_get(u32 archive, u32 file, u32 entry, u32 block, u16 *out, u32 max_units);
-extern int bw_lang_language(void) __attribute__((weak));
 
 #define TEXT_ARCHIVE "a/0/0/2"
 
@@ -75,17 +74,6 @@ typedef struct From {
 
 static From *g_moves, *g_items;
 static u32 g_nmoves, g_nitems, g_cmoves, g_citems;
-
-static const char *game_code(void)
-{
-    switch (bw_lang_language != NULL ? bw_lang_language() : 2) {
-    case 3: return "fr";
-    case 4: return "it";
-    case 5: return "de";
-    case 7: return "es";
-    }
-    return "en";
-}
 
 static void put_from(From **list, u32 *n, u32 *cap, u32 id, u32 src)
 {
@@ -169,12 +157,17 @@ static void read_text_from(void)
     }
 }
 
-/* The language the mod's plain text is written in: its manifest's `lang`,
- * else English. */
+/* An active campaign declares its base in languages.txt. Other mods keep
+ * their manifest's language or the original English default. */
 static void mod_lang(const char *root, char out[3])
 {
     BwModFile file;
     const char *k, *v;
+    const char *base = bw_catalog_base(root);
+    if (base) {
+        strcpy(out, base);
+        return;
+    }
     strcpy(out, "en");
     if (bw_mod_file_open(&file, root) <= 0) return;
     while (bw_mod_file_next(&file, &k, &v) > 0) {
@@ -314,7 +307,7 @@ static int size_line(u32 bank, u32 tenths, u16 *out)
     char text[32];
     int n, k;
 
-    if (strcmp(game_code(), "en") != 0) {
+    if (strcmp(bw_mod_lang_code(), "en") != 0) {
         n = snprintf(text, sizeof text, bank == BANK_HEIGHT ? "%u,%u m" : "%u,%u kg", (unsigned)(tenths / 10u),
                      (unsigned)(tenths % 10u));
     } else if (bank == BANK_HEIGHT) {

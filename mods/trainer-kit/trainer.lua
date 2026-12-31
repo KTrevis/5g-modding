@@ -173,7 +173,7 @@ local function active(map, id, x, z, look, sight, challenge, retired, stationary
         if wait > 0 and not alarmed then return end
         local actor, p = Patrol.GetNPC(id), Q.player:position()
         local info = actor and actor:Inspect()
-        if not info then
+        if not actor or not info then
             wait, fresh = 16, true
             return
         end
@@ -199,7 +199,7 @@ local function active(map, id, x, z, look, sight, challenge, retired, stationary
             return walk(actor, info, dir)
         end
         if area and stepped then return rest() end
-        local dir = alarmed and towards(info, p)
+        local dir = alarmed and towards(info, p) or nil
         if not dir then
             turn = look.spin and turn % #dirs + 1 or 1 + random(#dirs)
             dir = dirs[turn]

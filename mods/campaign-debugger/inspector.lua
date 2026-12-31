@@ -1,5 +1,6 @@
 -- All state belongs to this campaign VM. Nothing is written to Mod.Session.
 local G = Mod.Game
+local buildChanges = require("mods.campaign-debugger.changes")
 local vectors = {[0]={0,-1}, {0,1}, {-1,0}, {1,0}}
 local kinds = {scene=true, wait=true, finish=true, cancel=true, error=true, refused=true,
     stall=true, zone=true, area=true, tile=true, talk=true, step=true, sight=true, approach=true, unseen=true}
@@ -12,7 +13,7 @@ local function build(S)
     local pause, frame, breakpoint, hit, stopFrame
     local serial, tick, started = 0, 0, 0
 
-    local sample, changes = require("mods.campaign-debugger.changes")()
+    local sample, changes = buildChanges()
     local source, stalled
     local function origin()
         if not Mod.SourceLocation then return end

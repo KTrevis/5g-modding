@@ -20,6 +20,32 @@ resources such as a camera override. Callbacks run in reverse registration
 order on completion, cancellation, warp or script error. They cannot yield.
 Unloading the VM releases its native reservation.
 
+## Register scenario services
+
+The campaign selects its services once per Lua state. Declare each selected
+library in the campaign's `dependencies`. Register the providers before the
+first import of a scene, quest or helper that loads them. Omit unused lines.
+
+```lua
+local services = require("mods.scenario-kit.services")
+services.patrol = require("mods.actors.patrol")
+services.combat = require("mods.battle-kit.orchestrate")
+services.shop = require("mods.shop-kit.shop")
+```
+
+For optional debugging, add `"luaImports": {"campaign-debugger": "1.0.0"}`
+to the campaign manifest. Register the debugger only when available.
+
+```lua
+if Mod.HasLibrary("campaign-debugger") then
+    services.inspector = require("mods.campaign-debugger.inspector")
+    services.exploration = require("mods.campaign-debugger.exploration")
+end
+```
+
+See [Kanto's setup](../../mods/kanto/campaign/services.lua). Each mod has its
+own module cache. Reloading the campaign runs the setup again.
+
 ## Using scenes without quests
 
 Load the modules you need at initialization. This example needs only
@@ -41,9 +67,9 @@ end)
   choices, text input, rewards, shops, party selection and PC access.
 - [Interactions](../../mods/scenario-kit/interactions.lua) supplies map,
   player and NPC handles, movement and field triggers. For actor control and
-  walking, also declare `"actors"` and bind `local Patrol = require("mods.actors.patrol")`.
+  walking, register `services.patrol` as shown above.
 - [Combat](../../mods/scenario-kit/combat.lua) binds the scheduler to
-  [Battle Kit](../../mods/battle-kit/orchestrate.lua). Declare `"battle-kit"`
+  [Battle Kit](../../mods/battle-kit/orchestrate.lua). Register `services.combat`
   for trainer duels, wild battles and attached encounters. A missing library
   produces an explicit error only when a battle operation is requested.
 - [Codec](../../mods/scenario-kit/codec.lua) encodes and decodes Q1 data.
@@ -700,7 +726,7 @@ python3 tests/lua_pokedex.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   A busy field returns false. Use `Mod.Game.OpenShop(mode)` outside a scene
   and check `Mod.Game.FieldReady()` on a later frame. The native purchase
   flow fires `shop.buy` when the player selects an item.
-- With [Shop Kit](../../mods/shop-kit/README.md) declared, `Q.shop(prompt, offers)`
+- With [Shop Kit](../../mods/shop-kit/README.md) registered, `Q.shop(prompt, offers)`
   opens the native Poké Mart for up to 40 single-unit
   offers priced from 1 to 99,999. It supports repeat purchases, quantities and
   the native purchase hook. On exit it returns the first stock index whose

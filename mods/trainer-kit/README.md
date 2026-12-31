@@ -1,6 +1,6 @@
 # Trainer Kit
 
-Declare `trainer-kit`, `actors`, `scenario-kit` and `battle-kit` as campaign dependencies. The modules run inside the campaign’s Lua state. Register each trainer ID as a boolean in the campaign's save schema. Load the placements before `Q.register()`.
+Declare `trainer-kit`, `actors`, `scenario-kit` and `battle-kit` as campaign dependencies. [Register patrol and combat](../../eidos/docs/lua-quests.md#register-scenario-services) before loading Trainer Kit. Register each trainer ID as a boolean in the campaign's save schema. Load the placements before `Q.register()`.
 
 ```lua
 local Trainer = require("mods.trainer-kit.trainer")({})

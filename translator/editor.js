@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const {english: bundled, languages} = JSON.parse($("data").textContent);
 let english = bundled;
-let lang = "fr";
+let lang = languages.fr ? "fr" : Object.keys(languages)[0];
 const projects = {};
 const batchSize = 40;
 let matches = [];

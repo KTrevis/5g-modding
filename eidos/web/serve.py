@@ -12,19 +12,20 @@ ROOT = HERE.parents[1]
 WIKI = "--wiki" in sys.argv
 ADDRESS = ("127.0.0.1", 8766 if WIKI else 8765)
 sys.path.insert(0, str(ROOT / "updates"))
-from native import DEFAULT_MODS, deploy_home, mod_catalog, theme, validate_mods
+from native import DEFAULT_MODS, deploy_home, mod_catalog, theme, validate_mods, web_mounts
 
 files = {}
 index = {}
 installer = ROOT / "build-web/import"
 excluded = set()
+mounts = {}
 version = None
 if WIKI:
     manifest = json.loads((installer / "manifest.json").read_bytes())
     version = manifest["version"]
     excluded.update("mods/kanto/" + name for name in manifest["files"])
-    excluded.update("mods/kanto/" + job["output"] for job in manifest["jobs"])
-    excluded.add("mods/followers/kanto.followers")
+    mounts = web_mounts(manifest)
+    excluded.update(mounts.get(job["output"], "mods/kanto/" + job["output"]) for job in manifest["jobs"])
     installed = json.loads((ROOT / "extract/installed.json").read_bytes())
     unknown = {name for name in installed if name.startswith("mods/")} - excluded
     if unknown:
@@ -58,7 +59,7 @@ for name in DEFAULT_MODS:
     prefix = "mods/" + name
     mount(prefix, ROOT / prefix)
     mods.append("/" + prefix)
-payload = json.dumps([index, [k for k, v in index.items() if v >= 0], mods, version]).encode()
+payload = json.dumps([index, [k for k, v in index.items() if v >= 0], mods, version, mounts]).encode()
 routes = {"/": (HERE / "index.html", "text/html"),
           "/player.js": (HERE / "player.js", "text/javascript"),
           "/worker.js": (HERE / "worker.js", "text/javascript"),

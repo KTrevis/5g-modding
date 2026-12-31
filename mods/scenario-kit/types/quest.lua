@@ -57,6 +57,7 @@ function Player:receivePokedex(national, title, caption, jingle) end
 function Player:heal() end
 
 ---@class EidosQuestNPC:EidosWalker
+---@field talk? function
 ---@field source? string
 local NPC = {}
 ---@param predicate fun():boolean Non-yielding visibility check before spawn.
@@ -355,8 +356,9 @@ function Quest.journal(id) end
 
 ---Internal scheduler hooks. Public scene users only need ScenarioScene.
 ---@class ScenarioScheduler : ScenarioScene
+---@field reportQuest? fun(): string?, string?
 ---@field inspector? CampaignInspector
----@field hasLibrary fun(id:string):boolean
+---@field services ScenarioServices
 ---@field current fun():table?
 ---@field running fun():table
 ---@field blocked fun():boolean

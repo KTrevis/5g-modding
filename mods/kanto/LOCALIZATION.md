@@ -12,6 +12,10 @@ restarting the game. A suspended scene defers the Lua refresh until it ends.
 
 ## Enable or remove a language
 
+[languages.txt](languages.txt) declares the base language first and the
+menu labels in display order. The profile stores a separate choice for each
+campaign. Existing Kanto selections migrate on the next settings save.
+
 Keep drafts outside the mod. To enable French, copy the reviewed
 `strings.fr.txt` into this directory. To disable it, move the file back out.
 Run `python3 mods/kanto/tools/localize.py --sync` from the repository root

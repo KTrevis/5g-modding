@@ -25,7 +25,7 @@ Mod = {
         interact, frame = talk, update
     end},
     Manifest = {dependencies = {"battle-kit", "actors"}},
-    HasLibrary = function() return false end, -- takes priority over mutable manifest data
+    HasLibrary = function() error("unexpected library discovery") end,
 }
 local S = require("mods.scenario-kit.scene")
 assert(not hooks["player.step"] and not hooks["confirm.done"] and not hooks["battle.end"])

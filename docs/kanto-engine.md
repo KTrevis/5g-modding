@@ -1,14 +1,18 @@
 # Kanto dependencies in Eidos
 
-This inventory separates campaign data embedded in the engine from product
-integration in clients. The suggested changes are independent of the Lua layout.
+## Campaign configuration
 
-## Engine and SDK
-
-| Feature | Current dependency | Suggested boundary |
-| --- | --- | --- |
-| Language and translation credits | [Boot](../eidos/engine/boot/run.c) opens a catalog only for campaign `kanto`. [Settings](../eidos/engine/platform/settings.c) persist the language under `Kanto`. [Catalog code](../eidos/sdk/mod_strings.c) lists the supported languages. | Open the active campaign's catalog. Migrate the existing preference when adding campaign-specific settings. |
-| Followers | [Overworld sprites](../eidos/sdk/ow_sprites.c) use the filename `kanto.followers` to locate the pack and select its format. | Let the follower mod declare a path and format. Keep the HGSS decoder shared. |
+- [Boot](../eidos/engine/boot/run.c) opens the active campaign's catalog.
+  [languages.txt](../mods/kanto/languages.txt) defines the base language,
+  labels and order. [Settings](../eidos/engine/platform/settings.c) store
+  language codes by campaign ID and read the legacy Kanto preference.
+- [Follower rows](../mods/followers/eidos/tables/overworld.txt) declare the
+  archive path and format. The [SDK](../eidos/sdk/ow_sprites.c) shares the
+  HGSS decoder across mods.
+- [Kanto](../mods/kanto/campaign/services.lua) provides patrols, battles,
+  shops and optional debugging to [scenario-kit](../mods/scenario-kit/services.lua)
+  before loading scenes. The [dependency test](../eidos/tests/test_mod_graph.py)
+  checks both mandatory dependencies and optional Lua imports for cycles.
 
 ## Clients and distribution
 

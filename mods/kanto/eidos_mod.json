@@ -6,6 +6,7 @@
   "state": "kanto-lab",
   "campaign": "kanto",
   "api": 7,
+  "luaImports": {"campaign-debugger": "1.0.0"},
   "dependencies": ["actors", "battle-kit", "visual-effects", "scenario-kit", "regions", "adventure", "trainer-kit", "shop-kit", "casino-kit", "gym-kit", "progression-kit", "world-kit", "puzzle-kit", "cutscene-kit"],
   "tables": [
     "extra_tm extra_tm.txt",

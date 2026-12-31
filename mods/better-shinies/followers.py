@@ -83,7 +83,8 @@ def generate(review=True):
     text = (ROOT / "palettes.json").read_text()
     catalog(text)
     hgss = json.loads((ROOT / "hgss-slots.json").read_text())
-    data = (ROOT.parent / "followers/kanto.followers").read_bytes()
+    archive = json.loads((ROOT.parents[1] / "updates/generators/recipes.json").read_bytes())["followers"]["output"]
+    data = (ROOT.parent / "followers" / archive).read_bytes()
     indexed, entries = [], []
     for rule in json.loads(text):
         i = rule["species"]

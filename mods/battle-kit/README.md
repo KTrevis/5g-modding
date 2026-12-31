@@ -3,6 +3,7 @@
 Declare `battle-kit` and `scenario-kit` as campaign dependencies. Load both at initialization. Pass a profile to each encounter. There is no global preset or fallback profile.
 
 ```lua
+require("mods.scenario-kit.services").combat = require("mods.battle-kit.orchestrate")
 local Q = require("mods.scenario-kit.quest")
 local battle = require("mods.battle-kit.battle")
 local mystery = battle.profile {
@@ -18,7 +19,7 @@ local outcome = Q.wildBattle(25, 12, mystery)
 
 ## Battles without a quest registry
 
-Load `local combat = require("mods.scenario-kit.combat")` and
+Register `services.combat` as above, then load `local combat = require("mods.scenario-kit.combat")` and
 `local scene = require("mods.scenario-kit.scene")` during initialization.
 Inside `scene.run`, call `combat.wildBattle(species, level, profile?, music?)`
 or `combat.trainer(id, name, class?)`. The bridge binds

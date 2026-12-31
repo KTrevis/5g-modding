@@ -20,6 +20,8 @@ The [recipe](../../updates/generators/followers.inc) selects the default
 form, aligns side views and maps shiny battle colours to field slots.
 The signed differences between packed BGR555 values preserve the previous
 HeartGold field shades. Six-pose sprites mirror the west steps for east.
+The `hgss` tag in [overworld.txt](eidos/tables/overworld.txt) selects the
+indexed [pack format](../../eidos/docs/game-tables.md#overworldtxt).
 The resulting eight poses and both palettes match the previous pack byte
 for byte. The download contains no follower pack.
 

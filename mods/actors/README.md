@@ -1,6 +1,6 @@
 # Actors
 
-Declare `actors` to use [Patrol](patrol.lua). The optional [placement](placement.lua) and [movement](movement.lua) helpers also use `scenario-kit`. Each campaign keeps its own actor pool.
+Declare `actors` to use [Patrol](patrol.lua). The optional [placement](placement.lua) and [movement](movement.lua) helpers also use `scenario-kit`. Each campaign keeps its own actor pool. [Register Patrol](../../eidos/docs/lua-quests.md#register-scenario-services) before loading scenario helpers.
 
 ## Dialogue
 

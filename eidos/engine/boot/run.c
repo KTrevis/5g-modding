@@ -6,7 +6,6 @@
 #include "boot.h"
 #include "game_addr.h"
 #include "mod_manifest_file.h"
-#include "mod_strings.h"
 
 /*
  * The mod layer's run restart (sdk/mod_restart.c) and the save handoff's
@@ -462,7 +461,8 @@ static int select_campaign(void)
 {
     const char *base = bw_save_profile_dir();
     char dir[512] = "";
-    const char *campaign = NULL, *kanto = NULL;
+    const char *campaign = NULL;
+    char campaign_id[33] = "";
     u32 i;
 
     for (i = 0; i < bw_mod_count(); i++) {
@@ -479,7 +479,7 @@ static int select_campaign(void)
                 }
                 rc = bw_profile_campaign(base, id, dir, sizeof dir);
                 campaign = bw_mod_root_at(i);
-                if (!strcmp(id, "kanto")) kanto = campaign;
+                if (!rc) snprintf(campaign_id, sizeof campaign_id, "%s", id);
                 bw_plat_unlock_folder(lock);
                 if (rc) {
                     bw_mod_file_close(&file);
@@ -490,9 +490,7 @@ static int select_campaign(void)
         bw_mod_file_close(&file);
     }
     if (bmap_spots_set_campaign) bmap_spots_set_campaign(campaign);
-    int language = eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE);
-    bw_catalog_open(kanto, language);
-    if (kanto && !bw_catalog_available(language)) eidos_settings_set(EIDOS_OPT_KANTO_LANGUAGE, BW_LANG_AUTO);
+    eidos_settings_campaign(campaign_id, campaign);
     if (strcmp(bw_save_dir(), *dir ? dir : base)) {
         /* A failed flush must never be retried against the other save. */
         if (bw_arm7_backup_flush() != 0) return -1;

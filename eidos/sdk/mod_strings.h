@@ -29,12 +29,16 @@ extern "C" {
 const char *bw_mod_lang_code(void);
 
 /* A campaign can select its own catalog without changing the cartridge. */
-enum { BW_LANG_AUTO, BW_LANG_EN, BW_LANG_IT, BW_LANG_FR, BW_LANG_DE, BW_LANG_ES, BW_LANG_COUNT };
-extern const char *const bw_catalog_codes[BW_LANG_COUNT];
-void bw_catalog_open(const char *root, int choice);
-int bw_catalog_available(int choice);
+enum { BW_LANG_AUTO, BW_LANG_BASE, BW_LANG_MAX = 32 };
+extern const char *bw_catalog_codes[BW_LANG_MAX + 1];
+/* Returns the number of installed languages, excluding Automatic. */
+int bw_catalog_open(const char *root);
+int bw_catalog_index(const char *code);
+const char *bw_catalog_label(int choice);
 const char *bw_catalog_credit(int choice);
 int bw_catalog_select(int choice);
+/* NULL for roots other than the campaign with an active catalog. */
+const char *bw_catalog_base(const char *root);
 const char *bw_catalog_language(const char *root);
 
 

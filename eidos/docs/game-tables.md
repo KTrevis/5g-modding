@@ -108,7 +108,7 @@ index 0 and unmatched colours stay unchanged. Absent codes are ignored.
 
 ## overworld-hgss-slots.txt
 
-Use the syntax of `overworld-colours.txt` for followers from `kanto.followers`.
+Use the syntax of `overworld-colours.txt` for followers from an indexed pack.
 The left side is a hexadecimal palette index (01–0F). The right side is a
 BGR555 colour. Equal source colours can map to different shades. Both field
 tables respect the Better Shinies option.
@@ -165,11 +165,15 @@ In Lua-enabled builds, append `follower <species> normal` or
 the first party slot (species 1–649). A missing shiny uses the normal sprite.
 The last successfully loaded mapping for each variant wins.
 
-    0x3819 = kanto.followers like 180 follower 25 normal
+    0x3819 = sprites/companions.bin like 180 follower 25 normal hgss
     0x39EE = sprites/0494-normal.png like 180 follower 494 normal
 
-The reserved filename `kanto.followers` selects the generated Pokémon Black
-pack by species (1–493) and variant. Missing pack entries are skipped.
+Append `hgss` to select an indexed archive by species (1–493) and variant.
+The file name is relative to the declaring mod. Eidos tries the mod first,
+then the mounted resource layers for archives generated during installation.
+Each mod can use its own file name and multiple archives. Older declarations
+ending in `.followers` still select the pack format without a tag. Missing
+entries are skipped. A regular PNG needs no format tag.
 
 For new follower codes using template 180, the importer also accepts
 192 × 256 and 288 × 320 PNGs. Both hold three poses per direction in

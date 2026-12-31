@@ -13,6 +13,13 @@
 
 ---@alias ScenarioStorage fun(spaces:table<string,ScenarioSpace>, legacy?:fun(bytes:string):table<string,any>):EidosQuestState
 
+---@class ScenarioServices
+---@field patrol? ActorPatrol Spawned actors and movement primitives.
+---@field combat? BattleOrchestrate Build battle operations with this scheduler.
+---@field shop? BuildShopKit Build a shop with this dialogue provider.
+---@field inspector? CreateInspector Collect scene and interaction diagnostics.
+---@field exploration? BuildExploration Enable development-only exploration.
+
 ---@class ScenarioScene
 ---@field run fun(name:string, script:fun(), source?:string):boolean
 ---@field active fun():string?

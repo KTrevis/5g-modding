@@ -446,13 +446,17 @@ int main(void)
     row(0);
     BW_CHECK_EQ("in game: it opens where it was left", strcmp(g_label, "Extras"), 0);
     eidos_sui_leave();
-    /* Kanto alone gets a catalog selector. Switch on exit and persist the
+    /* A campaign declares its own catalog. Switch on exit and persist the
      * choice by language code, independent of which catalogs are installed. */
     const char *root = "test_settings_ui_tmp";
     BW_REQUIRE("catalog directory", bw_mkdirs_utf8(root) == 0);
     FILE *it = fopen("test_settings_ui_tmp/strings.it.txt", "wb");
     BW_REQUIRE("Italian catalog", it && fputs("sample = Ciao\ntranslation.credit = Italiano di Test\n", it) >= 0 && !fclose(it));
-    bw_catalog_open(root, BW_LANG_AUTO);
+    const char *declaration = "test_settings_ui_tmp/languages.txt";
+    FILE *languages = fopen(declaration, "wb");
+    BW_REQUIRE("language names", languages && fputs("# test\nen = English\nfr = Français\nit = Italiano\n", languages) >= 0 &&
+               !fclose(languages));
+    eidos_settings_campaign("sample", root);
     eidos_sui_enter();
     press(R);
     for (i = 0; i < 5; i++) press(DOWN);
@@ -469,20 +473,52 @@ int main(void)
     press(RIGHT);
     eidos_sui_help_line(0, help, sizeof help);
     BW_CHECK_EQ("clear credit on automatic", help[0], 0);
-    BW_CHECK_EQ("wrap to auto", eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE), BW_LANG_AUTO);
+    BW_CHECK_EQ("wrap to auto", eidos_settings_get(EIDOS_OPT_CAMPAIGN_LANGUAGE), BW_LANG_AUTO);
     press(RIGHT);
-    BW_CHECK_EQ("force English", eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE), BW_LANG_EN);
+    BW_CHECK_EQ("force English", eidos_settings_get(EIDOS_OPT_CAMPAIGN_LANGUAGE), BW_LANG_BASE);
     press(RIGHT);
     BW_CHECK_EQ("pending until close", strcmp(bw_catalog_language(root), "en"), 0);
     eidos_sui_leave();
     BW_CHECK_EQ("Italian catalog loaded", strcmp(bw_mod_strings_get(root, "sample"), "Ciao"), 0);
     BW_CHECK_EQ("other mods keep ROM language", strcmp(bw_catalog_language("other"), "en"), 0);
     eidos_settings_load();
-    BW_CHECK_EQ("preserve selection", eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE), BW_LANG_IT);
+    BW_CHECK_EQ("preserve selection", eidos_settings_get(EIDOS_OPT_CAMPAIGN_LANGUAGE), bw_catalog_index("it"));
+    languages = fopen(declaration, "wb");
+    BW_REQUIRE("new base language", languages && fputs("pt = Português\nit = Italiano\n", languages) >= 0 && !fclose(languages));
+    eidos_settings_campaign("second", root);
+    BW_CHECK_EQ("other campaign starts on automatic", eidos_settings_get(EIDOS_OPT_CAMPAIGN_LANGUAGE), BW_LANG_AUTO);
+    BW_CHECK_EQ("language of the plain message banks", strcmp(bw_catalog_base(root), "pt"), 0);
+    BW_CHECK_EQ("other mods keep their manifest base", bw_catalog_base("other") == NULL, 1);
+    BW_CHECK_EQ("base need not be English", strcmp(bw_catalog_language(root), "pt"), 0);
+    BW_CHECK_EQ("new label from the campaign", strcmp(bw_catalog_label(BW_LANG_BASE), "Português"), 0);
+    eidos_settings_set(EIDOS_OPT_CAMPAIGN_LANGUAGE, BW_LANG_BASE);
+    BW_REQUIRE("save second selection", !eidos_settings_commit());
+    eidos_settings_campaign(NULL, NULL);
+    BW_CHECK_EQ("no active campaign", bw_catalog_base(root) == NULL, 1);
+    BW_CHECK_EQ("back to cartridge language", strcmp(bw_catalog_language(root), "en"), 0);
+    eidos_settings_load();
+    eidos_settings_campaign("second", root);
+    BW_CHECK_EQ("independent selection", eidos_settings_get(EIDOS_OPT_CAMPAIGN_LANGUAGE), BW_LANG_BASE);
+    FILE *pt = fopen("test_settings_ui_tmp/strings.pt.txt", "wb");
+    BW_REQUIRE("new translation", pt && !fclose(pt));
+    languages = fopen(declaration, "wb");
+    BW_REQUIRE("restore original base", languages && fputs("en = English\npt = Português\nit = Italiano\n", languages) >= 0 && !fclose(languages));
+    eidos_settings_campaign("sample", root);
+    BW_CHECK_EQ("first selection survived", strcmp(bw_catalog_language(root), "it"), 0);
+    BW_CHECK_EQ("reordered language selected by code", eidos_settings_get(EIDOS_OPT_CAMPAIGN_LANGUAGE), 3);
+    remove("test_settings_ui_tmp/strings.pt.txt");
     remove("test_settings_ui_tmp/strings.it.txt");
-    bw_catalog_open(root, BW_LANG_IT);
+    eidos_settings_campaign("sample", root);
     BW_CHECK_EQ("removed catalog falls back", strcmp(bw_catalog_language(root), "en"), 0);
-    bw_catalog_open(NULL, BW_LANG_AUTO);
+    languages = fopen(declaration, "wb");
+    BW_REQUIRE("duplicate uninstalled language", languages &&
+               fputs("en = English\nfr = French\nfr = French\n", languages) >= 0 && !fclose(languages));
+    eidos_settings_campaign("sample", root);
+    BW_CHECK_EQ("invalid declaration has no selector", bw_catalog_label(BW_LANG_BASE) == NULL, 1);
+    remove(declaration);
+    eidos_settings_campaign("sample", root);
+    BW_CHECK_EQ("selector absent without declaration", bw_catalog_label(BW_LANG_BASE) == NULL, 1);
+    eidos_settings_campaign(NULL, NULL);
     bw_ingame_settings_end();
     eidos_sui_enter();
     BW_CHECK_EQ("at the title: seven tabs again", eidos_sui_tab_count(), 7);
@@ -508,6 +544,22 @@ int main(void)
         eidos_sui_leave();
     }
 
+    FILE *legacy = fopen(INI, "wb");
+    BW_REQUIRE("legacy settings", legacy && fputs("[kanto]\nlanguage = it\n", legacy) >= 0 && !fclose(legacy));
+    languages = fopen(declaration, "wb");
+    BW_REQUIRE("legacy languages", languages && fputs("en = English\nit = Italiano\n", languages) >= 0 && !fclose(languages));
+    it = fopen("test_settings_ui_tmp/strings.it.txt", "wb");
+    BW_REQUIRE("Italian installed", it && !fclose(it));
+    eidos_settings_load();
+    eidos_settings_campaign("kanto", root);
+    BW_CHECK_EQ("legacy catalog restored", strcmp(bw_catalog_language(root), "it"), 0);
+    BW_REQUIRE("migrate profile", !eidos_settings_commit());
+    eidos_settings_campaign(NULL, NULL);
+    eidos_settings_load();
+    eidos_settings_campaign("kanto", root);
+    BW_CHECK_EQ("migration survives reload", strcmp(bw_catalog_language(root), "it"), 0);
+    remove("test_settings_ui_tmp/strings.it.txt");
+    remove(declaration);
     remove(INI);
     BW_REPORT("test_settings_ui");
 }

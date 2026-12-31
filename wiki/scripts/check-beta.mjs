@@ -14,9 +14,12 @@ for (const entry of await readdir(root, { recursive: true, withFileTypes: true }
 assert.match(String(await read('index.html')), /href="\/download\/"/);
 assert.match(String(await read('download/index.html')), /href="\/play\/"/);
 assert.match(String(await read('play/index.html')), /src="\/play\/player.js"/);
-const [index, ids, mods, version] = await json('play/files.json');
+const [index, ids, mods, version, mounts] = await json('play/files.json');
 const recipe = await json('play/import/manifest.json');
 assert.equal(version, recipe.version);
+const pack = recipe.jobs.find(job => job.module === 'followers').output;
+assert.equal(mounts[pack], 'mods/followers/' + pack);
+assert.ok(!ids.includes(mounts[pack]));
 assert.ok(mods.includes('/mods/kanto'));
 assert.ok(ids.every(id => id.startsWith('mods/') && !/\.(sav|nds|followers)$/i.test(id)));
 assert.equal(gunzipSync(await read('play/mods.bin')).length, ids.reduce((n, id) => n + index[id], 0));

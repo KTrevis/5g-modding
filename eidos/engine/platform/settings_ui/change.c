@@ -38,16 +38,6 @@ int sui_change_option(int id, int d, int wrap)
         return 0;
     }
     v = eidos_settings_get(id);
-    if (id == EIDOS_OPT_KANTO_LANGUAGE) {
-        for (nv = v + d; nv != v; nv += d) {
-            if (nv > o->max || nv < o->min) {
-                if (!wrap) return 0;
-                nv = nv > o->max ? o->min : o->max;
-            }
-            if (bw_catalog_available(nv)) return nv != v && sui_set_option(id, nv);
-        }
-        return 0;
-    }
     nv = v + d * (o->step > 0 ? o->step : 1);
     if (nv > o->max) {
         nv = wrap ? o->min : o->max;

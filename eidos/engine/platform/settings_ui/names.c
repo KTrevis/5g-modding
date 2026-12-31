@@ -75,7 +75,7 @@ const char *const k_sui_option_help[EIDOS_OPT_COUNT][2] = {
 
 /* Row labels by option id (EIDOS_OPT_*); NULL for hidden options. */
 const char *const k_sui_option_labels[EIDOS_OPT_COUNT] = {
-    [EIDOS_OPT_KANTO_LANGUAGE] = "LANGUAGE",
+    [EIDOS_OPT_CAMPAIGN_LANGUAGE] = "LANGUAGE",
     [EIDOS_OPT_DISPLAY_MODE]        = "Window mode",
     [EIDOS_OPT_DISPLAY_PIXEL_SCALE] = "Pixel scale",
     [EIDOS_OPT_DISPLAY_RESOLUTION]  = "3D resolution",
@@ -146,12 +146,7 @@ int sui_game_option_text(int id, int what, char *out, int n)
 
 static const ValueName k_value_names[] = {
     { EIDOS_OPT_UI_THEME,            0, "Kosmos" },
-    { EIDOS_OPT_KANTO_LANGUAGE, BW_LANG_AUTO, "Automatic" },
-    { EIDOS_OPT_KANTO_LANGUAGE, BW_LANG_EN, "English" },
-    { EIDOS_OPT_KANTO_LANGUAGE, BW_LANG_IT, "Italiano" },
-    { EIDOS_OPT_KANTO_LANGUAGE, BW_LANG_FR, "Français" },
-    { EIDOS_OPT_KANTO_LANGUAGE, BW_LANG_DE, "Deutsch" },
-    { EIDOS_OPT_KANTO_LANGUAGE, BW_LANG_ES, "Español" },
+    { EIDOS_OPT_CAMPAIGN_LANGUAGE, BW_LANG_AUTO, "Automatic" },
     { EIDOS_OPT_UI_THEME,            1, "Plasma" },
     { EIDOS_OPT_UI_THEME,            2, "Harmonia" },
     { EIDOS_OPT_LOOK,                0, "Original" },
@@ -249,6 +244,7 @@ static const char *name_in(const ValueName *t, int count, int id, int index)
 /* A choice's value in words, and its short name side by side; NULL: it has none. */
 const char *sui_value_name(int id, int index)
 {
+    if (id == EIDOS_OPT_CAMPAIGN_LANGUAGE && index != BW_LANG_AUTO) return bw_catalog_label(index);
     return name_in(k_value_names, COUNT_OF(k_value_names), id, index);
 }
 

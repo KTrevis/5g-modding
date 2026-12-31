@@ -5,6 +5,5 @@
   "version": "1.0.0",
   "api": 7,
   "order": -100,
-  "luaImports": {"campaign-debugger": "1.0.0", "actors": "1.0.0", "battle-kit": "1.0.0", "shop-kit": "1.0.0"},
   "library": "lua"
 }

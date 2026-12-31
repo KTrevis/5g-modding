@@ -8,7 +8,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "updates"))
-from native import DEFAULT_MODS, deploy_home, mod_catalog, resources, theme, validate_mods
+from native import DEFAULT_MODS, deploy_home, mod_catalog, resources, theme, validate_mods, web_mounts
 from release import sources
 
 site = ROOT / "wiki/dist-beta"
@@ -28,8 +28,8 @@ for path in site.rglob("*"):
         sys.exit(f"Unexpected file in beta site: {path}")
 
 generated = {"mods/kanto/" + name for name in manifest["files"]}
-generated.update("mods/kanto/" + job["output"] for job in manifest["jobs"])
-generated.add("mods/followers/kanto.followers")
+mounts = web_mounts(manifest)
+generated.update(mounts.get(job["output"], "mods/kanto/" + job["output"]) for job in manifest["jobs"])
 installed = json.loads((ROOT / "extract/installed.json").read_bytes())
 missing = {name for name in installed if name.startswith("mods/")} - generated
 if missing:
@@ -54,7 +54,7 @@ with gzip.open(play / "mods.bin", "wb", compresslevel=3) as bundle:
         index[name] = len(data)
         bundle.write(data)
 mods = ["/mods/" + mod for mod in DEFAULT_MODS]
-(play / "files.json").write_text(json.dumps([index, list(files), mods, manifest["version"]]))
+(play / "files.json").write_text(json.dumps([index, list(files), mods, manifest["version"], mounts]))
 
 for name in ("player.js", "worker.js", "gl.js", "library.js", "import.js"):
     shutil.copyfile(ROOT / "eidos/web" / name, play / name)

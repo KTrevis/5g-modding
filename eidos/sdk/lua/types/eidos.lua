@@ -99,6 +99,8 @@
 ---@field battleTurn fun(choice?: integer, result?: EidosBattleResult): integer? Poll without arguments or reply to a pending command.
 
 ---@class EidosMod
+---@field ReportAction? fun(action:integer)
+---@field ReportContext? fun(zone:integer?, x:integer?, y:integer?, z:integer?, quest:string?, ready:boolean, trainer:string?, scene:string?, script:string|function|nil, flags:string?)
 ---@field Field EidosField
 ---@field Loaded table<string, any> Already required module exports in this VM. Rebuilt on reload. No file access.
 ---@field Storage EidosStorage

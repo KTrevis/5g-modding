@@ -110,6 +110,11 @@ def run_generator(name, dest, prefix, source):
         os.replace(tmp.name, dest)
 
 
+def followers():
+    from black2 import RECIPES
+    run_generator("followers", ROOT / "mods/followers" / RECIPES["followers"]["output"], "black/data/", DATA)
+
+
 def prepare(rom, black2_rom=None):
     import black2
     import source
@@ -164,7 +169,7 @@ def prepare(rom, black2_rom=None):
     run_generator("intro", ROOT / "mods/kanto/kanto.intro", "raw/", raw)
     run_generator("alert", ROOT / "mods/kanto/hgss/overworld/65534.png", "raw/", raw)
     if DATA.is_dir():
-        run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
+        followers()
         link(DATA, LOCAL / "black/raw")
     inputs = [HERE / name for name in ("source.py", "library.py", "rebuild.py", "portraits.py", "sprite_library.py", "walking.py", "streets.py", "packs.py")]
     table = ROOT / "mods/kanto/eidos/tables/overworld.txt"
@@ -299,7 +304,7 @@ def main():
     with (CACHE / "setup.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         if args.command == "followers":
-            run_generator("followers", ROOT / "mods/followers/kanto.followers", "black/data/", DATA)
+            followers()
             return
         raw = prepare(args.rom, args.black2)
         if args.command == "catalog" or args.find:

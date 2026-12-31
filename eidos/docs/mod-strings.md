@@ -31,6 +31,35 @@ language. Without one, the plain `name` and `description` show. The plain `name`
 saved data folder (its namespace) comes from it, so it does not change with
 the language.
 
+## Campaign language selector
+
+An active campaign can include `languages.txt` at its root. Use two lowercase
+ASCII letters per language and a UTF-8 menu label of 1 to 63 bytes. List up
+to 32 languages in display order. Blank lines and lines starting with `#`
+are ignored.
+
+```ini
+pt = Português
+en = English
+it = Italiano
+```
+
+The first entry identifies the language of `strings.txt` and the plain
+message banks. It takes precedence over the campaign's manifest `lang`.
+Later entries appear only if the matching `strings.<code>.txt` exists.
+Put a short `translation.credit` line in a catalog to credit its translators
+when the player highlights that option.
+
+**Automatic** uses the cartridge language if installed, otherwise the first
+entry. Closing the Game settings applies a change to the campaign's strings,
+translated message banks and cached Lua labels. Other mods retain their own
+language behavior. Restart after changing declarations or adding files.
+A campaign without a declaration has no selector.
+
+The profile stores each choice by campaign ID and language code in
+`[campaign-languages]`. Reordering the menu keeps the preference.
+A temporarily missing translation falls back to Automatic until reinstalled.
+
 ## The strings files
 
 The mod's other texts go in its strings files, at the mod's root:

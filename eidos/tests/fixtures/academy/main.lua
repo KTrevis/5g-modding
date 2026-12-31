@@ -1,4 +1,8 @@
 -- A single-room campaign on the cartridge map, with a private save namespace.
+local services = require("mods.scenario-kit.services")
+services.patrol = require("mods.actors.patrol")
+services.combat = require("mods.battle-kit.orchestrate")
+services.shop = require("mods.shop-kit.shop")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local storage = require("mods.scenario-kit.storage")
 local P = require("mods.progression-kit.progression")

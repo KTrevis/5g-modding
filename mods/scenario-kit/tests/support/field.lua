@@ -10,7 +10,11 @@ return function(register, field, setBlocked)
     package.loaded["mods.actors.patrol"] = Mod.Game
     Mod.Storage = Mod.Storage or {}
     Mod.Storage.SetBlocked = setBlocked
-    for _, name in ipairs({"scene", "dialogue", "interactions", "combat", "quest"}) do
+    for _, name in ipairs({"scene", "dialogue", "interactions", "combat", "quest", "services"}) do
         package.loaded["mods.scenario-kit." .. name] = nil
     end
+    local services = require("mods.scenario-kit.services")
+    services.patrol = require("mods.actors.patrol")
+    services.combat = require("mods.battle-kit.orchestrate")
+    services.shop = require("mods.shop-kit.shop")
 end

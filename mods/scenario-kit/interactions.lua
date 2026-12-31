@@ -3,14 +3,9 @@ local S = vendored and require("scenario_kit.scene") or require("mods.scenario-k
 ---@cast S ScenarioScheduler
 local D = vendored and require("scenario_kit.dialogue") or require("mods.scenario-kit.dialogue")
 local combat = vendored and require("scenario_kit.combat") or require("mods.scenario-kit.combat")
-local patrol
-if vendored then
-    patrol = require("scenario_kit.patrol")
-elseif S.hasLibrary("actors") then
-    patrol = require("mods.actors.patrol")
-end
+local patrol = vendored and require("scenario_kit.patrol") or S.services.patrol
 local function actors()
-    return assert(patrol, "declare the actors dependency to control NPCs")
+    return assert(patrol, "register actor patrols before loading scenarios")
 end
 
 local G, field = Mod.Game, Mod.Field

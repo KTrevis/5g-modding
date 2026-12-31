@@ -728,7 +728,7 @@ int eidos_sui_help_count(void)
 {
     if (g_sui.level && !sui_question_up() && !g_sui.capturing && g_sui.nrows && !sui_on_back()) {
         const Row *r = &g_sui.rows[g_sui.cursor];
-        if (r->type == ROW_OPTION && r->arg == EIDOS_OPT_KANTO_LANGUAGE) return 1;
+        if (r->type == ROW_OPTION && r->arg == EIDOS_OPT_CAMPAIGN_LANGUAGE) return 1;
     }
     return 4;
 }
@@ -771,7 +771,7 @@ void eidos_sui_help_line(int i, char *out, int n)
             static char game_help[2][96];
             char both[192];
 
-            if (r->arg == EIDOS_OPT_KANTO_LANGUAGE) {
+            if (r->arg == EIDOS_OPT_CAMPAIGN_LANGUAGE) {
                 const char *credit = bw_catalog_credit(eidos_settings_get(r->arg));
                 l[0] = credit ? credit : "";
                 data |= 1;

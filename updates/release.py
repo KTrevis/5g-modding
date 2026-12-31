@@ -52,12 +52,13 @@ def package(public, files):
 
 def follower_assets(folder, table):
     """Ship only the sprite sheets declared by Followers, never the source archive."""
+    pack = json.loads((generators.HERE / "recipes.json").read_bytes())["followers"]["output"]
     for line in table.decode().splitlines():
         line = line.partition("#")[0].strip()
         if not line:
             continue
-        if re.fullmatch(r"0x[0-9A-Fa-f]+ = kanto\.followers like 180 follower [0-9]+ (normal|shiny)", line):
-            continue  # Generated on the player's device from HeartGold.
+        if re.fullmatch(rf"0x[0-9A-Fa-f]+ = {re.escape(pack)} like 180 follower [0-9]+ (normal|shiny) hgss", line):
+            continue  # Generated on the player's device from Black or White.
         match = re.fullmatch(r"0x[0-9A-Fa-f]+\s*=\s*(sprites/[0-9]{4}-(?:normal|shiny)\.png)\s+like\s+.*", line)
         if not match:
             raise ValueError(f"Invalid follower sprite declaration - {line}")

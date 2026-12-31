@@ -5,6 +5,7 @@
 The first pack holding both the normal and shiny sheets of a species wins.
 """
 from collections import Counter
+import json
 from pathlib import Path
 import sys
 import xml.etree.ElementTree as ET
@@ -145,12 +146,13 @@ def artist(pack):
 
 
 def main(packs):
+    archive = json.loads((ROOT.parents[1] / "updates/generators/recipes.json").read_bytes())["followers"]["output"]
     table, credits = {}, ["file\tsource\tartist\tlicense"]
     for species in range(1, 650):
         if species <= 493:
             for base, variant in ((0x3800, "normal"), (0x3C00, "shiny")):
                 code = base + species
-                table[code] = f"0x{code:X} = kanto.followers like 180 follower {species} {variant}"
+                table[code] = f"0x{code:X} = {archive} like 180 follower {species} {variant} hgss"
             continue
         paths = find(packs, species)
         rows = [pack_poses(path) for path in paths]

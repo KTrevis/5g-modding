@@ -217,7 +217,7 @@ void sui_build_rows(void)
         for (i = EIDOS_OPT_GAME_TEXT_SPEED; i <= EIDOS_OPT_GAME_BUTTON_MODE; i++) {
             sui_add_row(ROW_OPTION, i, 0);
         }
-        if (bw_catalog_available(BW_LANG_AUTO)) sui_add_row(ROW_OPTION, EIDOS_OPT_KANTO_LANGUAGE, 0);
+        if (bw_catalog_label(BW_LANG_BASE)) sui_add_row(ROW_OPTION, EIDOS_OPT_CAMPAIGN_LANGUAGE, 0);
         break;
     case TAB_EXTRAS:
         sui_add_row(ROW_OPTION, EIDOS_OPT_TRANSITIONS, 0);

@@ -13,7 +13,7 @@ local function direction(dx, dz, original)
     return vertical
 end
 
-return function(speaker, talk, ...)
+local function speak(speaker, talk, ...)
     if type(speaker) == "string" then speaker = Patrol.GetNPC(speaker) end
     if not speaker then return talk(...) end
     local inspect, face = speaker.Inspect or speaker.position, speaker.Face or speaker.face
@@ -31,3 +31,5 @@ return function(speaker, talk, ...)
     end
     return table.unpack(result, 1, result.n)
 end
+
+return speak --[[@as ActorSpeaker]]

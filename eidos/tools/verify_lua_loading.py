@@ -50,8 +50,12 @@ def surface():
     types = (lua / "types/game.lua").read_text()
     declared = set(re.findall(r"fun\(name: '([^']+)'", types))
     bound = set(re.findall(r'\[\d+\] = \{"([\w.]+)"', (lua / "generated.inc").read_text()))
-    if names != declared or names != bound:
-        raise RuntimeError((names ^ declared, names ^ bound))
+    # Lua-only events are defined directly in bindings.c, outside the C API.
+    extra = set(re.findall(r'(?m)^static const LuaEvent \w+ = \{\s*"([\w.]+)"',
+                           (lua / "bindings.c").read_text()))
+    if names != bound or names | extra != declared:
+        raise RuntimeError(((names | extra) ^ declared, names ^ bound))
+    names.update(extra)
     probe("\n".join(f'Mod.On("{name}", function() end)' for name in sorted(names)))
     exposed = probe("""
 local function show(key, t)
@@ -65,6 +69,10 @@ show("Storage", Mod.Storage)
 local actors = require("mods.actors.patrol")
 show("Actors", actors)
 show("Move", actors.Move)
+local services = require("mods.scenario-kit.services")
+services.patrol = actors
+services.shop = require("mods.shop-kit.shop")
+services.combat = require("mods.battle-kit.orchestrate")
 local Q = require("mods.scenario-kit.quest")
 show("Q", Q)
 show("Player", Q.player)
@@ -100,7 +108,7 @@ def limits():
     modules = {p.relative_to(kanto).as_posix(): p.read_text() for p in kanto.rglob("*.lua")
                if "tests" not in p.relative_to(kanto).parts}
     entry = modules.pop("main.lua")
-    for code, files, spare in [("", {}, 128), (entry, modules, 94)]:
+    for code, files, spare in [("", {}, 128), (entry, modules, 63)]:
         for count in (spare, spare + 1):
             probe(code + f'\nfor i=1,{count} do Mod.On("player.step",function() end) end',
                   files, "too many subscriptions" if count > spare else None, campaign=bool(files))

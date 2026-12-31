@@ -1,0 +1,6 @@
+# The first entry is the language of strings.txt.
+en = English
+it = Italiano
+fr = Français
+de = Deutsch
+es = Español

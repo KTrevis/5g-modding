@@ -15,7 +15,7 @@ actors.onTalk(npc, clerk)
 - `Shop.open(prompt, offers, wallet?)` returns the purchased index or nil and a reason. The standard wallet uses the native catalog for up to 40 single-item offers priced 1..99,999. It reports the first increased stack in catalog order. Other offers use the field menu. The price covers the entire bundle.
 - `Shop.buy(offer, wallet?)` buys one bundle without a menu. It returns success or false and a reason. With no wallet, payment uses game money. A custom wallet implements `balance()` and `set(value)`. Both run synchronously. A setter returns true on success and must allow restoration of the previous balance. The kit verifies payment, refunds a refused delivery and raises an error if it cannot verify the refund.
 - `Shop.buy({item=17, price=2}, Shop.items(23))` exchanges two units of item 23 for one unit of item 17. On success, set any unique purchase flag before displaying dialogue.
-- `Q.shop(prompt, offers)` remains available to campaigns declaring Shop Kit. Native `Q.openShop()` and other dialogues work without it.
+- `Q.shop(prompt, offers)` requires [shop registration](../../eidos/docs/lua-quests.md#register-scenario-services) before loading quests. Native `Q.openShop()` and other dialogues work without it.
 
 See [Celadon](../kanto/zones/celadon/celadon.lua), [Indigo Plateau](../kanto/zones/league/plateau.lua), [the public types](api.luals) and [the isolated test](tests/counter.lua).
 

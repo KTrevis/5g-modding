@@ -112,7 +112,7 @@ def verify(raw, key, *, previous=False, legacy=False):
                 raise ValueError("Wrong mod directory")
             license_file = name == "followers" and re.fullmatch(
                 r"mods/followers/license_history/LICENSE\.(CC_BY-NC_4|PMDCollab_[12])\.md", path)
-            localized = path == "mods/kanto/strings.it.txt"
+            localized = re.fullmatch(r"mods/[a-z0-9_-]+/strings\.[a-z]{2}\.txt", path)
             if path.lower() in seen or not (
                 license_file or localized or re.fullmatch(r"[a-zA-Z0-9_/-]+\.[a-zA-Z0-9_]+", path)
             ):

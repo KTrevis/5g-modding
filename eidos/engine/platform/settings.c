@@ -71,7 +71,7 @@ static const char *const k_game_ir[] = { "save", "no save" };
 static const char *const k_aa[] = { "auto", "always", "never" };
 #endif
 
-static const EidosOption k_options[EIDOS_OPT_COUNT] = {
+static EidosOption k_options[EIDOS_OPT_COUNT] = {
     { "Display", "mode", "Display mode", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
       EIDOS_DISPLAY_WINDOWED, k_modes, "", 0, NULL },
     { "Display", "pixel_scale", "Pixel scale", EIDOS_OPTKIND_INT, 0,
@@ -158,7 +158,7 @@ static const EidosOption k_options[EIDOS_OPT_COUNT] = {
       0, k_game_sounds, "", 0, NULL },
     { "Game", "save_before_ir", "Save before IR", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
       0, k_game_ir, "", 0, NULL },
-    { "Kanto", "language", "LANGUAGE", EIDOS_OPTKIND_CHOICE, 0, BW_LANG_COUNT - 1, 1,
+    { "Campaign", "language", "LANGUAGE", EIDOS_OPTKIND_CHOICE, 0, 0, 1,
       BW_LANG_AUTO, bw_catalog_codes, "", 0, NULL },
 };
 
@@ -259,7 +259,15 @@ typedef struct SessionModel {
     char join[EIDOS_SESSION_CODE_MAX];   /* the code the player types   */
 } SessionModel;
 
+/* The profile is read before campaigns are resolved. Preserve the codes
+ * for inactive campaigns even when the current menu has no selector. */
+typedef struct LanguagePref {
+    char id[33], code[5];
+} LanguagePref;
+static char campaign_id[33];
+
 typedef struct Model {
+    LanguagePref languages[64];
     int v[EIDOS_OPT_COUNT];
     int key[NBTN][EIDOS_BIND_SLOTS];
     PadCtl pad[NBTN][EIDOS_BIND_SLOTS];
@@ -362,6 +370,7 @@ static void model_defaults(Model *m)
     u32 nk, np, i;
     int o, b, s;
 
+    memset(m->languages, 0, sizeof m->languages);
     for (o = 0; o < EIDOS_OPT_COUNT; o++) {
         m->v[o] = k_options[o].def;
         m->chosen[o] = 0;
@@ -619,6 +628,41 @@ static int clamp_opt(int id, int v)
            : v > k_options[id].max ? k_options[id].max : v;
 }
 
+static void remember_language(Model *m, const char *id, const char *code)
+{
+    if (!*id || strlen(id) > 32 || id[strspn(id, "abcdefghijklmnopqrstuvwxyz0123456789_-")]) return;
+    if (strcmp(code, "auto") && (strlen(code) != 2 || strspn(code, "abcdefghijklmnopqrstuvwxyz") != 2)) return;
+    for (size_t i = 0; i < sizeof m->languages / sizeof *m->languages; ++i) {
+        LanguagePref *p = &m->languages[i];
+        if (*p->id && strcmp(p->id, id)) continue;
+        strcpy(p->id, id);
+        strcpy(p->code, code);
+        return;
+    }
+}
+
+static void restore_language(Model *m)
+{
+    int choice = BW_LANG_AUTO;
+    for (size_t i = 0; *campaign_id && i < sizeof m->languages / sizeof *m->languages; ++i) {
+        if (!strcmp(m->languages[i].id, campaign_id)) {
+            choice = bw_catalog_index(m->languages[i].code);
+            break;
+        }
+    }
+    m->v[EIDOS_OPT_CAMPAIGN_LANGUAGE] = choice;
+}
+
+void eidos_settings_campaign(const char *id, const char *root)
+{
+    ensure_init();
+    snprintf(campaign_id, sizeof campaign_id, "%s", id ? id : "");
+    k_options[EIDOS_OPT_CAMPAIGN_LANGUAGE].max = bw_catalog_open(root);
+    restore_language(&g_cur);
+    restore_language(&g_saved);
+    bw_catalog_select(g_cur.v[EIDOS_OPT_CAMPAIGN_LANGUAGE]);
+}
+
 int eidos_settings_set(int id, int value)
 {
     int old, rc;
@@ -648,6 +692,8 @@ int eidos_settings_set(int id, int value)
         g_cur.v[id] = old;
         return -1;
     }
+    if (id == EIDOS_OPT_CAMPAIGN_LANGUAGE && *campaign_id)
+        remember_language(&g_cur, campaign_id, bw_catalog_codes[g_cur.v[id]]);
     if (preset_allowed(id)) g_cur.chosen[id] = 1;
     return 0;
 }
@@ -2330,6 +2376,15 @@ static void parse_file(FILE *fp, Model *m, const char *root)
             }
             continue;
         }
+        /* Legacy profiles stored the first campaign's language in [kanto]. */
+        if (!strcmp(section, "kanto") && !strcmp(key, "language")) {
+            remember_language(m, section, val);
+            continue;
+        }
+        if (!strcmp(section, "campaign-languages")) {
+            remember_language(m, key, val);
+            continue;
+        }
         if (strcmp(section, "network") == 0) {
             /* The port's own network settings: the relay's address and the
              * player's name are text, the two ports are numbers. */
@@ -2448,7 +2503,7 @@ static void parse_file(FILE *fp, Model *m, const char *root)
         for (id = 0; id < EIDOS_OPT_COUNT; id++) {
             char grp[32];
 
-            if (eidos_settings_option_is_game(id)) {
+            if (id == EIDOS_OPT_CAMPAIGN_LANGUAGE || eidos_settings_option_is_game(id)) {
                 continue;               /* the save's, never the file's */
             }
             lower_into(grp, sizeof(grp), k_options[id].group);
@@ -2505,6 +2560,7 @@ static int write_file(FILE *fp, const Model *m)
         const EidosOption *o = &k_options[id];
         char grp[32];
 
+        if (id == EIDOS_OPT_CAMPAIGN_LANGUAGE) continue;
         if (preset_allowed(id) && !m->chosen[id]) {
             /* Neither an engine default nor a mod default is a player choice. */
             continue;
@@ -2521,6 +2577,14 @@ static int write_file(FILE *fp, const Model *m)
             fprintf(fp, "%s = %s\n", o->key, o->choices[m->v[id]]);
         } else {
             fprintf(fp, "%s = %d\n", o->key, m->v[id]);
+        }
+    }
+    if (*m->languages[0].id) {
+        fprintf(fp, "\n[campaign-languages]\n");
+        for (size_t i = 0; i < sizeof m->languages / sizeof *m->languages; ++i) {
+            const LanguagePref *p = &m->languages[i];
+            if (!*p->id) break;
+            fprintf(fp, "%s = %s\n", p->id, p->code);
         }
     }
     for (kind = 0; kind < 2; kind++) {
@@ -2603,7 +2667,9 @@ int eidos_settings_load(void)
     }
     parse_file(fp, &m, NULL);
     fclose(fp);
+    restore_language(&m);
     g_cur = g_saved = m;
+    bw_catalog_select(g_cur.v[EIDOS_OPT_CAMPAIGN_LANGUAGE]);
     apply_input();
     apply_panel();
     if (g_plat != NULL) {
@@ -2749,6 +2815,8 @@ void eidos_settings_defaults(void)
         int chosen = g_cur.chosen[EIDOS_OPT_UI_THEME];    /* a reset does not ask for the style again */
 
         model_defaults(&g_cur);
+        memcpy(g_cur.languages, g_saved.languages, sizeof g_cur.languages);
+        if (*campaign_id) remember_language(&g_cur, campaign_id, "auto");
         g_cur.chosen[EIDOS_OPT_UI_THEME] = chosen;
     }
     for (i = 0; i < EIDOS_OPT_COUNT; i++) {

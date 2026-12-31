@@ -3,6 +3,7 @@
 
 -- actors
 ---@alias Actors ActorPatrol
+---@alias ActorSpeaker fun(speaker:string|EidosNPC|EidosQuestNPC, talk:function, ...):any
 
 ---@class ActorPlacement
 ---@field onEnter fun(zone:integer, callback:fun(zone:integer):boolean?) Retry while any placement is busy or blocked.
@@ -28,6 +29,7 @@
 
 -- adventure
 ---@class AdventureFieldMoves
+---@field usedText? fun(user:string?, move:string):string
 ---@field canUseFieldMove fun(move: integer): boolean, string? Check regional permissions.
 ---@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string Select a member that learned the move, else a compatible one if the machine is in the Bag. Return the member and its one-based slot, or nil and a reason.
 ---@field use fun(mon: EidosPokemon, slot: integer, name: string, prompt: string, onStart?: fun(): boolean): boolean Confirm and play the field move.
@@ -50,7 +52,7 @@
 ---@field permits table<integer, {badge: integer?, item: integer?}> Zero-based badge and the machine item that replaces learning the move.
 
 ---Ask to use another Repel each time one wears off on the field. Call once.
----@alias RegisterRepel fun()
+---@alias RegisterRepel fun(prompt?: fun(same:boolean, name:string?):string)
 
 ---Bind move permissions and animation timing to this campaign.
 ---@alias BuildFieldMoves fun(region: FieldMoveRegion, awaitField: function): AdventureFieldMoves
@@ -180,6 +182,7 @@
 ---@alias CasinoScreen fun():fun(spin:table, offsets:integer[], tick:integer):string
 
 ---@class CasinoOptions
+---@field words? table
 ---@field zone integer
 ---@field price integer Money per coin.
 ---@field pack integer Coins per purchase at a machine.
@@ -191,8 +194,8 @@
 ---@field retry fun(action:function, ...):any
 
 ---@alias BuildCasinoSlots fun(config:CasinoOptions):CasinoMachine
----@alias BuildCasinoRules fun(strips:table, starters:string[]):CasinoRules
----@alias BuildCasinoScreen fun(rules:CasinoRules, panel:table, tiles:table, painter:table, labels:string[]):CasinoScreen
+---@alias BuildCasinoRules fun(strips:table, starters:string[], words?:table):CasinoRules
+---@alias BuildCasinoScreen fun(rules:CasinoRules, panel:table, tiles:table, painter:table, labels:string[], words?:table):CasinoScreen
 
 -- cutscene-kit
 ---@alias CutsceneCleanup fun(callback:fun())
@@ -362,6 +365,7 @@
 ---@alias PrepareRegion fun(region: TownMapRegion): PreparedRegion
 
 ---@class RegionalFlyMoves
+---@field flyText? {empty:string, prompt:string, failed:string}
 ---@field user fun(move: integer, selected?: integer): EidosPokemon?, integer|string
 ---@field fly fun(mon: EidosPokemon, slot: integer, destination: string): boolean
 
@@ -390,6 +394,13 @@
 ---@field migrate? fun(values:table<string,any>, previous:integer) Update local fields in place.
 
 ---@alias ScenarioStorage fun(spaces:table<string,ScenarioSpace>, legacy?:fun(bytes:string):table<string,any>):EidosQuestState
+
+---@class ScenarioServices
+---@field patrol? ActorPatrol Spawned actors and movement primitives.
+---@field combat? BattleOrchestrate Build battle operations with this scheduler.
+---@field shop? BuildShopKit Build a shop with this dialogue provider.
+---@field inspector? CreateInspector Collect scene and interaction diagnostics.
+---@field exploration? BuildExploration Enable development-only exploration.
 
 ---@class ScenarioScene
 ---@field run fun(name:string, script:fun(), source?:string):boolean

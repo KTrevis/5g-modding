@@ -583,7 +583,7 @@ static void read_lines(void)
         }
         while (fgets(text, sizeof text, f) != NULL) {
             Line l;
-            char code[24], png[256], word[8], like[24], variant[12], *end;
+            char code[24], png[256], word[8], like[24], variant[12], format[12], extra, *end;
             int k;
 
             n++;
@@ -591,11 +591,13 @@ static void read_lines(void)
                 *end = '\0';
             }
             memset(&l, 0, sizeof l);
-            k = sscanf(text, " %23[^= \t\r\n] = %255s %7s %23s follower %u %11s",
-                       code, png, word, like, &l.species, variant);
-            if (k == 6 && l.species > 0 && l.species < 650 &&
+            k = sscanf(text, " %23[^= \t\r\n] = %255s %7s %23s follower %u %11s %11s %c",
+                       code, png, word, like, &l.species, variant, format, &extra);
+            if ((k == 6 || (k == 7 && !strcmp(format, "hgss"))) && l.species > 0 && l.species < 650 &&
                 (!strcmp(variant, "normal") || !strcmp(variant, "shiny"))) {
-                l.hgss = !strcmp(png, "kanto.followers");
+                /* Tables from before the format column used the .followers extension. */
+                const char *suffix = strrchr(png, '.');
+                l.hgss = k == 7 || (suffix && !strcmp(suffix, ".followers"));
                 l.shiny = !strcmp(variant, "shiny");
                 k = 4;
             }
@@ -616,7 +618,7 @@ static void read_lines(void)
                 }
             }
             if (strstr(png, "..") != NULL || png[0] == '/' || png[0] == '\\' ||
-                (strchr(png, ':') != NULL && strncmp(png, "hgss:", 5))) {
+                (strchr(png, ':') != NULL && (l.hgss || strncmp(png, "hgss:", 5)))) {
                 fprintf(stderr, "eidos: %s:%u: the picture must be inside the mod's folder; left out\n", path,
                         (unsigned)n);
                 continue;
@@ -717,6 +719,20 @@ static void read_colours(int slots)
     }
 }
 
+/* Cache the current archive for consecutive rows. The mod owns its file.
+ * A release may supply it through the mounted generated resource layer. */
+static FILE *open_follower_pack(const Line *line)
+{
+    char path[1536];
+    const char *root = bw_mod_root_at(line->mod);
+    if (!root) return NULL;
+    int n = snprintf(path, sizeof path, "%s/%s", root, line->png);
+    if (n < 0 || (size_t)n >= sizeof path) return NULL;
+    FILE *pack = fopen(path, "rb");
+    if (!pack && !bw_data_path(path, sizeof path, line->png)) pack = fopen(path, "rb");
+    return pack;
+}
+
 /* Each pack entry contains eight 4bpp poses followed by two 16-colour palettes.
  * The index includes a final end offset. */
 static int hgss_follower(FILE *pack, const Line *line, BwPng *png)
@@ -799,9 +815,8 @@ void bw_ow_sprites_apply(void)
     if (grown != NULL) {
         memcpy(grown, table, tsize);
     }
-    char pack_path[1024];
-    FILE *pack = !g_nlines || bw_data_path(pack_path, sizeof pack_path, "kanto.followers")
-        ? NULL : fopen(pack_path, "rb");
+    const Line *packed = NULL;
+    FILE *pack = NULL;
     for (i = 0; grown != NULL && i < g_nlines; i++) {
         const Line *l = &g_lines[i];
         const char *root = bw_mod_root_at(l->mod);
@@ -838,6 +853,12 @@ void bw_ow_sprites_apply(void)
             continue;
         }
         if (l->hgss) {
+            if (!packed || packed->mod != l->mod || strcmp(packed->png, l->png)) {
+                if (pack) fclose(pack);
+                packed = l;
+                pack = open_follower_pack(l);
+                if (!pack) fprintf(stderr, "eidos: %s: missing follower pack %s\n", where, l->png);
+            }
             if (!hgss_follower(pack, l, &png)) continue;
         } else if (!strncmp(l->png, "hgss:", 5)) {
             unsigned source;

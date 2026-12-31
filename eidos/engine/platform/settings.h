@@ -174,7 +174,7 @@ enum {
     EIDOS_OPT_GAME_BUTTON_MODE,     /* the game's fifth row ("Save before
                                        IR"), in the row's order: 0 save,
                                        1 no save                           */
-    EIDOS_OPT_KANTO_LANGUAGE,      /* profile setting, independent of the ROM */
+    EIDOS_OPT_CAMPAIGN_LANGUAGE,      /* profile setting, independent of the ROM */
     EIDOS_OPT_COUNT
 };
 
@@ -405,6 +405,8 @@ void eidos_settings_share_with(const char *path);
 /* Defaults, then the file.  0 loaded, 1 no file (defaults), -1 unreadable
  * (defaults; the file is left alone).  Resets the committed state too. */
 int  eidos_settings_load(void);
+/* Bind the active campaign after resolving its save directory. NULL root clears it. */
+void eidos_settings_campaign(const char *id, const char *root);
 /* Refresh presentation defaults after selecting the active mod roots. */
 void eidos_settings_apply_mod_defaults(void);
 

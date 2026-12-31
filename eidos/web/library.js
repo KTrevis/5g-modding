@@ -22,7 +22,7 @@ function readLibrary(db, ...keys) {
   );
 }
 
-async function mountLibrary(version) {
+async function mountLibrary(version, mounts = {}) {
   const db = await openLibrary();
   try {
     const [state, black, assets] = await readLibrary(
@@ -44,10 +44,7 @@ async function mountLibrary(version) {
     }
     for (const [name, blob] of black) mount("extract/" + name, blob);
     for (const [name, blob] of assets)
-      mount(
-        (name === "kanto.followers" ? "mods/followers/" : "mods/kanto/") + name,
-        blob,
-      );
+      mount(mounts[name] ?? "mods/kanto/" + name, blob);
     return files;
   } finally {
     db.close();
