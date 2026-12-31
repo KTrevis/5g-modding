@@ -227,12 +227,11 @@ static uint32_t g_gen;
 static uint32_t g_last_frame;       /* the last frame a battle draw was seen */
 static int g_in_battle;            /* a battle was seen (stays set: battle_on() is now) */
 static int g_hooked;
-#ifdef EIDOS_PS4
 /* The battle whose map is on show, by the game's effect work and setup; 0 once the field is up again.  An attack
  * that shows a backdrop of its own (Leaf Storm) leaves the field undrawn for over 8 frames: the same battle goes on
- * after it, and its map with it (it was built again, 2.5 s on this console). */
+ * after it, and its map with it (it was built again: 2.5 s on a PS4, 0.4 s on a computer, in the middle of the
+ * attack). */
 static uintptr_t g_battle_eff, g_battle_setup;
-#endif
 /* the one-screen battle on the game's own backdrop: no map, only the
  * effects' 2D sprites go into the 3D (effect_sprites) */
 static int g_sprites_only;
@@ -642,10 +641,8 @@ static void backdrop_hook(G3dSnapshot *s)
         if (g_job != NULL && g_job->ahead && g_job->done && g_job->placed != NULL && !battle_on()) {
             out->warm = &g_job->placed->s;
             out->warm_gen = g_job->placed->gen;
-#ifdef EIDOS_PS4
         } else if (g_battle_eff != 0 && g_cur != NULL) {
             /* (an attack's own backdrop: the battle's pictures stay) */
-#endif
         } else if (g_area_have && !battle_on()) {
             out->warm_tex = &g_area;
         }
@@ -1884,11 +1881,9 @@ void bw_battle_view_game_frame(void)
             last_fm = fm != 0;
         }
     }
-#ifdef EIDOS_PS4
     if (fm != 0 || !gptr_ok(gs)) {
         g_battle_eff = g_battle_setup = 0;      /* (the battle is over) */
     }
-#endif
     if (fm == 0 || !gptr_ok(gd)) {
         return;                         /* (not in the field) */
     }
@@ -3124,7 +3119,6 @@ void __wrap_G3D_SYSTEM_DrawObject(void *obj, void *status)
             g3d_hw_set_snapshot_hook(snapshot_hook);
             g_hooked = 1;
         }
-#ifdef EIDOS_PS4
         const uintptr_t bm = gptr_ok(eff) ? rd32(eff, EFF_MAIN) : 0, setup = gptr_ok(bm) ? rd32(bm, 0) : 0;
         const int same = setup != 0 && eff == g_battle_eff && setup == g_battle_setup && !no_map();
 
@@ -3134,9 +3128,7 @@ void __wrap_G3D_SYSTEM_DrawObject(void *obj, void *status)
         }
         g_battle_eff = eff;
         g_battle_setup = setup;
-        if (!same)
-#endif
-        if (!g_in_battle || now - g_last_frame > 8u) {
+        if (!same && (!g_in_battle || now - g_last_frame > 8u)) {
             eidos_bv_fixed_move_set(NULL);  /* the last battle's move is not this one's */
             const clock_t t_hold = clock();
 
