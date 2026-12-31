@@ -77,3 +77,34 @@ test('web multiplayer preserves byte order across message boundaries', async () 
   sockets.sock_close(s);
   assert.equal(ws.readyState, 3);
 });
+
+test('multiplayer can enable append on an open profile file after joining', async () => {
+  const source = await readFile(new URL('../../eidos/web/worker.js', import.meta.url), 'utf8');
+  const mem = new Uint8Array(256);
+  const view = new DataView(mem.buffer);
+  const file = { data: Uint8Array.of(1, 2), size: 2 };
+  const path = 'profile/saves/net_tokens.txt';
+  const profile = { entries: [[path, file]], change() {} };
+  const wasi = runInNewContext(source.slice(source.indexOf('function wasi('), source.indexOf('function relaySockets()')) + '\nwasi({}, [], [], false, profile, null, [])', {
+    mem, profile, Uint8Array, suspend: fn => fn, str: () => path,
+    put: (p, v) => view.setUint32(p, v, true),
+    read: p => view.getUint32(p, true),
+    wide: (p, v) => view.setBigUint64(p, BigInt(v), true),
+  });
+  assert.equal(wasi.path_open(3, 0, 0, path.length, 0, 0n, 0n, 0, 0), 0);
+  const fd = view.getUint32(0, true);
+  assert.equal(wasi.fd_fdstat_set_flags(fd, 1), 0);
+  assert.equal(wasi.fd_fdstat_get(fd, 8), 0);
+  assert.equal(view.getUint16(10, true), 1);
+  view.setUint32(40, 64, true);
+  view.setUint32(44, 1, true);
+  mem[64] = 3;
+  assert.equal(wasi.fd_write(fd, 40, 1, 48), 0);
+  assert.deepEqual([...file.data], [1, 2, 3]);
+  assert.equal(wasi.fd_fdstat_set_flags(fd, 0), 0);
+  assert.equal(wasi.fd_seek(fd, 0n, 0, 56), 0);
+  assert.equal(wasi.fd_write(fd, 40, 1, 48), 0);
+  assert.deepEqual([...file.data], [3, 2, 3]);
+  assert.equal(wasi.fd_close(fd), 0);
+  assert.equal(wasi.fd_fdstat_set_flags(fd, 1), 8);
+});

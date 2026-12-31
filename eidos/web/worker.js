@@ -211,12 +211,35 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
     wide(p + 32, f.size || 0);
     return 0;
   }
+  function resize(entry, size) {
+    if (!entry || entry.file.dir) return 8;
+    if (!entry.path.startsWith("profile/")) return 69;
+    if (!Number.isSafeInteger(size) || size < 0 || size > 0xffffffff) return 22;
+    const f = entry.file;
+    if (size === f.size) return 0;
+    let data;
+    try {
+      data = new Uint8Array(size);
+    } catch (error) {
+      if (error instanceof RangeError) return 48; // ENOMEM
+      throw error;
+    }
+    data.set(f.data.subarray(0, size));
+    f.data = data;
+    f.size = size;
+    entry.writing = true;
+    profile.change(entry.path);
+    return 0;
+  }
   function io(d, v, n, out, write, at) {
     const entry = fd.get(d);
     let pos = at == null ? entry?.pos : Number(at),
       total = 0;
     const f = entry?.file;
     if (d >= 3 && !f) return 8;
+    if (f?.dir) return 31;
+    if (write && entry?.append && at == null) pos = f.size;
+    if (f && (!Number.isSafeInteger(pos) || pos < 0)) return 28;
     if (f?.blob && !f.data)
       f.data = new Uint8Array(new FileReaderSync().readAsArrayBuffer(f.blob));
     if (f && !f.data) {
@@ -232,18 +255,17 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
     for (let i = 0; i < n; i++, v += 8) {
       const p = read(v);
       let len = read(v + 4);
-      if (d < 3) {
+      if (!entry) {
         if (write) log(str(p, len));
         else len = 0;
       } else if (write) {
         if (!entry.path.startsWith("profile/")) return 69;
-        entry.writing = true;
-        profile.change(entry.path);
         if (pos + len > f.size) {
-          const data = new Uint8Array(pos + len);
-          data.set(f.data);
-          f.data = data;
-          f.size = data.length;
+          const error = resize(entry, pos + len);
+          if (error) return error;
+        } else {
+          entry.writing = true;
+          profile.change(entry.path);
         }
         f.data.set(mem.subarray(p, p + len), pos);
       } else {
@@ -257,8 +279,22 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
     put(out, total);
     return 0;
   }
+  const clock = id => id ? now() : BigInt(Date.now()) * 1000000n;
+  const unavailable = () => 52; // WASI ENOSYS, as in host/wasi.c
   return {
     flush: () => profile.flush(files, fd),
+    fd_advise: unavailable,
+    fd_allocate: unavailable,
+    fd_fdstat_set_rights: unavailable,
+    fd_filestat_set_times: unavailable,
+    path_filestat_set_times: unavailable,
+    path_readlink: unavailable,
+    path_symlink: unavailable,
+    // The game uses eidos.sock_* for WSS, not WASI sockets.
+    sock_accept: unavailable,
+    sock_recv: unavailable,
+    sock_send: unavailable,
+    sock_shutdown: unavailable,
     // A snapshot for the browser diagnostics, never imported by WASI.
     report: () =>
       log(
@@ -268,10 +304,33 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
     args_get: (p, q) => strings(args, p, q),
     environ_sizes_get: (p, q) => sizes(env, p, q),
     environ_get: (p, q) => strings(env, p, q),
-    clock_time_get: (id, prec, p) => {
-      wide(p, id ? now() : BigInt(Date.now()) * 1000000n);
+    clock_res_get(id, p) {
+      wide(p, id ? 1000n : 1000000n);
       return 0;
     },
+    clock_time_get: (id, prec, p) => {
+      wide(p, clock(id));
+      return 0;
+    },
+    sched_yield: () => 0,
+    // WASI Preview 1 uses a 48-byte clock subscription for libc sleep.
+    poll_oneoff: suspend(async (input, output, count, written) => {
+      refresh();
+      if (!count) return 28;
+      if (count !== 1 || mem[input + 8] !== 0) return unavailable();
+      const userdata = view.getBigUint64(input, true);
+      const id = read(input + 16);
+      const timeout = view.getBigUint64(input + 24, true);
+      const absolute = view.getUint16(input + 40, true) & 1;
+      const deadline = absolute ? timeout : clock(id) + timeout;
+      for (let left = deadline - clock(id); left > 0n; left = deadline - clock(id))
+        await delay(Math.min(Math.ceil(Number(left) / 1e6), 0x7fffffff));
+      refresh();
+      mem.fill(0, output, output + 32);
+      wide(output, userdata);
+      put(written, 1);
+      return 0;
+    }),
     random_get: (p, n) => {
       crypto.getRandomValues(mem.subarray(p, p + n));
       return 0;
@@ -289,9 +348,17 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
     fd_fdstat_get(d, p) {
       if (d >= 3 && !fd.has(d)) return 8;
       mem.fill(0, p, p + 24);
-      mem[p] = d < 3 ? 2 : fd.get(d).file.dir ? 3 : 4;
+      mem[p] = !fd.has(d) ? 2 : fd.get(d).file.dir ? 3 : 4;
+      if (fd.get(d)?.append) mem[p + 2] = 1;
       wide(p + 8, -1);
       wide(p + 16, -1);
+      return 0;
+    },
+    fd_fdstat_set_flags(d, flags) {
+      if (d < 3 && !fd.has(d)) return 0;
+      const entry = fd.get(d);
+      if (!entry) return 8;
+      entry.append = !!(flags & 1);
       return 0;
     },
     path_open(d, flags, p, n, of, r, inh, ff, out) {
@@ -306,10 +373,12 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
         profile.change(path);
       }
       if (!file) return 44;
+      while (fd.has(next)) next++;
       fd.set(next, {
         file,
         path,
         writing: !!(of & 8),
+        append: !!(ff & 1),
         pos: ff & 1 ? file.size : 0,
       });
       put(out, next++);
@@ -318,10 +387,18 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
     path_filestat_get: (d, flags, p, n, out) =>
       stat(files.get(name(d, p, n)), out),
     fd_filestat_get: (d, p) => stat(fd.get(d)?.file, p),
+    fd_filestat_set_size: (d, size) => resize(fd.get(d), Number(size)),
+    fd_renumber(from, to) {
+      if (from < 4 || !fd.has(from) || to < 1 || to === 3) return 8;
+      fd.set(to, fd.get(from));
+      if (from !== to) fd.delete(from);
+      return 0;
+    },
     fd_close: (d) => (fd.delete(d) ? 0 : 8),
     fd_read: (d, v, n, o) => io(d, v, n, o, false),
     fd_write: (d, v, n, o) => io(d, v, n, o, true),
     fd_pread: (d, v, n, a, o) => io(d, v, n, o, false, a),
+    fd_pwrite: (d, v, n, a, o) => io(d, v, n, o, true, a),
     fd_seek(d, a, w, o) {
       const e = fd.get(d);
       if (!e) return 8;
@@ -342,6 +419,9 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
       files.set(path, { dir: true });
       return 0;
     },
+    // No hard links in the browser. Like the native host, let
+    // bw_plat_move_new check the destination before renaming the save.
+    path_link: unavailable,
     path_rename(d, p, n, d2, q, m) {
       const src = name(d, p, n),
         dst = name(d2, q, m);
@@ -485,6 +565,11 @@ function relaySockets() {
 function fibers() {
   let current = 0;
   const waiting = new Map();
+  function noPicker(out, size) {
+    // BW_PICK_UNAVAILABLE. The web installer handles cartridge selection.
+    if (size) copy(out, "File dialog unavailable in the browser.".slice(0, size - 1));
+    return 2;
+  }
   function transfer(id, exit) {
     const target = waiting.get(id);
     if (!target) throw Error("Missing fiber " + id);
@@ -512,8 +597,14 @@ function fibers() {
     heap_lock: () => {},
     heap_unlock: () => {},
     crash_folder: () => {},
+    console_open: () => {},
+    pick_rom: (title, out, size) => noPicker(out, size),
+    pick_save: (what, title, src, name, out, size) => noPicker(out, size),
     read_ahead: () => {},
     par_workers: () => 0,
+    par_run(fn, ctx, count) {
+      for (let i = 0; i < count; i++) game.bw_par_task(fn, ctx, i);
+    },
     job_ready: () => 0,
     job_start: () => 0,
     job_join: () => {},
@@ -797,6 +888,9 @@ function sdl(report, flush, gpu) {
       return 1;
     });
   return {
+    // WAMR checks the return code before creating a threaded timer.
+    os_cond_init: () => -1,
+    os_cond_destroy: () => -1,
     SDL_GetScancodeName(code) {
       if (code < 4 || code > 29) return 0;
       if (!keyNames.has(code)) {
