@@ -37,10 +37,6 @@ Buy a Link Cable for ₽2,100 on **4F of the Celadon Department Store** to evolv
 
 [![Link Cable selected in the Celadon Department Store for ₽2,100.](/qol/link-cable.webp)](/qol/link-cable.webp)
 
-## VS Seeker
-
-Bring the Ruby and the Sapphire to **Celio** on **One Island** to unlock Gym Leader rematches. The [VS Seeker guide](/vs-seeker/) lists all eight meeting places and first-win rewards.
-
 ## Enhanced Masuda Method
 
 With **Masuda Ditto** enabled, using another Trainer’s Ditto gives you **about 6× the base chance (+500%)** of hatching a Shiny Pokémon.
