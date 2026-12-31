@@ -83,3 +83,12 @@ An export never changes a source file or another mod’s private table.
 recovery modes, rod registrations and shortcut pairs in the campaign’s VM.
 [Kanto](../../mods/kanto/systems/field/field_services.lua) uses its own table names. It
 keeps the existing tagged checkpoint IDs, item IDs and save layout.
+
+## Field margins
+
+Export `field_margins` at Lua initialization with `Mod.ExportTable`. Keys are
+added zone IDs (427 or higher). Values select a scenery preset for the
+single-screen renderer. Use 1 for forest, 2 for ocean, 3 for rock, 4 for
+snow, 5 for summit and 6 for bay. A missing or invalid value leaves the
+default background in place. The presets use the installed texture banks
+listed in [field_margins.inc](../sdk/field_margins.inc).

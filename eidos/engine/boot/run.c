@@ -22,6 +22,7 @@
  * frame loop carries it out at its next safe point (boot_frame).
  */
 
+extern void bmap_spots_set_campaign(const char *root) __attribute__((weak));
 extern void bw_battle_view_stop_workers(void) __attribute__((weak));
 extern void bw_text_from_apply(void);    /* sdk/text_from.c */
 extern void eidos_map_edges_ahead_reset(void);  /* sdk/map_edges.c */
@@ -461,7 +462,7 @@ static int select_campaign(void)
 {
     const char *base = bw_save_profile_dir();
     char dir[512] = "";
-    const char *kanto = NULL;
+    const char *campaign = NULL, *kanto = NULL;
     u32 i;
 
     for (i = 0; i < bw_mod_count(); i++) {
@@ -477,7 +478,8 @@ static int select_campaign(void)
                     return -1;
                 }
                 rc = bw_profile_campaign(base, id, dir, sizeof dir);
-                if (!strcmp(id, "kanto")) kanto = bw_mod_root_at(i);
+                campaign = bw_mod_root_at(i);
+                if (!strcmp(id, "kanto")) kanto = campaign;
                 bw_plat_unlock_folder(lock);
                 if (rc) {
                     bw_mod_file_close(&file);
@@ -487,6 +489,7 @@ static int select_campaign(void)
         }
         bw_mod_file_close(&file);
     }
+    if (bmap_spots_set_campaign) bmap_spots_set_campaign(campaign);
     int language = eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE);
     bw_catalog_open(kanto, language);
     if (kanto && !bw_catalog_available(language)) eidos_settings_set(EIDOS_OPT_KANTO_LANGUAGE, BW_LANG_AUTO);

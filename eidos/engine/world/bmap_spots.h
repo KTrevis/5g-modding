@@ -97,8 +97,9 @@ typedef struct BmapSpot {
 /* Those values into r (its kind set). */
 void bmap_spot_defaults(BmapSpot *r);
 
-/* The table: the one built in (battle_spots.tsv), then the rows of the
- * user's file over it (the spot editor writes it).  Loaded on first use. */
+/* Set before starting battle workers. NULL clears the previous campaign.
+ * Load built-in, campaign and editor rows in that order on first use. */
+void      bmap_spots_set_campaign(const char *root);
 void      bmap_spots_set_user_path(const char *path);
 const char *bmap_spots_user_path(void);
 int       bmap_spots_count(void);

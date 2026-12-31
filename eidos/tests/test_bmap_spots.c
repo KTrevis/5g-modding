@@ -60,33 +60,10 @@ static const char *found(unsigned zone, int trainer, int tx, int tz)
     return r != NULL ? r->id : "none";
 }
 
-int main(void)
+static int check_campaign(void)
 {
-    const char *path = "test_bmap_spots_user.tsv";
-    int waiter, area, trainers = 0, wild = 0, i;
-    BmapSpot *r, d;
     BmapPlaceSpec sp;
-    FILE *f;
-    char line[512];
-    int seen = 0, v1, v2;
-
-    remove(path);
-    bmap_spots_set_user_path(path);
-
-    /* the table */
-    for (i = 0; i < bmap_spots_count(); i++) {
-        trainers += bmap_spots_get(i)->kind == 'T';
-        wild += bmap_spots_get(i)->kind == 'A';
-    }
-    BW_REQUIRE("rows for trainers", trainers > 300);
-    BW_REQUIRE("rows for wild areas", wild > 300);
-    waiter = row_of("T7.7");            /* Striaton Gym's waiter: tile (9, 30), facing right, sight 6 */
-    area = row_of("A317.4");            /* Route 1, area 4: tiles (784, 715) to (791, 723) */
-    BW_REQUIRE("T7.7 is in the table", waiter >= 0);
-    BW_REQUIRE("A317.4 is in the table", area >= 0);
-    r = bmap_spots_get(waiter);
-    BW_CHECK_EQ("T7.7 tile x", r->tx, 9);
-    BW_CHECK_EQ("T7.7 sight", r->range, 6);
+    int i;
 
     /* Both Pewter Gym battles look up the aisle, even from a side approach. */
     BW_CHECK_EQ("Pewter sight line", strcmp(found(446, 1, 7, 22), "T446.1"), 0);
@@ -151,6 +128,50 @@ int main(void)
                 break;
             }
         }
+    }
+    return 0;
+}
+
+int main(int argc, char **argv)
+{
+    const char *path = "test_bmap_spots_user.tsv";
+    int waiter, area, trainers = 0, wild = 0, i;
+    BmapSpot *r, d;
+    BmapPlaceSpec sp;
+    FILE *f;
+    char line[512];
+    int seen = 0, v1, v2;
+
+    remove(path);
+    bmap_spots_set_user_path(path);
+
+    /* the table */
+    for (i = 0; i < bmap_spots_count(); i++) {
+        trainers += bmap_spots_get(i)->kind == 'T';
+        wild += bmap_spots_get(i)->kind == 'A';
+    }
+    BW_REQUIRE("rows for trainers", trainers > 300);
+    BW_REQUIRE("rows for wild areas", wild > 300);
+    waiter = row_of("T7.7");            /* Striaton Gym's waiter: tile (9, 30), facing right, sight 6 */
+    area = row_of("A317.4");            /* Route 1, area 4: tiles (784, 715) to (791, 723) */
+    BW_REQUIRE("T7.7 is in the table", waiter >= 0);
+    BW_REQUIRE("A317.4 is in the table", area >= 0);
+    r = bmap_spots_get(waiter);
+    BW_CHECK_EQ("T7.7 tile x", r->tx, 9);
+    BW_CHECK_EQ("T7.7 sight", r->range, 6);
+
+    BW_REQUIRE("native table excludes campaign rows", row_of("T446.0") < 0);
+    if (argc > 1) {
+        bmap_spots_set_campaign(argv[1]);
+        BW_REQUIRE("campaign default", bmap_spots_default("T446.0", &d) == 0 && d.zone == 446);
+        BW_CHECK_EQ("native row preserved", row_of("T7.7"), waiter);
+        if (check_campaign()) return 1;
+        BW_REQUIRE("write a combined editor file", bmap_spots_save() == 0);
+        bmap_spots_set_campaign(NULL);
+        BW_REQUIRE("campaign cleared", row_of("T446.0") < 0 && bmap_spots_default("T446.0", &d) < 0);
+        remove(path);
+        bmap_spots_set_user_path(path);
+        r = bmap_spots_get(waiter);
     }
 
     /* finding a battle's row */

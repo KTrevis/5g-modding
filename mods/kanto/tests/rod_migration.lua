@@ -51,6 +51,9 @@ local pick
 Mod.OnFishingSlot = function(fn) pick = fn end
 local snapshot = dofile("mods/kanto/tests/support/tables.lua")
 require("systems.field.field_services")
+for zone, code in pairs(Mod.ReadTable("field_margins")) do
+    assert(snapshot.field_margins[zone] == code)
+end
 assert(snapshot.checkpoint_ids[0] == 0x8000 and not snapshot.checkpoint_ids[430])
 assert(snapshot.checkpoint_site[0x8000] == (430 << 16 | 428))
 assert(snapshot.checkpoint_mode[0x8000] == 2 and snapshot.checkpoint_tile[0x8000] == (10 << 16 | 6))

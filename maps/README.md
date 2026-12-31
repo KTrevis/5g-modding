@@ -451,7 +451,7 @@ With Pillow installed, run `python3 maps/audit_void.py --zone 429 --capture buil
 
 The projection estimates a wide phone view. Trees and scenery beyond the map can hide a gap. Review captures for purple scenery. The scan excludes rooms, caves and retired ferry maps, ignores story requirements and does not simulate Surf activation or one-way movement.
 
-The single-screen GPU renderer extends the outdoor scenery in `eidos/sdk/field_margins.inc`. When adding a map, select its terrain in `margin_kind`. The renderer reads installed campaign textures and projects the scenery behind the loaded blocks. It adds no collision, warp or grid data. Keep the tree dimensions in sync with Kenon's `Mesh::tree`. Run `python3 -m unittest maps.tests.test_audit_void` to check coverage and the detector.
+The single-screen GPU renderer extends the outdoor scenery in `eidos/sdk/field_margins.inc`. For each new outdoor zone, select its terrain in [field_margins.txt](../mods/kanto/field_margins.txt). The renderer reads installed campaign textures and projects the scenery behind the loaded blocks. It adds no collision, warp or grid data. Keep the tree dimensions in sync with Kenon's `Mesh::tree`. Run `python3 -m unittest maps.tests.test_audit_void` to check coverage and the detector.
 
 ## Kanto Publishing Controls
 

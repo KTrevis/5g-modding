@@ -635,6 +635,9 @@ class UpdateTests(unittest.TestCase):
     def test_real_mod_set(self):
         self.write("eidos.exe", b"fixture")
         data = release.build(self.root, self.public, self.key, release.DEFAULT_MODS + ["navdex"])
+        kanto = data["packages"]["kanto"]["files"]
+        self.assertIn("mods/kanto/eidos/tables/battle_spots.txt", kanto)
+        self.assertIn("mods/kanto/field_margins.txt", kanto)
         self.assertIn("mods/navdex/main.lua", data["packages"]["navdex"]["files"])
         self.assertIn("mods/scenario-kit/quest.lua", data["packages"]["scenario-kit"]["files"])
 

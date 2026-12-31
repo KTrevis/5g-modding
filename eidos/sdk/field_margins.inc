@@ -2,9 +2,9 @@
  * grid cells, collisions or map files. Each picture comes from a texture
  * bank already installed by the campaign. */
 #include "port.h"
-#include "mod_loader.h"
+#include "mod_table.h"
 
-enum MarginKind { FOREST, OCEAN, ROCK, SNOW, SUMMIT, BAY };
+enum MarginKind { FOREST = 1, OCEAN, ROCK, SNOW, SUMMIT, BAY };
 enum MarginImage { GRASS, SHADE, BRANCH, CROWN, FIR, WATER, STONE, WALL, ICE, FROST, BOUGH, TIP, PINE, CLOUD, SKY, N_IMAGES };
 static struct {
     unsigned bank;
@@ -46,26 +46,13 @@ static void margin_bank(unsigned bank)
     bw_arc_close(&arc);
 }
 
+/* The campaign exports one scenery code per added zone. */
 static int margin_kind(unsigned zone)
 {
-    switch (zone) {
-    case 428: case 458: case 468: case 469: case 471: case 495: case 496:
-    case 509: case 514: case 518: case 521: case 530: case 533: case 536:
-    case 575: case 620: case 680: case 681: case 682: case 683: case 748:
-    case 429: case 434: case 440: case 442: case 443: case 473: case 515:
-    case 545: case 887: case 888: case 968: case 969: case 972: case 983:
-        return FOREST;
-    case 539: case 524: case 527: case 542: case 650: case 725: case 726: case 740:
-    case 741: case 747: case 810: case 811: case 812: case 813: case 814:
-    case 815: case 816: case 817: case 818:
-        return OCEAN;
-    case 451: case 452: case 454: case 750: case 754: case 870: case 874:
-        return ROCK;
-    case 971: return SNOW;
-    case 977: return SUMMIT;
-    case 675: return BAY;
-    default: return -1;
-    }
+    int code;
+    if (zone < 427 || !bw_mod_table_export("field_margins", zone, &code) ||
+        code < FOREST || code > BAY) return -1;
+    return code;
 }
 
 /* Continue an edge along its own plane, including perspective and the

@@ -49,7 +49,7 @@
 # 3D battle cameras
 
 - Give each zone one fixed camera position and angle for battles in the 3D environment. Use the same framing for wild encounters, trainer battles and scripted fights, regardless of the player's position or facing.
-- Set the view in `eidos/engine/world/battle_spots.tsv` and regenerate the built-in table with `python3 eidos/tools/battle_spots.py inc`.
+- Set Kanto views in `mods/kanto/eidos/tables/battle_spots.txt`. The active campaign supplies these rows at startup. Keep Black's built-in table intact.
 - Check the introduction and command view in Eidos. Keep both combatants visible and avoid foreground obstacles and exposed map edges.
 
 # Eidos tests

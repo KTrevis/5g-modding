@@ -3664,6 +3664,10 @@ if(BW_HAVE_LIBM)
     target_link_libraries(test_bmap_spots PRIVATE m)
 endif()
 add_test(NAME test_bmap_spots COMMAND test_bmap_spots)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../mods/kanto/eidos/tables/battle_spots.txt")
+    add_test(NAME test_campaign_spots COMMAND test_bmap_spots "${CMAKE_CURRENT_SOURCE_DIR}/../mods/kanto")
+    set_tests_properties(test_bmap_spots test_campaign_spots PROPERTIES RESOURCE_LOCK spot_editor_file)
+endif()
 
 # The interface kit's test (engine/ui/kit.c, assets.c, assets_icons.c, assets_sprites.c): the
 # synthetic checks need no game data; the data test needs the data root and

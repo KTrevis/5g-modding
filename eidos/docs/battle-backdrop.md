@@ -271,9 +271,18 @@ the trainer whose sight line or neighbouring tiles hold the player; for a
 wild battle, the area whose box holds the player. A battle with no row uses
 auto.
 
-The table is built into the program (`battle_spots_tsv.inc`). A file
-`battle_spots.tsv` beside the settings file is read over it at start; the
-spot editor writes that file.
+The native table is built into the program (`battle_spots_tsv.inc`).
+The active campaign can add `eidos/tables/battle_spots.txt` under its mod
+directory. Use the same tab-separated columns, up to 1 MiB. Only zones
+427 and above can be added. IDs must start with the row kind and zone
+followed by a period, such as `A429.view`. Restart after editing the table.
+
+The spot editor writes `battle_spots.tsv` beside the settings file. These
+placements take precedence over defaults. Rows for added zones require
+a matching ID in the active campaign. Pass `--campaign DIR` to the editor
+to include that campaign. Merge its changes with
+`python tools/battle_spots.py merge FILE --campaign DIR`. Without this
+option the merge updates only the native table.
 
 ## The spot editor
 

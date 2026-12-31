@@ -13,6 +13,7 @@
     "kanto_centers centers.txt",
     "map_markers map_markers.txt",
     "encounter_grace encounter_grace.txt",
+    "field_margins field_margins.txt",
     "kanto_rods fishing_rods.txt",
     "kanto_weights fishing_weights.txt",
     "kanto_shortcuts fishing_shortcuts.txt"

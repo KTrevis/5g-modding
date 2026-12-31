@@ -21,6 +21,7 @@ require("mods.adventure.rods")({
 })
 
 Mod.ExportTable("encounter_grace", assert(Mod.ReadTable("encounter_grace")))
+Mod.ExportTable("field_margins", assert(Mod.ReadTable("field_margins")))
 
 local L = require("campaign.kanto_text")
 require("mods.adventure.repel")(function(same, name)

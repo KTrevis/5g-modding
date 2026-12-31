@@ -27,12 +27,13 @@ Commands:
   gen   --data DIR        build engine/world/battle_spots.tsv from the
                           extracted ROM (DIR holds a/0/0/8 and the rest);
                           rows already in the table keep their placement
-  merge FILE              take the placements of FILE (the spot editor's
+  merge FILE [--campaign DIR]
+                          take the placements of FILE (the spot editor's
                           battle_spots.tsv) into the table
   inc                     write engine/world/battle_spots_tsv.inc (the table
                           as a C string, built into eidos)
 
-gen and merge also write the .inc.
+Only the native table generates the .inc. Campaign rows live in DIR/eidos/tables/battle_spots.txt.
 """
 
 import argparse
@@ -943,8 +944,11 @@ DEFAULTED = ('fd', 'is', 'it', 'tuy')
 
 
 def cmd_merge(args):
-    rows = read_table(TABLE)
-    theirs = read_table(args.file)
+    target = os.path.join(args.campaign, "eidos", "tables", "battle_spots.txt") if args.campaign else TABLE
+    rows = read_table(target)
+    # An editor file can contain both the native table and campaign additions.
+    theirs = {k: r for k, r in read_table(args.file).items()
+              if (int(r['zone']) >= 427) == bool(args.campaign)}
     with open(args.file, encoding='utf-8') as f:
         head = f.readline().rstrip('\n')
     zeros = head == OLD_USER_HEAD
@@ -981,8 +985,9 @@ def cmd_merge(args):
                 r['al'] = base.get('al', '-')
             rows[k] = r                     # a row or a view the editor added
             n += 1
-    write_table(TABLE, rows)
-    write_inc(rows)
+    write_table(target, rows)
+    if not args.campaign:
+        write_inc(rows)
     print('merged %d rows' % n)
 
 
@@ -993,6 +998,7 @@ def main():
     g.add_argument('--data', required=True)
     m = sp.add_parser('merge')
     m.add_argument('file')
+    m.add_argument('--campaign', metavar='DIR')
     sp.add_parser('inc')
     args = ap.parse_args()
     if args.cmd == 'gen':

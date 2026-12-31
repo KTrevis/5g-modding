@@ -284,7 +284,7 @@ void eidos_field_clouds_frame(const G3dSnapshot *s)
     }
     zone = ov021_FIELDMAP_GetZoneId(g_fm);
     int kind = margin_kind(zone);
-    if (kind >= 0 && bw_mod_loader_root_of("kanto-lab") && eidos_field_camera(g_fm, &c)) {
+    if (kind >= 0 && eidos_field_camera(g_fm, &c)) {
         if (kind == SUMMIT || kind == BAY) extend_panorama(s, kind);
         field_margin(&c, kind);
         return;

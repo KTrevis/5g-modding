@@ -21,6 +21,7 @@
  * source.  A battle with no row is placed the auto way.
  */
 
+#include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -35,6 +36,10 @@ static const char k_builtin[] =
 static BmapSpot *g_rows;
 static int g_n, g_cap, g_loaded;
 static char g_user[512];
+static char g_campaign[1024];
+
+enum SpotSource { BUILTIN, CAMPAIGN, USER_FILE };
+enum { FIRST_ADDED_ZONE = 427 };  /* Black has headers 0 through 426. */
 
 static int field_int(const char *f, int dflt)
 {
@@ -211,8 +216,17 @@ static int new_slot(void)
 /* format 4: a trainer row's default foe distance is 13 (BMAP_SPOT_FOE_DZ_TRAINER); it was 9 up to format 3 */
 #define USER_HEAD       "# battle spots written by the spot editor, format 4 (- takes the default): tools/battle_spots.py merge"
 
-static void load_text(char *text, int user)
+static int campaign_row(const BmapSpot *r)
 {
+    char prefix[16];
+    if (r->zone < FIRST_ADDED_ZONE || r->zone > 65535 || (r->kind != 'A' && r->kind != 'T')) return 0;
+    snprintf(prefix, sizeof prefix, "%c%u.", r->kind, r->zone);
+    return !strncmp(r->id, prefix, strlen(prefix));
+}
+
+static void load_text(char *text, enum SpotSource source)
+{
+    int user = source == USER_FILE;
     char *line = text;
     int zeros = user && strncmp(text, USER_HEAD_ZEROS, sizeof USER_HEAD_ZEROS - 1) == 0;
     int zoom1 = zeros || (user && strncmp(text, USER_HEAD_ZOOM1, sizeof USER_HEAD_ZOOM1 - 1) == 0);
@@ -231,6 +245,13 @@ static void load_text(char *text, int user)
             next[-2] = '\0';
         }
         if (parse_row(line, &r) == 0) {
+            /* Campaign rows cannot replace native IDs. Old editor files also
+             * contain entire campaigns, including ones no longer selected. */
+            if ((source == CAMPAIGN && !campaign_row(&r)) ||
+                (user && r.zone >= FIRST_ADDED_ZONE && find_id(r.id, 0) < 0)) {
+                line = next;
+                continue;
+            }
             if (zeros && r.mode == BMAP_SPOT_AUTO && !r.ok) {
                 /* a row nobody placed, from a file that wrote 0 for "not
                  * set": the defaults (a placed or checked row keeps its own) */
@@ -306,35 +327,52 @@ static void load_text(char *text, int user)
     }
 }
 
+static char *read_spots(const char *path, long limit)
+{
+    FILE *f;
+    long n;
+    char *text = NULL;
+
+    if (!*path || !(f = fopen(path, "rb"))) return NULL;
+    if (!fseek(f, 0, SEEK_END) && (n = ftell(f)) > 0 && n <= limit && !fseek(f, 0, SEEK_SET)) {
+        text = (char *)malloc((size_t)n + 1);
+        if (text && fread(text, 1, (size_t)n, f) == (size_t)n) {
+            text[n] = '\0';
+        } else {
+            free(text);
+            text = NULL;
+        }
+    }
+    fclose(f);
+    return text;
+}
+
+static char *defaults(enum SpotSource source)
+{
+    if (source == CAMPAIGN) return read_spots(g_campaign, 1024 * 1024);
+    char *text = (char *)malloc(sizeof k_builtin);
+    if (text) memcpy(text, k_builtin, sizeof k_builtin);
+    return text;
+}
+
 static void load(void)
 {
-    char *text;
-    FILE *f;
-
-    if (g_loaded) {
-        return;
-    }
+    if (g_loaded) return;
     g_loaded = 1;
-    text = (char *)malloc(sizeof k_builtin);
-    if (text != NULL) {
-        memcpy(text, k_builtin, sizeof k_builtin);
-        load_text(text, 0);
-        free(text);
-    }
-    if (bmap_spots_user_path()[0] != '\0' && (f = fopen(bmap_spots_user_path(), "rb")) != NULL) {
-        long n;
-
-        fseek(f, 0, SEEK_END);
-        n = ftell(f);
-        fseek(f, 0, SEEK_SET);
-        text = n > 0 ? (char *)malloc((size_t)n + 1u) : NULL;
-        if (text != NULL && fread(text, 1, (size_t)n, f) == (size_t)n) {
-            text[n] = '\0';
-            load_text(text, 1);
+    for (int source = BUILTIN; source <= USER_FILE; ++source) {
+        char *text = source == USER_FILE ? read_spots(bmap_spots_user_path(), LONG_MAX) : defaults(source);
+        if (text) {
+            load_text(text, source);
+            free(text);
         }
-        free(text);
-        fclose(f);
     }
+}
+
+void bmap_spots_set_campaign(const char *root)
+{
+    int n = root ? snprintf(g_campaign, sizeof g_campaign, "%s/eidos/tables/battle_spots.txt", root) : 0;
+    if (n <= 0 || (size_t)n >= sizeof g_campaign) g_campaign[0] = '\0';
+    g_loaded = g_n = 0;
 }
 
 void bmap_spots_set_user_path(const char *path)
@@ -352,15 +390,14 @@ const char *bmap_spots_user_path(void)
     return g_user;
 }
 
-int bmap_spots_default(const char *id, BmapSpot *out)
+static int find_default(enum SpotSource source, const char *id, BmapSpot *out)
 {
-    char *text = (char *)malloc(sizeof k_builtin), *line;
+    char *text = defaults(source), *line;
     int found = -1;
 
     if (text == NULL) {
         return -1;
     }
-    memcpy(text, k_builtin, sizeof k_builtin);
     for (line = text; line != NULL && *line != '\0' && found != 0;) {
         char *next = strchr(line, '\n');
         BmapSpot r;
@@ -368,7 +405,8 @@ int bmap_spots_default(const char *id, BmapSpot *out)
         if (next != NULL) {
             *next++ = '\0';
         }
-        if (parse_row(line, &r) == 0 && r.view == 0 && strcmp(r.id, id) == 0) {
+        if (parse_row(line, &r) == 0 && r.view == 0 && strcmp(r.id, id) == 0 &&
+            (source != CAMPAIGN || campaign_row(&r))) {
             *out = r;
             found = 0;
         }
@@ -376,6 +414,12 @@ int bmap_spots_default(const char *id, BmapSpot *out)
     }
     free(text);
     return found;
+}
+
+int bmap_spots_default(const char *id, BmapSpot *out)
+{
+    if (find_default(BUILTIN, id, out) == 0) return 0;
+    return find_default(CAMPAIGN, id, out);
 }
 
 int bmap_spots_count(void)

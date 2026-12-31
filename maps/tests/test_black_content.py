@@ -115,6 +115,10 @@ class BlackContent(unittest.TestCase):
                         self.assertGreaterEqual(int(line.split("=")[1].split()[0]), items, where)
                 elif path.stem in ("item_icons", "reusable_items", "trainer_classes"):
                     self.assertGreaterEqual(int(key.split("=")[0]), classes if path.stem == "trainer_classes" else items, where)
+                elif path.stem == "battle_spots":
+                    zone = int(fields[2])
+                    self.assertGreaterEqual(zone, 427, where)
+                    self.assertRegex(key, rf"^[AT]{zone}\.", where)
                 elif path.stem == "overworld":
                     self.assertIn(int(key.split("=")[0], 0), range(0x3000, 0x3f00), where)
                 elif path.stem in ("overworld-colours", "overworld-hgss-slots"):
@@ -128,7 +132,7 @@ class BlackContent(unittest.TestCase):
         exports = {
             "adventure/checkpoints.lua": {"checkpoint_ids", "checkpoint_site", "checkpoint_tile", "checkpoint_mode"},
             "adventure/rods.lua": {"rod_items", "rod_members", "rod_shortcuts", "rod_codes", "rod_weights"},
-            "kanto/systems/field/field_services.lua": {"encounter_grace"},  # added zones only
+            "kanto/systems/field/field_services.lua": {"encounter_grace", "field_margins"},  # added zones only
             "navdex/main.lua": {"item_shortcuts", "item_codes"},  # shortcut 200, item 676
             "visual-effects/field.lua": {"door_travel"},  # only SLID blocks
         }
@@ -181,7 +185,7 @@ class BlackContent(unittest.TestCase):
                     continue  # Intentional camera settings
                 self.assertEqual(file.parent.name, "kanto", file)
                 self.assertIn(table, {"kanto_centers", "map_markers", "kanto_rods", "kanto_weights", "kanto_shortcuts",
-                                      "extra_tm", "trade_items", "encounter_grace"})
+                                      "extra_tm", "trade_items", "encounter_grace", "field_margins"})
                 for line in (file.parent / name).read_text().splitlines():
                     if not line.partition("#")[0].strip():
                         continue

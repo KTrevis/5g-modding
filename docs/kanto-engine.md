@@ -8,8 +8,6 @@ integration in clients. The suggested changes are independent of the Lua layout.
 | Feature | Current dependency | Suggested boundary |
 | --- | --- | --- |
 | Language and translation credits | [Boot](../eidos/engine/boot/run.c) opens a catalog only for campaign `kanto`. [Settings](../eidos/engine/platform/settings.c) persist the language under `Kanto`. [Catalog code](../eidos/sdk/mod_strings.c) lists the supported languages. | Open the active campaign's catalog. Migrate the existing preference when adding campaign-specific settings. |
-| Map edges | [Field rendering](../eidos/sdk/field_clouds.c) checks for `kanto-lab`. [Margin selection](../eidos/sdk/field_margins.inc) maps zone IDs to scenery. | Supply zone assignments in a campaign table. Keep rendering in the SDK. |
-| Battle cameras | [Battle spots](../eidos/engine/world/battle_spots.tsv) includes Kanto zones in the [compiled table](../eidos/engine/world/bmap_spots.c). | Load additional camera rows by campaign and zone. Preserve Black's original table. |
 | Followers | [Overworld sprites](../eidos/sdk/ow_sprites.c) use the filename `kanto.followers` to locate the pack and select its format. | Let the follower mod declare a path and format. Keep the HGSS decoder shared. |
 
 ## Clients and distribution
@@ -23,3 +21,13 @@ integration in clients. The suggested changes are independent of the Lua layout.
 The save directory already uses the campaign ID in [boot](../eidos/engine/boot/run.c).
 The [map API](../eidos/sdk/lua/objects.lua) and [mod tables](../eidos/sdk/mod_table.c)
 also provide shared mechanisms for regions and fishing data.
+
+
+## Campaign-owned scenery
+
+- [Battle cameras](../mods/kanto/eidos/tables/battle_spots.txt) load from the
+  active campaign. See the [editor and file format](../eidos/docs/battle-backdrop.md).
+- [Map margins](../mods/kanto/field_margins.txt) assign scenery to outdoor zones.
+  [Field services](../mods/kanto/systems/field/field_services.lua) publish the
+  table at initialization. The renderer ignores missing or invalid codes and
+  leaves the original 427 zones alone.

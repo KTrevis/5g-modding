@@ -1,6 +1,5 @@
 import importlib.util
 import json
-import re
 from pathlib import Path
 import tempfile
 import unittest
@@ -13,8 +12,15 @@ class EdgeTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[2]
         plans = (json.loads(path.read_text()) for path in (root / "maps/plans").glob("*.json"))
         outside = {p["zone"] for p in plans if outdoor(p)}
-        renderer = (root / "eidos/sdk/field_margins.inc").read_text()
-        configured = {int(zone) for zone in re.findall(r"case (\d+):", renderer)}
+        table = root / "mods/kanto/field_margins.txt"
+        configured = set()
+        for line in table.read_text().splitlines():
+            row = line.partition("#")[0].strip()
+            if row:
+                zone, code = map(int, row.split("="))
+                self.assertIn(code, range(1, 7))
+                self.assertNotIn(zone, configured)
+                configured.add(zone)
         self.assertEqual(configured, outside)
 
     def test_skip_retired_piers_and_caves(self):

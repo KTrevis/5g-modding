@@ -19,7 +19,7 @@
  * settings file, which the game reads over its built-in table; tools/
  * battle_spots.py merge takes it into the source.
  *
- *     eidos_spots [--data-root PATH] [--place ID] [--shot PATH]
+ *     eidos_spots [--data-root PATH] [--campaign DIR] [--place ID] [--shot PATH]
  *
  * --shot draws one frame of --place, writes it as a BMP and exits (tests).
  */
@@ -5728,7 +5728,7 @@ static int auto_report(const char *file)
 
 static void usage(void)
 {
-    printf("usage: eidos_spots [--data-root PATH] [--place ID] [--shot PATH]\n");
+    printf("usage: eidos_spots [--data-root PATH] [--campaign DIR] [--place ID] [--shot PATH]\n");
 }
 
 /* Once a second: the spot file changed by another program is read again (the
@@ -5802,6 +5802,8 @@ int main(int argc, char **argv)
             return 2;
         } else if (used > 0) {
             continue;
+        } else if (strcmp(argv[i], "--campaign") == 0 && i + 1 < argc) {
+            bmap_spots_set_campaign(argv[++i]);
         } else if (strcmp(argv[i], "--place") == 0 && i + 1 < argc) {
             place = argv[++i];
         } else if (strcmp(argv[i], "--shot") == 0 && i + 1 < argc) {
