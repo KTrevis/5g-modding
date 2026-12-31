@@ -66,11 +66,12 @@ Keep indoor bikers on foot. Select sailors by role because Black's worker sprite
 
 Cameron (code 12567, `gsmiddleman1.1`, member 126) and the retired idol (code 12568, `gsgirl1.1`, member 117) use the HeartGold archive `a/0/8/1`. The [recipes](../heartgold/sprites.tsv) write their sheets and [mt_silver.lua](../../mods/kanto/zones/mt_silver/mt_silver.lua) places them.
 
-## Snorlax on the pontoon
+## Sleeping Snorlax
 
-- [Route 12](../../maps/plans/route-12.json) uses the added code 12566. The [generator](../../updates/generators/snorlax.c) reads Snorlax (member 342) and the Wailord texture header (member 552) from Black's `a/0/4/9`. It writes member 786, beyond the 764 original textures.
-- Each of the six 32×32 poses scales to 48×48 at offset (16, 16) in a 64×64 frame to align with the pontoon.
-- Route 16 still uses the original Snorlax (code 4240), centered between bushes.
+- Routes 12 and 16 use the added code 12566, and so does the binocular view of [lookout.lua](../../mods/kanto/zones/routes/lookout.lua). The [generator](../../updates/generators/snorlax.c) writes member 786 of `a/0/4/9`, beyond the 764 original textures.
+- The two north poses hold the HeartGold drawing of Snorlax asleep on its back (`kabigon`, member 194 of `a/0/8/1`) at its original size, without its green shadow and with its feet at the bottom of the frame. Face north to lay it down.
+- The other poses hold the standing Snorlax of Black (member 342), scaled from 32×32 to 48×48 at offset (8, 16) in a 64×64 frame. The texture header comes from Wailord (member 552).
+- Every pose is centred. The `offset` of [Route 12](../../maps/plans/route-12.json) moves the sprite half a tile east, over the tile of the actor and the next one, and lowers it as in the binocular view. It has no shadow.
 
 ## What the importer accepts
 

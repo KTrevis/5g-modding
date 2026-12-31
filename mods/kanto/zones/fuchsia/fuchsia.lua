@@ -30,7 +30,9 @@ scene.onDisplay(function()
     if returning and G.FieldOverlay then G.FieldOverlay(black) end
 end)
 
-local function snorlax(zone, x, z, flag, sprite, extraTiles)
+-- The north pose lies asleep. The others stand, once the flute has played.
+local function snorlax(zone, x, z, flag)
+    local extraTiles = {{x + 1, z}}
     local id = "snorlax" .. zone
     local cleared = P.define("snorlax." .. zone, {P.flag(state, flag, L("fuchsia.wake_snorlax"))})
     local function sleeping() return not cleared() end
@@ -62,12 +64,12 @@ local function snorlax(zone, x, z, flag, sprite, extraTiles)
                 if result ~= G.OUTCOME_CAUGHT then Q.say(L("fuchsia.snorlax_wanders_off_to_find_a")) end
             end
         elseif G.Zone() == zone then
-            if actor:IsValid() then actor:Face(1) else refresh() end
+            if actor:IsValid() then actor:Face(0) else refresh() end
         end
     end
-    refresh = actors.place {zone = zone, id = id, x = x, z = z, dir = 1, sprite = sprite,
+    refresh = actors.place {zone = zone, id = id, x = x, z = z, dir = 0, sprite = 12566,
         when = sleeping, talk = wake}
-    if #extraTiles > 0 then actors.onEnter(zone, barrier) end
+    actors.onEnter(zone, barrier)
     for _, tile in ipairs(extraTiles) do
         Q.map(zone):onInteract(tile[1], tile[2], function()
             local actor = Patrol.GetNPC(id)
@@ -75,10 +77,11 @@ local function snorlax(zone, x, z, flag, sprite, extraTiles)
         end, sleeping)
     end
 end
--- The wide sprite is anchored at the southwest corner. The actor owns
--- that cell and the three other cells share its collision and interaction.
-snorlax(524, 268, 258, "clearedRoute12Snorlax", 12566, {{269, 258}, {268, 257}, {269, 257}})
-snorlax(536, 53, 203, "clearedRoute16Snorlax", 4240, {})
+-- The sprite is two tiles wide. The actor owns the west tile and the other
+-- one shares its collision and interaction. As in FireRed, the first blocks
+-- the junction with Route 11 and the second the gap between the bushes.
+snorlax(524, 268, 256, "clearedRoute12Snorlax")
+snorlax(536, 53, 203, "clearedRoute16Snorlax")
 
 actors.place {zone = 629, id = "pondAngler", x = 10, z = 6, dir = 1, sprite = 12574, talk = function()
     if state.gotGoodRod then return Q.say(L("fuchsia.try_the_pond_behind_my_house")) end

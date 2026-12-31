@@ -1293,30 +1293,6 @@ fn walking_frames(png: &[u8]) -> Result<Vec<Vec<u8>>> {
     Ok(frames)
 }
 
-// A two-tile encounter is anchored on the left tile. Preserve the native
-// six poses, enlarge each by 3/2 and shift its centre right by half a tile.
-fn wide_frames(bytes: &[u8]) -> Result<Vec<Vec<u8>>> {
-    let source = set(bytes)?;
-    if source.textures.len() != 6
-        || source.textures.iter().any(|t| (t.width, t.height) != (32, 32))
-    {
-        return Err("Expected six 32 × 32 Pokémon poses".into());
-    }
-    let mut frames = Vec::new();
-    for i in 0..6 {
-        let pose = source.decode(i).ok_or("Cannot read Pokémon pose")?;
-        let mut frame = kenon_core::image::Rgba::new(64, 64);
-        for y in 0..48 {
-            for x in 0..48 {
-                let dst = ((y + 16) * 64 + x + 16) * 4;
-                frame.pixels[dst..dst + 4].copy_from_slice(&pose.get(x * 2 / 3, y * 2 / 3));
-            }
-        }
-        frames.push(maprender::encode_png_fast(&frame));
-    }
-    Ok(frames)
-}
-
 fn sprite_record(table: &[u8], code: u16) -> Result<&[u8]> {
     table.get(4..).ok_or("Truncated character table")?
         .chunks_exact(28)
@@ -1378,27 +1354,29 @@ impl Resources {
             return Err("Invalid character table".into());
         }
         for (i, (code, sheet)) in sheets.into_iter().enumerate() {
-            if rom_only && matches!(&sheet, ActorSheet::File(name)
-                if name == "elite-four-lorelei.png" || name == "elite-four-agatha.png") {
+            // The players' import runs before their generators.
+            if rom_only && match &sheet {
+                ActorSheet::File(name) => name == "elite-four-lorelei.png" || name == "elite-four-agatha.png",
+                ActorSheet::Generated { .. } => true,
+            } {
                 continue;
             }
             if native[4..].chunks_exact(STRIDE).any(|row| row[..2] == code.to_le_bytes()) {
                 return Err(format!("Occupied character code: {code}").into());
             }
+            let mut lying = None;
             let (template, bytes) = match sheet {
                 ActorSheet::File(name) => {
                     let frames = walking_frames(&fs::read(folder.join(name))?)?;
                     (trainer, kenon_core::characters::build_texture(&trainer_texture, &frames)?)
                 }
-                ActorSheet::Wide { wide_pokemon } => {
-                    let source = sprite_record(&native, wide_pokemon)?;
-                    if source[9] != 13 {
-                        return Err("Expected a Pokémon animation".into());
-                    }
-                    let frames = wide_frames(&texture(source)?)?;
-                    // Wailord provides the native 64 × 64 canvas and animation layout.
-                    let large = sprite_record(&native, 4450)?;
-                    (large, kenon_core::characters::build_texture(&texture(large)?, &frames)?)
+                ActorSheet::Generated { generated, offset } => {
+                    lying = Some(offset);
+                    let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+                        .join(format!("../../extract/heartgold/kanto/generated/a/0/4/9/{}", first + i));
+                    let bytes = fs::read(&path).map_err(|e|
+                        format!("{}: {e}. Run ./scripts/assets/game-assets prepare", path.display()))?;
+                    (sprite_record(&native, generated)?, bytes)
                 }
             };
             let index = first + i;
@@ -1407,6 +1385,13 @@ impl Resources {
             let record = &mut table[at..];
             record[..2].copy_from_slice(&code.to_le_bytes());
             record[16..18].copy_from_slice(&u16::try_from(index)?.to_le_bytes());
+            if let Some([x, z]) = lying {
+                // Drawn like a person. Pokémon bounce in place after a conversation.
+                record[3] = 2;
+                record[4] = 0;
+                record[13] = x as u8;
+                record[15] = z as u8;
+            }
             self.files.push((49, index, bytes));
         }
         let count = u32::try_from((table.len() - 4) / STRIDE)?;
@@ -1918,15 +1903,16 @@ mod tests {
 
     #[test]
     #[ignore = "requires locally extracted Black/White game data"]
-    fn route_12_wide_actor_preserves_native_pokemon() -> Result<()> {
+    fn sleeping_snorlax_preserves_native_pokemon() -> Result<()> {
         let path = env::var_os("DATA")
             .map(PathBuf::from)
             .or_else(data_root::eidos_default)
             .unwrap();
         let b = Bridge::new(source::open(&path).1.unwrap());
-        let plan: Plan = serde_json::from_str(include_str!("../../../../../maps/plans/route-12.json"))?;
+        // The position among every sheet gives the member the generator writes.
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans");
         let mut resources = Resources::default();
-        resources.sprites(&b, &BTreeMap::from([(524, plan)]), Path::new("."), false)?;
+        resources.sprites(&b, &read_plans(&folder)?, &folder, false)?;
         let table = &resources.files.iter().find(|f| f.0 == 48).unwrap().2;
         let native = b.member(Member { arc: 48, index: 0 })?;
         for code in [123, 4240, 4450] {
@@ -1945,7 +1931,8 @@ mod tests {
                 .map(|p| p % 64).collect();
             let left = *xs.iter().min().unwrap();
             let right = *xs.iter().max().unwrap();
-            assert!((78..=82).contains(&(left + right)));
+            // Centred, so that the mirrored side poses stay in place.
+            assert!((60..=66).contains(&(left + right)), "pose {i}: {left}..{right}");
             if i < 4 {
                 assert!(right - left + 1 >= 32);
             }

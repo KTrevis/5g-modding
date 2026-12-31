@@ -7,7 +7,7 @@ Mod = {Game=G}
 local observe = require("zones.routes.lookout")
 local size = 768 + 384*216
 local views = {
-    sleep={524,4240}, pier={524,63,63}, cave={521,50}, fish={524,63,129},
+    sleep={524,12566}, pier={524,63,63}, cave={521,50}, fish={524,63,129},
     tower={496,16}, bird={741,40,144}, island={741,86}, road={539,62,61},
     swim={740,40,41,40}, store={575,16}, pallet={428,16},
 }

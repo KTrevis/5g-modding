@@ -12,14 +12,15 @@ return function(actor, x, z)
         if playing and G.Zone() == zone then G.ChangeMusic(previous, 4, 0) end
     end)
     local camera = kit.camera(x, z, 22, scene.onEnd)
-    -- Stir, look for the sound, then turn to the player. Keep the whole
-    -- sleeping footprint occupied until the battle takes over.
+    -- Stand up, look for the sound, then turn to the player. Keep the whole
+    -- sleeping footprint occupied until the battle takes over. It lies
+    -- asleep to the north, so face the camera instead.
     kit.wait(112)
     actor:Face(facing == 2 and 2 or 3)
     kit.wait(34)
     actor:Face(facing == 3 and 3 or 2)
     kit.wait(28)
-    if facing then actor:Face(facing ~ 1) end
+    if facing then actor:Face(facing == 1 and 1 or facing ~ 1) end
     actor:Alert()
     kit.wait(32)
     G.PlayCry(143)

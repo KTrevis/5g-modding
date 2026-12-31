@@ -23,7 +23,7 @@
   ],
   "music": 2132,
   "surf_channel": [13, 29, 3, 5],
-  "actor_sheets": {"12566": {"wide_pokemon": 4240}},
+  "actor_sheets": {"12566": {"generated": 4450, "offset": [8, 6]}},
   "chunks": [824, 825, 826, 827],
   "name": "Route 12",
   "north": 496,

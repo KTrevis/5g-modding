@@ -28,7 +28,7 @@ local function spawn(spec)
         actor.dir = spec.dir
         function actor:Face(dir) self.dir = dir return true end
         function actor:Alert()
-            assert(self.dir == (facing ~ 1) and focused and track == 2104)
+            assert(self.dir == (facing == 1 and 1 or facing ~ 1) and focused and track == 2104)
             alerts = alerts + 1
             self.finishingAlert = true
         end
@@ -70,14 +70,14 @@ Mod = {
         ChangeMusic = function(seq) track = seq return true end,
         FocusCamera = function(x, z)
             local actor = actors["snorlax" .. zone]
-            assert(track == 2104 and actor.dir == 1 and actor.x == x and actor.z == z)
+            assert(track == 2104 and actor.dir == 0 and actor.x == x and actor.z == z)
             focused = true
             return true
         end,
         FollowPlayer = function() assert(focused) focused = false return true end,
         PlayCry = function(species)
             assert(species == 143 and track == 2104 and focused and alerts == cries + 1)
-            assert(actors["snorlax" .. zone].dir == (facing ~ 1))
+            assert(actors["snorlax" .. zone].dir == (facing == 1 and 1 or facing ~ 1))
             cries = cries + 1
             return true
         end,
@@ -101,7 +101,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         OUTCOME_CAUGHT = 3, OUTCOME_FLED = 2,
         SetTileBlocked = function(x, z, closed)
-            assert(zone == 524)
+            assert(zone == 524 or zone == 536)
             blocked[x .. "," .. z] = closed or nil
             return true
         end,
@@ -185,15 +185,12 @@ end
 
 local function assertFootprint()
     assert(actors.snorlax524.sprite == 12566)
-    assert(blocked["269,258"] and blocked["268,257"] and blocked["269,257"])
-    assert(not blocked["268,258"])
+    assert(blocked["269,256"] and not blocked["268,256"])
 end
 enter()
 assertFootprint()
-for _, x in ipairs({268, 269}) do
-    assert(interact({zone = 524, x = x, z = 257}))
-    finish()
-end
+assert(interact({zone = 524, x = 269, z = 256}))
+finish()
 talk("snorlax524")
 assert(wildStarts == 0 and cries == 0 and alerts == 0 and track == 1161)
 bag[items.pokeFlute], answer = 1, 0
@@ -202,9 +199,9 @@ assert(wildStarts == 0 and cries == 0 and alerts == 0 and track == 1161)
 outcome, answer = 1, 1
 talk("snorlax524")
 assertFootprint()
-assert(not state.clearedRoute12Snorlax and actors.snorlax524.dir == 1)
+assert(not state.clearedRoute12Snorlax and actors.snorlax524.dir == 0)
 outcome, facing = 3, 0
-local secondTile = {zone = 524, x = 269, z = 258}
+local secondTile = {zone = 524, x = 269, z = 256}
 assert(interact(secondTile))
 finish()
 assert(not next(blocked) and not actors.snorlax524 and overlay == "")
@@ -213,7 +210,7 @@ assert(not next(blocked) and not actors.snorlax524 and state.clearedRoute12Snorl
 assert(not interact(secondTile))
 zone, outcome, facing = 536, 2, 2
 enter()
-assert(actors.snorlax536.sprite == 4240 and not next(blocked))
+assert(actors.snorlax536.sprite == 12566 and blocked["54,203"])
 talk("snorlax536")
 assert(not actors.snorlax536)
 reload()

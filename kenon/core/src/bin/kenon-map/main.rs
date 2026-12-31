@@ -301,7 +301,9 @@ impl Plan {
 #[serde(untagged, deny_unknown_fields)]
 enum ActorSheet {
     File(String),
-    Wide { wide_pokemon: u16 },
+    /// A texture of the WebAssembly generators, laid out like this native sprite.
+    /// It has no round shadow and does not bounce. The offset moves it east and south, in 1/16 tile.
+    Generated { generated: u16, offset: [i8; 2] },
 }
 
 #[derive(Clone, Copy, Serialize, Deserialize)]

@@ -82,8 +82,8 @@ def build(dest, generate):
         stage.rename(dest)
 
 
-def run_generator(name, dest, prefix, source):
-    """Run a release generator locally with the host compiler. Its inputs are under `prefix`, found in `source`."""
+def run_generator(name, dest, sources):
+    """Run a release generator locally with the host compiler. `sources` maps each input prefix to its folder."""
     import ctypes
     import struct
 
@@ -96,7 +96,8 @@ def run_generator(name, dest, prefix, source):
         subprocess.run(["cc", "-shared", "-fPIC", folder / f"{job['module']}.c", "-o", lib], check=True)
         src = bytearray()
         for path in job["inputs"]:
-            archive = (source / path.removeprefix(prefix)).read_bytes()
+            prefix = next(p for p in sources if path.startswith(p))
+            archive = (sources[prefix] / path.removeprefix(prefix)).read_bytes()
             src.extend(struct.pack("<I", len(archive)))
             src.extend(archive)
             src.extend(bytes(-len(archive) % 4))
@@ -112,7 +113,7 @@ def run_generator(name, dest, prefix, source):
 
 def followers():
     from black2 import RECIPES
-    run_generator("followers", ROOT / "mods/followers" / RECIPES["followers"]["output"], "black/data/", DATA)
+    run_generator("followers", ROOT / "mods/followers" / RECIPES["followers"]["output"], {"black/data/": DATA})
 
 
 def prepare(rom, black2_rom=None):
@@ -166,8 +167,8 @@ def prepare(rom, black2_rom=None):
 
     build(raw, unpack)
     link(raw, LOCAL / "heartgold/raw")
-    run_generator("intro", ROOT / "mods/kanto/kanto.intro", "raw/", raw)
-    run_generator("alert", ROOT / "mods/kanto/hgss/overworld/65534.png", "raw/", raw)
+    run_generator("intro", ROOT / "mods/kanto/kanto.intro", {"raw/": raw})
+    run_generator("alert", ROOT / "mods/kanto/hgss/overworld/65534.png", {"raw/": raw})
     if DATA.is_dir():
         followers()
         link(DATA, LOCAL / "black/raw")
@@ -189,7 +190,8 @@ def prepare(rom, black2_rom=None):
         subprocess.run([exe, HERE / "rebuild.py", raw, "--output", stage], check=True)
         if DATA.exists():
             from packs import compile_maps, generated_outputs
-            run_generator("snorlax", stage / "generated" / black2.RECIPES["snorlax"]["output"], "black/data/", DATA)
+            run_generator("snorlax", stage / "generated" / black2.RECIPES["snorlax"]["output"],
+                          {"black/data/": DATA, "raw/": raw})
             kenon = ROOT / "kenon"
             subprocess.run(["cargo", "build", "--quiet", "--locked", "--release", "--target-dir",
                             kenon / "target", "-p", "kenon-core", "--bin", "kenon-map"], cwd=kenon, check=True)

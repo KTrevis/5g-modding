@@ -85,7 +85,7 @@ end
 actor.valid = false
 assert(speak(actor, function() return true end))
 actor.valid = true
-for _, sprite in ipairs({108, 110, 12566, 181, 12547, 206, 4240}) do
+for _, sprite in ipairs({108, 110, 12566, 181, 12547, 206}) do
     actor.dir, turns = 0, 0
     actors.place {zone = sprite, sprite = sprite, id = "fixed", talk = function(a) assert(a == actor) end}
     enter()
