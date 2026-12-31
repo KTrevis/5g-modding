@@ -175,7 +175,35 @@ async fn presence(
         })
 }
 
-pub async fn serve(listener: TcpListener, stats: Stats, mut stop: watch::Receiver<bool>) {
+async fn relay(
+    State(shared): State<Arc<crate::server::Shared>>,
+    axum::extract::ConnectInfo(peer): axum::extract::ConnectInfo<std::net::SocketAddr>,
+    headers: HeaderMap,
+    ws: WebSocketUpgrade,
+) -> Response {
+    if headers
+        .get(header::ORIGIN)
+        .is_some_and(|origin| origin != WIKI)
+    {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    // Caddy overwrites this field. Trust it only on the private proxy listener.
+    let ip = headers
+        .get("x-k5-client-ip")
+        .filter(|_| shared.trust_proxy())
+        .and_then(|v| v.to_str().ok()?.parse().ok())
+        .unwrap_or(peer.ip());
+    ws.max_frame_size(65536)
+        .max_message_size(65536)
+        .on_upgrade(move |socket| crate::server::websocket(shared, ip, socket))
+}
+
+pub async fn serve(
+    listener: TcpListener,
+    stats: Stats,
+    shared: Arc<crate::server::Shared>,
+    mut stop: watch::Receiver<bool>,
+) {
     let app = Router::new()
         .route("/presence", get(presence))
         .route("/stats", get(summary))
@@ -189,10 +217,11 @@ pub async fn serve(listener: TcpListener, stats: Stats, mut stop: watch::Receive
                 response
             },
         ))
-        .with_state(stats);
+        .with_state(stats)
+        .merge(Router::new().route("/relay", get(relay)).with_state(shared));
     tokio::select! {
         _ = stop.changed() => (),
-        Err(e) = axum::serve(listener, app) => tracing::error!(error = %e, "dashboard stopped"),
+        Err(e) = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()) => tracing::error!(error = %e, "dashboard stopped"),
     }
 }
 

@@ -75,7 +75,10 @@ the integration tests, which use real TCP on local ports.
 metaxy
 ```
 
-This listens on plain TCP, port 4141, on all addresses. Stop it with
+K5 production uses `--plain false --dashboard 0.0.0.0:8081` behind Caddy.
+The binary WebSocket endpoint is `/relay`.
+
+The local command above listens on plain TCP, port 4141, on all addresses. Stop it with
 Ctrl+C: every client gets `E shutdown` first. Sessions live in memory only,
 so a restart forgets them.
 

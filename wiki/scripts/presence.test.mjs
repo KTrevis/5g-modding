@@ -44,3 +44,36 @@ test('only a running web game holds a presence connection', () => {
   events.pageshow();
   assert.equal(sockets.length, 2);
 });
+
+test('web multiplayer preserves byte order across message boundaries', async () => {
+  const source = await readFile(new URL('../../eidos/web/worker.js', import.meta.url), 'utf8');
+  const mem = new Uint8Array(64);
+  let ws;
+  const sockets = runInNewContext(source.slice(source.indexOf('function relaySockets()'), source.indexOf('// JSPI preserves')) + '\nrelaySockets()', {
+    mem, Uint8Array, ArrayBuffer,
+    WebSocket: class {
+      static OPEN = 1;
+      static CONNECTING = 0;
+      readyState = 0;
+      bufferedAmount = 0;
+      constructor(url) { this.url = url; ws = this; }
+      send(data) { this.sent = data.slice(); }
+      close() { this.readyState = 3; }
+    },
+  });
+  const s = sockets.sock_open();
+  assert.equal(sockets.sock_relay(s), 1);
+  assert.equal(ws.url, 'wss://k5-dashboard.nikev.fr/relay');
+  assert.equal(sockets.sock_poll(s, 1), 0);
+  ws.readyState = 1;
+  assert.equal(sockets.sock_poll(s, 1), 1);
+  assert.equal(sockets.sock_recv(s, 0, 4), -2);
+  for (const data of [[1,2,3], [4,5]]) ws.onmessage({ data: Uint8Array.from(data).buffer });
+  assert.equal(sockets.sock_recv(s, 0, 2), 2);
+  assert.equal(sockets.sock_recv(s, 2, 4), 1);
+  assert.equal(sockets.sock_recv(s, 3, 4), 2);
+  assert.equal(sockets.sock_send(s, 0, 5), 5);
+  assert.deepEqual([...ws.sent], [1,2,3,4,5]);
+  sockets.sock_close(s);
+  assert.equal(ws.readyState, 3);
+});

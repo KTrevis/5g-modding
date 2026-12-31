@@ -11,7 +11,7 @@ game's, as in a Minecraft world opened to LAN.
 
 ## K5 relay compatibility
 
-The default relay is `82.64.155.44:4141` (unencrypted TCP). A custom relay
+K5 releases use `wss://k5-dashboard.nikev.fr/relay` by default. A custom relay
 in Network settings takes priority. This fork sends `k5-net/1` for private sessions, public rooms, world sessions,
 code lookups and Mystery Gifts, regardless of which mods are loaded. The
 client never retries with an upstream protocol. Use a relay that accepts
@@ -387,5 +387,5 @@ runs skip it. Custom relay hostnames and TLS relays are excluded to avoid
 blocking the frame on DNS or sending plaintext to a TLS endpoint.
 
 The production web player uses a WebSocket after the first rendered
-frame because browsers cannot open raw TCP connections. The installer
+frame on `/presence`. Multiplayer uses a separate binary WebSocket on `/relay`. The installer
 and dashboard do not count. Closing the game tab ends its session.

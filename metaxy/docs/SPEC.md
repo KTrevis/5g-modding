@@ -27,14 +27,11 @@ another role of the same service and do keep worlds on disk.)
 
 ## 2. Transport
 
-- One TCP connection per player, kept for the whole session.
-- Plain TCP on port 4141 now. eidos's client speaks plain TCP, so the
-  public relay accepts it.
-- TLS later: eidos will bundle mbedTLS 3.6 with the Let's Encrypt roots
-  built in. Then the public relay also serves TLS 1.3 on port 443 (so
-  school and work firewalls that allow web traffic allow the relay), with a
-  certificate for its domain. Protocol 1 does not change, only the port and
-  the transport. The relay serves either mode, or both on two ports.
+- K5 uses one binary WebSocket per multiplayer session at
+  `wss://k5-dashboard.nikev.fr/relay`. Caddy terminates TLS.
+- Concatenate the binary messages in order. A protocol frame may span
+  messages and a message may contain several protocol frames.
+- Direct TCP listeners remain available for local development.
 
 ## 3. Frames
 
@@ -298,9 +295,6 @@ word keeps working.
 
 ## 9. Notes
 
-- TLS: plain TCP now; eidos bundles mbedTLS 3.6 (hash-checked, Let's
-  Encrypt ISRG Root X1 and X2 built in, optional system store) later, at
-  medium-high priority, well before a public launch.
 - Keep-alive: `K`, empty, client to relay only, after 20 seconds of client
   silence.
 - Spectators: a later version may add `S <version> <code>`, a

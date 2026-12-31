@@ -1502,6 +1502,12 @@ const char *eidos_settings_net_relay_in_use(void)
 {
     const char *own = eidos_settings_net_relay();
 
+#if defined(__wasm__)
+    /* The packaged Kanto host also handles old profiles that still name
+     * the previous relay. The browser has no direct TCP sockets. */
+    if (!own || !*own || !strcmp(own, "82.64.155.44") || !strcmp(own, "82.64.155.44:4141") ||
+        !strcmp(own, "mc.nikev.fr")) return BW_MOD_NET_WSS;
+#endif
     if (own != NULL && own[0] != '\0') return own;
     return EIDOS_DEFAULT_RELAY[0] ? EIDOS_DEFAULT_RELAY : "82.64.155.44:4141";
 }

@@ -22,6 +22,7 @@
 #define BW_PORT_MOD_NET_H
 
 /* Shared by peer sessions, public rooms, gifts, world sessions and code lookup. */
+#define BW_MOD_NET_WSS "wss://k5-dashboard.nikev.fr/relay"
 #define BW_MOD_NET_PROTO "k5-net/1"
 
 #include "types.h"

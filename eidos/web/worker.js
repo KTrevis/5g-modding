@@ -404,6 +404,82 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
   };
 }
 
+// Expose the same nonblocking byte stream as the native host. The game
+// can only connect to the K5 relay, never to an arbitrary TCP address.
+function relaySockets() {
+  const slots = new Map();
+  const limit = 2 * 1024 * 1024;
+  return {
+    sock_open() {
+      for (let id = 0; id < 64; id++) {
+        if (slots.has(id)) continue;
+        slots.set(id, { chunks: [], size: 0 });
+        return id;
+      }
+      return -1;
+    },
+    sock_relay(id) {
+      const slot = slots.get(id);
+      if (!slot || slot.ws) return -1;
+      try {
+        const ws = new WebSocket("wss://k5-dashboard.nikev.fr/relay");
+        slot.ws = ws;
+        ws.binaryType = "arraybuffer";
+        ws.onmessage = ({ data }) => {
+          if (!(data instanceof ArrayBuffer) || data.byteLength + slot.size > limit) {
+            ws.close();
+            return;
+          }
+          if (data.byteLength) {
+            slot.chunks.push(new Uint8Array(data));
+            slot.size += data.byteLength;
+          }
+        };
+        return 1;
+      } catch {
+        return -1;
+      }
+    },
+    sock_poll(id, write) {
+      const slot = slots.get(id);
+      if (!slot?.ws) return -1;
+      const ws = slot.ws;
+      if (ws.readyState === WebSocket.CONNECTING) return 0;
+      if (ws.readyState !== WebSocket.OPEN) return 1;
+      return Number(write ? ws.bufferedAmount < limit : slot.size > 0);
+    },
+    sock_error: (id) => Number(slots.get(id)?.ws?.readyState !== WebSocket.OPEN),
+    sock_send(id, p, n) {
+      const ws = slots.get(id)?.ws;
+      if (ws?.readyState !== WebSocket.OPEN) return -1;
+      if (ws.bufferedAmount >= limit) return -2;
+      n = Math.min(n, 16384);
+      ws.send(mem.subarray(p, p + n));
+      return n;
+    },
+    sock_recv(id, p, n) {
+      const slot = slots.get(id);
+      if (!slot?.ws) return -1;
+      if (!slot.size) return slot.ws.readyState === WebSocket.OPEN ? -2 : 0;
+      const chunk = slot.chunks[0];
+      n = Math.min(n, chunk.length);
+      mem.set(chunk.subarray(0, n), p);
+      if (n === chunk.length) slot.chunks.shift();
+      else slot.chunks[0] = chunk.subarray(n);
+      slot.size -= n;
+      return n;
+    },
+    sock_close(id) {
+      slots.get(id)?.ws?.close();
+      slots.delete(id);
+    },
+    sock_connect: () => -1,
+    sock_resolve: () => -1,
+    sock_listen_loopback: () => -1,
+    sock_accept: () => -1,
+  };
+}
+
 // JSPI preserves the Wasm call stack. Eidos uses a separate linear stack
 // per fiber, so restore its exported stack pointer before resuming.
 function fibers() {
@@ -448,7 +524,7 @@ function fibers() {
       copy(p, kind === 2 ? "/profile/saves" : "/profile");
       return 0;
     },
-    sock_open: () => -1,
+    ...relaySockets(),
     clipboard_get: () => -1,
   };
 }

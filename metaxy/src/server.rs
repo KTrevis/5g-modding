@@ -23,7 +23,7 @@ fn secs(t: Instant) -> f64 {
     (t.elapsed().as_secs_f64() * 1000.0).round() / 1000.0
 }
 
-struct Shared {
+pub(crate) struct Shared {
     cfg: Arc<Config>,
     reg: Mutex<Registry>,
     stats: crate::dashboard::Stats,
@@ -33,6 +33,12 @@ struct Shared {
     bridge: Arc<crate::bridge::Bridge>,
     /// World sessions, when a world store is open.
     worlds: Option<Arc<Worlds>>,
+}
+
+impl Shared {
+    pub(crate) fn trust_proxy(&self) -> bool {
+        self.cfg.trust_proxy
+    }
 }
 
 /// A running relay.
@@ -125,7 +131,7 @@ impl Server {
                 .map_err(|e| format!("bind {}: {e}", cfg.dashboard))?;
             let addr = listener.local_addr().map_err(|e| e.to_string())?;
             tasks.push(tokio::spawn(crate::dashboard::serve(
-                listener, shared.stats.clone(), stop_rx.clone(),
+                listener, shared.stats.clone(), shared.clone(), stop_rx.clone(),
             )));
             Some(addr)
         };
@@ -799,4 +805,44 @@ async fn bridge_frame(
         _ => unreachable!(),
     }
     Ok(true)
+}
+
+/// One WebSocket transports a byte stream. Its message boundaries are
+/// independent of K5 frame boundaries, including large world transfers.
+pub(crate) async fn websocket(shared: Arc<Shared>, ip: IpAddr, ws: axum::extract::ws::WebSocket) {
+    use axum::extract::ws::Message;
+    use futures_util::{SinkExt, StreamExt};
+    let Ok((out, rx)) = shared.reg.lock().unwrap().admit(ip, 443, true) else {
+        return;
+    };
+    let id = out.conn;
+    let (stream, bridge) = tokio::io::duplex(65536);
+    let (mut reader, mut writer) = tokio::io::split(bridge);
+    let (mut sink, mut source) = ws.split();
+    let relay = run_conn(stream, id, ip, out, rx, shared);
+    let pump = async move {
+        let incoming = async {
+            while let Some(Ok(message)) = source.next().await {
+                match message {
+                    Message::Binary(bytes) => {
+                        if writer.write_all(&bytes).await.is_err() { break; }
+                    }
+                    Message::Ping(_) | Message::Pong(_) => (),
+                    _ => break,
+                }
+            }
+        };
+        let outgoing = async {
+            let mut chunk = [0; 16384];
+            while let Ok(n) = reader.read(&mut chunk).await {
+                if n == 0 { let _ = sink.close().await; break; }
+                let send = sink.send(Message::Binary(chunk[..n].to_vec().into()));
+                if !matches!(timeout(Duration::from_secs(5), send).await, Ok(Ok(()))) { break; }
+            }
+        };
+        tokio::select! { _ = incoming => (), _ = outgoing => () }
+    };
+    // Closing either direction drops both halves. Let run_conn finish its
+    // normal cleanup so disconnects always release sessions and world claims.
+    tokio::join!(relay, pump);
 }

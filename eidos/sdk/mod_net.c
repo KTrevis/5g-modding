@@ -919,6 +919,12 @@ static int sock_connect_to(BwSock s, const char *host, u16 port)
     struct sockaddr_in addr;
     int rc;
 
+#if defined(__wasm__)
+    if (strcmp(host, BW_MOD_NET_WSS) == 0) {
+        return bw_host_sock_relay(s) == 1 && sock_wait(s, BW_MOD_NET_TIMEOUT_MS, 1) == 1 &&
+               bw_host_sock_error(s) == 0 ? 0 : -1;
+    }
+#endif
     if (sock_addr(host, port, &addr) != 0) {
         return -1;
     }
@@ -3670,8 +3676,8 @@ void bw_mod_net_publish(const char *topic, const char *json)
 /* ------------------------------------------------------------------ */
 
 /* A dedicated connection counts a running campaign once, even in multiplayer.
- * Only numeric plain TCP relays are eligible. DNS and TLS handshakes must never
- * block a frame, and a TLS setting must never fall back to plaintext. */
+ * The release host opens WSS asynchronously. Development TCP relays use
+ * numeric addresses only so name resolution never blocks a game frame. */
 static struct {
     int enabled, connecting;
     BwSock socket;
@@ -3724,6 +3730,16 @@ static void presence_frame(void)
         if (now < presence.next_ms) return;
         presence.next_ms = now + 60000;
         if (g_relay_tls || !g_relay_port || !g_relay[0] || sock_startup() != 0) return;
+#if defined(__wasm__)
+        if (strcmp(g_relay, BW_MOD_NET_WSS) == 0) {
+            s = presence.socket = sock_new();
+            if (s == BW_SOCK_INVALID || sock_set_nonblock(s, 1) != 0 ||
+                bw_host_sock_relay(s) != 1) goto retry;
+            presence.connecting = 1;
+            presence.deadline_ms = now + 10000;
+            return;
+        }
+#endif
         memset(&addr, 0, sizeof addr);
         addr.sin_family = AF_INET;
         addr.sin_port = SOCK_HTONS(g_relay_port);
@@ -3909,6 +3925,10 @@ void bw_mod_net_set_relay(const char *host, u16 port)
     }
     copy_text(g_relay, sizeof(g_relay), host);
     g_relay_port = port;
+    if (host && !strcmp(host, BW_MOD_NET_WSS)) {
+        g_relay_port = 443;
+        colon = NULL;
+    }
     /* "relay.example.org:4141": a port written after the name wins (one
      * colon only, so an IPv6 address is left alone) */
     if (colon != NULL && strchr(colon + 1, ':') == NULL && colon[1] != '\0') {
