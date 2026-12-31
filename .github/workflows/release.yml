@@ -6,8 +6,8 @@ on:
     inputs:
       mode:
         type: choice
-        description: Build all platforms without publishing, or publish content and web only
-        options: [check, content]
+        description: Check builds, update content and web, or publish the first stable release
+        options: [check, content, first]
         required: true
         default: check
 
@@ -44,6 +44,10 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == release ]]; then
             [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+(\.[0-9]+){1,3}$ ]]
           fi
+
+  tests:
+    needs: guard
+    uses: ./.github/workflows/checks.yml
 
   baseline:
     needs: guard
@@ -148,7 +152,7 @@ jobs:
           npm run test:public
           npm run build:beta
         env:
-          K5_DOWNLOAD_URL: https://github.com/KTrevis/5g-modding/releases/${{ github.event_name == 'release' && format('download/{0}', github.ref_name) || 'latest/download' }}
+          K5_DOWNLOAD_URL: https://github.com/KTrevis/5g-modding/releases/${{ inputs.mode == 'first' && 'download/v1.0.0' || github.event_name == 'release' && format('download/{0}', github.ref_name) || 'latest/download' }}
       - uses: actions/upload-artifact@v4
         with:
           name: site
@@ -157,9 +161,9 @@ jobs:
           retention-days: 2
 
   publish:
-    needs: [baseline, native, web]
+    needs: [tests, baseline, native, web]
     if: >-
-      always() && !cancelled() && needs.baseline.result == 'success' && needs.web.result == 'success' &&
+      always() && !cancelled() && needs.tests.result == 'success' && needs.baseline.result == 'success' && needs.web.result == 'success' &&
       ((inputs.mode != 'content' && needs.native.result == 'success') ||
       (inputs.mode == 'content' && needs.native.result == 'skipped'))
     environment: production
@@ -179,16 +183,16 @@ jobs:
           pattern: ${{ inputs.mode == 'content' && 'baseline' || 'native-*' }}
           merge-multiple: true
           path: build-release/stage
-      - run: python updates/ci_release.py assemble "${{ inputs.mode || 'full' }}"
+      - run: python updates/ci_release.py assemble "${{ inputs.mode == 'first' && 'full' || inputs.mode || 'full' }}"
         env:
           KANTO_CONFIG: ${{ secrets.KANTO_CONFIG }}
           KANTO_SIGNING_KEY: ${{ secrets.KANTO_SIGNING_KEY }}
-      - if: github.event_name == 'release'
+      - if: github.event_name == 'release' || inputs.mode == 'first'
         working-directory: build-release/stage/installers
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python "$GITHUB_WORKSPACE/scripts/release/upload"
+          python "$GITHUB_WORKSPACE/scripts/release/upload" "${{ inputs.mode }}"
       - if: inputs.mode != 'check'
         run: python updates/ci_release.py publish
         env:

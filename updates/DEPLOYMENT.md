@@ -70,7 +70,13 @@ Commit launcher notes in [changelog.json](changelog.json) with
 five-page history with `python3 updates/changelog.py`. Check [engine.json](engine.json)
 and the [mod list](mods.txt) before tagging.
 
-Publish a stable GitHub Release from main with a numeric tag such as `v1.2.3`.
+For the initial launch only, select **Run workflow → first** on main.
+This runs the offline checks, all five native builds and the web build.
+It verifies the uploaded draft against the tested installers before publishing
+`v1.0.0`. The same run updates the VPS and Pages. A failed check blocks publication.
+Inspect any incomplete draft before retrying. Never overwrite an existing asset.
+
+For later versions, publish a stable GitHub Release from main with a numeric tag such as `v1.2.3`.
 Drafts and prereleases do not deploy. The release page is visible while builds
 run. The workflow verifies installer digests on GitHub, uploads signed update
 packages over SSH, checks the live manifest, then deploys the validated site to

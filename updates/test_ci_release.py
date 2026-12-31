@@ -130,3 +130,25 @@ class HostedRelease(unittest.TestCase):
         gh = Mock(side_effect=[repo, '{"environments":[]}', "", env, '{"branch_policies":[]}', "", ""])
         production(gh)
         self.assertEqual({call.args[3] for call in gh.call_args_list[-2:]}, {"name=main", "name=v*"})
+
+    @patch.dict(os.environ, GITHUB_SHA="tested", GITHUB_REPOSITORY="owner/game")
+    def test_first_release_publishes_only_verified_draft(self):
+        import json
+        first = runpy.run_path(str(SCRIPTS / "upload"))["first_release"]
+        draft = dict(id=19, tag_name="v1.0.0", target_commitish="tested", draft=True,
+                     prerelease=False, assets=[dict(name="ios.ipa", digest="sha256:abc")])
+        history = [{"commit": {"sha": "tested"}}, [], [], [draft], [], {"draft": False},
+                   {"object": {"sha": "tested"}}]
+        with patch("subprocess.check_output", side_effect=list(map(json.dumps, history))) as api, \
+                patch("subprocess.run") as create:
+            first({"ios.ipa": "abc"})
+            self.assertIn("--draft", create.call_args.args[0])
+            self.assertIn("draft=false", api.call_args_list[-2].args[0])
+        for replies in [[{"commit": {"sha": "changed"}}], history[:2] + [[{"ref": "existing"}]],
+                        [history[0], [draft]]]:
+            with patch("subprocess.check_output", side_effect=list(map(json.dumps, replies))) as api, \
+                    patch("subprocess.run") as create:
+                with self.assertRaises(ValueError):
+                    first({"ios.ipa": "different"})
+                create.assert_not_called()
+                self.assertTrue(all("PATCH" not in call.args[0] for call in api.call_args_list))
