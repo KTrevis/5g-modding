@@ -68,7 +68,7 @@ def viridian(g):
     g.trigger("UP")
     g.idle()
     g.talk(4, 5)
-    g.leader(7, "beatGiovanniGym", "gotTM27", 658)
+    g.leader(7, "beatGiovanniGym", "gotTM27", "tm26")
     g.talk(4, 5)
     assert g.state("giovanniLeft").get("giovanniLeft")
     # Avoid the belts that send the player back into the maze.

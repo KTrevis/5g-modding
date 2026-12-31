@@ -37,17 +37,22 @@ def victory_road(g):
 
 
 def elite_four(g, *, lose_to_bruno=False):
-    g.walk(6, 5)
+    g.walk(11, 9)
+    if lose_to_bruno:
+        # Red interrupts the first registration and leaves the gate closed.
+        state = g.state("foughtRedLeague", "leagueStage")
+        assert state.get("foughtRedLeague") and not state.get("leagueStage"), state
+        g.talk(11, 9)
     assert g.state("leagueStage").get("leagueStage") == 1
     for stage, name in enumerate(("Lorelei", "Bruno", "Agatha", "Lance"), 1):
-        s = g.door(6, 4, "UP", 755 + stage)
+        s = g.door(11, 8, "UP", 756) if stage == 1 else g.door(6, 4, "UP", 755 + stage)
         if lose_to_bruno and name == "Bruno":
             # Lose after one win to check that the streak cannot be resumed.
             g.read("Mod.Session.nextLoss=true")
             s = g.talk(6, 12)
             fight = s["lastFight"]
             assert fight["name"] == name and fight["loss"], fight
-            assert (s["zone"], s["x"], s["z"]) == (755, 16, 13), s
+            assert (s["zone"], s["x"], s["z"]) == (755, 6, 21), s
             state = g.state("leagueStage", "leagueChampion", "kantoBadges")
             assert state["leagueStage"] == 0 and not state.get("leagueChampion"), state
             assert state["kantoBadges"] == 255, state
@@ -79,7 +84,7 @@ def champion(g):
             s = g.read()
             if s["zone"] == 761:
                 fight = s["lastFight"]
-                assert fight["row"] == 591 and not fight["loss"], fight
+                assert fight["profile"] == 591 and not fight["loss"], fight
                 entered_hall = True
                 print("Champion defeated, registering team", flush=True)
         # The campaign confirms the title only after a successful native save.
