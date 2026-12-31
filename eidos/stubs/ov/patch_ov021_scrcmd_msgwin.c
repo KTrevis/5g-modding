@@ -37,7 +37,10 @@
  *      screen and the field's yes/no menu opens beside it, as the
  *      script's own question does (SCRCMD_MSGWIN_YesNoEventMain); the
  *      answer is recorded and the asker hears of it on the next frame;
- *   4. the window closes and the models move again.
+ *   4. the window closes and the models move again.  During a mod's scene
+ *      the window is kept for a few frames more: the scene's next line is
+ *      only queued once the field is quiet, and it takes the same window
+ *      instead of a new one (sdk/mod_text.c, bw_mod_text_frame).
  *
  * The window is the game's own, so every interface style draws it as it
  * draws the game's plain window (engine/ui/textbox.c).
@@ -147,7 +150,14 @@ extern int  FIELD_MSGBG_GetPlainWinStreamState(FieldPlainWin *plainWin);
 extern void FIELD_MSGBG_PlainWinDrawCursor(FieldPlainWin *plainWin);
 
 /* The field's yes/no menu (src/game/ov021/field_msgbg.c). */
-typedef struct FieldMenuFunc FieldMenuFunc;
+typedef struct FieldMenuFunc {
+    FieldMsgBg *msgBg;
+    void *msgPrint;
+    void *bmpWin;
+    void *items;
+    void *menuList;
+} FieldMenuFunc;
+extern void bw_ui_field_menu_seen(const void *menuList, const void *bmpWin);
 extern FieldMenuFunc *FIELD_MSGBG_CreateYesNoMenu(FieldMsgBg *msgBg, u32 cursorPos);
 extern int  FIELD_MSGBG_YesNoMenuMain(FieldMenuFunc *menu);
 extern int  FIELD_MSGBG_DeleteMenuFunc(FieldMenuFunc *menu);
@@ -178,6 +188,7 @@ extern int FIELD_MSGBG_MenuFuncMain(FieldMenuFunc *);
 extern FieldMsgBg *FIELDMAP_GetMsgBg(FieldMap *fieldMap);
 extern MmdlSys *FIELDMAP_GetMmdlSys(FieldMap *fieldMap);
 extern void *GAMESYSTEM_GetFieldMap(const GameSystem *gameSystem);
+extern GameEvent *GAMESYSTEM_GetEvent(const GameSystem *gameSystem);
 
 /* The field's models. */
 extern void  FLDMMDL_SysPauseMove(MmdlSys *sys);
@@ -259,6 +270,12 @@ typedef struct ModMessageWork {
     u8             reserved[2];
     u16            units[BW_MOD_TEXT_LAID_OUT_MAX + 1u];
 } ModMessageWork;
+
+/* The window a scene's last text left open, for its next one, and that
+ * text: the window's printer reads it for as long as it lives. */
+static FieldPlainWin *kept_window;
+static Strbuf *kept_str;
+static int kept_closing;
 
 /* A queued question is not yet interactive. Expose its ticket only while
  * the native field menu polls for input, for the private desktop bridge. */
@@ -394,6 +411,8 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
             *seq = MOD_MESSAGE_SEQ_OPEN;
             break;
         }
+        /* the interface draws the list from its first frame */
+        bw_ui_field_menu_seen(work->menu->menuList, work->menu->bmpWin);
         *seq = MOD_MESSAGE_SEQ_ASK;
         break;
     case MOD_MESSAGE_SEQ_ASK: {
@@ -430,6 +449,13 @@ int EVENT_MOD_MESSAGE_Main(GameEvent *event, int *seq, void *workPtr)
     default:
         active_message = 0;
         active_question = 0;
+        if (work->plainWin != NULL && bw_mod_text_in_scene()) {
+            kept_window = work->plainWin;
+            kept_str = work->str;
+            kept_closing = 0;
+            FLDMMDL_SysResumeMove(mmdlSys);
+            return 1;
+        }
         if (work->plainWin != NULL) {
             FIELD_MSGBG_DeletePlainWin(work->plainWin);
         }
@@ -457,13 +483,45 @@ GameEvent *EVENT_MOD_MESSAGE_Create(GameSystem *gameSystem)
         return NULL;
     }
     work = (ModMessageWork *)GAME_EVENT_GetWork(event);
-    work->plainWin = NULL;
-    work->str = NULL;
+    work->plainWin = kept_window;
+    work->str = kept_str;
+    kept_window = NULL;
+    kept_str = NULL;
     work->menu = NULL;
     work->ticket = 0u;
     work->playerMoves = 0;
     work->wait = 0;
     return event;
+}
+
+int EVENT_MOD_MESSAGE_WindowKept(void)
+{
+    return kept_window != NULL && !kept_closing;
+}
+
+/* Asks the field to close the kept window, or only forgets it when a reset
+ * has already freed the field's heap. */
+void EVENT_MOD_MESSAGE_DropWindow(int close)
+{
+    kept_closing = close;
+    if (!close) {
+        kept_window = NULL;
+        kept_str = NULL;
+    }
+}
+
+/* Closes the kept window on the field's own step, as the game closes its
+ * windows: on the mods' frame the field may be in the middle of its text
+ * tasks.  Another event may end the field, so the window goes first. */
+void EVENT_MOD_MESSAGE_FieldStep(GameSystem *gameSystem)
+{
+    if (kept_window == NULL || (!kept_closing && GAMESYSTEM_GetEvent(gameSystem) == NULL)) {
+        return;
+    }
+    FIELD_MSGBG_DeletePlainWin(kept_window);
+    STRBUF_Delete(kept_str);
+    kept_window = NULL;
+    kept_str = NULL;
 }
 
 /*

@@ -85,7 +85,9 @@ int main(void)
     CHECK(!bw_lua_eval(0, "string.rep('x', 5000000)") && bw_lua_log(0)->level == BW_LUA_ERROR);
     CHECK(!bw_lua_error(0) && bw_lua_eval(0, "2+2") && !strcmp(bw_lua_log(0)->text, "= 4"));
     CHECK(!bw_lua_reload(BW_MOD_LOADER_MAX));
+    CHECK(!bw_lua_scene_active());
     CHECK(bw_lua_eval(0, "assert(Mod.SceneLock(true))"));
+    CHECK(bw_lua_scene_active());
     CHECK(bw_lua_eval(1, "assert(not Mod.SceneLock(true)); Mod.SceneLock(false)"));
     CHECK(bw_lua_eval(1, "assert(not Mod.SceneLock(true))"));
     CHECK(bw_lua_eval(0, "Mod.SceneLock(false)"));
