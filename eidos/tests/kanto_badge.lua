@@ -1,5 +1,5 @@
 -- Installed by kanto_badge.py only in its disposable campaign VM.
-local G, items = Mod.Game, assert(Mod.Loaded.items)
+local G, items = Mod.Game, assert(Mod.Loaded["data.items"])
 local combat = assert(Mod.Loaded["mods.scenario-kit.combat"])
 local Q = assert(Mod.Loaded["mods.scenario-kit.quest"])
 local S = assert(Mod.Loaded["mods.scenario-kit.scene"])

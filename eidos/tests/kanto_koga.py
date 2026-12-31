@@ -41,7 +41,7 @@ def lift_key(g):
     for flag in ("hideoutRocket10", "liftKeyDropped", "gotLiftKey"):
         g.talk(13, 8, "LEFT")
         assert g.state(flag).get(flag), flag
-    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded.items.liftKey) == 1")
+    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded['data.items'].liftKey) == 1")
 
     g.door(13, 17, "RIGHT", 588)
     g.walk(12, 17)
@@ -68,7 +68,7 @@ def giovanni(g):
     g.talk(21, 12)
     assert g.state("gotSilphScope").get("gotSilphScope")
     assert g.read(
-        "return Mod.Game.GetInventory():Count(Mod.Loaded.items.silphScope) == 1"
+        "return Mod.Game.GetInventory():Count(Mod.Loaded['data.items'].silphScope) == 1"
     )
 
     g.next_menu(["UP", "UP"])
@@ -106,7 +106,7 @@ def lavender(g):
     g.talk(5, 6)
     assert g.state("gotPokeFlute").get("gotPokeFlute")
     assert g.read(
-        "return Mod.Game.GetInventory():Count(Mod.Loaded.items.pokeFlute) == 1"
+        "return Mod.Game.GetInventory():Count(Mod.Loaded['data.items'].pokeFlute) == 1"
     )
     g.door(7, 8, "DOWN", 496)
 

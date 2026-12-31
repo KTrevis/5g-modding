@@ -29,7 +29,7 @@ def mansion(g):
     g.talk(15, 21)
     g.talk(23, 22)
     assert g.state("gotSecretKey").get("gotSecretKey")
-    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded.items.secretKey)==1")
+    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded['data.items'].secretKey)==1")
     g.talk(15, 21)
     g.door(6, 8, "RIGHT", 735)
     g.talk(21, 24, "LEFT")

@@ -19,7 +19,7 @@ def bill(g):
     g.talk(9, 9)
     assert g.state("gotSSTicket").get("gotSSTicket")
     assert g.read(
-        "return Mod.Game.GetInventory():Count(Mod.Loaded.items.ssTicket) == 1"
+        "return Mod.Game.GetInventory():Count(Mod.Loaded['data.items'].ssTicket) == 1"
     )
     g.door(9, 10, "DOWN", 469)
 
@@ -31,7 +31,7 @@ def underground(g):
     g.walk(178, 68)
     s = g.state("beatCeruleanThief", "gotTM28")
     assert s.get("beatCeruleanThief") and s.get("gotTM28"), s
-    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded.items.tm28) == 1")
+    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded['data.items'].tm28) == 1")
     g.door(184, 130, "UP", 700)
     g.door(5, 4, "LEFT", 701)
     g.door(15, 58, "RIGHT", 702)
@@ -46,7 +46,7 @@ def ship(g):
     g.talk(6, 6)
     s = g.state("helpedCaptain", "gotHM01", "shipLeft")
     assert s.get("helpedCaptain") and s.get("gotHM01") and not s.get("shipLeft"), s
-    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded.items.hm01) == 1")
+    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded['data.items'].hm01) == 1")
     g.door(5, 9, "LEFT", 666)
     g.door(6, 4, "LEFT", 651)
     g.door(21, 4, "UP", 650)

@@ -26,7 +26,7 @@ def run(g):
     s = g.state("gaveGoldTeeth", "gotHM04")
     assert s.get("gaveGoldTeeth") and s.get("gotHM04"), s
     assert g.read("""
-        local bag, items = Mod.Game.GetInventory(), Mod.Loaded.items
+        local bag, items = Mod.Game.GetInventory(), Mod.Loaded['data.items']
         return bag:Count(items.hm03)==1 and bag:Count(items.hm04)==1
             and bag:Count(items.goldTeeth)==0
     """)

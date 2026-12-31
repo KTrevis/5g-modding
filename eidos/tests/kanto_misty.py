@@ -14,7 +14,7 @@ def mt_moon(g):
     g.talk(22, 20)
     assert g.state("moonFossil").get("moonFossil") == "Helix"
     assert g.read("""
-        local bag, items = Mod.Game.GetInventory(), Mod.Loaded.items
+        local bag, items = Mod.Game.GetInventory(), Mod.Loaded['data.items']
         return bag:Count(items.helixFossil) == 1 and bag:Count(items.domeFossil) == 0
     """)
     g.door(12, 22, "RIGHT", 456)

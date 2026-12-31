@@ -31,7 +31,7 @@ def card_key(g):
     g.walk(27, 21)
     g.talk(39, 21, "RIGHT")
     assert g.state("gotCardKey").get("gotCardKey")
-    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded.items.cardKey) == 1")
+    assert g.read("return Mod.Game.GetInventory():Count(Mod.Loaded['data.items'].cardKey) == 1")
     g.door(46, 3, "LEFT", 484)
     g.door(56, 3, "LEFT", 483)
 

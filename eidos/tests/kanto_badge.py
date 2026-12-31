@@ -117,7 +117,7 @@ class Game:
             and not fight["loss"]
         ), fight
         item_id = (
-            item if isinstance(item, int) else f"Mod.Loaded.items[{json.dumps(item)}]"
+            item if isinstance(item, int) else f"Mod.Loaded['data.items'][{json.dumps(item)}]"
         )
         count = self.read(f"return Mod.Game.GetInventory():Count({item_id})")
         state = self.state(flag, prize, "kantoBadges")
