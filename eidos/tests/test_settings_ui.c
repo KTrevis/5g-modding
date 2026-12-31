@@ -451,7 +451,7 @@ int main(void)
     const char *root = "test_settings_ui_tmp";
     BW_REQUIRE("catalog directory", bw_mkdirs_utf8(root) == 0);
     FILE *it = fopen("test_settings_ui_tmp/strings.it.txt", "wb");
-    BW_REQUIRE("Italian catalog", it && fputs("sample = Ciao\n", it) >= 0 && !fclose(it));
+    BW_REQUIRE("Italian catalog", it && fputs("sample = Ciao\ntranslation.credit = Italiano di Test\n", it) >= 0 && !fclose(it));
     bw_catalog_open(root, BW_LANG_AUTO);
     eidos_sui_enter();
     press(R);
@@ -462,7 +462,13 @@ int main(void)
     press(LEFT);
     row(eidos_sui_cursor_row());
     BW_CHECK_EQ("skip missing languages", strcmp(g_value, "Italiano"), 0);
+    BW_CHECK_EQ("single credit line", eidos_sui_help_count(), 1);
+    eidos_sui_help_line(0, help, sizeof help);
+    BW_CHECK_EQ("preview Italian credit", strcmp(help, "Italiano di Test"), 0);
+    BW_CHECK_EQ("preview keeps English", strcmp(bw_catalog_language(root), "en"), 0);
     press(RIGHT);
+    eidos_sui_help_line(0, help, sizeof help);
+    BW_CHECK_EQ("clear credit on automatic", help[0], 0);
     BW_CHECK_EQ("wrap to auto", eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE), BW_LANG_AUTO);
     press(RIGHT);
     BW_CHECK_EQ("force English", eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE), BW_LANG_EN);

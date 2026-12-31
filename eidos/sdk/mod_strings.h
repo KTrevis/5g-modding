@@ -33,6 +33,7 @@ enum { BW_LANG_AUTO, BW_LANG_EN, BW_LANG_IT, BW_LANG_FR, BW_LANG_DE, BW_LANG_ES,
 extern const char *const bw_catalog_codes[BW_LANG_COUNT];
 void bw_catalog_open(const char *root, int choice);
 int bw_catalog_available(int choice);
+const char *bw_catalog_credit(int choice);
 int bw_catalog_select(int choice);
 const char *bw_catalog_language(const char *root);
 

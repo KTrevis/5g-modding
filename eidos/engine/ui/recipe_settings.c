@@ -472,9 +472,11 @@ static void settings_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *i
             char shown[96];
 
             eidos_sui_help_line(j, line, sizeof(line));
-            ui_text(c, mx + 16, hy + 2 + j * 13,
-                    fit(shown, sizeof(shown), line, mw - 32, UI_FONT_MEDIUM),
-                    UI_LIGHT, UI_EDGE, UI_FONT_MEDIUM, 1);
+            int font = hn == 1 ? UI_FONT_LARGE : UI_FONT_MEDIUM;
+            int y = hn == 1 ? ui_text_y(30, font) : 2 + j * 13;
+            ui_text(c, mx + 16, hy + y,
+                    fit(shown, sizeof(shown), line, mw - 32, font),
+                    UI_LIGHT, UI_EDGE, font, 1);
         }
     }
 

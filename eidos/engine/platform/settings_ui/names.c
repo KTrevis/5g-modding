@@ -20,7 +20,6 @@ static const char *const k_axis_neg_short[] = { "LS Left", "LS Up", "RS Left", "
 
 /* Help text (bottom screen).  Two lines per option id, then fixed texts. */
 const char *const k_sui_option_help[EIDOS_OPT_COUNT][2] = {
-    [EIDOS_OPT_KANTO_LANGUAGE] = { "Changes Kanto text on exit.", "Original game text stays." },
     [EIDOS_OPT_DISPLAY_MODE]        = { "", "" },
     [EIDOS_OPT_DISPLAY_PIXEL_SCALE] = { "",
                                         "Auto fills the window." },

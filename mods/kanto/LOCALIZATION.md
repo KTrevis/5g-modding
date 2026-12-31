@@ -21,6 +21,10 @@ the cartridge-to-catalog mapping. Restart the game to discover newly installed c
 
 ## Catalog format
 
+Set `translation.credit` in the translated catalog to one short line naming
+the translators. Options shows it as soon as the player highlights that
+language. Leave it empty to omit the credit.
+
 Use [strings.txt](strings.txt) as the English reference. Add translated lines to
 `strings.fr.txt`, `strings.de.txt`, `strings.it.txt`, `strings.es.txt` or
 `strings.en.txt` in this directory. The selector lists installed languages.

@@ -344,9 +344,8 @@ static u32       g_epoch;
 /* The table of `root`, read now when it is not there yet or was read
  * before the last reload or in another language.  NULL when the tables are
  * full.  Under the shared lock. */
-static StrTable *table_of(const char *root)
+static StrTable *table_of(const char *root, const char *lang)
 {
-    const char *lang = bw_catalog_language(root);
     StrTable *t = NULL;
     char path[STRINGS_ROOT_MAX + 32];
     u32 i;
@@ -382,6 +381,18 @@ static StrTable *table_of(const char *root)
     return t;
 }
 
+/* Preview only the highlighted catalog, without switching the running game. */
+const char *bw_catalog_credit(int choice)
+{
+    const char *credit = NULL;
+    if (choice == BW_LANG_AUTO || !bw_catalog_available(choice)) return NULL;
+    bw_shared_lock();
+    StrTable *t = table_of(campaign_root, bw_catalog_codes[choice]);
+    if (t) credit = file_find(&t->local, "translation.credit");
+    bw_shared_unlock();
+    return credit;
+}
+
 const char *bw_mod_strings_get(const char *root, const char *key)
 {
     const char *text = NULL;
@@ -391,7 +402,7 @@ const char *bw_mod_strings_get(const char *root, const char *key)
         return NULL;
     }
     bw_shared_lock();
-    t = table_of(root);
+    t = table_of(root, bw_catalog_language(root));
     if (t != NULL) {
         text = file_find(&t->local, key);
         if (text == NULL) {

@@ -1,3 +1,5 @@
+translation.credit = Italiano di FariVII e della community.
+
 # Safari action buttons, move feedback and stock label.
 safari.ball = SAFARI BALL
 safari.bait = ESCA
