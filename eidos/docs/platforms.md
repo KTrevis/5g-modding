@@ -18,9 +18,8 @@ One source tree, two ways to build it ([architecture.md](architecture.md),
 `Settings > Display > Renderer` picks OpenGL or Native where both exist. When
 the GPU path does not come up, the CPU draws.
 
-[consoles.md](consoles.md) has the builds, limits and measurements of the
-three consoles, [building.md](building.md) the toolchains,
-[release.md](release.md) the pipeline that makes the packages.
+See [console builds and limits](consoles.md), [build toolchains](building.md)
+and [distribution](distribution.md) for installation details.
 
 ## What differs, and where it is decided
 

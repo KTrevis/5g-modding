@@ -10,7 +10,6 @@ See [Sprite sources and credits](sources.md) for verified downloads, earlier art
 
 - PurpleZaffre drew the Lorelei and Agatha field sprites. The game uses codes 12559 and 12560. See the [source pack and usage notes](sources.md#trainers).
 - SkidMarc25 created the Lorelei and Agatha battle poses and VS portraits. Both works require credit.
-- LordLucario35 supplied the four VS reference images through the Pokémon Essentials Transitions pack.
 - Kenon now builds the Bruno and Lance VS portraits from the local HeartGold archive. See the [portrait table](../heartgold/portraits.tsv).
 
 ## Professor Oak

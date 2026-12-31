@@ -64,7 +64,7 @@ endif()
 
 # Inside the monorepo HEAD identifies the whole game. Compare the imported
 # Aletheia tree instead and scope the dirty check to this directory.
-set(EIDOS_ALETHEIA_TREE "e20597d6d2f08a333c826120fb0903e91bc7d396")
+set(EIDOS_ALETHEIA_TREE "6a7b11712419a21055cd82376cdb6011c512076a")
 execute_process(
     COMMAND ${_pin_git} -C "${ALETHEIA_ROOT}" rev-parse --show-prefix
     OUTPUT_VARIABLE _pin_prefix ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE)

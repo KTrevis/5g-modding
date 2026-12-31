@@ -95,5 +95,8 @@ __pycache__/
 /extract_black_*/
 /extract_white_*/
 
+# Local research notes
+/docs/notes/
+
 # Locally generated reports
 /docs/coverage_*.svg

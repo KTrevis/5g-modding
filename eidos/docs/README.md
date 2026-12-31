@@ -76,7 +76,6 @@ is changed with it. A finished plan moves to `archive/`.
 |---|---|
 | [building.md](building.md) | building on each system |
 | [lp64.md](lp64.md), [pointer-width.md](pointer-width.md), [macos-wasm32.md](macos-wasm32.md) | why the 64-bit build goes through wasm |
-| [release.md](release.md) | the release workflow and the packages |
 | [test-switches.md](test-switches.md) | every switch for tests and logs |
 
 ## Local diagnostics

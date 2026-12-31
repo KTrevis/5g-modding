@@ -27,8 +27,10 @@ and the English Black 2 cartridge. Keep the private art outside the repository.
 The existing home screen is independent. Use `-` for a neutral, text-only build.
 
 ```sh
-node updates/ui/launcher.cjs /path/to/Black2.nds ~/.config/kanto-deploy/ui
+node updates/ui/launcher.cjs /path/to/Black2.nds /path/to/local-config/ui
 ```
+
+To preview the result, follow the [launcher theme instructions](../../updates/README.md#launcher-screens).
 
 ### Development in the repository
 

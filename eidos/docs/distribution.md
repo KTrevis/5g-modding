@@ -1,9 +1,8 @@
 # Distribution: how players get and run eidos
 
 What a player downloads, where the files go, and how profiles, mods, saves
-and invites work, with the launcher and without it. The launcher has its own
-page ([launcher.md](launcher.md)), as has the pipeline that makes the packages
-([release.md](release.md)).
+and invites work, with the launcher and without it. See the [launcher guide](launcher.md)
+for installation and setup.
 
 ## Decisions
 

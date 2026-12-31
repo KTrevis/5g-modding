@@ -12,8 +12,6 @@ The normal and shiny follower sprites for all 156 Unova species come from
 - **SkidMarc25** created the battle and VS artwork for
   [Lorelei](https://www.deviantart.com/skidmarc25/art/Lorelei-Generation-4-Style-Sprite-1372247045)
   and [Agatha](https://www.deviantart.com/skidmarc25/art/Agatha-Generation-4-style-Sprite-1372245781).
-- **LordLucario35** provided the four Elite Four VS references through
-  [Pokémon Essentials Transitions](https://eeveeexpo.com/resources/659/).
 - **mid117** drew the [Red and Blue backsprites](https://www.deviantart.com/mid117/art/%5BRequested%5D-PKMN---Red-And-Blue-Backsprite-859939549) used for their Poké Ball throws.
 - **MasterDVD007** published [Red’s VS screen](https://www.deviantart.com/masterdvd007/art/Pokemon-HG-SS-VS-Trainer-Red-138983042)
   and credited **Da-Suspect** for the eyecatch.

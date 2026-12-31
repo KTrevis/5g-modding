@@ -95,7 +95,10 @@ Accepted paths cover `hgss/overworld/` images, `hgss/battle/` and `hgss/vs/` mem
 
 ### Launcher screens
 
-The launcher uses the three-column [setup artwork](../assets/heartgold/README.md) from `~/.config/kanto-deploy/ui/setup-pairs.png` and the existing private `home.png`. Old two-column setup images are ignored. Builds without private artwork use the build-in text theme. Deployment with `--windows-engine` sends them to Windows players. Other platforms retain the theme of the build.
+The launcher uses the built-in theme by default. To use custom
+[setup artwork](../assets/heartgold/README.md), set `KANTO_DEPLOY_HOME` to
+a local configuration directory and place `setup-pairs.png` and `home.png`
+in its `ui/` subdirectory. The launcher ignores older two-column setup images.
 
 The native launcher and local wiki share [setup.def](ui/setup.def). Edit the
 three slot labels, button positions and sprite rows there. The slot order
@@ -227,12 +230,10 @@ The test uses a temporary profile and provides paths instead of opening system s
 
 ### Native symbols
 
-Release builds keep private symbols in the host build directory and copy
-them to `~/.config/kanto-deploy/symbols`. Set `KANTO_SYMBOLS` to change the
-archive location. Use `--symbols DIR` to read another archive. Enable
-`-DEIDOS_REPORT_SYMBOLS=ON` for local host builds. Reconfigure for each
-distributable build. Keep the archives with the release records and outside
-the player package. The build tag selects the matching map, optional Apple
+Enable `-DEIDOS_REPORT_SYMBOLS=ON` to keep debugging symbols in the
+local build directory under `symbols/`. Set `KANTO_SYMBOLS` to choose where
+to archive a second copy. Keep both copies outside the player package.
+The build tag selects the matching map, optional Apple
 DWARF file or Windows EXE and PDB pair. Apple host line lookup uses `atos`.
 Generated wasm2c frames generally resolve to functions and offsets only.
 For manual lookup use the build tag and `extra.trace` from the same event.
