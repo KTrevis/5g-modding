@@ -194,14 +194,17 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     return data
 
 
-def android_package(public, version, debug):
+def android_package(public, version, debug, *, build_tools=None):
     """Check the artifact itself, including its cryptographic signature."""
     android = runpy.run_path(str(ROOT / "eidos/android/build.py"))
     tools = Path(android["android_sdk"]()) / "build-tools"
     versions = [d for d in tools.iterdir() if re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", d.name)
                 and (d / "aapt").is_file() and (d / "apksigner").is_file()]
+    if build_tools is not None:
+        # apksigner output changes across SDK versions. Match the CI toolchain.
+        versions = [d for d in versions if d.name == build_tools]
     if not versions:
-        raise ValueError("Install Android SDK build-tools")
+        raise ValueError(f"Install Android SDK build-tools {build_tools or ''}".strip())
     sdk = max(versions, key=lambda d: tuple(map(int, d.name.split("."))))
     kind = "debug" if debug else "release"
     apk = ROOT / f"eidos/android/app/build/outputs/apk/{kind}/app-{kind}.apk"
@@ -218,7 +221,7 @@ def android_package(public, version, debug):
         env=dict(os.environ, JAVA_HOME=android["java_home"]()))
     certs = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: ([0-9a-f]{64})$", signature, re.M)
     if len(certs) != 1:
-        raise ValueError("Expected one APK signer")
+        raise ValueError(f"Expected one APK signer with build-tools {sdk.name}, found {len(certs)}")
     with zipfile.ZipFile(apk) as archive:
         binary = archive.read("lib/arm64-v8a/libmain.so")
         verify_client(binary, "android", glitchtip_dsn(deploy_home()))

@@ -32,6 +32,27 @@ class HostedRelease(unittest.TestCase):
                        'export SSH_ORIGINAL_COMMAND="$3"; exec "$1" -I "$2"', "receive",
                        sys.executable, str(SCRIPTS / "receive")]
 
+    def test_android_verification_uses_requested_build_tools(self):
+        for version in ("35.0.0", "37.0.0"):
+            folder = self.root / "build-tools" / version
+            folder.mkdir(parents=True)
+            for tool in ("aapt", "apksigner"):
+                (folder / tool).touch()
+        apk = self.root / "eidos/android/app/build/outputs/apk/release/app-release.apk"
+        apk.parent.mkdir(parents=True)
+        apk.touch()
+        android = {"android_sdk": lambda: self.root, "java_home": lambda: self.root}
+        identity = ("package: name='org.projectholon.k5' versionCode='1' versionName='1'\n"
+                    "application-label:'K5'\nandroid.permission.REQUEST_INSTALL_PACKAGES")
+        signer = "Signer #1 certificate SHA-256 digest: " + "a" * 64 + "\n"
+        with patch.object(release, "ROOT", self.root), patch("runpy.run_path", return_value=android), \
+                patch("subprocess.check_output", side_effect=[identity, signer * 2]) as output:
+            with self.assertRaisesRegex(ValueError, "Expected one APK signer"):
+                release.android_package(None, 1, False, build_tools="35.0.0")
+            self.assertEqual(output.call_args.args[0][0], self.root / "build-tools/35.0.0/apksigner")
+            with self.assertRaisesRegex(ValueError, "Install Android SDK"):
+                release.android_package(None, 1, False, build_tools="34.0.0")
+
     def test_roundtrip(self):
         release.build(None, self.server, self.key, ["navdex"])
         data = release.build(None, self.public, self.key, ["navdex"])

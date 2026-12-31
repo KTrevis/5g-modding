@@ -104,7 +104,7 @@ def package(platform, config):
         release.client_zip(host, FILES / "windows.zip", PUBLIC, key, config["channel"]["url"], cache)
         return
     if platform == "android":
-        pkg = release.android_package(PUBLIC, number, False)
+        pkg = release.android_package(PUBLIC, number, False, build_tools="35.0.0")
         if pkg["certificate"] != config["certificate"]:
             raise ValueError("Wrong Android signing certificate")
         shutil.copyfile(ROOT / "eidos/android/app/build/outputs/apk/release/app-release.apk", FILES / "android.apk")
