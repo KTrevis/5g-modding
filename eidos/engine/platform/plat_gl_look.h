@@ -30,9 +30,10 @@ void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s);
  * the map and the sprites said of themselves (GlFb.sign). */
 void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, const G3dSnapshot *s, int plain);
 /* The size to draw the polygons at for a picture of w x h: up to twice as large, less where the GPU has not the time.
- * The time is measured between eidos_look_time(g, 1) and eidos_look_time(g, 0). */
-void eidos_look_size(int w, int h, int *sw, int *sh);
-void eidos_look_time(EidosGl *g, int begin);
+ * The time is measured between eidos_look_time(g, battle, 1) and eidos_look_time(g, battle, 0).  The field and the
+ * battles have a size each. */
+void eidos_look_size(int battle, int w, int h, int *sw, int *sh);
+void eidos_look_time(EidosGl *g, int battle, int begin);
 /* The sun's shadow map of a battle's map, which stands still: 1 when it has to be drawn (a new scene, another sun),
  * with the target set and `rows` a battle point's place in it (clip x, y, z = row . (p, 1)); 0 when it is there. */
 int eidos_look_battle_shadow(EidosGl *g, const G3dSnapshot *s, float rows[3][4]);

@@ -313,14 +313,12 @@ int bw_battle_view_active(void)
     return battle_on() && real_map() && !no_map();
 }
 
-#ifdef EIDOS_PS4
-/* 1 while a battle's map is being made (engine/platform/platform.c: no fast forward meanwhile). */
+/* 1 while a battle's map is being made (engine/platform/platform.c: fast forward slows down meanwhile). */
 int bw_battle_view_at_work(void)
 {
     return g_job != NULL && !g_job->done;
 }
 
-#endif
 /* For scripted captures (EIDOS_UI_SCRIPT `wait battle_map`): 1 once this battle's map is built, placed and taken over
  * (the worker done, its scene current), so a picture never shows the battle before its map. */
 int bw_battle_view_ready(void)

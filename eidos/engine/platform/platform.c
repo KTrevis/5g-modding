@@ -688,9 +688,7 @@ int eidos_platform_window_to_touch(const EidosPlatform *p, int win_w,
  * world, and a presenter that can draw it (the GPU one, with the GPU 3D).
  * Otherwise the one-screen layout shows the fallback.
  */
-#ifdef EIDOS_PS4
-extern int bw_battle_view_at_work(void) __attribute__((weak));   /* sdk/battle_view.c */
-#endif
+extern int bw_battle_view_at_work(void) __attribute__((weak));   /* sdk/battle_view.c, eidos_boot only */
 extern int bw_battle_view_active(void) __attribute__((weak));    /* sdk/battle_view.c, eidos_boot only */
 
 static int world_active(const EidosPlatform *p)
@@ -1163,6 +1161,13 @@ int eidos_platform_fast_forced(void)
     return g_fast_forced;
 }
 
+/* A battle's map is made beside the game while the encounter's effect plays.  Faster than twice the speed the effect
+ * is over first, and the game stands still for the rest. */
+static int fast_while_map(int f)
+{
+    return f > EIDOS_FAST_FORWARD && bw_battle_view_at_work != NULL && bw_battle_view_at_work() ? EIDOS_FAST_FORWARD : f;
+}
+
 int eidos_platform_fast_forward(const EidosPlatform *p)
 {
     const bool *keys;
@@ -1204,7 +1209,7 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
                 f = EIDOS_FAST_FORWARD_X4;
             }
         }
-        return f;
+        return fast_while_map(f);
     }
     /* EIDOS_FAST_UNTIL_BATTLE (the spot editor's Preview in game): as fast
      * as possible until the first battle shows, then the normal speed; =start
@@ -1241,7 +1246,7 @@ int eidos_platform_fast_forward(const EidosPlatform *p)
                 : strcmp(v, "3") == 0 ? EIDOS_FAST_FORWARD_X3
                 : EIDOS_FAST_FORWARD;
         }
-        return env;
+        return env == EIDOS_FAST_FORWARD_MAX ? env : fast_while_map(env);   /* (max: a test's jump) */
     }
 }
 
@@ -1381,10 +1386,10 @@ void eidos_platform_wait_frame(EidosPlatform *p)
     }
 #endif
     p->lag_frames = now > p->next_ns ? (u32)((now - p->next_ns) / step) : 0;
-    /* At 2x a tick lasts half as long. Keep the normal recovery window
-     * (~67 ms) so a slow swap can be caught up with simulation-only ticks
-     * instead of restarting the clock on every draw. */
-    if (now > p->next_ns + (ff == EIDOS_FAST_FORWARD ? 8 : 4) * step) {
+    /* Fast forward's ticks are that much shorter. Keep the normal recovery
+     * window (~67 ms) so a slow swap can be caught up with simulation-only
+     * ticks instead of restarting the clock on every draw. */
+    if (now > p->next_ns + (u64)(ff > 1 && ff < EIDOS_FAST_FORWARD_MAX ? 4 * ff : 4) * step) {
         /* Beyond the recovery window: a breakpoint, a suspended machine or
          * a host that cannot keep up.  Running the backlog would show a
          * burst of fast frames, so the schedule is restarted from now. */
