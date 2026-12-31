@@ -104,7 +104,11 @@ jobs:
           fi
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13750724" >> "$GITHUB_ENV"
       - if: matrix.platform == 'windows'
-        run: rustup target add x86_64-pc-windows-gnu
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends binutils-mingw-w64-x86-64
+          command -v x86_64-w64-mingw32-dlltool
+          rustup target add x86_64-pc-windows-gnu
       - run: python updates/ci_release.py "${{ matrix.platform }}"
         env:
           KANTO_SIGNING_KEY: ${{ matrix.platform == 'windows' && secrets.KANTO_SIGNING_KEY || '' }}
