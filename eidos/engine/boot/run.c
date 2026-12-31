@@ -491,6 +491,8 @@ static int select_campaign(void)
     }
     if (bmap_spots_set_campaign) bmap_spots_set_campaign(campaign);
     eidos_settings_campaign(campaign_id, campaign);
+    bw_mod_net_presence(!strcmp(campaign_id, "kanto") &&
+                        !getenv("EIDOS_NO_PRESENCE") && !getenv("EIDOS_WINDOW_HIDDEN"));
     if (strcmp(bw_save_dir(), *dir ? dir : base)) {
         /* A failed flush must never be retried against the other save. */
         if (bw_arm7_backup_flush() != 0) return -1;

@@ -49,6 +49,18 @@ static NativeSock g_sock[SOCKS_MAX];
 static int g_used[SOCKS_MAX];
 static int g_started;
 
+#if defined(EIDOS_KANTO_CHANNEL) || defined(EIDOS_KANTO_PORTABLE)
+#define KANTO_WSS 1
+typedef struct KantoRelay KantoRelay;
+extern KantoRelay *kanto_relay_open(void);
+extern int kanto_relay_poll(KantoRelay *, int);
+extern int kanto_relay_error(KantoRelay *);
+extern int kanto_relay_send(KantoRelay *, const char *, u32);
+extern int kanto_relay_recv(KantoRelay *, char *, u32);
+extern void kanto_relay_close(KantoRelay *);
+static KantoRelay *g_relay[SOCKS_MAX];
+#endif
+
 static int start(void)
 {
 #if defined(_WIN32)
@@ -116,6 +128,24 @@ u32 w2c_eidos_sock_open(struct w2c_eidos *e)
     return (u32)slot_for(s);
 }
 
+/* Replace the unused socket with the host's WSS transport. No DNS,
+ * TLS handshake or certificate processing runs on the game thread. */
+u32 w2c_eidos_sock_relay(struct w2c_eidos *e, u32 s)
+{
+    (void)e;
+#ifdef KANTO_WSS
+    if (!valid(s) || g_relay[s]) return (u32)-1;
+    g_relay[s] = kanto_relay_open();
+    if (!g_relay[s]) return (u32)-1;
+    ns_close(g_sock[s]);
+    g_sock[s] = NS_INVALID;
+    return 1;
+#else
+    (void)s;
+    return (u32)-1;
+#endif
+}
+
 u32 w2c_eidos_sock_connect(struct w2c_eidos *e, u32 s, u32 addr, u32 port)
 {
     struct sockaddr_in a;
@@ -142,6 +172,9 @@ u32 w2c_eidos_sock_poll(struct w2c_eidos *e, u32 s, u32 for_write)
     if (!valid(s)) {
         return (u32)-1;
     }
+#ifdef KANTO_WSS
+    if (g_relay[s]) return (u32)kanto_relay_poll(g_relay[s], (int)for_write);
+#endif
 #if defined(_WIN32)
     {
         WSAPOLLFD p;
@@ -183,6 +216,9 @@ u32 w2c_eidos_sock_error(struct w2c_eidos *e, u32 s)
     if (!valid(s)) {
         return 1;
     }
+#ifdef KANTO_WSS
+    if (g_relay[s]) return (u32)kanto_relay_error(g_relay[s]);
+#endif
     if (getsockopt(g_sock[s], SOL_SOCKET, SO_ERROR, (char *)&err, &len) != 0) {
         return 1;
     }
@@ -198,6 +234,9 @@ u32 w2c_eidos_sock_send(struct w2c_eidos *e, u32 s, u32 buf, u32 n)
     if (!valid(s) || p == NULL) {
         return (u32)-1;
     }
+#ifdef KANTO_WSS
+    if (g_relay[s]) return (u32)kanto_relay_send(g_relay[s], p, n);
+#endif
 #if defined(_WIN32)
     rc = send(g_sock[s], p, (int)n, 0);
 #else
@@ -218,6 +257,9 @@ u32 w2c_eidos_sock_recv(struct w2c_eidos *e, u32 s, u32 buf, u32 n)
     if (!valid(s) || p == NULL) {
         return (u32)-1;
     }
+#ifdef KANTO_WSS
+    if (g_relay[s]) return (u32)kanto_relay_recv(g_relay[s], p, n);
+#endif
 #if defined(_WIN32)
     rc = recv(g_sock[s], p, (int)n, 0);
 #else
@@ -233,7 +275,15 @@ void w2c_eidos_sock_close(struct w2c_eidos *e, u32 s)
 {
     (void)e;
     if (valid(s)) {
-        ns_close(g_sock[s]);
+#ifdef KANTO_WSS
+        if (g_relay[s]) {
+            kanto_relay_close(g_relay[s]);
+            g_relay[s] = NULL;
+        } else
+#endif
+        {
+            ns_close(g_sock[s]);
+        }
         g_used[s] = 0;
     }
 }

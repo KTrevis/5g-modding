@@ -22,6 +22,7 @@
 #define BW_PORT_MOD_NET_H
 
 /* Shared by peer sessions, public rooms, gifts, world sessions and code lookup. */
+#define BW_MOD_NET_WSS "wss://k5-dashboard.nikev.fr/relay"
 #define BW_MOD_NET_PROTO "k5-net/1"
 
 #include "types.h"
@@ -311,6 +312,9 @@ int  bw_mod_net_pending(void);
  * handler runs on the game's frame, never on a network thread" means.
  */
 void bw_mod_net_frame(void);
+
+/* Enable aggregate presence for the selected campaign on the game thread. */
+void bw_mod_net_presence(int enabled);
 
 /*
  * The peers of the session: how many there are, and a peer's number and

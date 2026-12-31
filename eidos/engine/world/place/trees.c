@@ -425,29 +425,112 @@ static int one_place(const Piece *a, const Piece *b)
     return ox > 0.0f && oz > 0.0f && ox * oz >= 0.25f * place_minf((ax1 - ax0) * (az1 - az0), (bx1 - bx0) * (bz1 - bz0));
 }
 
+#define JOIN_CELL 16.0f                 /* the pieces' search grid, battle units */
+
+typedef struct {
+    float x0, z0;
+    unsigned gw, gh;
+    unsigned *start, *idx;              /* by cell: the pieces whose box begins there, in their order */
+} JoinGrid;
+
+/* A place's column or row, held in the grid. */
+static unsigned join_cell(float at, float from, unsigned n)
+{
+    const float c = floorf((at - from) / JOIN_CELL);
+
+    return c <= 0.0f ? 0u : c >= (float)n ? n - 1u : (unsigned)c;
+}
+
+/* The pieces that can join, by the cell their box begins in.  0: no memory. */
+static int join_grid(const Forest *w, JoinGrid *g)
+{
+    float x1 = -1e30f, z1 = -1e30f;
+    unsigned i, n;
+
+    memset(g, 0, sizeof *g);
+    g->x0 = g->z0 = 1e30f;
+    for (i = 0; i < w->nc; i++) {
+        const Piece *b = &w->pc[w->cidx[i]];
+
+        g->x0 = place_minf(g->x0, b->lo[0]);
+        g->z0 = place_minf(g->z0, b->lo[2]);
+        x1 = place_maxf(x1, b->lo[0]);
+        z1 = place_maxf(z1, b->lo[2]);
+    }
+    /* (a map is some thousand units across; what is further off shares the last cells) */
+    g->gw = w->nc > 0u ? (unsigned)place_minf((x1 - g->x0) / JOIN_CELL, 1023.0f) + 1u : 1u;
+    g->gh = w->nc > 0u ? (unsigned)place_minf((z1 - g->z0) / JOIN_CELL, 1023.0f) + 1u : 1u;
+    n = g->gw * g->gh;
+    g->start = (unsigned *)calloc((size_t)n + 2u, sizeof *g->start);
+    g->idx = (unsigned *)malloc(((size_t)w->nc + 1u) * sizeof *g->idx);
+    if (g->start == NULL || g->idx == NULL) {
+        return 0;
+    }
+#define CELL_OF(b_) (join_cell((b_)->lo[2], g->z0, g->gh) * g->gw + join_cell((b_)->lo[0], g->x0, g->gw))
+    for (i = 0; i < w->nc; i++) {
+        g->start[CELL_OF(&w->pc[w->cidx[i]]) + 2u]++;
+    }
+    for (i = 2u; i < n + 2u; i++) {
+        g->start[i] += g->start[i - 1u];
+    }
+    for (i = 0; i < w->nc; i++) {
+        g->idx[g->start[CELL_OF(&w->pc[w->cidx[i]]) + 1u]++] = i;
+    }
+#undef CELL_OF
+    return 1;
+}
+
+static int by_number(const void *pa, const void *pb)
+{
+    const unsigned a = *(const unsigned *)pa, b = *(const unsigned *)pb;
+
+    return a < b ? -1 : a > b;
+}
+
+/* The pieces after the i-th that stand in its place, in their order; returns their count.  A piece is no wider than
+ * 40 (choose_pieces: the wide ones join nothing), so one that reaches this box begins at most that far before it. */
+static unsigned join_near(const Forest *w, const JoinGrid *g, unsigned i, unsigned *near)
+{
+    const Piece *a = &w->pc[w->cidx[i]];
+    const unsigned cx0 = join_cell(a->lo[0] - 41.0f, g->x0, g->gw), cx1 = join_cell(a->hi[0] + 1.0f, g->x0, g->gw);
+    const unsigned cz0 = join_cell(a->lo[2] - 41.0f, g->z0, g->gh), cz1 = join_cell(a->hi[2] + 1.0f, g->z0, g->gh);
+    unsigned n = 0, cx, cz, q;
+
+    for (cz = cz0; cz <= cz1; cz++) {
+        for (cx = cx0; cx <= cx1; cx++) {
+            for (q = g->start[cz * g->gw + cx]; q < g->start[cz * g->gw + cx + 1u]; q++) {
+                const Piece *b = &w->pc[w->cidx[g->idx[q]]];
+
+                if (g->idx[q] > i && !b->wide && one_place(a, b)) {
+                    near[n++] = g->idx[q];
+                }
+            }
+        }
+    }
+    if (n > 1u) {
+        qsort(near, n, sizeof *near, by_number);
+    }
+    return n;
+}
+
 /* The pieces that stand in one another's place joined into trees, while the tree they make stays no wider than 44: a
  * wall's panel, the sheets over it, the next panel and so on would chain a whole forest's edge into one.  Each tree's
- * box is kept on its first piece. */
-static void join_trees(Forest *w)
+ * box is kept on its first piece; only a piece already gone through has one that grew, so those ahead are looked up
+ * by their own (a forest has 16000 pieces, too many to try each with each).  0: no memory. */
+static int join_trees(Forest *w)
 {
-    unsigned i, j;
-    int k;
+    JoinGrid grid;
+    unsigned *near = (unsigned *)malloc(((size_t)w->nc + 1u) * sizeof *near);
+    unsigned i, j, n;
+    int k, ok = join_grid(w, &grid) && near != NULL;
 
-    for (i = 0; i < w->nc; i++) {
-        const Piece a = w->pc[w->cidx[i]];      /* (as it is now: not its tree's box as that grows) */
+    for (i = 0; ok && i < w->nc; i++) {
+        n = w->pc[w->cidx[i]].wide ? 0u : join_near(w, &grid, i, near);
+        for (j = 0; j < n; j++) {
+            const unsigned ra = tree_root(w->gpar, w->cidx[i]), rb = tree_root(w->gpar, w->cidx[near[j]]);
+            Piece *ga = &w->pc[ra];
+            const Piece *gb = &w->pc[rb];
 
-        for (j = i + 1u; j < w->nc; j++) {
-            const Piece *b = &w->pc[w->cidx[j]], *gb;
-            unsigned ra, rb;
-            Piece *ga;
-
-            if (a.wide || b->wide || !one_place(&a, b)) {
-                continue;
-            }
-            ra = tree_root(w->gpar, w->cidx[i]);
-            rb = tree_root(w->gpar, w->cidx[j]);
-            ga = &w->pc[ra];
-            gb = &w->pc[rb];
             if (ra == rb || place_maxf(ga->hi[0], gb->hi[0]) - place_minf(ga->lo[0], gb->lo[0]) > 44.0f
                 || place_maxf(ga->hi[2], gb->hi[2]) - place_minf(ga->lo[2], gb->lo[2]) > 44.0f) {
                 continue;
@@ -460,6 +543,10 @@ static void join_trees(Forest *w)
             w->gpar[rb] = ra;
         }
     }
+    free(grid.start);
+    free(grid.idx);
+    free(near);
+    return ok;
 }
 
 /* Is the triangle at vertex q of the tree whose first piece is g? */
@@ -587,14 +674,15 @@ void bmap_find_trees(BmapScene *s)
     if (w.par != NULL && w.pcof != NULL && w.vpc != NULL && join_corners(&w) && count_pieces(&w) && measure_pieces(&w)) {
         split_walls(&w);
         choose_pieces(&w);
-        join_trees(&w);
-        list_trees(&w);
-        find_objects(s);
-        if (getenv("BMAP_PLACE_LOG") != NULL) {
-            fprintf(stderr, "bmap: %u trees for the camera's clearance (%u foliage pieces of %u pieces)\n", s->n_trees, w.nc, w.npc);
-        }
-        if (getenv("BMAP_DEBUG_TREES") != NULL) {
-            paint_trees(&w);
+        if (join_trees(&w)) {
+            list_trees(&w);
+            find_objects(s);
+            if (getenv("BMAP_PLACE_LOG") != NULL) {
+                fprintf(stderr, "bmap: %u trees for the camera's clearance (%u foliage pieces of %u pieces)\n", s->n_trees, w.nc, w.npc);
+            }
+            if (getenv("BMAP_DEBUG_TREES") != NULL) {
+                paint_trees(&w);
+            }
         }
     }
     free(w.par);

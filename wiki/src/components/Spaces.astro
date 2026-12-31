@@ -3,10 +3,11 @@ import { visibleDoc } from '../visibleDoc';
 import Icon from './Icon.astro';
 
 interface Props {
-  current: 'guide' | 'modding' | 'download' | 'play';
+  current?: 'guide' | 'modding' | 'download' | 'play';
 }
 const { current } = Astro.props;
-const showDownloads = await visibleDoc('download');
+// Standalone pages outside the launch worker must never expose draft links.
+const showDownloads = current !== undefined && await visibleDoc('download');
 const target = current === 'play' ? '_blank' : undefined;
 ---
 <a class="brand" href="/" aria-label="Home" target={target}>

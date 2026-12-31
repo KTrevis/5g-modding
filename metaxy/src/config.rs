@@ -43,6 +43,9 @@ macro_rules! settings {
 
 settings! {
     bind: String = "0.0.0.0".to_string(), "Address to listen on";
+    [num_args = 0..=1, default_missing_value = "true"] trust_proxy: bool = false, "Trust X-K5-Client-IP from a private reverse proxy";
+    dashboard: String = String::new(), "HTTP dashboard address (empty disables HTTP)";
+    stats_file: String = String::new(), "Aggregate history file (empty keeps stats in memory)";
     port: u16 = 4141, "Plain TCP port (0 picks a free one)";
     [num_args = 0..=1, default_missing_value = "true"] plain: bool = true, "Serve plain TCP (true or false)";
     tls_cert: String = String::new(), "TLS certificate chain, PEM file (with tls_key, turns TLS on)";
@@ -107,8 +110,8 @@ impl Config {
         if self.tls_cert.is_empty() != self.tls_key.is_empty() {
             return Err("tls_cert and tls_key must be set together".into());
         }
-        if !self.plain && !self.tls_enabled() {
-            return Err("no listener: plain is off and TLS is not set".into());
+        if !self.plain && !self.tls_enabled() && self.dashboard.is_empty() {
+            return Err("no listener: configure a dashboard, plain TCP or TLS".into());
         }
         if !(2..=16).contains(&self.air_room) {
             return Err("air_room must be 2 to 16".into());

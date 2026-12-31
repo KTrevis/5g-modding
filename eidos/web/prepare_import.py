@@ -1,5 +1,6 @@
 """Build the local Play installer from native generators and conversion recipes."""
 from hashlib import sha256
+import os
 import io
 import json
 from pathlib import Path
@@ -15,7 +16,7 @@ sys.path[:0] = [str(ROOT / "updates"), str(ROOT / "assets/heartgold")]
 import cache
 
 if __name__ == "__main__" and sys.prefix == sys.base_prefix:
-    sys.exit(subprocess.call([cache.python(), __file__]))
+    sys.exit(subprocess.call([cache.python(), __file__, *sys.argv[1:]]))
 
 import bsdiff4.core
 from PIL import Image
@@ -49,28 +50,15 @@ def artwork(name, data):
     return bytes(result)
 
 
-def build():
-    tools = runpy.run_path(str(ROOT / "eidos/tools/fetch_wasm.py"))
-    sdk = tools["locate"](tools["cache_dir"](None), tools["host_key"]())["WASI_SDK_PREFIX"]
-    subprocess.run([Path(sdk)/"bin/clang", "-O2", "-mexec-model=reactor", "-Iinstall", "-Isdk",
-                    "web/import.c", "install/ndsrom.c", "install/blz.c", "install/sha1.c",
-                    "-o", OUT/"extract.wasm"], cwd=ROOT/"eidos", check=True)
-    package = generators.package_files(json.loads((ROOT/"updates/roms.json").read_bytes()))
-    with zipfile.ZipFile(io.BytesIO(next(iter(package.values())))) as bundle:
-        jobs = json.loads(bundle.read("recipes.json"))
-        for name in bundle.namelist():
-            if name.endswith(".wasm"):
-                (OUT/name).write_bytes(bundle.read(name))
-            elif name.endswith((".glb", ".png")):
-                (OUT/name).write_bytes(artwork(name, bundle.read(name)))
-
-    archive = io.BytesIO()
-    rom_patch.compile_patch(archive)
+def web_recipe(out, path=None):
+    archive = io.BytesIO() if path is None else path
+    if path is None:
+        rom_patch.compile_patch(archive)
     with zipfile.ZipFile(archive) as z:
         recipe = json.loads(z.read("index.json"))
         entries = json.loads(z.read("files.json"))
         for group in recipe["sources"]:
-            (OUT/group).write_bytes(z.read(group))
+            (out/group).write_bytes(z.read(group))
 
     # The worktree uses only the referenced overworld sheets of the HGSS library.
     raw = ROOT/"extract/heartgold/raw"
@@ -86,7 +74,32 @@ def build():
             recipe["files"][name] = ["overworld", len(buffer), len(data), sha256(data).hexdigest()]
             buffer.extend(data)
         ctrl, diff, extra = bsdiff4.core.diff((raw/source["path"]).read_bytes(), bytes(buffer))
-        (OUT/"overworld").write_bytes(struct.pack("<II", len(ctrl), len(diff)) + ctrl + diff + extra)
+        (out/"overworld").write_bytes(struct.pack("<II", len(ctrl), len(diff)) + ctrl + diff + extra)
+    return recipe, entries
+
+
+def build():
+    tools = runpy.run_path(str(ROOT / "eidos/tools/fetch_wasm.py"))
+    sdk = tools["locate"](tools["cache_dir"](None), tools["host_key"]())["WASI_SDK_PREFIX"]
+    subprocess.run([Path(sdk)/"bin/clang", "-O2", "-mexec-model=reactor", "-Iinstall", "-Isdk",
+                    "web/import.c", "install/ndsrom.c", "install/blz.c", "install/sha1.c",
+                    "-o", OUT/"extract.wasm"], cwd=ROOT/"eidos", check=True)
+    package = generators.package_files(json.loads((ROOT/"updates/roms.json").read_bytes()))
+    with zipfile.ZipFile(io.BytesIO(next(iter(package.values())))) as bundle:
+        jobs = json.loads(bundle.read("recipes.json"))
+        for name in bundle.namelist():
+            if name.endswith(".wasm"):
+                (OUT/name).write_bytes(bundle.read(name))
+            elif name.endswith((".glb", ".png")):
+                (OUT/name).write_bytes(artwork(name, bundle.read(name)))
+
+    if inputs := os.environ.get("KANTO_INPUTS"):
+        inputs = Path(inputs)
+        recipe, entries = json.loads((inputs/"web.json").read_bytes())
+        for group in recipe["sources"]:
+            (OUT/group).write_bytes((inputs/group).read_bytes())
+    else:
+        recipe, entries = web_recipe(OUT)
     required = {i for ids in recipe["sources"].values() for i in ids}
     paths = {i[4:] for job in jobs for i in job["inputs"] if i.startswith("raw/")}
     sequel = {}
@@ -107,4 +120,8 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    if len(sys.argv) == 3 and sys.argv[1] == "--export":
+        dest = Path(sys.argv[2])
+        (dest/"web.json").write_text(json.dumps(web_recipe(dest, dest/"recipe.zip")))
+    else:
+        build()

@@ -57,7 +57,7 @@ def container(a, argv):
     if a.kanto_channel:
         # Docker inherits only these public ingestion endpoints. Keep their
         # values out of the command printed by run().
-        for name in ("KANTO_GLITCHTIP_DSN", "KANTO_SENTRY_DSN"):
+        for name in ("KANTO_GLITCHTIP_DSN", "KANTO_GLITCHTIP_HOST", "KANTO_SENTRY_DSN"):
             if name in os.environ:
                 args += ["-e", name]
     for path, mode in mounts:

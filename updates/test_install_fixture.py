@@ -154,6 +154,8 @@ def configure_relay(root, active):
     if insert is None:
         kept.append(b"[network]" + newline)
         insert = len(kept)
+    if active.get("relay_port") == 443:
+        host = "wss://k5-dashboard.nikev.fr/relay"
     kept[insert:insert] = [
         b"relay = " + host.encode() + newline,
         b"relay_port = " + str(active.get("relay_port", 4141)).encode() + newline,

@@ -1,4 +1,7 @@
+import { checkDashboard } from './check-dashboard.mjs';
 import { join } from 'node:path';
 import { checkPublic } from './public-output.mjs';
 
-await checkPublic(join(import.meta.dirname, '../dist'));
+const root = join(import.meta.dirname, '../dist');
+await checkPublic(root);
+await checkDashboard(root);

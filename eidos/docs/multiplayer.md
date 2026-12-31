@@ -11,7 +11,7 @@ game's, as in a Minecraft world opened to LAN.
 
 ## K5 relay compatibility
 
-The default relay is `82.64.155.44:4141` (unencrypted TCP). A custom relay
+K5 releases use `wss://k5-dashboard.nikev.fr/relay` by default. A custom relay
 in Network settings takes priority. This fork sends `k5-net/1` for private sessions, public rooms, world sessions,
 code lookups and Mystery Gifts, regardless of which mods are loaded. The
 client never retries with an upstream protocol. Use a relay that accepts
@@ -372,3 +372,20 @@ screen shows it on the help line.
 with a network of its own: the lobby's checks, the roster, a stranger
 removed, a drop within and past the grace, the pause and the restart, the
 host's own reconnect, the host gone and its timeout, and a removed joiner.
+
+## Kanto presence
+
+While the Kanto campaign is running, Eidos opens a separate connection to
+the selected plain IPv4 relay for the concurrent session count. It sends
+the protocol version and an empty keep-alive every 30 seconds. The relay
+can see the source IP address. Presence sends no name, save or persistent
+identifier. Multiplayer, including joining or leaving a room, uses its own
+connection. Offline play remains available.
+
+Set `EIDOS_NO_PRESENCE=1` before launch to disable presence. Hidden test
+runs skip it. Custom relay hostnames and TLS relays are excluded to avoid
+blocking the frame on DNS or sending plaintext to a TLS endpoint.
+
+The production web player uses a WebSocket after the first rendered
+frame on `/presence`. Multiplayer uses a separate binary WebSocket on `/relay`. The installer
+and dashboard do not count. Closing the game tab ends its session.

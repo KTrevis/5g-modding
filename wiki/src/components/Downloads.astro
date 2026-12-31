@@ -3,7 +3,7 @@ import { visibleDoc } from '../visibleDoc';
 import Icon from './Icon.astro';
 
 const showPlay = await visibleDoc('play');
-const base = (import.meta.env.K5_DOWNLOAD_URL || 'https://mc.nikev.fr').replace(/\/+$/, '');
+const base = (import.meta.env.K5_DOWNLOAD_URL || 'https://github.com/KTrevis/5g-modding/releases/latest/download').replace(/\/+$/, '');
 const builds = [
   ['Windows', '64-bit · Portable', 'windows.zip', 'M3 5l8-1v7H3zM13 4l8-1v8h-8zM3 13h8v7l-8-1zM13 13h8v8l-8-1z'],
   ['macOS', 'Apple silicon', 'macos.zip', 'M5 4h14v12H5zM2 19h20l-1 1H3z'],

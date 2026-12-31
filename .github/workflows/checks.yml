@@ -1,6 +1,6 @@
 name: Offline checks
 
-on: [push, pull_request]
+on: [push, pull_request, workflow_call]
 
 permissions:
   contents: read
@@ -23,3 +23,8 @@ jobs:
         run: python3 translator/translate.py --lang html
       - name: Test native symbol parsing
         run: python3 -m unittest discover -s updates -p test_symbolize.py
+      - name: Test release assembly and restricted SSH publication
+        run: |
+          python3 -m venv "$RUNNER_TEMP/release-tests"
+          "$RUNNER_TEMP/release-tests/bin/pip" install cryptography rich
+          "$RUNNER_TEMP/release-tests/bin/python" -m unittest discover -s updates -p test_ci_release.py

@@ -1,35 +1,40 @@
 [
   {
-    "date": "2026-12-29",
+    "date": "2026-12-31",
     "changes": [
-      "Install K5 separately on Android to keep Eidos.",
-      "Back up old saves before removing the previous app."
+      "Explore the refreshed streets of Vermilion City.",
+      "Fixed windows aboard the S.S. Anne."
     ]
   },
   {
-    "date": "2026-12-28",
+    "date": "2026-12-31",
     "changes": [
-      "HD-2D is back on Android under Display > Lighting."
+      "K5 now counts active games, including solo play.",
+      "Play online together on web and native platforms."
     ]
   },
   {
-    "date": "2026-12-28",
+    "date": "2026-12-31",
     "changes": [
-      "Android now resets the display after you tap Play."
+      "Choose Italian in Options under Game > Language.",
+      "See translator credits when you select a language.",
+      "Fixed flashing dialogue and a crash during travel."
     ]
   },
   {
-    "date": "2026-12-28",
     "changes": [
-      "Android uses original lighting with no HD-2D option.",
-      "Android now accepts Black or White in five languages.",
-      "Explore the redesigned Champion's room."
-    ]
+      "Import a Black 2 or White 2 ROM when prompted.",
+      "Explore Mt. Moon Square and new postgame quests.",
+      "Look for wild Pokémon in towns and along routes."
+    ],
+    "date": "2026-12-29"
   },
   {
-    "date": "2026-12-28",
     "changes": [
-      "Android can now import Black and HeartGold ROMs."
-    ]
+      "Explore Route 28 and Mt. Silver after the League.",
+      "See more scenery on wide screens.",
+      "Fixed a crash when changing maps with a follower."
+    ],
+    "date": "2026-12-29"
   }
 ]

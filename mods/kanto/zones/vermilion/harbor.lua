@@ -6,7 +6,7 @@ local actors, items = require("characters.actors"), require("data.items")
 
 local moves = require("systems.field.field_moves")
 
-actors.place {id = "gym-tree", zone = 545, x = 129, z = 286, sprite = moves.cutTreeSprite, dir = 1,
+actors.place {id = "gym-tree", zone = 545, x = 134, z = 284, sprite = moves.cutTreeSprite, dir = 1,
     when = function() return not state.clearedGymDoor end,
     talk = function(actor)
         if moves.cut(L("harbor.use_cut_on_this_tree"),

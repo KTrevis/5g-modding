@@ -1,4 +1,5 @@
 import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 
 export default defineConfig({
@@ -11,6 +12,7 @@ export default defineConfig({
     '/quality-of-life/navdex/': '/navdex/',
   },
   integrations: [
+    sitemap({ filter: url => !/^\/dashboard\/?$/.test(new URL(url).pathname) }),
     starlight({
       title: 'Guide',
       markdown: { headingLinks: false },

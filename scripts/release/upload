@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Resume an interrupted GitHub upload without replacing an existing download."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+
+def assets():
+    path = f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{os.environ['GITHUB_REF_NAME']}"
+    data = json.loads(subprocess.check_output(["gh", "api", path]))
+    if data["draft"] or data["prerelease"]:
+        raise ValueError("Expected a published stable release")
+    return {entry["name"]: entry["digest"] for entry in data["assets"]}
+
+
+def first_release(digests):
+    tag = "v1.0.0"
+    sha = os.environ["GITHUB_SHA"]
+    repo = os.environ["GITHUB_REPOSITORY"]
+
+    def api(path, *args):
+        return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}", *args]))
+
+    if api("branches/main")["commit"]["sha"] != sha:
+        raise ValueError("main has moved since the tests started")
+    releases = api("releases")
+    if releases:
+        if len(releases) != 1 or releases[0]["tag_name"] != tag or releases[0]["target_commitish"] != sha:
+            raise ValueError("Another release already exists")
+        draft = releases[0]
+    else:
+        if api("git/matching-refs/tags/" + tag):
+            raise ValueError("The first release tag already exists")
+        notes = ("Download the installer for your platform below. "
+                 "See https://k5-wiki.pages.dev/download/ for setup and signing instructions.")
+        subprocess.run(["gh", "release", "create", tag, "--draft", "--target", sha,
+                        "--title", "Kanto v1.0.0", "--notes", notes, *digests], check=True)
+        draft, = api("releases")
+    if (draft["tag_name"] != tag or draft["target_commitish"] != sha or draft["prerelease"]
+            or {a["name"]: a["digest"] for a in draft["assets"]} !=
+               {name: "sha256:" + digest for name, digest in digests.items()}):
+        raise ValueError("First release assets or revision differ from the tested build")
+    if draft["draft"]:
+        if api("git/matching-refs/tags/" + tag):
+            raise ValueError("A tag appeared during upload")
+        published = api(f"releases/{draft['id']}", "-X", "PATCH", "-F", "draft=false")
+        if published["draft"]:
+            raise ValueError("The release is still a draft")
+    if api("git/ref/tags/" + tag)["object"]["sha"] != sha:
+        raise ValueError("Unexpected first release tag target")
+
+
+def upload(first=False):
+    files = [Path(name) for name in ("windows.zip", "macos.zip", "linux.AppImage", "android.apk", "ios.ipa")]
+    checksums = Path("SHA256SUMS")
+    digests = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    checksums.write_text("".join(f"{digest}  {name}\n" for name, digest in digests.items()))
+    digests[checksums.name] = hashlib.sha256(checksums.read_bytes()).hexdigest()
+    if first:
+        return first_release(digests)
+    existing = assets()
+    missing = []
+    for name, digest in digests.items():
+        if name not in existing:
+            missing.append(name)
+        elif existing[name] != "sha256:" + digest:
+            raise ValueError(f"{name} already exists with different content. Publish a new tag.")
+    if missing:
+        subprocess.run(["gh", "release", "upload", os.environ["GITHUB_REF_NAME"], *missing], check=True)
+    published = assets()
+    for name, digest in digests.items():
+        if published.get(name) != "sha256:" + digest:
+            raise ValueError(f"GitHub digest mismatch: {name}")
+
+
+if __name__ == "__main__":
+    upload(first=sys.argv[1:] == ["first"])

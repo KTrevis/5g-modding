@@ -919,6 +919,12 @@ static int sock_connect_to(BwSock s, const char *host, u16 port)
     struct sockaddr_in addr;
     int rc;
 
+#if defined(__wasm__)
+    if (strcmp(host, BW_MOD_NET_WSS) == 0) {
+        return bw_host_sock_relay(s) == 1 && sock_wait(s, BW_MOD_NET_TIMEOUT_MS, 1) == 1 &&
+               bw_host_sock_error(s) == 0 ? 0 : -1;
+    }
+#endif
     if (sock_addr(host, port, &addr) != 0) {
         return -1;
     }
@@ -3669,6 +3675,124 @@ void bw_mod_net_publish(const char *topic, const char *json)
 /* The frame                                                           */
 /* ------------------------------------------------------------------ */
 
+/* A dedicated connection counts a running campaign once, even in multiplayer.
+ * The release host opens WSS asynchronously. Development TCP relays use
+ * numeric addresses only so name resolution never blocks a game frame. */
+static struct {
+    int enabled, connecting;
+    BwSock socket;
+    unsigned long long next_ms, deadline_ms;
+    u32 received;
+    int waiting;
+} presence = { .socket = BW_SOCK_INVALID };
+
+static void presence_close(void)
+{
+    sock_shutdown(presence.socket);
+    presence.socket = BW_SOCK_INVALID;
+    presence.connecting = presence.waiting = 0;
+    presence.received = 0;
+    presence.next_ms = 0;
+}
+
+void bw_mod_net_presence(int enabled)
+{
+    if (!enabled) presence_close();
+    presence.enabled = enabled;
+}
+
+static int presence_send(int opening, unsigned long long now)
+{
+    static const char hello[] = "Y 8\n" BW_MOD_NET_PROTO;
+    const char *packet = opening ? hello : "K 0\n";
+    int size = (int)strlen(packet);
+    int flags = 0;
+#ifdef MSG_NOSIGNAL
+    flags = MSG_NOSIGNAL;
+#endif
+    if (SOCK_SEND(presence.socket, packet, size, flags) != size) return -1;
+    presence.waiting = 1;
+    presence.deadline_ms = now + 10000;
+    presence.next_ms = now + 30000;
+    return 0;
+}
+
+static void presence_frame(void)
+{
+    static const char ack[] = "Y 2\nok";
+    unsigned long long now;
+    BwSock s;
+    if (!presence.enabled) return;
+    now = bw_clock_ns() / 1000000ull;
+    s = presence.socket;
+    if (s == BW_SOCK_INVALID) {
+        struct sockaddr_in addr;
+        if (now < presence.next_ms) return;
+        presence.next_ms = now + 60000;
+        if (g_relay_tls || !g_relay_port || !g_relay[0] || sock_startup() != 0) return;
+#if defined(__wasm__)
+        if (strcmp(g_relay, BW_MOD_NET_WSS) == 0) {
+            s = presence.socket = sock_new();
+            if (s == BW_SOCK_INVALID || sock_set_nonblock(s, 1) != 0 ||
+                bw_host_sock_relay(s) != 1) goto retry;
+            presence.connecting = 1;
+            presence.deadline_ms = now + 10000;
+            return;
+        }
+#endif
+        memset(&addr, 0, sizeof addr);
+        addr.sin_family = AF_INET;
+        addr.sin_port = SOCK_HTONS(g_relay_port);
+        addr.sin_addr.s_addr = SOCK_INET_ADDR(g_relay);
+        if (addr.sin_addr.s_addr == 0xFFFFFFFFu) return;
+        s = presence.socket = sock_new();
+        if (s == BW_SOCK_INVALID || sock_set_nonblock(s, 1) != 0) goto retry;
+#if !defined(_WIN32) && defined(FD_SETSIZE)
+        if (s >= FD_SETSIZE) goto retry;
+#endif
+#ifdef SO_NOSIGPIPE
+        {
+            int yes = 1;
+            if (SOCK_SETSOCKOPT(s, SOL_SOCKET, SO_NOSIGPIPE, SOCK_OPT_VALUE(&yes),
+                                sizeof yes) != 0) goto retry;
+        }
+#endif
+        (void)SOCK_CONNECT(s, (const struct sockaddr *)&addr, (BwSockLen)sizeof addr);
+        presence.connecting = 1;
+        presence.deadline_ms = now + 10000;
+        return;
+    }
+    if (presence.connecting) {
+        int error = 0;
+        BwOptLen len = (BwOptLen)sizeof error;
+        int ready = sock_wait(s, 0, 1);
+        if (!ready && now < presence.deadline_ms) return;
+        if (ready != 1 || SOCK_GETSOCKOPT(s, SOL_SOCKET, SO_ERROR,
+                SOCK_OPT_BACK(&error), &len) != 0 || error) goto retry;
+        presence.connecting = 0;
+        if (presence_send(1, now)) goto retry;
+        return;
+    }
+    if (presence.waiting) {
+        char buf[sizeof ack];
+        u32 n;
+        if (sock_recv_some(s, buf, sizeof ack - 1 - presence.received, &n) < 0 ||
+            memcmp(buf, ack + presence.received, n)) goto retry;
+        presence.received += n;
+        if (presence.received == sizeof ack - 1) {
+            presence.received = 0;
+            presence.waiting = 0;
+        } else if (now >= presence.deadline_ms) goto retry;
+        return;
+    }
+    if (now >= presence.next_ms && presence_send(0, now)) goto retry;
+    return;
+
+retry:
+    presence_close();
+    presence.next_ms = now + 60000;
+}
+
 /*
  * The frame tick: the port's frame hook calls this once a frame.  The
  * queued session events and commands reach the mods' handlers here, on the
@@ -3683,6 +3807,7 @@ void bw_mod_net_frame(void)
     BwModNetQueue out;
 
     net_init();
+    presence_frame();
     bw_mutex_lock(g_lock);
     out = g_q_out;
     g_q_out = g_q_in;
@@ -3791,6 +3916,7 @@ void bw_mod_net_set_relay(const char *host, u16 port)
 
     net_init();
     bw_mutex_lock(g_lock);
+    presence_close();
     /* "tls://relay.example.org": the relay is reached over TLS */
     g_relay_tls = host != NULL && strncmp(host, "tls://", 6) == 0;
     if (g_relay_tls) {
@@ -3799,6 +3925,10 @@ void bw_mod_net_set_relay(const char *host, u16 port)
     }
     copy_text(g_relay, sizeof(g_relay), host);
     g_relay_port = port;
+    if (host && !strcmp(host, BW_MOD_NET_WSS)) {
+        g_relay_port = 443;
+        colon = NULL;
+    }
     /* "relay.example.org:4141": a port written after the name wins (one
      * colon only, so an IPv6 address is left alone) */
     if (colon != NULL && strchr(colon + 1, ':') == NULL && colon[1] != '\0') {

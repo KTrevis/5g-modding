@@ -75,7 +75,10 @@ the integration tests, which use real TCP on local ports.
 metaxy
 ```
 
-This listens on plain TCP, port 4141, on all addresses. Stop it with
+K5 production uses `--plain false --dashboard 0.0.0.0:8081` behind Caddy.
+The binary WebSocket endpoint is `/relay`.
+
+The local command above listens on plain TCP, port 4141, on all addresses. Stop it with
 Ctrl+C: every client gets `E shutdown` first. Sessions live in memory only,
 so a restart forgets them.
 
@@ -267,3 +270,33 @@ spec.
 ## License
 
 MIT (`LICENSE`).
+
+## Kanto player dashboard
+
+Run the statistics API in the relay process with a loopback listener.
+
+```sh
+cargo run --locked -- --dashboard 127.0.0.1:8081 --stats-file dashboard.json
+```
+
+The wiki serves an unlisted page at `/dashboard/` for the live count (refreshed every five seconds),
+the peak since UTC midnight, the all-time peak and the last 24 hours.
+`GET /stats` returns `online`, `peak_today` and `peak_all_time`.
+`GET /stats/history` returns pairs of Unix seconds and concurrent sessions.
+The relay samples every five minutes and at startup and shutdown. It saves
+only aggregates. An abrupt stop can lose the last five minutes of records.
+Without a stats file the records last until restart. HTTP is off by default.
+The relay serves JSON only. CORS allows the wiki origin `https://k5-wiki.pages.dev`.
+The HTTP routes have no authentication. Bind to loopback or use a private
+container network and configure access at the reverse proxy.
+
+A connected Kanto game counts once, including at the title screen, in menus
+and in solo play. This is a count of reporting instances, not verified people.
+Older clients, offline games and clients on other relays are absent.
+The normal relay connection logs can include IP addresses. The dashboard
+never exposes them. See the [wire protocol](docs/SPEC.md#client-to-relay).
+
+The production web player opens a separate WebSocket at `/presence`
+on its first rendered frame. It closes the connection on exit or page
+unload. The browser answers the relay's ping every 30 seconds. Only the
+wiki origin is accepted. An origin check does not authenticate a player.

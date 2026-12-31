@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -125,9 +125,20 @@ for (const { name, slug, tables } of zones) {
   }
 }
 const pokedex = byId.filter(Boolean);
-execFileSync('python3', [join(import.meta.dirname, 'sprites.py'), ...pokedex.map(({ id }) => String(id))], {
-  stdio: 'inherit',
-});
+if (process.env.KANTO_INPUTS) {
+  const sprites = join(root, 'wiki/public/sprites');
+  mkdirSync(sprites, { recursive: true });
+  for (const { id } of pokedex) {
+    for (const ext of ['png', 'gif']) {
+      const file = `${id}.${ext}`;
+      copyFileSync(join(process.env.KANTO_INPUTS, 'sprite-' + file), join(sprites, file));
+    }
+  }
+} else {
+  execFileSync('python3', [join(import.meta.dirname, 'sprites.py'), ...pokedex.map(({ id }) => String(id))], {
+    stdio: 'inherit',
+  });
+}
 for (const mon of pokedex) mon.encounters.sort((a, b) => b.share - a.share);
 
 function writePages(dir, pages) {

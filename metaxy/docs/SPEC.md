@@ -27,14 +27,11 @@ another role of the same service and do keep worlds on disk.)
 
 ## 2. Transport
 
-- One TCP connection per player, kept for the whole session.
-- Plain TCP on port 4141 now. eidos's client speaks plain TCP, so the
-  public relay accepts it.
-- TLS later: eidos will bundle mbedTLS 3.6 with the Let's Encrypt roots
-  built in. Then the public relay also serves TLS 1.3 on port 443 (so
-  school and work firewalls that allow web traffic allow the relay), with a
-  certificate for its domain. Protocol 1 does not change, only the port and
-  the transport. The relay serves either mode, or both on two ports.
+- K5 uses one binary WebSocket per multiplayer session at
+  `wss://k5-dashboard.nikev.fr/relay`. Caddy terminates TLS.
+- Concatenate the binary messages in order. A protocol frame may span
+  messages and a message may contain several protocol frames.
+- Direct TCP listeners remain available for local development.
 
 ## 3. Frames
 
@@ -62,7 +59,8 @@ is not a decimal number, or the length is over the limit in section 6.
 | `A` | `<version> <token> <key> <name>` | join the shared air: a public room of `key` (section 4a) |
 | `D` | `<peer>\n<key>\n<bytes>` | a message: to one peer, or to every other peer when `peer` is 0 |
 | `B` | empty | leave the session |
-| `K` | empty | keep-alive: sent after 20 seconds without any other frame; the relay never answers it |
+| `K` | empty | keep-alive: sent after 20 seconds without any other frame; the relay answers only on presence connections |
+| `Y` | `<version>` | start Kanto presence on a separate connection, first frame only |
 | `Q` | `<peer>` | remove a player (the host only) |
 | `G` | `<version> <language> <game> <date>` | the Mystery Gift events up on that date (section 4b); not in a session |
 
@@ -71,6 +69,7 @@ is not a decimal number, or the length is over the limit in section 6.
 | Type | Payload | Meaning |
 |---|---|---|
 | `C` | `<code>` | the session's code (to the host only, before `W`) |
+| `Y` | `ok` | presence accepted or renewed |
 | `W` | `<peer> <name>` | you are in: your peer number and the name the relay kept |
 | `P` | `<peer> <name>` | a peer joined (also sent once for each player already in the session, after `W`) |
 | `X` | `<peer>` | a peer left or was dropped |
@@ -78,6 +77,12 @@ is not a decimal number, or the length is over the limit in section 6.
 | `E` | `<reason>` | an error; the relay closes the connection after it |
 | `M` | `<method>\n<title>\n<gifts>\n<text>\n<card>` | one Mystery Gift event that is up (section 4b) |
 | `Z` | `<count>` | the end of the events; the relay closes the connection after it |
+
+Presence connections start with `Y 8\nk5-net/1`. Only empty `K` frames
+follow, every 30 seconds. Each request gets `Y 2\nok`. The client allows
+10 seconds for an answer and retries after a minute on failure. The relay
+counts one session until disconnect or idle timeout (default 60 seconds).
+Peer and world connections never add to this count.
 
 Every frame from the relay has a non-empty payload. Released eidos clients
 treat a 0-length frame as a broken stream. The relay accepts 0-length
@@ -290,9 +295,6 @@ word keeps working.
 
 ## 9. Notes
 
-- TLS: plain TCP now; eidos bundles mbedTLS 3.6 (hash-checked, Let's
-  Encrypt ISRG Root X1 and X2 built in, optional system store) later, at
-  medium-high priority, well before a public launch.
 - Keep-alive: `K`, empty, client to relay only, after 20 seconds of client
   silence.
 - Spectators: a later version may add `S <version> <code>`, a

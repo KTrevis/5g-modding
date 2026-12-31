@@ -13,6 +13,7 @@ mod models;
 use mod_folders::disk;
 #[cfg(feature = "onboarding")]
 mod onboarding;
+mod relay;
 mod reports;
 mod roms;
 #[cfg(feature = "onboarding")]
@@ -786,6 +787,11 @@ fn relay(root: &Path, config: &Channel, data: &Release) -> Result<()> {
         }
         lines.push(line);
     }
+    let host = if data.relay_port == Some(443) {
+        relay::URL
+    } else {
+        host
+    };
     let settings = format!(
         "relay = {host}\nrelay_port = {}",
         data.relay_port.unwrap_or(4141)

@@ -99,6 +99,8 @@ BW_WASM_IMPORT(crash_folder) void bw_host_crash_folder(const char *dir, const ch
  * an error (sock_recv's 0: the other end closed); sock_error is SO_ERROR.
  * Addresses are IPv4 in network order, ports in host order. */
 BW_WASM_IMPORT(sock_open) int bw_host_sock_open(void);
+/* Connect an open slot to the fixed, authenticated Kanto WSS endpoint. */
+BW_WASM_IMPORT(sock_relay) int bw_host_sock_relay(int s);
 BW_WASM_IMPORT(sock_connect) int bw_host_sock_connect(int s, unsigned addr, unsigned port);
 BW_WASM_IMPORT(sock_poll) int bw_host_sock_poll(int s, int for_write);
 BW_WASM_IMPORT(sock_error) int bw_host_sock_error(int s);

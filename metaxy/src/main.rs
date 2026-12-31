@@ -42,6 +42,9 @@ async fn main() {
     if let Some(a) = server.tls_addr {
         tracing::info!(addr = %a, mode = "tls", "listening");
     }
+    if let Some(a) = server.dashboard_addr {
+        tracing::info!(addr = %a, mode = "dashboard", "listening");
+    }
     wait_for_stop().await;
     tracing::info!("stopping");
     server.shutdown().await;

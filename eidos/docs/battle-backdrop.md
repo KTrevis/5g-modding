@@ -456,6 +456,9 @@ own, as the compositors' workers do. What runs there keeps to what holds between
 library's file list and formatted output (`sdk/wasm_heap.c`), `bw_shared_lock`. Where the host has no such
 thread, nothing is built ahead.
 
+Fast forward stays at 2x until the battle's map is made. Any faster, the encounter's effect ended first and the game
+stood still for the rest.
+
 `BMAP_PLACE_LOG=1` tells which way each battle's map went. `EIDOS_BMAP_NO_AHEAD=1`, `EIDOS_BMAP_NO_WARM=1` and
 `EIDOS_NO_BESIDE=1` turn the three parts off (`docs/test-switches.md`).
 

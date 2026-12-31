@@ -55,7 +55,7 @@ add_custom_command(OUTPUT "${_lib}"
     COMMAND "${CMAKE_COMMAND}" -E env "KANTO_SENTRY_DSN=$ENV{KANTO_SENTRY_DSN}"
             "KANTO_GLITCHTIP_DSN=$ENV{KANTO_GLITCHTIP_DSN}"
             "${Python3_EXECUTABLE}" "${_core}/build.py" ${_rust_target} "${_lib}" ${_cc} --bundle "${_bundle}"
-    DEPENDS "${_core}/../engine.json" "${CMAKE_BINARY_DIR}/report-config" "${_core}/src/reports.rs" "${_bundle}"
+    DEPENDS "${_core}/../engine.json" "${CMAKE_BINARY_DIR}/report-config" "${_core}/src/relay.rs" "${_core}/src/reports.rs" "${_bundle}"
         "${_core}/src/bootstrap.rs" "${_core}/src/android.rs" "${_core}/src/desktop.rs" "${_core}/../retired.sha256" "${_core}/../../assets/heartgold/obsolete.sha256"
         "${_core}/src/roms.rs" "${_core}/src/groups.rs" "${_core}/src/art.rs" "${_core}/src/generators.rs" "${_core}/src/library.rs" "${_core}/src/models.rs" "${_core}/src/mod_folders.rs" "${_core}/src/launcher.rs" "${_core}/src/onboarding.rs" "${_core}/build.py" "${_core}/Cargo.toml" "${_core}/Cargo.lock" "${_core}/src/lib.rs"
     VERBATIM)

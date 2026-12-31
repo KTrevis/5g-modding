@@ -12,7 +12,7 @@ pub const PROTO: &str = "k5-net/1";
 pub const MAX_NAME: usize = 64;
 
 /// Frame types a client may send.
-const CLIENT_TYPES: &[u8] = b"HJADBKQGNOIVUFLTC";
+const CLIENT_TYPES: &[u8] = b"HJADBKQGNOIVUFLTCY";
 
 /// One frame.
 #[derive(Debug, Clone, PartialEq, Eq)]

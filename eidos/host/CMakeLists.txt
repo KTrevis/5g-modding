@@ -441,8 +441,10 @@ if(EIDOS_KANTO_PORTABLE)
     if(EIDOS_ZIG)
         target_link_options(kanto_launcher PRIVATE -s)
     endif()
-    target_link_libraries(kanto_launcher PRIVATE ${_sdl3} ole32 shell32 uuid comdlg32
+    set(_kanto_runtime
         "${CMAKE_BINARY_DIR}/libkanto_import.a" ws2_32 bcrypt ntdll userenv advapi32 unwind)
+    target_link_libraries(kanto_launcher PRIVATE ${_sdl3} ole32 shell32 uuid comdlg32 ${_kanto_runtime})
+    target_link_libraries(eidos PRIVATE ${_kanto_runtime})
     add_dependencies(eidos kanto_launcher)
     target_compile_definitions(eidos PRIVATE EIDOS_KANTO_PORTABLE)
 endif()

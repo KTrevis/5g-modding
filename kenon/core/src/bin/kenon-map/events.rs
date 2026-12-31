@@ -1385,6 +1385,17 @@ fn a_cave_exit_shows_daylight() {
     }
 
     #[test]
+    fn room_windows_hang_on_the_back_wall() {
+        for plan in pallet_plans().values() {
+            let Some(room) = &plan.room else { continue };
+            for p in plan.props.iter().filter(|p| p.model == 32785 && p.rotation() == 0.) {
+                let row = room.back_row(p.at[0] as usize).unwrap();
+                assert!(p.at[1] < row as f32, "{}: window at {:?} floats", plan.name, p.at);
+            }
+        }
+    }
+
+    #[test]
     fn ss_anne_round_trips_from_all_three_pier_lanes() {
         let plans = pallet_plans();
         validate(&plans).unwrap();

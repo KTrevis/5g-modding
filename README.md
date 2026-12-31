@@ -17,7 +17,7 @@ For multiplayer, see [Local K5 relay](#local-k5-relay).
 | Story notes | [Indigo Plateau](docs/plateau-indigo.md) · [Mt. Silver](docs/mt-silver.md) · [Suicune](docs/suicune.md) |
 | Translation | [Offline editor](translator/README.md) · [Localization guide](mods/kanto/LOCALIZATION.md) |
 | Controllers | [Pairing, drivers and platform support](docs/controllers.md) |
-| Updates | [Game updates](updates/README.md) · [Metaxy relay](metaxy/README.md) |
+| Updates | [Publish a release](updates/DEPLOYMENT.md) · [Game updates](updates/README.md) · [Metaxy relay](metaxy/README.md) |
 
 ## Scripts
 

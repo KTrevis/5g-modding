@@ -1,0 +1,21 @@
+services:
+  metaxy:
+    extends:
+      file: compose.yaml
+      service: metaxy
+    command:
+      - --plain
+      - "false"
+      - --trust-proxy
+      - --dashboard
+      - 0.0.0.0:8081
+      - --stats-file
+      - /var/lib/metaxy/activity/dashboard.json
+    healthcheck:
+      test: ["CMD-SHELL", "test -w /var/lib/metaxy/worlds && test -w /var/lib/metaxy/activity && grep -q '00000000:1F91 00000000:0000 0A' /proc/net/tcp"]
+    ports: !override
+      - "127.0.0.1:8081:8081/tcp"
+
+volumes:
+  worlds:
+  activity:

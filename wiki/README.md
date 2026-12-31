@@ -60,10 +60,19 @@ the Eidos mod checker for SDK initialization and dependency validation.
 ## Downloads
 
 The local Play tab at `/download/` links to the five native installers on
-`https://mc.nikev.fr`. Set `K5_DOWNLOAD_URL` to preview another host.
+the latest stable GitHub release. Set `K5_DOWNLOAD_URL` to preview another host.
 The Linux x86_64 installer uses the case-sensitive filename `linux.AppImage`.
 Keep installers outside `wiki/public/`. Every `npm run build` checks `dist/` for
 local game files, links and symlinks. Run `npm run test:public` to test the guard.
+
+## Player activity
+
+Open `/dashboard/` directly. This static page uses the wiki styles and
+reads the two public statistics endpoints on `https://k5-dashboard.nikev.fr`.
+The relay allows the production wiki origin via CORS. Local and preview
+origins need mock responses. The page has no authentication. Keep it out
+of navigation, the sitemap and Pagefind. Its exact routes bypass the
+launch worker, so it must never include links to draft pages.
 
 ## Browser beta
 
