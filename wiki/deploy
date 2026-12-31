@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+npm run test:public
+npm run build:beta
+exec npm exec --yes --package=wrangler@4.177.0 -- wrangler pages deploy dist-beta --project-name k5-wiki --branch main --commit-dirty=true --commit-message "Publish Kanto wiki"

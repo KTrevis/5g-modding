@@ -1,0 +1,176 @@
+"""GitHub-hosted release stages. Never upload the runner's private working directory."""
+import base64
+from contextlib import contextmanager
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from urllib.request import urlopen
+
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from rich.console import Console
+import ci_inputs
+import native
+import release
+from client_config import check_channel, deploy_home
+from manifest import verify
+
+HOME = deploy_home()
+ROOT = native.ROOT
+OUT = HOME / "build"
+CHANNEL = HOME / "channel.json"
+STAGE = HOME / "stage"
+PUBLIC = STAGE / "packages"
+FILES = STAGE / "installers"
+CONFIG = HOME / "config.json"
+NAMES = ["windows.zip", "macos.zip", "linux.AppImage", "android.apk", "ios.ipa"]
+
+
+def signing_key(config):
+    key = Ed25519PrivateKey.from_private_bytes(base64.b64decode(os.environ.pop("KANTO_SIGNING_KEY"), validate=True))
+    if key.public_key().public_bytes_raw().hex() != config["channel"]["key"]:
+        raise ValueError("Wrong signing key for the installed channel")
+    return key
+
+
+@contextmanager
+def remote(config):
+    with tempfile.TemporaryDirectory() as tmp:
+        key = Path(tmp) / "key"
+        known = Path(tmp) / "hosts"
+        key.write_text(os.environ.pop("KANTO_SSH_KEY").strip() + "\n")
+        key.chmod(0o600)
+        known.write_text(config["known_hosts"])
+        yield ["ssh", "-F", "/dev/null", "-i", str(key), "-oBatchMode=yes", "-oIdentitiesOnly=yes",
+               "-oStrictHostKeyChecking=yes", f"-oUserKnownHostsFile={known}", "-p", str(config["port"]),
+               config["target"]]
+
+
+def init(config):
+    with remote(config) as ssh:
+        raw = subprocess.check_output(ssh + ["inputs"])
+    if hashlib.sha256(raw).hexdigest() != config["inputs"]:
+        raise ValueError("The private input archive changed")
+    ci_inputs.restore(raw, Path(os.environ["KANTO_INPUTS"]))
+    CONFIG.write_text(json.dumps(config))
+    CHANNEL.write_text(json.dumps(config["channel"]))
+    check_channel(CHANNEL)
+
+
+def baseline(config):
+    key = signing_key(config)
+    data = release.build(None, PUBLIC, key, relay_port=config["relay_port"])
+    native.bundle(CHANNEL, OUT, PUBLIC, data)
+    shutil.copyfile(OUT / "onboarding.zip", STAGE / "onboarding.zip")
+
+
+def package(platform, config):
+    FILES.mkdir(parents=True, exist_ok=True)
+    PUBLIC.mkdir(parents=True, exist_ok=True)
+    os.environ.update(KANTO_GLITCHTIP_HOST=config["host"], KANTO_GLITCHTIP_DSN=config["dsn"])
+    number = int(os.environ["GITHUB_RUN_NUMBER"]) + config["offset"]
+    if not 301 < number <= 9999:
+        raise ValueError("Invalid mobile version")
+    if platform == "android":
+        # Sign the non-debuggable release variant with the installed APK's original identity.
+        store = HOME / "android.keystore"
+        with os.fdopen(os.open(store, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as f:
+            f.write(base64.b64decode(os.environ.pop("KANTO_ANDROID_KEYSTORE"), validate=True))
+        os.environ.update(EIDOS_KEYSTORE=str(store), EIDOS_KEY_ALIAS="androiddebugkey",
+                          EIDOS_KEYSTORE_PASSWORD="android", EIDOS_KEY_PASSWORD="android")
+    if platform == "windows":
+        key = signing_key(config)
+    native.clients({platform}, CHANNEL, OUT, mobile_build=number)
+    if platform == "ios":
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp) / "Payload/eidos.app"
+            app.parent.mkdir()
+            shutil.copytree(OUT / "ios/eidos.app", app)
+            subprocess.run(["zip", "-qry", FILES / "ios.ipa", "Payload"], cwd=tmp, check=True)
+        return
+    if platform == "windows":
+        import windows
+        cache = HOME / "cache"
+        host = windows.engine(cache, OUT)
+        data = release.build(host, PUBLIC, key, relay_port=config["relay_port"])
+        data.update(release.windows_packages(PUBLIC, cache, data["mods"]))
+        release.write_manifest(PUBLIC, key, data)
+        release.client_zip(host, FILES / "windows.zip", PUBLIC, key, config["channel"]["url"], cache)
+        return
+    if platform == "android":
+        pkg = release.android_package(PUBLIC, number, False)
+        if pkg["certificate"] != config["certificate"]:
+            raise ValueError("Wrong Android signing certificate")
+        shutil.copyfile(ROOT / "eidos/android/app/build/outputs/apk/release/app-release.apk", FILES / "android.apk")
+    else:
+        if platform == "macos":
+            app = native.mac_app(OUT / "eidos/host")
+            subprocess.run(["ditto", "-c", "-k", "--keepParent", app, FILES / "macos.zip"], check=True)
+        else:
+            app = OUT / "linux/Kanto-Linux-x86_64.AppImage"
+            shutil.copyfile(app, FILES / "linux.AppImage")
+        with zipfile.ZipFile(OUT / "onboarding.zip") as bundle:
+            revision = json.loads(bundle.read("manifest.json"))["release"]["revision"]
+        target, meta = release.desktop_package(PUBLIC, platform, app, revision)
+        pkg = {target: meta}
+    (STAGE / (platform + ".json")).write_text(json.dumps(pkg))
+
+
+def assemble(key, full):
+    data = verify((PUBLIC / "manifest.json").read_bytes(), key.public_key())
+    if data["mods_git"] != os.environ["GITHUB_SHA"]:
+        raise ValueError("Unexpected game revision")
+    if full:
+        for name in NAMES:
+            if not (FILES / name).stat().st_size:
+                raise ValueError(f"Empty installer: {name}")
+        data["android"] = json.loads((STAGE / "android.json").read_bytes())
+        data["desktop"] = {}
+        for platform in ("linux", "macos"):
+            data["desktop"].update(json.loads((STAGE / (platform + ".json")).read_bytes()))
+        if set(data["desktop"]) != {"linux-x86_64", "macos-arm64"} or "engine" not in data["packages"]:
+            raise ValueError("Incomplete native update")
+        release.write_manifest(PUBLIC, key, data)
+    packages = list(data["packages"].values()) + list(data.get("desktop", {}).values())
+    for name in ("android", "windows_ui", "windows_bootstrap", "windows_assets", "maps"):
+        if name in data:
+            packages.append(data[name])
+    for package_info in packages:
+        path = PUBLIC / (package_info["sha256"] + ".zip")
+        if path.stat().st_size != package_info["size"] or hashlib.sha256(path.read_bytes()).hexdigest() != path.stem:
+            raise ValueError("Damaged update package")
+
+
+def publish(config):
+    key = signing_key(config)
+    data = verify((PUBLIC / "manifest.json").read_bytes(), key.public_key())
+    deploy = runpy.run_path(str(ROOT / "scripts/release/deploy"))
+    with remote(config) as ssh:
+        deploy["publish"](ssh, PUBLIC, data, key, None, Console(), restricted=True)
+    with urlopen(config["channel"]["url"] + "/manifest.json", timeout=30) as response:
+        if response.read(2 << 20) != (PUBLIC / "manifest.json").read_bytes():
+            raise ValueError("The public manifest differs from the signed release")
+
+
+if __name__ == "__main__":
+    action = sys.argv[1]
+    HOME.mkdir(parents=True, exist_ok=True)
+    config = json.loads(os.environ.pop("KANTO_CONFIG") if action in ("init", "publish", "assemble") else CONFIG.read_bytes())
+    if action == "init":
+        init(config)
+    elif action == "baseline":
+        baseline(config)
+    elif action == "assemble" and sys.argv[2] in ("full", "content", "check"):
+        assemble(signing_key(config), sys.argv[2] != "content")
+    elif action == "publish":
+        publish(config)
+    elif action in ("windows", "linux", "macos", "ios", "android"):
+        package(action, config)
+    else:
+        sys.exit("Unknown release stage")

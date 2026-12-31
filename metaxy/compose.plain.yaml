@@ -1,0 +1,12 @@
+services:
+  metaxy:
+    extends:
+      file: compose.yaml
+      service: metaxy
+    command: ["--plain", "true"]
+    ports: !override
+      - "${METAXY_LISTEN:-0.0.0.0:4141}:4141/tcp"
+
+volumes:
+  worlds:
+  activity:

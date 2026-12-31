@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Resume an interrupted GitHub upload without replacing an existing download."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+
+
+def assets():
+    path = f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{os.environ['GITHUB_REF_NAME']}"
+    data = json.loads(subprocess.check_output(["gh", "api", path]))
+    if data["draft"] or data["prerelease"]:
+        raise ValueError("Expected a published stable release")
+    return {entry["name"]: entry["digest"] for entry in data["assets"]}
+
+
+def upload():
+    files = [Path(name) for name in ("windows.zip", "macos.zip", "linux.AppImage", "android.apk", "ios.ipa")]
+    checksums = Path("SHA256SUMS")
+    digests = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    checksums.write_text("".join(f"{digest}  {name}\n" for name, digest in digests.items()))
+    digests[checksums.name] = hashlib.sha256(checksums.read_bytes()).hexdigest()
+    existing = assets()
+    missing = []
+    for name, digest in digests.items():
+        if name not in existing:
+            missing.append(name)
+        elif existing[name] != "sha256:" + digest:
+            raise ValueError(f"{name} already exists with different content. Publish a new tag.")
+    if missing:
+        subprocess.run(["gh", "release", "upload", os.environ["GITHUB_REF_NAME"], *missing], check=True)
+    published = assets()
+    for name, digest in digests.items():
+        if published.get(name) != "sha256:" + digest:
+            raise ValueError(f"GitHub digest mismatch: {name}")
+
+
+if __name__ == "__main__":
+    upload()
