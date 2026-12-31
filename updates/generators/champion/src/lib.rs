@@ -7,7 +7,12 @@ fn run(input: &[u8]) -> Option<Vec<u8>> {
     let files = inputs(input)?;
     match files[..] {
         [area, base, black] if area.len() == 4 => {
-            trees::bank(base, word(area, 0)?, |i, _| member(black, i)).ok()
+            let area = word(area, 0)?;
+            let bank = trees::bank(base, area, |i, _| member(black, i)).ok()?;
+            if area == champion::DOOR_BANK {
+                return champion::door_frame(&bank, member(black, champion::LINER)?).ok();
+            }
+            Some(bank)
         }
         // HeartGold's lands. Each holds its model after the collisions.
         [lands] => {

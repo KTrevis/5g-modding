@@ -681,17 +681,83 @@ impl Room {
 
     fn back_row(&self, x: usize) -> Option<usize> {
         let [_, top, _, depth] = self.bounds;
-        (top..top + depth).find(|&z| {
-            !self.cutouts.iter().any(|&[a, b, w, h]| {
-                (a..a + w).contains(&x) && (b..b + h).contains(&z)
-            })
-        })
+        (top..top + depth).find(|&z| !self.cut(x, z))
+    }
+
+    fn cut(&self, x: usize, z: usize) -> bool {
+        self.cutouts
+            .iter()
+            .any(|&[a, b, w, h]| (a..a + w).contains(&x) && (b..b + h).contains(&z))
+    }
+
+    fn has_floor(&self, x: usize, z: usize) -> bool {
+        let [left, top, w, h] = self.bounds;
+        (left..left + w).contains(&x) && (top..top + h).contains(&z) && !self.cut(x, z)
     }
 }
 
+/// Lifts the top of the cabin door leaf (39847) just behind its frame, in tiles.
+const LEAF_RISE: f32 = 0.125;
+
 impl Plan {
+    /// Whether a one-tile door leaf hangs on the back or west wall of the room.
+    /// Like Black's own doors, its tile and warp are inside that wall.
+    fn wall_door(&self, p: &Building) -> bool {
+        let [x, z, w, d] = p.bounds;
+        !p.passable
+            && [w, d] == [1, 1]
+            && matches!(p.model, 39847 | 40985)
+            && (self.side_door([x, z])
+                || p.rotation() == 0.
+                    && !self.hgss_interior()
+                    && self.room.as_ref().is_some_and(|r| r.back_row(x) == Some(z + 1)))
+    }
+
+    /// Black builds the frame of its cabin doors into the map of the ship.
+    fn framed_door(&self, p: &Building) -> bool {
+        p.model == 39847 && self.wall_door(p)
+    }
+
+    /// Plans place a door on the first floor tile. Move its tile and warp back
+    /// into the wall so the player can reach the leaf and walk past it.
+    fn recess_doors(&mut self) {
+        let Some(room) = &self.room else { return };
+        if self.hgss_interior() {
+            return;
+        }
+        for p in &mut self.props {
+            let [x, z, w, d] = p.bounds;
+            if p.passable || [w, d] != [1, 1] || !matches!(p.model, 39847 | 40985) {
+                continue;
+            }
+            let (axis, dx, dz) = match p.rotation() {
+                0. if z > 0 && room.back_row(x) == Some(z) => (1, 0, 1),
+                90. if p.model == 39847 && x > 0 && room.bounds[0] == x => (0, 1, 0),
+                _ => continue,
+            };
+            let wall = [x - dx, z - dz];
+            for warp in self.warps.iter_mut().filter(|w| w.at == [x, z]) {
+                warp.at = wall;
+            }
+            p.bounds = [wall[0], wall[1], 1, 1];
+            // The game opens the leaf when the player goes through.
+            p.static_pose = false;
+            p.at[axis] = wall[axis] as f32 + 0.5;
+        }
+    }
+
+    /// Whether a south exit stands in the wall below the last floor tile, like
+    /// the cabin doors on the near side of HeartGold's S.S. Aqua.
+    fn notch(&self, w: &events::Warp) -> bool {
+        let [x, z] = w.at;
+        w.kind == events::Kind::PadDown
+            && w.width == 1
+            && self.room.as_ref().is_some_and(|r| z > 0 && !r.has_floor(x, z) && r.has_floor(x, z - 1))
+    }
+
     // Align the mesh with the same wall plane as the floor builder. Keep the
-    // logical anchor, warp and collision on the first tile in front of it.
+    // logical anchor and collision on the first tile in front of it, except
+    // for the doors `recess_doors` moved into the wall.
     fn prop_position(&self, p: &Building) -> [f32; 3] {
         let [x, z, _, _] = p.bounds;
         let y = p.elevation + self.level(x, z);
@@ -706,17 +772,21 @@ impl Plan {
         }
         if self.side_door([x, z]) && p.model == 39847 {
             // The same leaf turned a quarter, its hinge to the north.
-            return [x as f32 + 0.03125, y, z as f32 - 0.0625];
+            return [x as f32 + 1.03125, y + LEAF_RISE, z as f32 - 0.0625];
         }
-        if self.hgss_interior() || p.rotation() != 0. || room.back_row(x) != Some(z) {
+        let row = z + usize::from(self.wall_door(p));
+        if self.hgss_interior() || p.rotation() != 0. || room.back_row(x) != Some(row) {
             return original;
         }
-        let wall = z as f32 - mesh::WALL_INSET;
+        let wall = row as f32 - mesh::WALL_INSET;
         match p.model {
             33709 => [p.at[0] - 0.5, y, wall - 0.25],
             // Black supplies the right-hand hinge as the origin of each leaf.
-            39847 => [x as f32 + 1.0625, y, wall + 0.03125],
-            40985 => [x as f32 + 1., y - 0.375, wall + 0.03125],
+            // Its foot is below the origin. Raised, its top reaches the frame.
+            39847 => [x as f32 + 1.0625, y + LEAF_RISE, wall + 0.03125],
+            // Without a frame, its face is level with the wall. Further out,
+            // the opening would show above the leaf.
+            40985 => [x as f32 + 1., y - 0.375, wall - 0.109375],
             // The pane is 2/16 behind the curtain rod.
             53253 | 53254 => [p.at[0], y, wall + 0.1875],
             _ => original,
@@ -725,7 +795,7 @@ impl Plan {
 
     /// Whether a cabin door hangs on the west wall of the room at this tile.
     fn side_door(&self, at: [usize; 2]) -> bool {
-        self.room.as_ref().is_some_and(|room| room.bounds[0] == at[0])
+        self.room.as_ref().is_some_and(|room| room.bounds[0] == at[0] + 1)
             && self.props.iter().any(|p| {
                 p.model == 39847 && p.rotation() == 90. && p.bounds == [at[0], at[1], 1, 1]
             })
@@ -992,6 +1062,7 @@ impl Plan {
             .chain(self.room.iter().flat_map(|r| {
                 [r.floor.as_str(), r.wall.as_str(), mesh::BACKDROP]
                     .into_iter()
+                    .chain(self.props.iter().any(|p| self.framed_door(p)).then_some(mesh::DOOR_FRAME))
                     .chain(r.carpet.as_deref())
                     .chain(r.decor.iter().flat_map(|_| mesh::BOOKS))
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
@@ -1768,7 +1839,8 @@ impl Plan {
             {
                 return Err(format!("Invalid footprint for model {}", p.model).into());
             }
-            if p.passable {
+            // The wall already closes the tile of a recessed door.
+            if p.passable || self.wall_door(p) {
                 continue;
             }
             for row in z..z + d {
@@ -2185,6 +2257,7 @@ fn read_plans(path: &Path) -> Result<BTreeMap<usize, Plan>> {
             }
         }
         plan.expand_room()?;
+        plan.recess_doors();
         if let Some(land) = &plan.hgss_land {
             plan.ground = Some(relief::Relief::imported(&plan.rows, &land.planes));
         }

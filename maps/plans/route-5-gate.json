@@ -21,8 +21,8 @@
   ],
   "props": [
     {"model": 32769, "at": [7.5, 10.5], "bounds": [6, 10, 3, 1], "passable": true},
-    {"model": 40985, "at": [7.5, 2.7], "bounds": [7, 3, 1, 1], "static_pose": true},
-    {"model": 32769, "at": [7.5, 4.5], "bounds": [6, 4, 3, 1], "passable": true, "rotation": 180},
+    {"model": 40985, "at": [7.5, 2.7], "bounds": [7, 3, 1, 1]},
+    {"model": 32769, "at": [7.5, 3.1], "bounds": [6, 3, 3, 1], "passable": true, "rotation": 180},
     {"model": 32805, "at": [3, 2.8], "bounds": [2, 3, 2, 1]},
     {"model": 32787, "at": [3.5, 6.5], "bounds": [2, 6, 3, 1], "rotation": 90},
     {"model": 32776, "at": [11, 2.8], "bounds": [10, 3, 2, 1]},

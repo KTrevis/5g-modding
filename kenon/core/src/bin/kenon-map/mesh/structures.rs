@@ -127,15 +127,69 @@ impl Mesh {
         Ok(())
     }
 
-    /// The dark opening behind a door leaf, one tile along `[dx, dz]`.
+    /// The dark opening behind a leaf on a side wall, one tile along `[dx, dz]`.
     pub(super) fn doorway(&mut self, [x, z]: [f32; 2], [dx, dz]: [f32; 2]) {
+        let [left, right, top] = CABIN_OPENING;
         let point = |u: f32, h: f32| [x + dx * u, h, z + dz * u];
         self.quad(
             BACKDROP,
-            [point(0.06, 0.), point(0.94, 0.), point(0.94, 1.5625), point(0.06, 1.5625)],
+            [point(left, 0.), point(right, 0.), point(right, top), point(left, top)],
             12.,
             12.,
         );
+    }
+
+    /// Black's wooden frame around a cabin door, one tile along `[dx, dz]`.
+    pub(super) fn door_frame(&mut self, [x, z]: [f32; 2], [dx, dz]: [f32; 2]) {
+        let faces = DOOR_FRAME_FACES.map(|face| {
+            let points = face.map(|[u, h, d, _, _]| [x + dx * u - dz * d, h, z + dz * u + dx * d]);
+            (points, face.map(|[_, _, _, s, t]| [s, t]))
+        });
+        self.0.entry(DOOR_FRAME.into()).or_default().extend(faces);
+    }
+
+    /// Low posts on both sides of a notch: the cabin door's frame, cut like the
+    /// near walls of a room so that it does not hide the player.
+    pub(super) fn notch_posts(&mut self, x: f32, z: f32) {
+        let faces = self.0.entry(DOOR_FRAME.into()).or_default();
+        for [a, b] in [[-0.5, CABIN_OPENING[0]], [CABIN_OPENING[1], 1.5]] {
+            let (a, b, far, top) = (x + a, x + b, z + NOTCH_DEPTH, NOTCH_POST);
+            let low = 31.125 - top * 16.;
+            faces.extend([
+                (
+                    [[a, top, far], [b, top, far], [b, top, z], [a, top, z]],
+                    [[23.3125, 23.], [20.3125, 23.], [20.3125, 15.], [23.3125, 15.]],
+                ),
+                (
+                    [[a, 0., far], [b, 0., far], [b, top, far], [a, top, far]],
+                    [[16.5625, 31.125], [22.5625, 31.125], [22.5625, low], [16.5625, low]],
+                ),
+                (
+                    [[b, 0., far], [b, 0., z], [b, top, z], [b, top, far]],
+                    [[17.5, 31.125], [22.5, 31.125], [22.5, low], [17.5, low]],
+                ),
+                (
+                    [[a, 0., z], [a, 0., far], [a, top, far], [a, top, z]],
+                    [[17.5, 31.125], [22.5, 31.125], [22.5, low], [17.5, low]],
+                ),
+            ]);
+        }
+    }
+
+    /// One tile of back wall. A door leaves a hole over the dark backdrop, so
+    /// the player walks into it instead of through a surface.
+    pub(super) fn back_wall(&mut self, material: &str, [x, z]: [f32; 2], opening: Option<[f32; 3]>) {
+        let Some([left, right, top]) = opening else {
+            return self.wall_panel(material, [x, z], [x + 1., z]);
+        };
+        let (left, right) = (left.clamp(x, x + 1.), right.clamp(x, x + 1.));
+        for [a, b, low] in [[x, left, 0.], [left, right, top], [right, x + 1., 0.]] {
+            if a < b {
+                let points = [[a, low, z], [b, low, z], [b, 3.25, z], [a, 3.25, z]];
+                let uv = points.map(|[u, h, _]| [(u - x) * 16., (1. - h / 3.25) * 32.]);
+                self.0.entry(material.into()).or_default().push((points, uv));
+            }
+        }
     }
 
     pub(super) fn wall_step(&mut self, material: &str, x: f32, from: usize, to: usize) {

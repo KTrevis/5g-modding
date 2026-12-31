@@ -168,7 +168,7 @@ local function talk(id)
 end
 
 local gates = {
-    {471,175,130,0,1,4}, {710,7,4,0,-1,1}, {712,12,6,1,0,3}, {495,188,175,-1,0,3},
+    {471,175,130,0,1,4}, {710,7,3,0,-1,1}, {712,12,6,1,0,3}, {495,188,175,-1,0,3},
 }
 for _, g in ipairs(gates) do
     local id,x,z,dx,dz,width = table.unpack(g)

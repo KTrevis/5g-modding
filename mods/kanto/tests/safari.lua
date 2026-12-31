@@ -82,7 +82,7 @@ Mod = {
         end,
         Money = function() return money end,
         MoneySet = function(n) money = n return 0 end,
-        SetTileBlocked = function(x, z, value) assert(x == 6 and z == 4 and value) return true end,
+        SetTileBlocked = function(x, z, value) assert(x == 6 and z == 3 and value) return true end,
         SpeciesLearns = function() return 0 end,
         BadgeHas = function(i) assert(i == 3) return badge end,
         StartFieldMoveCutIn = function(slot) assert(slot == 2) return true end,
@@ -175,7 +175,7 @@ local function step(x, z)
 end
 
 enter(623)
-step(6,5)
+step(6,4)
 assert(money == 499 and not warp and pos.z == 7)
 money, answer = 500, 0
 talk("safari-keeper", 6, 5)
@@ -210,7 +210,7 @@ answer = 1
 enter(623)
 assert(s.safariSteps == 0 and s.safariBalls == 0 and s.gotHM03)
 money = 500
-step(6,5)
+step(6,4)
 assert(warp == 680 and s.safariSteps == 500 and s.safariBalls == 30)
 enter(683)
 bag.full = true

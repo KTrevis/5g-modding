@@ -31,7 +31,7 @@ when the inputs, program and size limit match.
   a change, run `./scripts/maps/kenon-map sync`, then copy the hashes from `kenon-map.json`
   to `recipes.json`. The tests reject any difference between Kenon, the plan
   and the program.
-- The Champion generator also extends terrain banks 282–284 with [tree textures](../kenon/core/src/trees.rs). It reads Black’s terrain archive and adds Floccesy Town’s spring tree from Black 2 NitroFS file 361, member 214, to bank 284. The offline import keeps all three original banks intact.
+- The Champion generator also extends terrain banks 282–284 with [tree textures](../kenon/core/src/trees.rs). It reads Black’s terrain archive and adds Floccesy Town’s spring tree from Black 2 NitroFS file 361, member 214, to bank 284. Bank 282, used by the S.S. Anne, also gets the wood around the Royal Unova’s cabin doors (Black bank 265). The offline import keeps all three original banks intact.
 - The [station generator](generators/station/) builds the hall, platform,
   shared texture bank and two furniture files. The collision masks come
   from the two Saffron plans at build time. The [shared model code](../kenon/core/src/station.rs)

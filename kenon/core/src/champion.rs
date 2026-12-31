@@ -15,6 +15,12 @@ type Quad = ([Point; 4], [[f32; 2]; 4]);
 pub const LAND: usize = 295;
 /// Bank of Black's pond in its archive `a/0/1/4`.
 pub const WATER: usize = 98;
+/// Bank of Black's Royal Unova in the same archive, and the wood around its
+/// cabin doors.
+pub const LINER: usize = 265;
+/// Imported bank of the S.S. Anne, which gets that wood.
+pub const DOOR_BANK: usize = 282;
+pub const DOOR_FRAME: &str = "km265_027";
 
 const NAMES: [(&str, &str); 11] = [
     ("gof_f01", "lgc_f01"),
@@ -261,11 +267,10 @@ fn set(bytes: &[u8]) -> Result<Tex0<'_>> {
     Ok(Tex0::parse(block).ok_or("Invalid TEX0")?)
 }
 
-/// Add white marble and silver to the texture bank `base`. The patterns come
-/// from the League (41), HeartGold's Champion (65) and Black's pond. They keep
-/// their shading and get names of their own beside the other rooms.
-pub fn bank(base: &[u8], league: &[u8], hall: &[u8], water: &[u8]) -> Result<Vec<u8>> {
-    let [base, league, hall, water] = [set(base)?, set(league)?, set(hall)?, set(water)?];
+type Images = BTreeMap<String, g3d::RawTexture>;
+type Colors = BTreeMap<String, g3d::RawPalette>;
+
+fn contents(base: &Tex0) -> Result<(Images, Colors)> {
     let mut images = BTreeMap::new();
     let mut colors = BTreeMap::new();
     for (i, t) in base.textures.iter().enumerate() {
@@ -274,6 +279,26 @@ pub fn bank(base: &[u8], league: &[u8], hall: &[u8], water: &[u8]) -> Result<Vec
     for (i, p) in base.palettes.iter().enumerate() {
         colors.insert(p.name.clone(), base.raw_palette(i).ok_or("Missing base palette")?);
     }
+    Ok((images, colors))
+}
+
+/// Add the wood around Black's cabin doors to the texture bank `base`.
+pub fn door_frame(base: &[u8], liner: &[u8]) -> Result<Vec<u8>> {
+    let (base, liner) = (set(base)?, set(liner)?);
+    let (mut images, mut colors) = contents(&base)?;
+    let i = liner.textures.iter().position(|t| t.name == "maq_rm02").ok_or("Missing door frame")?;
+    images.insert(DOOR_FRAME.into(), liner.raw_texture(i).ok_or("Missing door frame pixels")?);
+    let palette = liner.standalone_palette(i).ok_or("Missing door frame palette")?;
+    colors.insert(format!("{DOOR_FRAME}_pl"), palette);
+    texset::encode(&images, &colors, true)
+}
+
+/// Add white marble and silver to the texture bank `base`. The patterns come
+/// from the League (41), HeartGold's Champion (65) and Black's pond. They keep
+/// their shading and get names of their own beside the other rooms.
+pub fn bank(base: &[u8], league: &[u8], hall: &[u8], water: &[u8]) -> Result<Vec<u8>> {
+    let [base, league, hall, water] = [set(base)?, set(league)?, set(hall)?, set(water)?];
+    let (mut images, mut colors) = contents(&base)?;
     // Shadow, mid tone and highlight of each surface.
     const MARBLE: [u32; 3] = [0x39415a, 0xa4acc0, 0xffffff];
     const PAVING: [u32; 3] = [0x6a7288, 0xc0c6d4, 0xf2f4fa];
