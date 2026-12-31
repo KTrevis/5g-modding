@@ -31,6 +31,7 @@
  * after every mod's lines.
  */
 #include "mod_manifest_file.h"
+#include "mod_strings.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -507,7 +508,6 @@ static void fill_blanks(const u32 *banks, u32 nbanks)
 void bw_text_from_apply(void)
 {
     static const u32 banks[] = { BANK_USED, BANK_MCAPS, BANK_ARTICLE, BANK_PLURAL, BANK_HEIGHT, BANK_WEIGHT };
-    const char *code = game_code();
     u32 nbanks = sizeof banks / sizeof banks[0], m, b;
 
     bw_vfs_lines_clear();
@@ -521,6 +521,7 @@ void bw_text_from_apply(void)
             continue;
         }
         mod_lang(root, lang);
+        const char *code = bw_catalog_language(root);
         if (strcmp(lang, code) == 0) {
             continue;                   /* (written in the game's language) */
         }

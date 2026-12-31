@@ -45,7 +45,7 @@ def check(root):
 
 def export(root, base, language, write):
     catalog = root / f"strings.{language}.txt"
-    translated = read(catalog)
+    translated = read(catalog) if catalog.exists() else {}
     banks = {}
     for key, value in translated.items():
         if key not in base:
@@ -61,7 +61,12 @@ def export(root, base, language, write):
         elif set(re.findall(r"\{\d+\}", value)) != set(re.findall(r"\{\d+\}", base[key])):
             raise ValueError(f"{key}: changed placeholders")
     changes = {}
-    for bank in sorted({key.split(".")[1] for key in base if key.startswith("msg.")}):
+    bank_ids = {key.split(".")[1] for key in base if key.startswith("msg.")}
+    for path in (root / "a/0/0/2").glob(f"*.{language}.msg"):
+        bank = path.name.split(".")[0]
+        if bank.isdigit() and path.read_text(encoding="utf-8").startswith(HEADER):
+            bank_ids.add(bank)
+    for bank in sorted(bank_ids):
         path = root / f"a/0/0/2/{bank}.{language}.msg"
         old = path.read_text(encoding="utf-8") if path.exists() else None
         new = HEADER + "".join(banks[bank]) if bank in banks else None
@@ -70,7 +75,7 @@ def export(root, base, language, write):
         if new != old:
             changes[path] = new
     if changes and not write:
-        raise ValueError(f"Run tools/localize.py --export {language} to update native translations")
+        raise ValueError(f"Run tools/localize.py --sync to update native translations for {language}")
     for path, content in changes.items():
         if content is None:
             path.unlink()
@@ -78,12 +83,27 @@ def export(root, base, language, write):
             path.write_text(content, encoding="utf-8")
 
 
+def sync(root, base, write=False):
+    """Report the effective catalog for each cartridge and reconcile generated banks."""
+    active = {}
+    for lang in LANGUAGES:
+        active[lang] = lang if (root / f"strings.{lang}.txt").is_file() else "en"
+        export(root, base, lang, write)
+    return active
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--export", choices=LANGUAGES, help="update native banks for this language")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--export", choices=LANGUAGES, help="update native banks for one catalog")
+    mode.add_argument("--sync", action="store_true", help="rebuild banks and remove obsolete generated translations")
     args = parser.parse_args()
     base = check(ROOT)
-    for lang in ([args.export] if args.export else LANGUAGES):
-        if args.export or (ROOT / f"strings.{lang}.txt").exists():
-            export(ROOT, base, lang, lang == args.export)
+    if args.export:
+        if not (ROOT / f"strings.{args.export}.txt").is_file():
+            parser.error(f"Missing strings.{args.export}.txt")
+        export(ROOT, base, args.export, True)
+    else:
+        active = sync(ROOT, base, args.sync)
+        print("Cartridge → Kanto: " + ", ".join(f"{rom} → {lang}" for rom, lang in active.items()))
     print(f"Kanto: {len(base)} strings checked")

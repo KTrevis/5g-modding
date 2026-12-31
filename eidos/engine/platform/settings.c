@@ -25,6 +25,7 @@
 #include "input.h"
 #include "mod_net.h"
 #include "mod_menu.h"
+#include "mod_strings.h"
 #include "mp.h"
 #include "mod_panel_draw.h"
 #include "plat_save.h"
@@ -157,6 +158,8 @@ static const EidosOption k_options[EIDOS_OPT_COUNT] = {
       0, k_game_sounds, "", 0, NULL },
     { "Game", "save_before_ir", "Save before IR", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
       0, k_game_ir, "", 0, NULL },
+    { "Kanto", "language", "LANGUAGE", EIDOS_OPTKIND_CHOICE, 0, BW_LANG_COUNT - 1, 1,
+      BW_LANG_AUTO, bw_catalog_codes, "", 0, NULL },
 };
 
 /* sdk/game_options.c: the save's own block (not linked into a program without the game) */

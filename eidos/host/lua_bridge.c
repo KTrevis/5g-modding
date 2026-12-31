@@ -116,6 +116,13 @@ static u32 send_command(int kind, LuaPaint *cmd, const EidosUiCtx *ctx)
     return result;
 }
 
+const char *bw_catalog_language(const char *root)
+{
+    LuaPaint cmd = {0};
+    snprintf(cmd.root, sizeof cmd.root, "%s", root);
+    return module_string(send_command(LUA_CATALOG_LANGUAGE, &cmd, NULL));
+}
+
 const char *bw_mod_strings_get(const char *root, const char *key)
 {
     LuaPaint cmd = {0};

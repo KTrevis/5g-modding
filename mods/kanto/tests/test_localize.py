@@ -19,6 +19,20 @@ class CatalogTest(unittest.TestCase):
         self.banks = self.root / "a/0/0/2"
         shutil.copytree(localize.ROOT / "a/0/0/2", self.banks)
 
+    def test_kanto_machine_numbers(self):
+        tables = localize.ROOT / "eidos/tables"
+        items = localize.read(tables / "machine_items.txt")
+        moves = localize.read(tables / "machine_moves.txt")
+        self.assertEqual(items.keys(), moves.keys())
+        self.assertEqual(len(items), len(set(items.values())))
+        for machine, item in items.items():
+            with self.subTest(machine=machine):
+                self.assertGreaterEqual(int(machine.removeprefix("TM")), 96)
+                # The bag appends the localized move name to the item name.
+                self.assertEqual(self.base[f"msg.54.{item}"], machine)
+                self.assertTrue(self.base[f"msg.279.{item}"].startswith(f"a {machine} ("))
+                self.assertTrue(self.base[f"msg.280.{item}"].startswith(f"{machine}s ("))
+
     def test_partial_translation(self):
         self.catalog.write_text("intro.1_yo_2_gramps_isnt_around = {2}, hello! — {1}\n"
                                 "msg.44.33 = Greetings!{BE01}\nmsg.44.34 =\n")
@@ -30,6 +44,24 @@ class CatalogTest(unittest.TestCase):
         localize.export(self.root, self.base, "fr", True)
         self.assertFalse(path.exists())
         self.assertEqual(localize.read(self.banks / "44.msg")["33"], self.base["msg.44.33"])
+
+    def test_language_fallback_and_removal(self):
+        for path in self.banks.glob("*.it.msg"):
+            path.unlink()
+        english = (self.banks / "44.msg").read_bytes()
+        italian = self.root / "strings.it.txt"
+        italian.write_text("msg.44.33 = Ciao!{BE01}\n")
+        active = localize.sync(self.root, self.base, True)
+        self.assertEqual(active, {"en": "en", "it": "it", "fr": "en", "de": "en", "es": "en"})
+        self.catalog.write_text("msg.44.33 = Bonjour !{BE01}\n")
+        self.assertEqual(localize.sync(self.root, self.base, True)["fr"], "fr")
+        self.catalog.unlink()
+        with self.assertRaisesRegex(ValueError, "--sync"):
+            localize.sync(self.root, self.base)
+        self.assertEqual(localize.sync(self.root, self.base, True)["fr"], "en")
+        self.assertFalse((self.banks / "44.fr.msg").exists())
+        self.assertEqual(localize.read(self.banks / "44.it.msg")["33"], "Ciao!{BE01}")
+        self.assertEqual((self.banks / "44.msg").read_bytes(), english)
 
     def test_invalid_translations(self):
         for line in ("msg.44.0 = Hello", "msg.44.33 = Hello", "intro.1_yo_2_gramps_isnt_around = {2}",

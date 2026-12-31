@@ -1,8 +1,29 @@
 # Translating Kanto
 
+## Switch languages while playing
+
+Open **Options → Game → LANGUAGE**. Use Left or Right and close
+settings to apply the choice. The profile remembers it in `settings.ini`.
+**Automatic** follows the Black or White cartridge and falls back to English
+when no matching catalog is installed. **English** and **Italiano** override
+only Kanto text. The original game and other mods keep their own language.
+A language change refreshes the campaign's Lua labels and text banks without
+restarting the game. A suspended scene defers the Lua refresh until it ends.
+
+## Enable or remove a language
+
+Keep drafts outside the mod. To enable French, copy the reviewed
+`strings.fr.txt` into this directory. To disable it, move the file back out.
+Run `python3 mods/kanto/tools/localize.py --sync` from the repository root
+after either change. This updates all native banks and removes obsolete
+generated translations. Run without arguments to check the files and print
+the cartridge-to-catalog mapping. Restart the game to discover newly installed catalogs.
+
+## Catalog format
+
 Use [strings.txt](strings.txt) as the English reference. Add translated lines to
 `strings.fr.txt`, `strings.de.txt`, `strings.it.txt`, `strings.es.txt` or
-`strings.en.txt` in this directory. Eidos uses the cartridge language.
+`strings.en.txt` in this directory. The selector lists installed languages.
 An absent or empty entry falls back to the original. A partial catalog works.
 
 ```ini

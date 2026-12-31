@@ -11,6 +11,8 @@
 
 #include "port_test.h"
 #include "settings.h"
+#include "install.h"
+#include "mod_strings.h"
 #include "settings_ui.h"
 
 void bw_set_save_dir(const char *path);   /* sdk/save.h */
@@ -444,6 +446,37 @@ int main(void)
     row(0);
     BW_CHECK_EQ("in game: it opens where it was left", strcmp(g_label, "Extras"), 0);
     eidos_sui_leave();
+    /* Kanto alone gets a catalog selector. Switch on exit and persist the
+     * choice by language code, independent of which catalogs are installed. */
+    const char *root = "test_settings_ui_tmp";
+    BW_REQUIRE("catalog directory", bw_mkdirs_utf8(root) == 0);
+    FILE *it = fopen("test_settings_ui_tmp/strings.it.txt", "wb");
+    BW_REQUIRE("Italian catalog", it && fputs("sample = Ciao\n", it) >= 0 && !fclose(it));
+    bw_catalog_open(root, BW_LANG_AUTO);
+    eidos_sui_enter();
+    press(R);
+    for (i = 0; i < 5; i++) press(DOWN);
+    row(eidos_sui_cursor_row());
+    BW_CHECK_EQ("campaign language", strcmp(g_label, "LANGUAGE"), 0);
+    BW_CHECK_EQ("default follows ROM", strcmp(g_value, "Automatic"), 0);
+    press(LEFT);
+    row(eidos_sui_cursor_row());
+    BW_CHECK_EQ("skip missing languages", strcmp(g_value, "Italiano"), 0);
+    press(RIGHT);
+    BW_CHECK_EQ("wrap to auto", eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE), BW_LANG_AUTO);
+    press(RIGHT);
+    BW_CHECK_EQ("force English", eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE), BW_LANG_EN);
+    press(RIGHT);
+    BW_CHECK_EQ("pending until close", strcmp(bw_catalog_language(root), "en"), 0);
+    eidos_sui_leave();
+    BW_CHECK_EQ("Italian catalog loaded", strcmp(bw_mod_strings_get(root, "sample"), "Ciao"), 0);
+    BW_CHECK_EQ("other mods keep ROM language", strcmp(bw_catalog_language("other"), "en"), 0);
+    eidos_settings_load();
+    BW_CHECK_EQ("preserve selection", eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE), BW_LANG_IT);
+    remove("test_settings_ui_tmp/strings.it.txt");
+    bw_catalog_open(root, BW_LANG_IT);
+    BW_CHECK_EQ("removed catalog falls back", strcmp(bw_catalog_language(root), "en"), 0);
+    bw_catalog_open(NULL, BW_LANG_AUTO);
     bw_ingame_settings_end();
     eidos_sui_enter();
     BW_CHECK_EQ("at the title: seven tabs again", eidos_sui_tab_count(), 7);

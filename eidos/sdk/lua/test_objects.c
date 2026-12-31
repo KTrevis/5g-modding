@@ -557,6 +557,7 @@ int bw_mod_loader_lua(u32 slot, BwModLua *out)
     *out = (BwModLua){1, "./main.lua", ".", "Objects", "objects", NULL, NULL};
     return 1;
 }
+const char *bw_catalog_language(const char *root) { (void)root; return "en"; }
 const char *bw_mod_strings_get(const char *root, const char *key)
 {
     (void)root;

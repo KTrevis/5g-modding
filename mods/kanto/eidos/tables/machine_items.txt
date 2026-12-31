@@ -1,4 +1,4 @@
-# Kanto TM34 (Rock Tomb). Keep Unova TM34 intact.
+# Kanto adds machines after Black's TM95. Display the same numbers in the catalog.
 TM96 = 628
 TM97 = 630
 TM98 = 631

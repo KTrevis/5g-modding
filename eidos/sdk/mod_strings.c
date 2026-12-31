@@ -44,6 +44,7 @@
 #include <string.h>
 
 #include "mod_strings.h"
+#include "plat_dir.h"
 #include "plat_thread.h"
 #include "types.h"
 
@@ -76,6 +77,52 @@ const char *bw_mod_lang_code(void)
     }
     return "en";
 }
+
+const char *const bw_catalog_codes[BW_LANG_COUNT] = { "auto", "en", "it", "fr", "de", "es" };
+static char campaign_root[STRINGS_ROOT_MAX];
+static int installed[BW_LANG_COUNT];
+static int selected;
+
+int bw_catalog_available(int choice)
+{
+    return choice >= 0 && choice < BW_LANG_COUNT && installed[choice];
+}
+
+int bw_catalog_select(int choice)
+{
+    int next = bw_catalog_available(choice) ? choice : BW_LANG_AUTO;
+    int changed = selected != next;
+    selected = next;
+    return changed;
+}
+
+void bw_catalog_open(const char *root, int choice)
+{
+    char path[STRINGS_ROOT_MAX + 32];
+    memset(installed, 0, sizeof installed);
+    campaign_root[0] = 0;
+    selected = BW_LANG_AUTO;
+    if (!root || !*root || strlen(root) >= sizeof campaign_root) return;
+    snprintf(campaign_root, sizeof campaign_root, "%s", root);
+    installed[BW_LANG_AUTO] = installed[BW_LANG_EN] = 1;
+    for (int i = BW_LANG_IT; i < BW_LANG_COUNT; i++) {
+        snprintf(path, sizeof path, "%s/strings.%s.txt", root, bw_catalog_codes[i]);
+        installed[i] = bw_plat_path_kind(path) == BW_PATH_FILE;
+    }
+    bw_catalog_select(choice);
+}
+
+const char *bw_catalog_language(const char *root)
+{
+    const char *code = bw_mod_lang_code();
+    if (!*campaign_root || !root || strcmp(root, campaign_root)) return code;
+    if (selected != BW_LANG_AUTO) return bw_catalog_codes[selected];
+    for (int i = BW_LANG_EN; i < BW_LANG_COUNT; i++) {
+        if (installed[i] && !strcmp(code, bw_catalog_codes[i])) return code;
+    }
+    return "en";
+}
+
 
 /* ------------------------------------------------------------------ */
 /* One file                                                            */
@@ -299,7 +346,7 @@ static u32       g_epoch;
  * full.  Under the shared lock. */
 static StrTable *table_of(const char *root)
 {
-    const char *lang = bw_mod_lang_code();
+    const char *lang = bw_catalog_language(root);
     StrTable *t = NULL;
     char path[STRINGS_ROOT_MAX + 32];
     u32 i;
@@ -309,12 +356,12 @@ static StrTable *table_of(const char *root)
         return NULL;
     }
     for (i = 0; i < g_table_count; i++) {
-        if (strcmp(g_tables[i].root, root) == 0) {
+        if (strcmp(g_tables[i].root, root) == 0 && !strcmp(g_tables[i].lang, lang)) {
             t = &g_tables[i];
             break;
         }
     }
-    if (t != NULL && t->epoch == g_epoch && strcmp(t->lang, lang) == 0) {
+    if (t != NULL && t->epoch == g_epoch) {
         return t;
     }
     if (t == NULL) {

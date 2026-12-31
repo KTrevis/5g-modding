@@ -42,6 +42,7 @@ const char *lua_command(int kind)
     static u8 rgba[LUA_IMAGE_SIDE * LUA_IMAGE_SIDE * 4];
     if (kind == LUA_RGBA_BUFFER) return (const char *)rgba;
     if (kind == LUA_STRING) return bw_mod_strings_get(cmd.root, cmd.text);
+    if (kind == LUA_CATALOG_LANGUAGE) return bw_catalog_language(cmd.root);
     if (kind == LUA_MEASURE) {
         cmd.w = ui_text_w(cmd.text, cmd.font);
         return NULL;

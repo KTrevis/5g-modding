@@ -5,6 +5,10 @@
 
 #include "sui.h"
 
+extern void bw_text_from_apply(void);
+extern void bw_lua_sync(u32 frame) __attribute__((weak));
+extern void eidos_ui_data_changed(void) __attribute__((weak));
+
 extern const char *eidos_settings_net_name(void);
 extern void        eidos_settings_net_text_cancel(void);
 
@@ -193,6 +197,12 @@ void eidos_sui_leave(void)
         g_sui.mods_open = 0;
     }
     eidos_settings_commit();
+    if (bw_catalog_select(eidos_settings_get(EIDOS_OPT_KANTO_LANGUAGE))) {
+        bw_vfs_flush_path("a/0/0/2");
+        bw_text_from_apply();
+        if (eidos_ui_data_changed) eidos_ui_data_changed();
+        if (bw_lua_sync) bw_lua_sync(0);
+    }
 }
 
 /*

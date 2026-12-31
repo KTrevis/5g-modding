@@ -143,6 +143,8 @@ typedef struct {
     Watch *watch;
     u64 generation;
     u32 last_poll;
+    char language[3];
+    int language_changed;
     char name[80];
     BwLuaError error;
 } Slot;
@@ -1262,9 +1264,21 @@ void bw_lua_sync(u32 frame)
             slot->generation = mod.generation;
             slot->last_poll = frame - 12;
         }
+        /* Explicit sync after closing Settings. Rebuild cached Lua labels via
+         * the normal hot reload, preserving session data and other mods. */
+        if (frame == 0 || !slot->language[0]) {
+            const char *language = bw_catalog_language(mod.root);
+            if (strcmp(language, slot->language)) {
+                snprintf(slot->language, sizeof slot->language, "%s", language);
+                slot->language_changed = slot->live != NULL;
+            }
+        }
         /* A suspended Lua stack cannot migrate to a new VM. */
         if (slot->live && slot->live->defer_reload) continue;
-        if (frame - slot->last_poll >= 12) {
+        if (slot->language_changed) {
+            slot->language_changed = 0;
+            reload(slot, &mod);
+        } else if (frame - slot->last_poll >= 12) {
             slot->last_poll = frame;
             if (changed(slot->watch)) reload(slot, &mod);
         }

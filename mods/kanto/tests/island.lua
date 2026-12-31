@@ -210,4 +210,4 @@ for i, count in ipairs({4,6,2,3,1,2,3,2,2}) do
     actor.talk(actor)
     assert(not battle)
 end
-print("Route 21, Surf, fossils, TM35 and Cinnabar trades OK")
+print("Route 21, Surf, fossils, TM118 and Cinnabar trades OK")

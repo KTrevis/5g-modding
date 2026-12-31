@@ -177,4 +177,4 @@ state.beatGarden1 = nil
 step(7,42)
 talk("beatGarden1")
 assert(starts.Fern == 2)
-print("Celadon Gym: Cut, seven trainers, Erika, badge and TM21 retries OK")
+print("Celadon Gym: Cut, seven trainers, Erika, badge and TM104 retries OK")

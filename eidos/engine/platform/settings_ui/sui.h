@@ -16,6 +16,7 @@
 #include <string.h>
 #include "../settings.h"
 #include "mod_menu.h"
+#include "mod_strings.h"
 #include "vfs.h"
 #include "mod_net.h"
 #include "mod_title.h"

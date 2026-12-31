@@ -32,6 +32,8 @@ int bw_mod_loader_lua(u32 slot, BwModLua *out)
     return 1;
 }
 
+static const char *catalog = "en";
+const char *bw_catalog_language(const char *root) { (void)root; return catalog; }
 const char *bw_mod_strings_get(const char *root, const char *key)
 {
     CHECK(!strcmp(root, "."));
@@ -66,6 +68,10 @@ int main(void)
     CHECK(bw_lua_log(0)->slot == 1 && strstr(bw_lua_log(0)->text, "second.lua:2: ready  42"));
     CHECK(bw_lua_eval(1, "Mod.Session") && strstr(bw_lua_log(0)->text, "{count=42}"));
     CHECK(bw_lua_eval(0, "Mod.Session.count, false, 3") && !strcmp(bw_lua_log(0)->text, "= nil, false, 3"));
+    CHECK(bw_lua_eval(0, "Mod.Session.pending = 7; cached = true"));
+    catalog = "it";
+    bw_lua_sync(0);
+    CHECK(bw_lua_eval(0, "assert(cached == nil and Mod.Session.pending == 7); Mod.Session.pending = nil"));
     CHECK(bw_lua_eval(1, "Mod.Session.count = 43"));
     CHECK(bw_lua_eval(1, "return Mod.Session.count") && !strcmp(bw_lua_log(0)->text, "= 43"));
     CHECK(bw_lua_eval(0, "assert(not os and not io and not debug and not load and not pcall)"));

@@ -172,4 +172,4 @@ for _, x in ipairs({13,17}) do
     assert(interact({zone = 477, x = x, z = 24}))
     finish()
 end
-print("Saffron Gym: seven trainers, sight, rotation, Sabrina, badge, TM46, retries and reloads OK")
+print("Saffron Gym: seven trainers, sight, rotation, Sabrina, badge, TM109, retries and reloads OK")

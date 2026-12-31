@@ -27,6 +27,7 @@ int bw_mod_loader_lua(u32 slot, BwModLua *out)
     return 1;
 }
 
+const char *bw_catalog_language(const char *root) { (void)root; return "en"; }
 const char *bw_mod_strings_get(const char *root, const char *key)
 {
     CHECK(!strcmp(root, ".") && !strcmp(key, "title"));

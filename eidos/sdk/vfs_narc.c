@@ -35,6 +35,7 @@
 
 #include "port.h"
 #include "vfs.h"
+#include "mod_strings.h"
 #include "region_assets.h"
 #include "plat_dir.h"
 #include "plat_thread.h"
@@ -381,6 +382,7 @@ typedef struct Collect {
     u32         mod;
     const char *dir;
     int         error;
+    const char *language;
 } Collect;
 
 /*
@@ -417,26 +419,11 @@ static int member_index(const char *name, u32 *index)
     return 1;
 }
 
-extern int bw_lang_language(void) __attribute__((weak));   /* sdk/langmap.c */
-
-/* The game's language as a line file names it: `en`, `fr`, `de`, `it`,
- * `es` (src/game/version.h: 2, 3, 5, 4, 7). */
-static const char *game_lang_code(void)
-{
-    switch (bw_lang_language != NULL ? bw_lang_language() : 2) {
-    case 3: return "fr";
-    case 4: return "it";
-    case 5: return "de";
-    case 7: return "es";
-    }
-    return "en";
-}
-
 /* `<digits>.msg`: lines for text bank `<digits>` (sdk/vfs_msg.h), in every
  * language; `<digits>.<lang>.msg` (`70.fr.msg`): lines for the game in that
  * language only, over the mod's `70.msg` line by line (*lang 1).  A file
  * for another language is not one (0). */
-static int msg_index(const char *name, u32 *index, u32 *lang)
+static int msg_index(const char *code, const char *name, u32 *index, u32 *lang)
 {
     size_t n = strlen(name);
     u32 v = 0;
@@ -448,8 +435,6 @@ static int msg_index(const char *name, u32 *index, u32 *lang)
     }
     n -= 4;
     if (n > 3 && name[n - 3] == '.') {
-        const char *code = game_lang_code();
-
         if (name[n - 2] != code[0] || name[n - 1] != code[1]) {
             return 0;                   /* (another language's lines) */
         }
@@ -814,7 +799,7 @@ static int collect_one(void *ctx, const char *name)
 
     /* A line file is not a member: `70.msg` holds lines for bank 70, it is
      * not member 70 itself. */
-    kind = msg_index(name, &index, &lang);
+    kind = msg_index(c->language, name, &index, &lang);
     is_msg = kind != 0;
     if (!is_msg) {
         kind = member_index(name, &index);
@@ -925,6 +910,7 @@ static int collect(const char *rel, int layer, Collect *c)
             bw_plat_path_kind(dir) == BW_PATH_DIR) {
             c->mod = i * 2u;
             c->dir = dir;
+            c->language = bw_catalog_language(root);
             (void)bw_plat_list_dir(dir, collect_one, c);
             if (c->error) {
                 free_collect(c);

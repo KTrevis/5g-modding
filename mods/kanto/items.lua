@@ -1,6 +1,7 @@
+-- Keep legacy TM keys for scripts and saves. Display numbers come from machine_items.txt.
 return {
     potion = 17, townMap = 442, parcel = 627,
-    tm34 = 628, -- Kanto's Rock Tomb uses the first custom machine slot (TM96).
+    tm34 = 628,
     nugget = 92, helixFossil = 101, domeFossil = 102, tm28 = 355,
     ssTicket = 629, hm01 = 420, oldRod = 665, bicycle = 450, bikeVoucher = 636,
     tm01 = 630, tm04 = 631, tm11 = 632, tm12 = 633, tm19 = 634, tm45 = 635, tm30 = 637,

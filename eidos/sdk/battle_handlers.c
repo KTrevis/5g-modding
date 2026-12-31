@@ -1133,15 +1133,9 @@ extern int bw_mod_text_set_for(const char *root, u32 archive, u32 file, u32 entr
 /* `@` is the Pokemon's name (control code F000, kind 0x0102, argument 0),
  * `#` a type's and `$` a move's name (kinds 0x0103 and 0x0107, argument 1),
  * `|` a line break (0xFFFE), anything else UTF-8 (the Western games' text
- * is Unicode: é 0xE9, ¡ 0xA1).  In French, German, Italian and Spanish a
- * line is the game's own line of the same shape (its bank and row in the
- * comment) with the move's name as `$`, filled from bank 203 at run time,
- * so a mod's name for its move (203.<lang>.msg) shows.  The name is
- * swapped only where the game's line holds a move's bare name: a line whose
- * article or agreement follows the name, or that names a common noun (the
- * mist, la gravità), has no such line, and the language gets NULL (none:
- * the handler shows nothing, bw_bh_line_ok).  English names moves with `$`
- * too and keeps the later games' wording where it names none. */
+ * is Unicode: é 0xE9, ¡ 0xA1). A bare move name ($) uses bank 203 so
+ * the mod's localized name is shown. NULL suppresses a missing translation.
+ * Italian includes custom lines for effects absent from the original game. */
 typedef struct NamedLine {
     int         base;
     u32         bank, line;
@@ -1153,13 +1147,13 @@ static const NamedLine k_named_lines[] = {
      * names it bare ("Erdanziehung wurde verstärkt!"); its end (row 118)
      * has an article or a common noun in every language */
     { BW_BH_MISTY_TERRAIN, BW_BH_LINE_BANK_STD, BW_BH_LINE_MISTY_START, {
-        "Mist swirled about the battlefield!", NULL, "$ wurde verstärkt!", NULL, NULL } },
+        "Mist swirled about the battlefield!", NULL, "$ wurde verstärkt!", "Sul campo si addensa la nebbia.", NULL } },
     { BW_BH_MISTY_TERRAIN, BW_BH_LINE_BANK_STD, BW_BH_LINE_MISTY_END, {
-        "The mist disappeared|from the battlefield.", NULL, NULL, NULL, NULL } },
+        "The mist disappeared|from the battlefield.", NULL, NULL, "La nebbia sul campo di lotta|si dissolve.", NULL } },
     /* Fairy Lock: the game has no line for the whole field that says no
      * one can flee (Mean Look's, bank 14 rows 872..877, is one Pokemon's) */
     { BW_BH_FAIRY_LOCK, BW_BH_LINE_BANK_STD, BW_BH_LINE_FAIRY_LOCK, {
-        "No one will be able to run away|during the next turn!", NULL, NULL, NULL, NULL } },
+        "No one will be able to run away|during the next turn!", NULL, NULL, "Nel prossimo turno|sarà impossibile scappare!", NULL } },
     /* Geomancy's charge: Charge's (bank 14 rows 664..666) */
     { BW_BH_GEOMANCY, BW_BH_LINE_BANK_SET, BW_BH_LINE_GEOMANCY, {
         "@ is absorbing|power!",
@@ -1231,46 +1225,45 @@ static const NamedLine k_named_lines[] = {
         "@ (Gegner) wird durch\n$ beschützt!",
         "@ nemico è protetto da $!",
         "¡El @ enemigo está protegido\npor $!" } },
-    /* The later moves' lines, by the same rule.  The terrains' start and
-     * end: Misty's (Gravity's, German start only); the other notices: Wide
-     * Guard's.  NULL: the move shows the game's own lines only (a stat
-     * change), and none of its own. */
-#define EN_ONLY(s) { s, NULL, NULL, NULL, NULL }
-#define TERRAIN_LINES(base, startLine, endLine, en_start, en_end)                                                \
-    { base, BW_BH_LINE_BANK_STD, startLine, { en_start, NULL, "$ wurde verstärkt!", NULL, NULL } },              \
-    { base, BW_BH_LINE_BANK_STD, endLine, EN_ONLY(en_end) }
+#define EN_IT(en, it) { en, NULL, NULL, it, NULL }
+#define TERRAIN_LINES(base, startLine, endLine, en_start, en_end, it_start, it_end) \
+    { base, BW_BH_LINE_BANK_STD, startLine, { en_start, NULL, "$ wurde verstärkt!", it_start, NULL } }, \
+    { base, BW_BH_LINE_BANK_STD, endLine, EN_IT(en_end, it_end) }
     TERRAIN_LINES(BW_BH_GRASSY_TERRAIN, BW_BH_LINE_GRASSY_START, BW_BH_LINE_GRASSY_END,
-                  "Grass grew to cover|the battlefield!", "The grass disappeared|from the battlefield."),
+                  "Grass grew to cover|the battlefield!", "The grass disappeared|from the battlefield.",
+                  "Ai piedi dei Pokémon|cresce rigogliosa l'erba.", "L'erba sparisce|dal campo di lotta."),
     TERRAIN_LINES(BW_BH_ELECTRIC_TERRAIN, BW_BH_LINE_ELECTRIC_START, BW_BH_LINE_ELECTRIC_END,
-                  "An electric current runs|across the battlefield!", "The electricity disappeared|from the battlefield."),
+                  "An electric current runs|across the battlefield!", "The electricity disappeared|from the battlefield.",
+                  "Ai piedi dei Pokémon|si accumula dell'elettricità.", "L'elettricità svanisce|dal campo di lotta."),
     TERRAIN_LINES(BW_BH_PSYCHIC_TERRAIN, BW_BH_LINE_PSYCHIC_START, BW_BH_LINE_PSYCHIC_END,
-                  "The battlefield got weird!", "The weirdness disappeared|from the battlefield!"),
+                  "The battlefield got weird!", "The weirdness disappeared|from the battlefield!",
+                  "Si avverte una strana sensazione...", "La strana sensazione nel campo|è svanita!"),
     GUARD_NOTICE(BW_BH_ELECTRIC_TERRAIN, BW_BH_LINE_ELECTRIC_BLOCK, "$ protected|@!", "$ protected|the wild @!",
                  "$ protected|the foe's @!"),
     GUARD_NOTICE(BW_BH_PSYCHIC_TERRAIN, BW_BH_LINE_PSYCHIC_BLOCK, "$ protected|@!", "$ protected|the wild @!",
                  "$ protected|the foe's @!"),
     /* Topsy-Turvy, Burn Up, Electrify: no game line of their shape */
     { BW_BH_TOPSY_TURVY, BW_BH_LINE_BANK_SET, BW_BH_LINE_TOPSY_TURVY,
-      EN_ONLY("@'s stat changes were|all reversed!") },
+      EN_IT("@'s stat changes were|all reversed!", "Per @ si invertono|tutte le modifiche alle statistiche!") },
     { BW_BH_TOPSY_TURVY, BW_BH_LINE_BANK_SET, BW_BH_LINE_TOPSY_TURVY + 1,
-      EN_ONLY("The wild @'s stat changes|were all reversed!") },
+      EN_IT("The wild @'s stat changes|were all reversed!", "Per @ selvatico si invertono|tutte le modifiche alle statistiche!") },
     { BW_BH_TOPSY_TURVY, BW_BH_LINE_BANK_SET, BW_BH_LINE_TOPSY_TURVY + 2,
-      EN_ONLY("The foe's @'s stat changes|were all reversed!") },
+      EN_IT("The foe's @'s stat changes|were all reversed!", "Per @ nemico si invertono|tutte le modifiche alle statistiche!") },
     { BW_BH_BURN_UP, BW_BH_LINE_BANK_SET, BW_BH_LINE_BURN_UP,
-      EN_ONLY("@ burned itself out!") },
+      EN_IT("@ burned itself out!", "@ è senza fiamme!") },
     { BW_BH_BURN_UP, BW_BH_LINE_BANK_SET, BW_BH_LINE_BURN_UP + 1,
-      EN_ONLY("The wild @ burned itself out!") },
+      EN_IT("The wild @ burned itself out!", "@ selvatico è senza fiamme!") },
     { BW_BH_BURN_UP, BW_BH_LINE_BANK_SET, BW_BH_LINE_BURN_UP + 2,
-      EN_ONLY("The foe's @ burned itself out!") },
+      EN_IT("The foe's @ burned itself out!", "@ nemico è senza fiamme!") },
     /* Ion Deluge: Gravity's start line (bank 15 row 117, German only) */
     { BW_BH_ION_DELUGE, BW_BH_LINE_BANK_STD, BW_BH_LINE_ION_DELUGE, {
-        "A deluge of ions showers|the battlefield!", NULL, "$ wurde verstärkt!", NULL, NULL } },
+        "A deluge of ions showers|the battlefield!", NULL, "$ wurde verstärkt!", "Una pioggia di elettroni|si rovescia sui Pokémon!", NULL } },
     { BW_BH_ELECTRIFY, BW_BH_LINE_BANK_SET, BW_BH_LINE_ELECTRIFY,
-      EN_ONLY("@'s moves have|been electrified!") },
+      EN_IT("@'s moves have|been electrified!", "Le mosse di @|diventano di tipo Elettro!") },
     { BW_BH_ELECTRIFY, BW_BH_LINE_BANK_SET, BW_BH_LINE_ELECTRIFY + 1,
-      EN_ONLY("The wild @'s moves have|been electrified!") },
+      EN_IT("The wild @'s moves have|been electrified!", "Le mosse di @ selvatico|diventano di tipo Elettro!") },
     { BW_BH_ELECTRIFY, BW_BH_LINE_BANK_SET, BW_BH_LINE_ELECTRIFY + 2,
-      EN_ONLY("The foe's @'s moves have|been electrified!") },
+      EN_IT("The foe's @'s moves have|been electrified!", "Le mosse di @ nemico|diventano di tipo Elettro!") },
     /* Sticky Web: laid, Spikes' (bank 15 rows 148, 149: only the Italian
      * one names the move bare, "trappola di Punte"); gone, Spikes' (rows
      * 150, 151: French "plus de Picots", Italian); a Pokemon caught: no
@@ -1290,35 +1283,34 @@ static const NamedLine k_named_lines[] = {
         "Il n'y a plus de $ autour de l'équipe\nennemie!", NULL,
         "Ai piedi della squadra nemica non c'è più\nla trappola di $!", NULL } },
     { BW_BH_STICKY_WEB, BW_BH_LINE_BANK_SET, BW_BH_LINE_STICKY_WEB_CAUGHT,
-      EN_ONLY("@ was caught|in a sticky web!") },
+      EN_IT("@ was caught|in a sticky web!", "@ rimane|impigliato nella Rete Vischiosa!") },
     { BW_BH_STICKY_WEB, BW_BH_LINE_BANK_SET, BW_BH_LINE_STICKY_WEB_CAUGHT + 1,
-      EN_ONLY("The wild @ was caught|in a sticky web!") },
+      EN_IT("The wild @ was caught|in a sticky web!", "@ selvatico rimane|impigliato nella Rete Vischiosa!") },
     { BW_BH_STICKY_WEB, BW_BH_LINE_BANK_SET, BW_BH_LINE_STICKY_WEB_CAUGHT + 2,
-      EN_ONLY("The foe's @ was caught|in a sticky web!") },
-    /* add_type (`#` the type): the game's only line that names a type
-     * is Soak's (bank 14 line 896), and only the French one ("prend le
-     * type") says a type was taken, not swapped for; English keeps the
-     * later games' wording, the others have none */
-#define ADD_TYPE_LINE(base)                                                                                       \
-    { base, BW_BH_LINE_BANK_SET, BW_BH_LINE_ADD_TYPE, { "The # type was added|to @!", "@ prend le type #!",         \
-                                                        NULL, NULL, NULL } },                                     \
-    { base, BW_BH_LINE_BANK_SET, BW_BH_LINE_ADD_TYPE + 1, { "The # type was added|to the wild @!",                 \
-                                                            "Le @ sauvage prend\nle type #!", NULL, NULL, NULL } }, \
-    { base, BW_BH_LINE_BANK_SET, BW_BH_LINE_ADD_TYPE + 2, { "The # type was added|to the foe's @!",                \
-                                                            "Le @ ennemi prend\nle type #!", NULL, NULL, NULL } }
+      EN_IT("The foe's @ was caught|in a sticky web!", "@ nemico rimane|impigliato nella Rete Vischiosa!") },
+    /* The three handlers share bank 14 lines and the same type argument. */
+#define ADD_TYPE_LINE(base) \
+    { base, BW_BH_LINE_BANK_SET, BW_BH_LINE_ADD_TYPE, \
+      { "The # type was added|to @!", "@ prend le type #!", NULL, "Il tipo # è stato aggiunto|a @!", NULL } }, \
+    { base, BW_BH_LINE_BANK_SET, BW_BH_LINE_ADD_TYPE + 1, \
+      { "The # type was added|to the wild @!", "Le @ sauvage prend\nle type #!", NULL, "Il tipo # è stato aggiunto|a @ selvatico!", NULL } }, \
+    { base, BW_BH_LINE_BANK_SET, BW_BH_LINE_ADD_TYPE + 2, \
+      { "The # type was added|to the foe's @!", "Le @ ennemi prend\nle type #!", NULL, "Il tipo # è stato aggiunto|a @ nemico!", NULL } }
     ADD_TYPE_LINE(BW_BH_ADD_TYPE),
     ADD_TYPE_LINE(BW_BH_TRICK_OR_TREAT),
     ADD_TYPE_LINE(BW_BH_FORESTS_CURSE),
 #undef ADD_TYPE_LINE
-    /* Powder, Laser Focus, Spectral Thief, Belch: no game line of their
-     * shape */
-#define SET_EN(base, line, en0, en1, en2)                                                                \
-    { base, BW_BH_LINE_BANK_SET, line, EN_ONLY(en0) }, { base, BW_BH_LINE_BANK_SET, line + 1, EN_ONLY(en1) }, \
-    { base, BW_BH_LINE_BANK_SET, line + 2, EN_ONLY(en2) }
-    SET_EN(BW_BH_POWDER, BW_BH_LINE_POWDER, "@ is covered|in powder!", "The wild @ is covered|in powder!",
-           "The foe's @ is covered|in powder!"),
+#define SET_EN_IT(base, line, en0, en1, en2, it0, it1, it2) \
+    { base, BW_BH_LINE_BANK_SET, line, EN_IT(en0, it0) }, \
+    { base, BW_BH_LINE_BANK_SET, line + 1, EN_IT(en1, it1) }, \
+    { base, BW_BH_LINE_BANK_SET, line + 2, EN_IT(en2, it2) }
+    SET_EN_IT(BW_BH_POWDER, BW_BH_LINE_POWDER, "@ is covered|in powder!", "The wild @ is covered|in powder!",
+           "The foe's @ is covered|in powder!",
+           "@ è cosparso|di polvere esplosiva!",
+           "@ selvatico è cosparso|di polvere esplosiva!",
+           "@ nemico è cosparso|di polvere esplosiva!"),
     { BW_BH_POWDER, BW_BH_LINE_BANK_STD, BW_BH_LINE_POWDER_BLAST,
-      EN_ONLY("When the flame touched the powder|on the Pokémon, it exploded!") },
+      EN_IT("When the flame touched the powder|on the Pokémon, it exploded!", "La polvere che ricopre il Pokémon|esplode a contatto con le fiamme!") },
     /* Throat Chop (`$` the move it holds back): the game's "cannot use"
      * (bank 14 rows 905..907), which names no cause */
     { BW_BH_THROAT_CHOP, BW_BH_LINE_BANK_SET, BW_BH_LINE_THROAT_CHOP, {
@@ -1339,20 +1331,32 @@ static const NamedLine k_named_lines[] = {
         "@ (Gegner) kann\n$ nicht einsetzen!",
         "@ nemico non può utilizzare\n$!",
         "¡El @ enemigo no puede usar\n$!" } },
-    SET_EN(BW_BH_LASER_FOCUS, BW_BH_LINE_LASER_FOCUS, "@ concentrated|intensely!",
-           "The wild @ concentrated|intensely!", "The foe's @ concentrated|intensely!"),
-    SET_EN(BW_BH_SPECTRAL_THIEF, BW_BH_LINE_SPECTRAL_THIEF, "@ stole the target's|boosted stats!",
-           "The wild @ stole the target's|boosted stats!", "The foe's @ stole the target's|boosted stats!"),
-    SET_EN(BW_BH_BELCH, BW_BH_LINE_BELCH, "@ hasn't eaten any held item,|so it can't possibly belch!",
+    SET_EN_IT(BW_BH_LASER_FOCUS, BW_BH_LINE_LASER_FOCUS, "@ concentrated|intensely!",
+           "The wild @ concentrated|intensely!", "The foe's @ concentrated|intensely!",
+           "@ si concentra|intensamente!",
+           "@ selvatico si concentra|intensamente!",
+           "@ nemico si concentra|intensamente!"),
+    SET_EN_IT(BW_BH_SPECTRAL_THIEF, BW_BH_LINE_SPECTRAL_THIEF, "@ stole the target's|boosted stats!",
+           "The wild @ stole the target's|boosted stats!", "The foe's @ stole the target's|boosted stats!",
+           "@ ha rubato|gli aumenti delle statistiche!",
+           "@ selvatico ha rubato|gli aumenti delle statistiche!",
+           "@ nemico ha rubato|gli aumenti delle statistiche!"),
+    SET_EN_IT(BW_BH_BELCH, BW_BH_LINE_BELCH, "@ hasn't eaten any held item,|so it can't possibly belch!",
            "The wild @ hasn't eaten any held item,|so it can't possibly belch!",
-           "The foe's @ hasn't eaten any held item,|so it can't possibly belch!"),
-    SET_EN(BW_BH_NEEDS_BERRY, BW_BH_LINE_BELCH, "@ hasn't eaten any held item,|so it can't possibly belch!",
+           "The foe's @ hasn't eaten any held item,|so it can't possibly belch!",
+           "@ non ha mangiato|il suo strumento e non può usare Rutto!",
+           "@ selvatico non ha mangiato|il suo strumento e non può usare Rutto!",
+           "@ nemico non ha mangiato|il suo strumento e non può usare Rutto!"),
+    SET_EN_IT(BW_BH_NEEDS_BERRY, BW_BH_LINE_BELCH, "@ hasn't eaten any held item,|so it can't possibly belch!",
            "The wild @ hasn't eaten any held item,|so it can't possibly belch!",
-           "The foe's @ hasn't eaten any held item,|so it can't possibly belch!"),
-#undef SET_EN
+           "The foe's @ hasn't eaten any held item,|so it can't possibly belch!",
+           "@ non ha mangiato|il suo strumento e non può usare Rutto!",
+           "@ selvatico non ha mangiato|il suo strumento e non può usare Rutto!",
+           "@ nemico non ha mangiato|il suo strumento e non può usare Rutto!"),
+#undef SET_EN_IT
 #undef TERRAIN_LINES
 #undef GUARD_NOTICE
-#undef EN_ONLY
+#undef EN_IT
 };
 
 #define NAMED_LINE_COUNT ((int)(sizeof(k_named_lines) / sizeof(k_named_lines[0])))
