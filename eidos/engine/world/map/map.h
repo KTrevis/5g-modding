@@ -508,6 +508,7 @@ int bmap_area_record(Ctx *c, unsigned area, unsigned *texset, int *indoor, unsig
 int bmap_load_light_table(Ctx *c, const char *arc, unsigned member, int hour, int minute);
 void bmap_load_lights(Ctx *c, unsigned light_type, int hour, int minute);
 extern int g_bmap_weather_next;
+int bmap_extend(Ctx *c);                 /* extend.c */
 int bmap_weather_look(int id, unsigned setting, unsigned *slope, unsigned *offset, unsigned *light);
 void bmap_load_weather_lights(Ctx *c, unsigned light, int hour, int minute);
 void bmap_scene_wall_colours(unsigned zone, BmapScene *s);

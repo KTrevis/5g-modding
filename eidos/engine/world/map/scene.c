@@ -515,7 +515,7 @@ int bmap_build(BmapScene *s, unsigned zone, float px, float pz, int season, int 
     if ((!bmap_live_has(zone) && bmap_add_gimmicks(c, zone, px, pz) != 0) || bmap_add_live(c, zone, px, pz) != 0) {
         goto out;
     }
-    if (repair_map(c) != 0) {
+    if (bmap_extend(c) != 0 || repair_map(c) != 0) {
         goto out;
     }
     /* the clouds: where the game counts the zone in the open air: Fly allowed (the zone header's word at 0x1E, bit

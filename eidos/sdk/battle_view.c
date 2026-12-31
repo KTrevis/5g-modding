@@ -876,6 +876,7 @@ static void job_main(void *arg)
     /* The weather's own light and fog on the map (BMAP_WEATHER_FOG=0, a test switch: the map as in clear
      * weather).  The battle's sprites take the fog with the setting Extras > Weather haze. */
     bmap_set_weather(getenv("BMAP_WEATHER_FOG") != NULL && atoi(getenv("BMAP_WEATHER_FOG")) == 0 ? -1 : j->weather);
+    bmap_set_extend(j->spec.extend);
     /* (test switch EIDOS_BMAP_FAIL=1: no map is built, as when a console has no memory for it; =grass: the
      * map is built and its tall grass is not, engine/world/place/grass.c) */
     j->rc = getenv("EIDOS_BMAP_FAIL") != NULL && strcmp(getenv("EIDOS_BMAP_FAIL"), "grass") != 0
@@ -1691,6 +1692,7 @@ static void warm_main(void *arg)
     bmap_set_field_matrix(NULL);
     bmap_set_rider(0.0f, 0.0f, 0.0f, 0);
     bmap_set_weather(-1);
+    bmap_set_extend(0);
     if (bmap_build(&w->sc, w->zone, w->px, w->pz, w->season, 12, 0) == 0) {
 #if defined(__vita__)           /* (its video memory is the battle's) */
         bmap_free(&w->sc);

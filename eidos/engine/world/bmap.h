@@ -484,6 +484,8 @@ void bmap_set_rider(float x, float z, float y, int has);
  * (WEATHER_TASK_InitFog: the kind's own slope and offset, in the fog colour of that light table, in place of the
  * zone's).  Taken by that build. */
 void bmap_set_weather(int weather_id);
+/* 1: a room too small for a battle is made larger in the next build (map/extend.c). */
+void bmap_set_extend(int on);
 /* The remade models' store: a folder where each remade model (bmap_remade.h) is written once made and read back in
  * later sessions (making one takes about 0.3 s; a place's first battle waited for all of its own).  `stamp` names the
  * program that made them (its version and build): a file made by another is made again.  NULL or "": no store.
