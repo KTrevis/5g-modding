@@ -2,7 +2,7 @@
 
 import unittest
 from collections import deque
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 import kanto_badge as kanto
 
@@ -12,9 +12,22 @@ class ControllerTests(unittest.TestCase):
         self.game = object.__new__(kanto.Game)
         self.game.actions = deque(maxlen=80)
         self.game.menu_keys = None
+        self.prompts = deque()
+        self.native_prompts = deque()
+
+        def request(command):
+            if command == "status":
+                return {"frame": 0}
+            if command == "prompt":
+                return self.prompts.popleft()
+            if command == "native_prompt":
+                return self.native_prompts.popleft()
+            self.fail(f"Unexpected controller request: {command}")
+
         self.game.key = Mock()
         self.game.advance = Mock()
         for mock in (
+            patch.object(kanto.ctl, "request", side_effect=request),
             patch.object(kanto, "MATRIX", {430: 1}),
             patch.object(kanto, "doors", return_value={430: set()}),
             patch.object(
@@ -60,8 +73,8 @@ class ControllerTests(unittest.TestCase):
         g.next_menu(["DOWN", "DOWN"])
         prompt = {"scene": "lift-boarding", "waiting": "menu 12"}
         g.read = Mock(side_effect=[prompt, prompt, prompt, self.pos])
-        with patch.object(kanto.ctl, "request", side_effect=[11, 0, 12]):
-            g.idle()
+        self.prompts.extend({"message": False, "question": q} for q in (11, 0, 12))
+        g.idle()
         self.assertEqual(g.advance.call_count, 2)
         self.assertEqual(
             [call.args[0] for call in g.key.call_args_list], ["DOWN", "DOWN", "A"]
@@ -70,15 +83,20 @@ class ControllerTests(unittest.TestCase):
     def test_decline_multi_page_invitation(self):
         g = self.game
         invitation = {"scene": "sevii-invitation", "waiting": "choice 14"}
+        self.prompts.extend([
+            {"message": True, "question": 0},
+            {"message": False, "question": 14},
+        ])
         g.read = Mock(side_effect=[invitation, invitation, self.pos])
         g.idle()
         self.assertEqual([call.args[0] for call in g.key.call_args_list], ["B", "B"])
 
     def test_native_pickup_releases_field(self):
         g = self.game
-        g.read = Mock(side_effect=[{"zone": 524}] * 60 + [self.pos])
+        self.native_prompts.extend([False, True])
+        g.read = Mock(side_effect=[{"zone": 524}] * 3 + [self.pos])
         self.assertEqual(g.idle(interrupted_walk=True), self.pos)
-        g.key.assert_called_once_with("B", 3, 10)
+        self.assertEqual(g.key.call_args_list, [call("B", 3, 10)] * 2)
 
     def test_short_transition_needs_no_input(self):
         g = self.game

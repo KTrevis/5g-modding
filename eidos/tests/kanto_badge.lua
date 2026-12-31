@@ -4,13 +4,21 @@ local combat = assert(Mod.Loaded["mods.scenario-kit.combat"])
 local Q = assert(Mod.Loaded["mods.scenario-kit.quest"])
 local S = assert(Mod.Loaded["mods.scenario-kit.scene"])
 assert(not Mod.Session.badgeTest and not S.exploring)
+-- Keep the profile key alongside the runtime ID assigned to each copy.
+local profiles, copyTrainer = {}, G.CopyTrainer
+function G.CopyTrainer(name, source, slots, lines, intro, key)
+    local row = copyTrainer(name, source, slots, lines, intro, key)
+    assert(row >= 616, "Expected a new trainer after Black's 616 records")
+    profiles[row] = key
+    return row
+end
 local fights = {}
 S.skipWild = true
 function combat.trainer(row, name, class)
     S.running()
     local outcome = Mod.Session.nextLoss and G.OUTCOME_LOSS or G.OUTCOME_WIN
     Mod.Session.nextLoss = nil
-    fights[#fights+1] = {row=row, name=name, class=class, loss=outcome==G.OUTCOME_LOSS}
+    fights[#fights+1] = {row=row, profile=profiles[row], name=name, class=class, loss=outcome==G.OUTCOME_LOSS}
     return outcome
 end
 

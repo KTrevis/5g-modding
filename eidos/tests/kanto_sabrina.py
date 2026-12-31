@@ -43,7 +43,7 @@ def silph(g):
     g.door(31, 14, "LEFT", 487)
     g.walk(19, 5)
     assert g.state("beatSilphRival").get("beatSilphRival")
-    g.talk(18, 8, "LEFT")
+    g.talk(19, 5, "RIGHT")
     assert g.state("gotLapras").get("gotLapras")
     assert g.read("""
         for _, mon in ipairs(Mod.Game.GetParty()) do

@@ -5,7 +5,7 @@ def run(g):
     g.door(9, 21, "DOWN", 620)
     g.door(95, 350, "UP", 623)
     balance = g.read("return Mod.Game.Money()")
-    g.walk(6, 6)
+    g.walk(6, 5)
     g.trigger("UP")
     s = g.idle()
     assert s["zone"] == 680 and g.read("return Mod.Game.Money()") == balance - 500, s

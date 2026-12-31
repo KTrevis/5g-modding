@@ -109,11 +109,11 @@ class Game:
 
     def leader(self, slot, flag, prize, item):
         """Check native badges, the region mask, both script flags and the TM."""
-        # Viridian's five-member team uses row 575 instead of Giovanni's
+        # Viridian's five-member team uses profile 575 instead of Giovanni's
         # three-member introduction. Validate the duel before its rewards.
         fight = self.read()["lastFight"]
         assert (
-            fight.get("row") == (11, 12, 22, 23, 21, 25, 131, 575)[slot]
+            fight.get("profile") == (11, 12, 22, 23, 21, 25, 131, 575)[slot]
             and not fight["loss"]
         ), fight
         item_id = (
@@ -167,15 +167,20 @@ class Game:
     def idle(self, *, interrupted_walk=False):
         # Polling the prompt takes fewer ticks than a press. Bound the total
         # game time independently of how often the state is inspected.
+        native_dialogue = False
         limit = ctl.request("status")["frame"] + 5200
         while ctl.request("status")["frame"] < limit:
             s = self.read()
             if not s.get("scene") and s.get("x") is not None:
                 return s
             # A native pickup can interrupt a walk without a Lua scene.
-            if interrupted_walk and not s.get("scene") and ctl.request("native_prompt"):
+            # The final pickup page can omit the next-page arrow.
+            if interrupted_walk and not s.get("scene") and (
+                native_dialogue or ctl.request("native_prompt")
+            ):
+                native_dialogue = True
                 self.record("native", zone=s["zone"])
-                self.key("B")
+                self.key("B", 3, 10)
                 continue
             waiting = s.get("waiting", "")
             kind, _, ticket = waiting.partition(" ")
@@ -382,7 +387,7 @@ def opening(g):
     g.walk(7, 10)
     g.walk(7, 11)
     s = g.door(6, 11, "DOWN", 428)
-    assert s.get("blue") and s["firstFight"]["row"] == 53, s
+    assert s.get("blue") and s["firstFight"]["profile"] == 53, s
     s = g.door(48, 185, "UP", 439)
     assert s.get("parcel") == "carrying" and s["parcels"] == 1, s
     g.door(6, 18, "DOWN", 434)
@@ -405,17 +410,21 @@ def brock(g):
     g.read("Mod.Session.nextLoss=true")
     g.start_talk(7, 5)
     # The native whiteout message outlives the Lua conversation.
-    for _ in range(220):
+    limit = ctl.request("status")["frame"] + 5200
+    while ctl.request("status")["frame"] < limit:
         s = g.read()
         if s["zone"] == 447 and s.get("x") and not s.get("scene"):
             break
-        if ctl.request("native_prompt") or g.prompt()["message"]:
+        # The loss notice and the nurse can wait for input outside both dialogue channels.
+        if not s.get("scene") and s["lastFight"]["loss"] and s["zone"] in (446, 447):
+            g.key("A", 3, 17)
+        elif ctl.request("native_prompt") or g.prompt()["message"]:
             g.key("A")
         else:
             g.advance(20)
     else:
         raise RuntimeError(f"No recovery after loss: {s}")
-    assert s["lastFight"]["row"] == 11 and s["lastFight"]["loss"], s
+    assert s["lastFight"]["profile"] == 11 and s["lastFight"]["loss"], s
     assert (
         not s.get("brock")
         and not s.get("prize")
