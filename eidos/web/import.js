@@ -28,7 +28,7 @@ async function verify(data, expected, name) {
 }
 
 async function resource(name) {
-  const response = await fetch("/import/" + name);
+  const response = await fetch("import/" + name);
   if (!response.ok) throw Error("Missing installer resource " + name);
   const data = new Uint8Array(await response.arrayBuffer());
   await verify(data, recipe.resources[name], name);
@@ -263,7 +263,7 @@ async function update(db, state, slot, file) {
 onmessage = async ({ data: { slot, file } }) => {
   let db;
   try {
-    recipe ??= await (await fetch("/import/manifest.json")).json();
+    recipe ??= await (await fetch("import/manifest.json")).json();
     db = await openLibrary();
     const [saved] = await readLibrary(db, "state");
     const state =

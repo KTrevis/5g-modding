@@ -1,4 +1,5 @@
 ---
+import { Icon as StarlightIcon } from '@astrojs/starlight/components';
 import Spaces from './Spaces.astro';
 import modding from '../content/modding.json';
 import Icon from './Icon.astro';
@@ -32,6 +33,9 @@ const locations = zones.map(({ name, slug }) => [name, slug]);
     <span>{searchLabel}</span>
     <em>/</em>
   </button>
+  <a class="github" hidden target="_blank" rel="noopener noreferrer" aria-label="K5 source code on GitHub" title="K5 on GitHub">
+    <StarlightIcon name="github" />
+  </a>
 </header>
 <div id="shell" class:list={{ downloading: standalone }}>
   <aside id="side" aria-label="Navigation">

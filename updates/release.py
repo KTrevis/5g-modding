@@ -15,7 +15,6 @@ from pathlib import Path
 
 from client_config import deploy_home, glitchtip_dsn, verify_client
 from manifest import STATE, encode, validate_reports, verify
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 import changelog
 import generators
 import roms
@@ -27,6 +26,7 @@ ROOT = HERE.parent
 
 
 def signing_key(home):
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
     path = home / "signing.key"
     if not path.exists():
         key = Ed25519PrivateKey.generate()

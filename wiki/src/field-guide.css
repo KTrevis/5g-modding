@@ -102,6 +102,23 @@ header {
   border-radius: 6px;
   min-height: 40px;
 }
+.github:not([hidden]) {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  color: #f6f7fa;
+}
+.github svg {
+  width: 26px;
+  height: 26px;
+}
+.github:hover, .github:focus-visible {
+  color: var(--blue);
+}
+.downloading .github {
+  margin-left: auto;
+}
 .find span {
   flex: 1;
   text-align: left;

@@ -1,6 +1,7 @@
+const workerURL = new URL("worker.js", document.currentScript.src);
 const startButton = document.querySelector("#start");
 function startGame() {
-  const worker = new Worker("/worker.js"),
+  const worker = new Worker(workerURL),
     canvas = document.querySelector("canvas");
   const stats = document.querySelector("#stats");
   const storage = document.querySelector("#storage");

@@ -2,12 +2,13 @@
 import parseSetup from '../../../updates/ui/setup.cjs';
 import layout from '../../../updates/ui/setup.def?raw';
 import Icon from './Icon.astro';
+const base = import.meta.env.MODE === 'beta' ? '/play' : '';
 const setup = parseSetup(layout);
 ---
 <div class="play-layout" data-k5-local id="_top">
   <div class="game">
     <div id="library">
-      <div class="launcher" style={`--ready:${setup.rows.IMPORTED};--busy:${setup.rows.IMPORTING};--checking:${setup.rows.CHECKING};--art:url('/tools/ui/setup.png');--buttons:url('/tools/ui/buttons.png')`}>
+      <div class="launcher" style={`--ready:${setup.rows.IMPORTED};--busy:${setup.rows.IMPORTING};--checking:${setup.rows.CHECKING};--art:url('${base}/tools/ui/setup.png');--buttons:url('${base}/tools/ui/buttons.png')`}>
         <h1>Choose one game from each pair</h1>
         {setup.slots.map(({ id, title, region, x, y, pick }) => (
           <label style={`--x:${x};--y:${y};--pick:${pick}`}>
@@ -60,7 +61,7 @@ const setup = parseSetup(layout);
     </section>
   </div>
 </div>
-<script is:inline src="/player.js"></script>
+<script is:inline src={base + '/player.js'}></script>
 <script>
   const panel = document.querySelector<HTMLElement>('#library')!;
   const screen = document.querySelector<HTMLElement>('.screen')!;
@@ -69,7 +70,7 @@ const setup = parseSetup(layout);
   const expand = document.querySelector<HTMLButtonElement>('#expand')!;
   const progress = document.querySelector<HTMLElement>('#progress')!;
   const inputs = [...panel.querySelectorAll('input')];
-  const importer = new Worker('/import.js');
+  const importer = new Worker(import.meta.env.MODE === 'beta' ? '/play/import.js' : '/import.js');
   function showLibrary(show: boolean) {
     screen.hidden = manage.hidden = expand.hidden = show;
     panel.hidden = !show;

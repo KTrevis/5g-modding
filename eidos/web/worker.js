@@ -843,9 +843,26 @@ function fail(e) {
 async function boot(query) {
   if (!WebAssembly.Suspending || !WebAssembly.promising)
     throw Error("This browser lacks WebAssembly JSPI. Eidos cannot start.");
-  const [index, ids, mods, version] = await (await fetch("/index")).json();
+  const packaged = location.pathname === "/play/worker.js";
+  const [index, ids, mods, version] = await (
+    await fetch(packaged ? "files.json" : "/index")
+  ).json();
   if (version) importScripts("library.js");
   const local = version ? await mountLibrary(version) : [];
+  if (packaged) {
+    // Preload the mod in one request instead of issuing synchronous reads over the network.
+    const response = await fetch("mods.bin");
+    if (!response.ok) throw Error("Missing K5 package");
+    const stream = response.body.pipeThrough(new DecompressionStream("gzip"));
+    const data = new Uint8Array(await new Response(stream).arrayBuffer());
+    let offset = 0;
+    for (const path of ids) {
+      const size = index[path];
+      local.set(path, { size, data: data.subarray(offset, offset + size) });
+      offset += size;
+    }
+    if (offset !== data.length) throw Error("Invalid K5 package");
+  }
   const args = [
     "eidos",
     "--window",
@@ -860,7 +877,7 @@ async function boot(query) {
   const options = new URLSearchParams(query);
   if (!options.has("base")) args.push("--mod", mods.join(";"));
   log(args.join(" "));
-  const module = await WebAssembly.compileStreaming(fetch("/game.wasm"));
+  const module = await WebAssembly.compileStreaming(fetch("game.wasm"));
   const campaign = options.has("base") ? "black" : "kanto";
   const test = options.get("test");
   const prefix = test === null ? "" : test ? `test-${test}-` : "test-";

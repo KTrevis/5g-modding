@@ -20,6 +20,7 @@ export default defineConfig({
         ContentPanel: './src/components/Slot.astro',
         MarkdownContent: './src/components/GuideContent.astro',
         PageTitle: './src/components/Empty.astro',
+        DraftContentNotice: './src/components/Empty.astro',
         Footer: './src/components/Empty.astro',
         ThemeProvider: './src/components/Empty.astro',
       },

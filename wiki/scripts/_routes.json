@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/*"],
+  "exclude": ["/_astro/*", "/sprites/*", "/pagefind/*", "/qol/*", "/favicon.svg", "/field-guide.woff2"]
+}

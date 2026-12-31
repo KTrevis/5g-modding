@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+
+const root = join(import.meta.dirname, '../dist-beta');
+const read = path => readFile(join(root, path));
+const json = async path => JSON.parse(await read(path));
+assert.deepEqual(await read('_worker.js'), await readFile(join(import.meta.dirname, 'launch.mjs')));
+assert.deepEqual(await read("_routes.json"), await readFile(join(import.meta.dirname, "_routes.json")));
+for (const entry of await readdir(root, { recursive: true, withFileTypes: true })) {
+  assert.ok(!entry.isSymbolicLink() && !/\.(nds|sav|followers|appimage)$/i.test(entry.name), entry.name);
+}
+assert.match(String(await read('index.html')), /href="\/download\/"/);
+assert.match(String(await read('download/index.html')), /href="\/play\/"/);
+assert.match(String(await read('play/index.html')), /src="\/play\/player.js"/);
+const [index, ids, mods, version] = await json('play/files.json');
+const recipe = await json('play/import/manifest.json');
+assert.equal(version, recipe.version);
+assert.ok(mods.includes('/mods/kanto'));
+assert.ok(ids.every(id => id.startsWith('mods/') && !/\.(sav|nds|followers)$/i.test(id)));
+assert.equal(gunzipSync(await read('play/mods.bin')).length, ids.reduce((n, id) => n + index[id], 0));
+await WebAssembly.compile(await read('play/game.wasm'));
+console.log('Verified launch worker, pages, WebAssembly and %d mod files.', ids.length);

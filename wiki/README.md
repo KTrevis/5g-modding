@@ -65,6 +65,18 @@ The Linux x86_64 installer uses the case-sensitive filename `linux.AppImage`.
 Keep installers outside `wiki/public/`. Every `npm run build` checks `dist/` for
 local game files, links and symlinks. Run `npm run test:public` to test the guard.
 
+## Browser beta
+
+Run `npm run build:beta` to build the standalone wiki in `dist-beta/`.
+The build requires the [web toolchain](../eidos/web/README.md) and local
+cartridge data. It packages the native mod file list and conversion recipes.
+Players import their own cartridges in the browser.
+
+The beta includes the Play and Download drafts. The Pages worker checks
+the launch time and shows the GitHub icon in the header when the source
+repository is public. Run `npm run test:public` to check the time boundary,
+the repository link and the guide-only build safeguards.
+
 ## Local browser game
 
 Run `./eidos/web/build.sh` from the repository root, then `npm ci` and
@@ -85,7 +97,7 @@ worker, Wasm module, mod files and conversion recipes. Play never mounts
 the host extraction. The browser runs the native Black/White installer and
 the update generators in a worker. It keeps extracted files and generated
 outputs in IndexedDB. A failed replacement leaves the previous import intact. Never expose this server or
-publish this build. The public build excludes both routes and their links.
+publish this build. The guide-only build excludes both routes and their links.
 Browser saves are scoped to this origin, separate from the test harness on
 port 8765. For a disposable walking test, open
 http://127.0.0.1:8766/play/?test=wiki&pallet and start the game. Check that
