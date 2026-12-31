@@ -52,6 +52,10 @@ or the GPU takes over 12.5 ms, twice in a row, the size goes one step down until
 4.5 ms it goes back up, never to a size found slow. `EIDOS_LOOK_LOG=1` prints them, `EIDOS_LOOK_SIZE` keeps a
 size.
 
+Battles are measured apart and have a size of their own. The first one starts no higher than the field's.
+A battle drawn smaller takes one sample a pixel. In fast forward at 2x to 4x, a slow picture is caught up by
+showing fewer pictures, for up to 67 ms, so the game keeps its speed.
+
 ## Three parts
 
 `Mod.Game.SetLook(part, data, frames)` replaces one part. Everything is little endian.

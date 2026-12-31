@@ -213,8 +213,8 @@ int bmap_lower_shore_lips(Ctx *c)
             GTri *g = &c->gt[j];
             int same = !g->water && !g->placed;
 
-            for (k = 0; k < 3; k++) {
-                same &= fabsf(g->p[k][0] - v[k].x) < 0.01f && fabsf(g->p[k][1] - was[k]) < 0.01f && fabsf(g->p[k][2] - v[k].z) < 0.01f;
+            for (k = 0; same && k < 3; k++) {   /* (most differ at the first number) */
+                same = fabsf(g->p[k][0] - v[k].x) < 0.01f && fabsf(g->p[k][1] - was[k]) < 0.01f && fabsf(g->p[k][2] - v[k].z) < 0.01f;
             }
             if (same) {
                 g->p[0][1] = v[0].y;

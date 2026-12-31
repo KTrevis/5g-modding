@@ -104,8 +104,17 @@ static void ff_step(BootRun *run)
     run->ff_since = run->ff_skip ? run->ff_since + 1u : 0u;
 }
 
+/* The frames left out in a row to catch up: three, or as long in fast
+ * forward, whose frames are shorter.  Fewer pictures, at the speed asked. */
+static u32 lag_most(const BootRun *run)
+{
+    int ff = eidos_platform_fast_forward(run->plat);
+
+    return ff > 1 && ff < EIDOS_FAST_FORWARD_MAX ? 3u * (u32)ff : 3u;
+}
+
 /* Badly behind (two frames or more): this frame will not be shown (the
- * present below, at most three in a row), so it is not composed either,
+ * present below, at most lag_most in a row), so it is not composed either,
  * as a fast-forward frame is not.  Composing costs more than the game's
  * step on a slow host, so drawing the frames that are dropped kept the
  * host behind.  Not for a frame something reads: the display capture, a
@@ -120,7 +129,7 @@ static void lag_step(BootRun *run)
     run->must_show = shots || test_draw || eidos_ui_script_draw();
     test_draw = 0;
     run->lag_skip = !run->ff_skip && !run->must_show && run->plat != NULL
-        && eidos_platform_lag_frames(run->plat) >= 2u && run->skipped < 3u
+        && eidos_platform_lag_frames(run->plat) >= 2u && run->skipped < lag_most(run)
         && (bw_io_read32(0x04000064u) & 0x80000000u) == 0u;
 }
 
@@ -342,14 +351,14 @@ void boot_frame(void *user)
         eidos_ui_set_speed(speed);
         t_ph = eidos_prof_begin();
         /* Badly behind (two frames or more): skip showing this frame, at
-         * most three in a row; the game's steps are never skipped.  Fast
+         * most lag_most in a row; the game's steps are never skipped.  Fast
          * forward (Tab) shows a frame whenever a display period has passed
          * since the last one, so the window keeps its frame rate whatever
          * speed the host reaches. */
         if (run->ff_skip) {
             run->skipped = 0;
         } else if (run->lag_skip
-                   || (!run->must_show && eidos_platform_lag_frames(run->plat) >= 2u && run->skipped < 3u)) {
+                   || (!run->must_show && eidos_platform_lag_frames(run->plat) >= 2u && run->skipped < lag_most(run))) {
             run->skipped++;
         } else {
             run->skipped = 0;

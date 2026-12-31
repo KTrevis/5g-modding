@@ -693,23 +693,36 @@ static struct {
     PFNGLENDQUERYPROC end;
     PFNGLGETQUERYOBJECTUIVPROC get;
     GLuint q[QUERIES];
-    unsigned char sent[QUERIES];
-    int at, open, asked;
+    unsigned char sent[QUERIES], of[QUERIES];   /* of: the size it measures */
+    int at, open, asked, fought;
+} T;
+
+/* The size of the field (0) and of a battle on its map (1): what a battle costs says nothing of the field. */
+static struct LookSize {
     int slow;                   /* decisions in a row that found it slow */
     int level, top;             /* sizes of 0.75, 1, 1.25, 1.5 and 2; top: the largest not found slow */
     unsigned n;
     unsigned long long sum, last, wall;     /* wall, laps: the time between frames */
     unsigned laps;
-} T = { .level = 1, .top = LEVELS - 1 };
+} Z[2] = { { .level = 1, .top = LEVELS - 1 }, { .level = 1, .top = LEVELS - 1 } };
 
-void eidos_look_size(int w, int h, int *sw, int *sh)
+void eidos_look_size(int battle, int w, int h, int *sw, int *sh)
 {
     static const int quarters[LEVELS] = { 3, 4, 5, 6, 8 };
     const char *asked = getenv("EIDOS_LOOK_SIZE");
-    int level = T.level;
+    const struct LookSize *z = &Z[battle != 0];
+    int level;
 
+    if (battle && !T.fought) {
+        /* where the field had to be drawn smaller, the first battle does not find it out again */
+        T.fought = 1;
+        if (Z[0].level < Z[1].level) {
+            Z[1].level = Z[0].level;
+        }
+    }
+    level = z->level;
     /* (a small window costs little: twice the size, as every frame without a look) */
-    if (T.top == LEVELS - 1 && (long)w * h <= 1100000L) {
+    if (z->top == LEVELS - 1 && (long)w * h <= 1100000L) {
         level = LEVELS - 1;
     }
     if ((long)w * h > 5000000L && level > 1) {
@@ -722,8 +735,10 @@ void eidos_look_size(int w, int h, int *sw, int *sh)
     *sh = h * quarters[level] / 4;
 }
 
-void eidos_look_time(EidosGl *g, int begin)
+void eidos_look_time(EidosGl *g, int battle, int begin)
 {
+    struct LookSize *z = &Z[battle != 0];
+
     /* GL_TIME_ELAPSED is not a core ES 3.0 query. */
     if (g->es) {
         return;
@@ -752,11 +767,11 @@ void eidos_look_time(EidosGl *g, int begin)
     {
         const unsigned long long now = bw_clock_ns();
 
-        if (now - T.last < LAPSE_NS) {
-            T.wall += now - T.last;
-            T.laps++;
+        if (now - z->last < LAPSE_NS) {
+            z->wall += now - z->last;
+            z->laps++;
         }
-        T.last = now;
+        z->last = now;
     }
     T.at = (T.at + 1) % QUERIES;
     if (T.sent[T.at]) {
@@ -768,30 +783,33 @@ void eidos_look_time(EidosGl *g, int begin)
         }
         T.get(T.q[T.at], GL_QUERY_RESULT, &ns);
         T.sent[T.at] = 0;
-        T.sum += ns;
-        if (++T.n == JUDGED) {
-            const unsigned long long mean = T.sum / JUDGED, lap = T.laps > JUDGED / 2u ? T.wall / T.laps : 0u;
+        z = &Z[T.of[T.at]];
+        z->sum += ns;
+        if (++z->n == JUDGED) {
+            const unsigned long long mean = z->sum / JUDGED, lap = z->laps > JUDGED / 2u ? z->wall / z->laps : 0u;
             /* (a GPU with little to do slows itself down: its time alone says little) */
             const int slow = mean > SLOW_NS || (mean > HEAVY_NS && lap > LATE_NS);
 
-            T.slow = slow ? T.slow + 1 : 0;
-            if (T.slow == 2 && T.level > 0) {       /* (once may be a passing load) */
-                T.top = --T.level;
-                T.slow = 0;
-            } else if (mean < QUICK_NS && T.level < T.top) {
-                T.level++;
+            z->slow = slow ? z->slow + 1 : 0;
+            if (z->slow == 2 && z->level > 0) {     /* (once may be a passing load) */
+                z->top = --z->level;
+                z->slow = 0;
+            } else if (mean < QUICK_NS && z->level < z->top) {
+                z->level++;
             }
             if (getenv("EIDOS_LOOK_LOG") != NULL) {
-                fprintf(stderr, "eidos: look: %.2f ms on the GPU, a frame each %.2f ms, size %d of 0..4\n", (double)mean / 1e6, (double)lap / 1e6, T.level);
+                fprintf(stderr, "eidos: look: %s%.2f ms on the GPU, a frame each %.2f ms, size %d of 0..4\n",
+                        z == &Z[1] ? "battle, " : "", (double)mean / 1e6, (double)lap / 1e6, z->level);
             }
-            T.n = 0;
-            T.sum = 0;
-            T.wall = 0;
-            T.laps = 0;
+            z->n = 0;
+            z->sum = 0;
+            z->wall = 0;
+            z->laps = 0;
         }
     }
     T.begin(GL_TIME_ELAPSED, T.q[T.at]);
     T.sent[T.at] = 1;
+    T.of[T.at] = battle != 0;
     T.open = 1;
 }
 
@@ -997,8 +1015,9 @@ void eidos_look_destroy(EidosGl *g)
         T.del(QUERIES, T.q);
     }
     memset(&T, 0, sizeof T);
-    T.level = 1;
-    T.top = LEVELS - 1;
+    memset(Z, 0, sizeof Z);
+    Z[0].level = Z[1].level = 1;
+    Z[0].top = Z[1].top = LEVELS - 1;
 }
 
 const char *eidos_look_vertex(void)
@@ -1326,6 +1345,8 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     const int hw = (w + 1) / 2, hh = (h + 1) / 2;
     static const GLenum one[1] = { GL_COLOR_ATTACHMENT0 };
     const int battle = s->look.battle != 0;
+    /* (a battle drawn smaller than it is shown is lit at that size: the depth has no more in it) */
+    const int lw = src->w < w ? src->w : w, lh = src->h < h ? src->h : h;
     /* the size of the air and of what is out of focus: a quarter of the picture, soft either way */
     const int part = 4, aw = (w + part - 1) / part, ah = (h + part - 1) / part;
     GLuint color = src->color, sign = src->sign;
@@ -1341,7 +1362,7 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
     g->glBindVertexArray(S.vao);
     bind(g, 8, src->pid);
     if (battle) {
-        if (!rt(g, &S.lit, w, h) || !rt(g, &S.none, 1, 1)) {
+        if (!rt(g, &S.lit, lw, lh) || !rt(g, &S.none, 1, 1)) {
             plain = 1;
         } else {
             static const GLfloat zero[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -1353,7 +1374,7 @@ void eidos_look_finish(EidosGl *g, const GlFb *src, GlFb *dst, int w, int h, con
             bind(g, 7, src->sign);
             bind(g, 1, src->depth);
             bind(g, 0, src->color);
-            pass(g, P_LIGHT, S.lit.fbo, w, h, 1.0f / (float)src->w, 1.0f / (float)src->h, s);
+            pass(g, P_LIGHT, S.lit.fbo, lw, lh, 1.0f / (float)src->w, 1.0f / (float)src->h, s);
             color = S.lit.tex;
         }
         sign = S.none.tex;

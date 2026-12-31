@@ -3503,6 +3503,15 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
     return glGetError() == GL_NO_ERROR ? 0 : -1;
 }
 
+#if !defined(__vita__)
+/* 1: a battle that takes the light of its place (not the DS-size picture: the game can show it again in a battle,
+ * which would colour it twice). */
+static int battle_lit(EidosGl *g, const GlFb *fb, const G3dSnapshot *s)
+{
+    return g != NULL && s != NULL && s->look.battle && fb != &g->fb[1] && eidos_look_ready(g);
+}
+#endif
+
 static int render_smooth(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 {
     g3d_hw_set_wide_capture(g != NULL && g->u_cap >= 0);
@@ -3521,18 +3530,56 @@ static int render_smooth(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int 
         int sw = w * 2, sh = h * 2;
 
         if (!plain) {
-            eidos_look_size(w, h, &sw, &sh);
-            eidos_look_time(g, 1);
+            eidos_look_size(0, w, h, &sw, &sh);
+            eidos_look_time(g, 0, 1);
         }
         from = sw != w ? &g->fb[2] : fb;
 
         sample.disp3dcnt &= ~0x10u;
         if (render_into(g, from, &sample, sw, sh) != 0 || fbo_resize(g, fb, w, h, 1) != 0) {
-            eidos_look_time(g, 0);
+            eidos_look_time(g, 0, 0);
             return -1;
         }
         eidos_look_finish(g, from, fb, w, h, s, plain);
-        eidos_look_time(g, 0);
+        eidos_look_time(g, 0, 0);
+        t = fb->color;
+        fb->color = fb->color2;
+        fb->color2 = t;
+        (void)fbo_attach(g, fb);
+        g->glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        return glGetError() == GL_NO_ERROR ? 0 : -1;
+    }
+    if (w > 0 && h > 0 && battle_lit(g, fb, s)) {
+        /* The same for a battle.  With several samples a pixel, or on a phone, it is never drawn larger; drawn
+         * smaller, it takes one sample: smoothing a smaller picture would cost more than the full one. */
+        const int samples = g->integer_samples >= MSAA_SAMPLES;
+        G3dSnapshot sample = *s;
+        GlFb *from;
+        GLuint t;
+        int sw = w, sh = h, r;
+
+        if (!g->es) {
+            eidos_look_size(1, w, h, &sw, &sh);
+        }
+        if (sw > w && (samples || (s->disp3dcnt & 0x10u) == 0)) {
+            sw = w;
+            sh = h;
+        }
+        if (sw != w || !samples) {
+            sample.disp3dcnt &= ~0x10u;
+        }
+        from = sw != w ? &g->fb[2] : fb;
+        eidos_look_time(g, 1, 1);
+        r = render_into(g, from, &sample, sw, sh);
+        if (r == 0 && from != fb) {
+            r = fbo_resize(g, fb, w, h, 0);
+        }
+        if (r != 0) {
+            eidos_look_time(g, 1, 0);
+            return -1;
+        }
+        eidos_look_finish(g, from, fb, w, h, s, 0);
+        eidos_look_time(g, 1, 0);
         t = fb->color;
         fb->color = fb->color2;
         fb->color2 = t;
@@ -3574,39 +3621,12 @@ static int render_smooth(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int 
 
 static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 {
-    int r;
-
 #if !defined(__vita__)
-    if (g != NULL && s != NULL && s->look.battle && fb != &g->fb[1] && eidos_look_ready(g)) {
+    if (battle_lit(g, fb, s)) {
         backdrop_shadow(g, s);          /* (before the map, whose water asks it) */
     }
 #endif
-    r = render_smooth(g, fb, s, w, h);
-#if !defined(__vita__)
-    /* (not the DS-size picture: the game can show it again in a battle, which would colour it twice) */
-    if (r == 0 && s->look.battle && fb != &g->fb[1] && eidos_look_ready(g)) {
-        /* (drawn at twice the size, the depth is there: render_smooth) */
-        const int twice = g->fb[2].fbo != 0 && g->fb[2].w == w * 2 && g->integer_samples < MSAA_SAMPLES &&
-                          (s->disp3dcnt & 0x10u) != 0 && (long)w * h <= MSAA_MAX_PIXELS && !g->es;
-        const GlFb *deep = twice ? &g->fb[2] : fb;
-        GlFb from = *fb;
-        GLuint t;
-
-        from.depth = deep->depth;
-        from.pid = deep->pid;
-        from.sign = deep->sign;
-        from.w = deep->w;
-        from.h = deep->h;
-        eidos_look_finish(g, &from, fb, w, h, s, 0);
-        t = fb->color;
-        fb->color = fb->color2;
-        fb->color2 = t;
-        (void)fbo_attach(g, fb);
-        g->glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        return glGetError() == GL_NO_ERROR ? 0 : -1;
-    }
-#endif
-    return r;
+    return render_smooth(g, fb, s, w, h);
 }
 
 void eidos_gl_set_edges(EidosGl *g, int mode)
