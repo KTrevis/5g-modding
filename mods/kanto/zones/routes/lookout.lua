@@ -4,7 +4,7 @@ local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local floor, sin, abs = math.floor, math.sin, math.abs
 local views = {
     tower={496,272,167}, store={575,83,191}, pallet={428,48,259},
-    sleep={524,268,258}, pier={524,263,239}, fish={524,273,217},
+    sleep={524,268,256}, pier={524,263,239}, fish={524,273,217},
     road={539,31,242}, island={741,10,431}, swim={740,94,400},
     cave={521,176,271}, bird={741,44,432},
 }
@@ -18,7 +18,7 @@ local function subject(view,t,pan)
         return string.pack("<BBI2i2i2I2I2",kind,w,id,floor(x-pan-w/2),floor(y-w/2),0,184)
     end
     local bob = 2*sin(t*.08)
-    if view=="sleep" then return sprite(4240,70,202,88,1) end
+    if view=="sleep" then return sprite(12566,76,196,83,0) end
     if view=="pier" then return sprite(63,40,192,96,3)..sprite(63,40,278,30,2) end
     if view=="cave" then return sprite(50,40,176,139+2*bob) end
     if view=="bird" then

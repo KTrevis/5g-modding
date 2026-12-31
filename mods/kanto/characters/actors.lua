@@ -6,7 +6,7 @@ local actors = {onEnter = placement.onEnter, onTalk = placement.onTalk}
 
 local fixed = {
     [108] = true, [110] = true, [181] = true, [12547] = true, [206] = true, -- scenery
-    [12566] = true, [4240] = true, -- Snorlax turns only when the flute wakes it.
+    [12566] = true, -- Snorlax turns only when the flute wakes it.
 }
 
 function actors.place(spec)
