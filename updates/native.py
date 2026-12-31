@@ -108,6 +108,8 @@ def clients(platforms, channel, out, *, mobile_build=None, android_version=None,
         ROOT / "aletheia",
         *common,
     ]
+    if os.getenv("GITHUB_ACTIONS"):
+        args += ["--host-jobs", "3"]
     if "macos" not in platforms:
         args.append("--module-only")
     env = dict(os.environ, CARGO_TARGET_DIR=str(out / "cargo"), KANTO_BUNDLE=str(out / "onboarding.zip"))
@@ -124,6 +126,8 @@ def clients(platforms, channel, out, *, mobile_build=None, android_version=None,
             out / platform,
             *common,
         ]
+        if os.getenv("GITHUB_ACTIONS"):
+            args += ["--jobs", "3"]
         if platform == "ios":
             args.append("--device")
         target_env = env
@@ -202,6 +206,9 @@ def import_recipes(archive, tmp):
     sys.path.insert(0, str(ROOT / "assets/heartgold"))
     import cache as assets
     for script, name in (("rom_patch.py", "recipe.zip"), ("hgss_library.py", "hgss.zip")):
+        if inputs := os.environ.get("KANTO_INPUTS"):
+            archive.write(Path(inputs) / name, name, zipfile.ZIP_STORED)
+            continue
         path = Path(tmp) / name
         subprocess.run([assets.python(), Path(__file__).with_name(script), path], check=True)
         archive.write(path, name, zipfile.ZIP_STORED)

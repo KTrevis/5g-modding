@@ -60,7 +60,7 @@ the Eidos mod checker for SDK initialization and dependency validation.
 ## Downloads
 
 The local Play tab at `/download/` links to the five native installers on
-`https://mc.nikev.fr`. Set `K5_DOWNLOAD_URL` to preview another host.
+the latest stable GitHub release. Set `K5_DOWNLOAD_URL` to preview another host.
 The Linux x86_64 installer uses the case-sensitive filename `linux.AppImage`.
 Keep installers outside `wiki/public/`. Every `npm run build` checks `dist/` for
 local game files, links and symlinks. Run `npm run test:public` to test the guard.

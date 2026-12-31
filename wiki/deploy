@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+npm run test:public
+# The lobby checks the exact build ID. For a browser-only fix, keep
+# the last validated module while rebuilding the site and worker.
+if [ "${1:-}" = --keep-engine ]; then
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    (cd .. && ./scripts/release/deploy changelog) >"$tmp/release.json"
+    base=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["mods_git"])' "$tmp/release.json")
+    git -C .. diff --exit-code --name-only "$base" HEAD -- . \
+        ':(exclude)eidos/web/*.js' ':(exclude)eidos/tests/**' ':(exclude)wiki/scripts/*.test.mjs'
+    cp dist-beta/play/game.wasm "$tmp/game.wasm"
+    python3 - "$base" "$tmp/game.wasm" <<'PY_CHECK'
+from pathlib import Path
+import sys
+if ("+" + sys.argv[1][:10]).encode() not in Path(sys.argv[2]).read_bytes():
+    sys.exit("Previous web engine does not match the published native build.")
+PY_CHECK
+    npm run build:beta
+    cp "$tmp/game.wasm" dist-beta/play/game.wasm
+    cmp ../eidos/web/worker.js dist-beta/play/worker.js
+    node scripts/check-beta.mjs
+    rm -rf "$tmp"
+    trap - EXIT
+else
+    npm run build:beta
+fi
+exec npm exec --yes --package=wrangler@4.177.0 -- wrangler pages deploy dist-beta --project-name k5-wiki --branch main --commit-dirty=true --commit-message "Publish Kanto wiki"

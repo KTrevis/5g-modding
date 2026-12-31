@@ -1,0 +1,12 @@
+https://k5-dashboard.nikev.fr {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			disable_http_challenge
+		}
+	}
+	header Cache-Control "no-store"
+	reverse_proxy metaxy:8081 {
+		header_up X-K5-Client-IP {remote_host}
+	}
+}

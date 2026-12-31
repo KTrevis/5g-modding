@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Check the current publisher, then provision scoped SSH keys and GitHub secrets on request."""
+import argparse
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import runpy
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "updates"))
+import ci_inputs
+from client_config import deploy_home, glitchtip_dsn
+from manifest import verify
+from release import signing_key
+
+HOME = deploy_home()
+REPO = "KTrevis/5g-modding"
+
+
+def read(name):
+    return json.loads((HOME / name).read_bytes())
+
+
+def setup():
+    cfg = read("vps.json")
+    channel = read("channel.json")
+    android = read("android-build.json")
+    if not (HOME / "signing.key").is_file():
+        sys.exit("Restore the original signing.key")
+    key = signing_key(HOME)
+    if channel["key"] != key.public_key().public_bytes_raw().hex():
+        sys.exit("Signing key mismatch")
+    verify((HOME / "public/manifest.json").read_bytes(), key.public_key(), previous=True)
+    store = Path.home() / ".android/debug.keystore"
+    cert = subprocess.check_output(["keytool", "-exportcert", "-keystore", store,
+                                    "-alias", "androiddebugkey", "-storepass", "android"])
+    if not android["debug"] or hashlib.sha256(cert).hexdigest() != android["debug_certificate"]:
+        sys.exit("Restore the matching Android keystore")
+    ssh = ["ssh", "-oStrictHostKeyChecking=yes", "-oClearAllForwardings=yes", "-oForwardAgent=no"]
+    if cfg["ssh_port"]:
+        ssh += ["-p", str(cfg["ssh_port"])]
+    options = dict(line.split(" ", 1) for line in subprocess.check_output(
+        ssh + ["-G", cfg["target"]], text=True, stderr=subprocess.DEVNULL).splitlines() if " " in line)
+    host, port = options["hostname"], int(options["port"])
+    pinned = subprocess.check_output(["ssh-keygen", "-F", host if port == 22 else f"[{host}]:{port}"], text=True)
+    config = dict(target=options["user"] + "@" + host, port=port, known_hosts=pinned, channel=channel,
+                  offset=max(1000, android["version"]), certificate=android["debug_certificate"],
+                  relay_port=443, host=(HOME / "glitchtip.host").read_text().strip(),
+                  dsn=glitchtip_dsn(HOME))
+    print("Verified local manifest, signing key, Android certificate, SSH host and GlitchTip settings.")
+    return config, ssh + [cfg["target"]], store
+
+
+def cloudflare_account():
+    if account := os.environ.get("CLOUDFLARE_ACCOUNT_ID"):
+        return account
+    for root in (ROOT, Path.home() / "dev/5g-modding"):
+        path = root / "wiki/node_modules/.cache/wrangler/pages.json"
+        if path.is_file():
+            pages = json.loads(path.read_bytes())
+            if pages["project_name"] == "k5-wiki":
+                return pages["account_id"]
+    sys.exit("Set CLOUDFLARE_ACCOUNT_ID for the k5-wiki project")
+
+
+def production(gh):
+    repo = json.loads(gh("api", "repos/" + REPO))
+    if repo["id"] != 1513780543 or repo["private"] or not repo["permissions"]["admin"]:
+        sys.exit("Check admin access and wait for the public repository")
+    api = "repos/" + REPO + "/environments"
+    names = {e["name"] for e in json.loads(gh("api", api))["environments"]}
+    api += "/production"
+    if "production" not in names:
+        policy = {"protected_branches": False, "custom_branch_policies": True}
+        gh("api", "-X", "PUT", api, "--input", "-", input=json.dumps({"deployment_branch_policy": policy}))
+    env = json.loads(gh("api", api))
+    if not (env.get("deployment_branch_policy") or {}).get("custom_branch_policies"):
+        sys.exit("Restrict production to main and release tags first")
+    rules = api + "/deployment-branch-policies"
+    actual = {(r["type"], r["name"]) for r in json.loads(gh("api", rules))["branch_policies"]}
+    expected = {("branch", "main"), ("tag", "v*")}
+    if actual - expected:
+        sys.exit("Unexpected deployment permission. Review production before installing secrets.")
+    for kind, name in expected - actual:
+        gh("api", rules, "-f", "name=" + name, "-f", "type=" + kind)
+
+
+def install(config, ssh, store):
+    token = subprocess.check_output(["gh", "auth", "token", "--user", "KTrevis"], text=True).strip()
+
+    def gh(*args, input=None):
+        return subprocess.check_output(["gh", *args], input=input, text=True, env=dict(os.environ, GH_TOKEN=token))
+
+    account = cloudflare_account()
+    production(gh)
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = Path(tmp) / "inputs.zip"
+        ci_inputs.export(archive)
+        config["inputs"] = hashlib.sha256(archive.read_bytes()).hexdigest()
+        secrets = {"KANTO_CONFIG": json.dumps(config),
+                   "KANTO_ANDROID_KEYSTORE": base64.b64encode(store.read_bytes()).decode(),
+                   "KANTO_SIGNING_KEY": base64.b64encode((HOME / "signing.key").read_bytes()).decode()}
+        authorized = []
+        for name, command in [("INPUTS", "cat ~/.kanto-updates/inputs.zip"),
+                              ("PUBLISH", "python3 -I ~/.kanto-updates/receive")]:
+            path = HOME / ("actions-" + name.lower())
+            if not path.exists():
+                subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "kanto-" + name, "-f", path], check=True)
+            public = path.with_suffix(".pub").read_text().strip()
+            authorized.append(f'restrict,command="{command}" {public}')
+            secrets["KANTO_" + name + "_KEY"] = path.read_text()
+        # Use the existing macOS askpass handler for this one administrative session.
+        cfg = read("vps.json")
+        with deploy["connection"](cfg["target"], cfg["ssh_port"], unattended=not sys.stdin.isatty()) as remote:
+            current = subprocess.check_output(remote + ["cat ~/.kanto-updates/public/manifest.json"])
+            live = verify(current, signing_key(HOME).public_key(), previous=True)
+            if live.get("android", {}).get("certificate") != config["certificate"]:
+                sys.exit("Live Android certificate mismatch")
+            for name, data in [("inputs.zip", archive.read_bytes()), ("receive", Path(__file__).with_name("receive").read_bytes())]:
+                subprocess.run(remote + [f"umask 077; cd ~/.kanto-updates && cat > {name}.tmp && mv {name}.tmp {name}"],
+                               input=data, check=True)
+            subprocess.run(remote + ['umask 077; mkdir -p ~/.ssh && touch ~/.ssh/authorized_keys && '
+                                     'while IFS= read -r line; do grep -qxF "$line" ~/.ssh/authorized_keys || '
+                                     'printf "%s\\n" "$line" >> ~/.ssh/authorized_keys || exit 1; done'],
+                           input="\n".join(authorized) + "\n", text=True, check=True)
+        for name, request, expected in [("inputs", "inputs", archive.read_bytes()), ("publish", "manifest", current)]:
+            if subprocess.check_output(ssh[:-1] + ["-oBatchMode=yes", "-oIdentitiesOnly=yes", "-i",
+                    HOME / ("actions-" + name), ssh[-1], request]) != expected:
+                sys.exit("Restricted SSH access check failed")
+        for name, value in secrets.items():
+            gh("secret", "set", name, "--repo", REPO, "--env", "production", input=value)
+            print("Configured", name)
+        gh("variable", "set", "CLOUDFLARE_ACCOUNT_ID", "--repo", REPO, "--env", "production", input=account)
+        print("Configured CLOUDFLARE_ACCOUNT_ID")
+        if "CLOUDFLARE_API_TOKEN" not in gh("secret", "list", "--repo", REPO, "--env", "production").split():
+            print("Add CLOUDFLARE_API_TOKEN in the production environment.")
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--install", action="store_true", help="configure the VPS and production secrets")
+    args = parser.parse_args()
+    deploy = runpy.run_path(str(ROOT / "scripts/release/deploy"))
+    deploy["dependencies"]()
+    settings = setup()
+    cloudflare_account()
+    print("Found the Cloudflare Pages account.")
+    if args.install:
+        install(*settings)
