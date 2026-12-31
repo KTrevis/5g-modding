@@ -42,10 +42,10 @@ local function admit()
 end
 
 actors.place {zone = 623, id = "safari-keeper", sprite = 72, x = 5, z = 5, dir = 3, talk = admit}
-actors.onEnter(623, function() return World.block(6, 4, true) end)
-gate:onInteract(6, 4, admit)
+actors.onEnter(623, function() return World.block(6, 3, true) end)
+gate:onInteract(6, 3, admit)
 gate:onStep(function(e)
-    if e.x == 6 and e.z == 5 and e.dir == 0 then Q.run("safari-ticket", admit) end
+    if e.x == 6 and e.z == 4 and e.dir == 0 then Q.run("safari-ticket", admit) end
 end)
 gate:onEnter(function()
     if playing() then Q.run("safari-exit", leave) else clear() end

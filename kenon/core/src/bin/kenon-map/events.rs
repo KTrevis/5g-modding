@@ -357,6 +357,9 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
         } else if w.kind == Kind::DoorEast && p.side_door([x, z]) {
             // The leaf on the west wall swings open like a north door.
             (x, z, [4, 3])
+        } else if w.kind == Kind::PadUp && p.props.iter().any(|q| q.bounds[..2] == w.at && p.wall_door(q)) {
+            // Black opens every cabin door of the Royal Unova.
+            (x, z, Kind::Door.codes())
         } else {
             (x, z, w.kind.codes())
         };
@@ -508,11 +511,12 @@ fn a_cave_exit_shows_daylight() {
                 }
                 if plan.side_door([p.bounds[0], p.bounds[1]]) {
                     let [x, _, z] = plan.prop_position(p);
-                    assert!((0.01..0.18).contains(&(x + 0.138 - p.bounds[0] as f32)));
+                    assert!((0.01..0.18).contains(&(x + 0.138 - p.bounds[0] as f32 - 1.)));
                     assert!((z + 0.554 - p.bounds[1] as f32 - 0.5).abs() < 0.02);
                     continue;
                 }
-                let [left, row, width, _] = p.bounds;
+                let [left, mut row, width, _] = p.bounds;
+                row += usize::from(plan.wall_door(p));
                 let [x, _, z] = plan.prop_position(p);
                 let (center, front) = match p.model {
                     33709 => (x + 0.5, z + 0.375),
@@ -530,6 +534,29 @@ fn a_cave_exit_shows_daylight() {
                 }
             }
         }
+    }
+
+    #[test]
+    fn wall_doors_leave_the_floor_in_front_open() {
+        let plans = pallet_plans();
+        let mut doors = 0;
+        for plan in plans.values().filter(|p| p.props.iter().any(|q| p.wall_door(q))) {
+            let blocked = plan.validate().unwrap();
+            for p in plan.props.iter().filter(|p| plan.wall_door(p)) {
+                let [x, z, _, _] = p.bounds;
+                let warp = plan.warps.iter().find(|w| w.at == [x, z])
+                    .unwrap_or_else(|| panic!("{}: no warp at {x},{z}", plan.name));
+                let (dx, dz) = warp.kind.approach();
+                let front = z.checked_add_signed(dz).unwrap() * plan.width() + x.checked_add_signed(dx).unwrap();
+                assert!(blocked[z * plan.width() + x] && !blocked[front], "{}", plan.name);
+                doors += 1;
+            }
+        }
+        assert!(doors >= 29);
+        // The player walks past the cabin doors along the wall.
+        let hall = &plans[&660];
+        let blocked = hall.validate().unwrap();
+        assert!((4..=20).all(|x| !blocked[3 * hall.width() + x]));
     }
 
     #[test]
@@ -618,12 +645,12 @@ fn a_cave_exit_shows_daylight() {
                 // The two house meshes have an asymmetric front (mailbox on the left).
                 let (dx, dz) = match facade.model {
                     53311 => (0., 0.),
-                    39847 => (0., 0.46),
+                    39847 => (0., 0.),
                     4 | 5 => (-0.5, 1.25),
                     6 => (0., 1.),
                     // Land 303 has a recessed north wall at z = 2.5.
                     40985 if plan.silph_lobby() => (-0.46875, -0.125),
-                    40985 => (0., 0.8),
+                    40985 => (0., 0.),
                     // The League's north thresholds use a reversed entry mat.
                     32769 if plan.room.is_some() => (0., 0.),
                     0 | 42028 => (0., 1.75),
@@ -1337,6 +1364,24 @@ fn a_cave_exit_shows_daylight() {
         for (x, z) in [(15, 16), (20, 18), (12, 20), (13, 18), (10, 24)] {
             assert!(!wall(x, z));
         }
+    }
+
+    #[test]
+    fn ship_corridor_doors_are_notches_in_the_near_wall() {
+        let plans = pallet_plans();
+        let corridor = &plans[&651];
+        let room = corridor.room.as_ref().unwrap();
+        let doors: Vec<_> = corridor.warps.iter().filter(|w| w.kind == Kind::PadDown).collect();
+        assert_eq!(doors.len(), 8);
+        for w in doors {
+            let [x, z] = w.at;
+            assert!(corridor.notch(w), "door {x},{z} is on the floor");
+            // The row in front of the wall stays free from one side to the other.
+            assert!(room.has_floor(x - 1, z - 1) && room.has_floor(x + 1, z - 1));
+        }
+        // A pad on the floor keeps its tile.
+        let gate = &plans[&714];
+        assert!(gate.warps.iter().all(|w| !gate.notch(w)));
     }
 
     #[test]

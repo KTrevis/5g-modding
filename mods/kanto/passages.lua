@@ -87,7 +87,7 @@ local function gate(zone, x, z, dx, dz, width, guardX, guardZ, direction, detour
     end)
 end
 gate(471, 175, 130, 0, 1, 4, 174, 129, 3, L("passages.the_tunnel_to_route_6_is"), 795)
-gate(710, 7, 4, 0, -1, 1, 4, 5, 1, L("passages.the_tunnel_on_route_6_leads"))
+gate(710, 7, 3, 0, -1, 1, 4, 5, 1, L("passages.the_tunnel_on_route_6_leads"))
 gate(712, 12, 6, 1, 0, 3, 7, 4, 1, L("passages.take_the_tunnel_on_route_7"))
 gate(495, 188, 175, -1, 0, 3, 190, 174, 1, L("passages.the_tunnel_on_route_8_leads"), 796)
 

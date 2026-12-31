@@ -925,6 +925,11 @@ impl Resources {
                 }
             }
         }
+        for plan in plans.values().filter(|p| p.textures().any(|id| id == mesh::DOOR_FRAME)) {
+            if self.areas.get(&plan.zone).map(|&a| a as usize) != Some(champion::DOOR_BANK) {
+                return Err(format!("Zone {}: cabin door frames need bank {}", plan.zone, champion::DOOR_BANK).into());
+            }
+        }
         let sources = tree_sheets(b)?;
         for (arc, area, bank) in &mut self.files {
             if *arc != 14 || !(282..=284).contains(area) {
@@ -942,7 +947,11 @@ impl Resources {
             } else {
                 &*bank
             };
-            let bytes = trees::bank(base, *area, |i, sequel| sources.get(&(i, sequel)).map(Vec::as_slice))?;
+            let mut bytes = trees::bank(base, *area, |i, sequel| sources.get(&(i, sequel)).map(Vec::as_slice))?;
+            if *area == champion::DOOR_BANK {
+                let liner = b.member(Member { arc: 14, index: champion::LINER })?;
+                bytes = champion::door_frame(&bytes, &liner)?;
+            }
             if let Some(dir) = generated {
                 fs::create_dir_all(dir.join("a/0/1/4"))?;
                 save(&dir.join(format!("a/0/1/4/{area}")), &bytes)?;
@@ -1049,6 +1058,8 @@ pub fn prepare(
             .iter()
             .filter(|p| !p.cycling_road)
             .flat_map(|p| p.textures().filter(move |id| !p.hgss_interior() || *id == btx::TOWER))
+            // `outdoor_banks` adds it to the bank players already hold.
+            .filter(|id| *id != mesh::DOOR_FRAME)
             .filter(|id| btx::is_generated(*id) || nitro3d::terrain(id).is_some() || maprender::ground_slot(id).is_some())
             .collect();
         if area == FIRST {
@@ -1067,6 +1078,11 @@ pub fn prepare(
         // Keep the original Black slots (including attached doors) in each
         // shared pack. Other towns and rooms refer to them by local number.
         for plan in group {
+            // The house doors used a still copy before they opened. Keep its
+            // slot so other rooms retain their model IDs.
+            if plan.props.iter().any(|p| p.model == 40985 && plan.wall_door(p)) {
+                models.insert((40985, true, Shape::Native));
+            }
             // The former bow door shared its slot with other maps.
             if plan.zone == 675 {
                 models.insert((39846, false, Shape::Native));

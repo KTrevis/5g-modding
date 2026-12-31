@@ -290,11 +290,7 @@ fn block_with(
         let mut m = Mesh::default();
         let [x, z, width, _] = r.bounds.map(|v| v as f32);
         // A black surround hides the outdoor clear colour beyond the room.
-        let cutout = |a: usize, b: usize| {
-            r.cutouts
-                .iter()
-                .any(|&[u, v, w, h]| (u..u + w).contains(&a) && (v..v + h).contains(&b))
-        };
+        let cutout = |a: usize, b: usize| r.cut(a, b);
         let wall = |a: usize, b: usize| rows[b][a].terrain() == Blocked && !cutout(a, b);
         let mut previous_back = None;
         let floor_tile = |m: &mut Mesh, a: usize, b: usize, top: f32, w: f32, h: f32| {
@@ -484,7 +480,14 @@ fn block_with(
             } else {
                 floor_tile(&mut m, r.bounds[0] + col, back_row, north, 1., WALL_INSET);
             }
-            m.wall_panel(&r.wall, [left, north], [left + 1., north]);
+            // An opening reaches into the tiles beside the door.
+            let opening = plan.props.iter().filter(|p| p.rotation() == 0. && plan.wall_door(p)).find_map(|p| {
+                let [a, b, top] = opening(p);
+                let door = p.bounds[0] as f32;
+                (p.bounds[1] + 1 == back_row && door + a < left + 1. && door + b > left)
+                    .then_some([door + a, door + b, top])
+            });
+            m.back_wall(&r.wall, [left, north], opening);
         }
         // Reuse the entrance from HeartGold land 303. Its original lobby
         // already includes the frame, other rooms only place the two leaves.
@@ -531,12 +534,13 @@ fn block_with(
         }
         // An open leaf has to show the way out, not the panelling behind it.
         for door in plan.props.iter().filter(|p| {
-            matches!(p.model, 39847 | 40985) && !p.passable && !p.static_pose
+            plan.wall_door(p)
         }) {
             let [a, b, _, _] = door.bounds;
             if plan.side_door([a, b]) {
-                let [x, z] = [a as f32, b as f32 + 1.];
+                let [x, z] = [a as f32 + 1., b as f32 + 1.];
                 m.doorway([x + 0.02, z], [0., -1.]);
+                m.door_frame([x + 0.02, z], [0., -1.]);
                 // The leaf swings past the wall. Keep it out of the void beside the room.
                 m.quad(
                     BACKDROP,
@@ -544,12 +548,33 @@ fn block_with(
                     12.,
                     12.,
                 );
-            } else if door.rotation() == 0.
-                && r.back_row(a) == Some(b)
-                && btx::league_sheet(&r.floor).is_none()
-            {
-                m.doorway([a as f32, b as f32 - WALL_INSET + 0.02], [1., 0.]);
+            } else {
+                let [x, z] = [a as f32, (b + 1) as f32 - WALL_INSET];
+                if plan.framed_door(door) {
+                    m.door_frame([x, z], [1., 0.]);
+                }
+                // Behind the player in the doorway. The low battle camera
+                // would show the sky between a leaf and its opening.
+                m.quad(
+                    BACKDROP,
+                    [[x - 0.25, 0., z - 1.], [x + 1.25, 0., z - 1.], [x + 1.25, 2., z - 1.], [x - 0.25, 2., z - 1.]],
+                    12.,
+                    12.,
+                );
             }
+        }
+        let framed = plan.props.iter().any(|p| plan.framed_door(p));
+        for [a, b] in plan.warps.iter().filter(|w| plan.notch(w)).map(|w| w.at) {
+            let [x, z] = [a as f32, b as f32];
+            if !framed {
+                floor_tile(&mut m, a, b, z, 1., NOTCH_DEPTH);
+                continue;
+            }
+            // As wide as the hole behind a leaf, with the room's own carpet.
+            let [left, right, _] = CABIN_OPENING;
+            let floor = r.carpet.as_ref().filter(|_| r.tiled_carpet).unwrap_or(&r.floor);
+            m.floor(floor, x + left, z, 0., right - left, NOTCH_DEPTH);
+            m.notch_posts(x, z);
         }
         for item in &r.decor {
             let y = match item.kind {

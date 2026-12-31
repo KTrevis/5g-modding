@@ -15,6 +15,7 @@ pub(super) fn encode_terrain(faces: &[Face], compact: bool, material: &str, pale
     // the native lighting, including the walkable gravel and sand.
     let color = match palette {
         _ if material == PIT_WALL => Some(14 * 0x421),
+        _ if material == DOOR_FRAME => Some(19 * 0x421),
         _ if matches!(material, btx::ICE | btx::FROST | btx::ICE_SAND) => Some(0x7f9b),
         Some(p @ CavePalette::DarkSlate) if material == p.materials()[1] => Some(19 * 0x421),
         Some(p @ CavePalette::DarkSlate) if material == p.materials()[2] => Some(24 * 0x421),
