@@ -62,7 +62,8 @@ is not a decimal number, or the length is over the limit in section 6.
 | `A` | `<version> <token> <key> <name>` | join the shared air: a public room of `key` (section 4a) |
 | `D` | `<peer>\n<key>\n<bytes>` | a message: to one peer, or to every other peer when `peer` is 0 |
 | `B` | empty | leave the session |
-| `K` | empty | keep-alive: sent after 20 seconds without any other frame; the relay never answers it |
+| `K` | empty | keep-alive: sent after 20 seconds without any other frame; the relay answers only on presence connections |
+| `Y` | `<version>` | start Kanto presence on a separate connection, first frame only |
 | `Q` | `<peer>` | remove a player (the host only) |
 | `G` | `<version> <language> <game> <date>` | the Mystery Gift events up on that date (section 4b); not in a session |
 
@@ -71,6 +72,7 @@ is not a decimal number, or the length is over the limit in section 6.
 | Type | Payload | Meaning |
 |---|---|---|
 | `C` | `<code>` | the session's code (to the host only, before `W`) |
+| `Y` | `ok` | presence accepted or renewed |
 | `W` | `<peer> <name>` | you are in: your peer number and the name the relay kept |
 | `P` | `<peer> <name>` | a peer joined (also sent once for each player already in the session, after `W`) |
 | `X` | `<peer>` | a peer left or was dropped |
@@ -78,6 +80,12 @@ is not a decimal number, or the length is over the limit in section 6.
 | `E` | `<reason>` | an error; the relay closes the connection after it |
 | `M` | `<method>\n<title>\n<gifts>\n<text>\n<card>` | one Mystery Gift event that is up (section 4b) |
 | `Z` | `<count>` | the end of the events; the relay closes the connection after it |
+
+Presence connections start with `Y 8\nk5-net/1`. Only empty `K` frames
+follow, every 30 seconds. Each request gets `Y 2\nok`. The client allows
+10 seconds for an answer and retries after a minute on failure. The relay
+counts one session until disconnect or idle timeout (default 60 seconds).
+Peer and world connections never add to this count.
 
 Every frame from the relay has a non-empty payload. Released eidos clients
 treat a 0-length frame as a broken stream. The relay accepts 0-length

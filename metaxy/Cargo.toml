@@ -33,6 +33,8 @@ webpki-roots = "1"
 # preserve_order would change the generated worlds and their hashes.
 arkh-gen = { git = "https://github.com/Project-Holon/arkhipelagos", rev = "111333108c3c02bb0ddedbf64ccf71a7007bf1ac" }
 tracing-appender = { version = "0.2", default-features = false }
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "json", "ws"] }
+time = "0.3"
 
 [dev-dependencies]
 rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }

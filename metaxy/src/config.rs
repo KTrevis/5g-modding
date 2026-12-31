@@ -43,6 +43,8 @@ macro_rules! settings {
 
 settings! {
     bind: String = "0.0.0.0".to_string(), "Address to listen on";
+    dashboard: String = String::new(), "HTTP dashboard address (empty disables HTTP)";
+    stats_file: String = String::new(), "Aggregate history file (empty keeps stats in memory)";
     port: u16 = 4141, "Plain TCP port (0 picks a free one)";
     [num_args = 0..=1, default_missing_value = "true"] plain: bool = true, "Serve plain TCP (true or false)";
     tls_cert: String = String::new(), "TLS certificate chain, PEM file (with tls_key, turns TLS on)";

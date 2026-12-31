@@ -1,6 +1,51 @@
 const workerURL = new URL("worker.js", document.currentScript.src);
 const startButton = document.querySelector("#start");
+// Count a running game, never the installer or an idle Play page.
+function gamePresence() {
+  let socket, retry, running = false, suspended = false;
+  function connect() {
+    if (!running || suspended || socket) return;
+    try {
+      socket = new WebSocket("wss://k5-dashboard.nikev.fr/presence");
+      socket.onclose = () => {
+        socket = null;
+        retry = setTimeout(connect, 30000);
+      };
+    } catch {
+      // Network restrictions must not interrupt offline play.
+    }
+  }
+  function disconnect() {
+    clearTimeout(retry);
+    if (socket) {
+      socket.onclose = null;
+      socket.close();
+      socket = null;
+    }
+  }
+  addEventListener("pagehide", () => {
+    suspended = true;
+    disconnect();
+  });
+  addEventListener("pageshow", () => {
+    suspended = false;
+    connect();
+  });
+  return {
+    start() {
+      if (running || location.origin !== "https://k5-wiki.pages.dev") return;
+      running = true;
+      connect();
+    },
+    stop() {
+      running = false;
+      disconnect();
+    },
+  };
+}
+
 function startGame() {
+  const presence = gamePresence();
   const worker = new Worker(workerURL),
     canvas = document.querySelector("canvas");
   const stats = document.querySelector("#stats");
@@ -59,6 +104,7 @@ function startGame() {
   }
   let typing = false;
   function note(s) {
+    if (s === "Engine returned") presence.stop();
     if (startButton) {
       if (s === "Engine returned") {
         stats.textContent = "The game closed. Reload this page to play again.";
@@ -73,6 +119,7 @@ function startGame() {
     document.querySelector("#log").textContent = lines.join("\n");
   }
   function stopped(message) {
+    presence.stop();
     stats.hidden = false;
     stats.textContent = message;
     if (storage.textContent === "Opening browser storage…")
@@ -102,6 +149,7 @@ function startGame() {
     } else
       canvas.getContext("2d").putImageData(new ImageData(pixels, w, h), 0, 0);
     if (startButton) {
+      presence.start();
       if (!stats.hidden) stats.hidden = true;
       return;
     }

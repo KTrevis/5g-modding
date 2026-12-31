@@ -26,6 +26,7 @@ fn secs(t: Instant) -> f64 {
 struct Shared {
     cfg: Arc<Config>,
     reg: Mutex<Registry>,
+    stats: crate::dashboard::Stats,
     /// The Mystery Gift events (G frames), when the list loaded.
     events: Option<Events>,
     /// Bridge links per address.
@@ -40,6 +41,7 @@ pub struct Server {
     pub addr: Option<SocketAddr>,
     /// Address of the TLS listener, when it is on.
     pub tls_addr: Option<SocketAddr>,
+    pub dashboard_addr: Option<SocketAddr>,
     shared: Arc<Shared>,
     stop: watch::Sender<bool>,
     tasks: Vec<JoinHandle<()>>,
@@ -99,6 +101,7 @@ impl Server {
         let shared = Arc::new(Shared {
             cfg: cfg.clone(),
             reg: Mutex::new(reg),
+            stats: crate::dashboard::Stats::load(&cfg.stats_file)?,
             events,
             worlds,
             bridge: Arc::default(),
@@ -115,6 +118,17 @@ impl Server {
         let mut addr = None;
         let mut tls_addr = None;
 
+        let dashboard_addr = if cfg.dashboard.is_empty() {
+            None
+        } else {
+            let listener = TcpListener::bind(&cfg.dashboard).await
+                .map_err(|e| format!("bind {}: {e}", cfg.dashboard))?;
+            let addr = listener.local_addr().map_err(|e| e.to_string())?;
+            tasks.push(tokio::spawn(crate::dashboard::serve(
+                listener, shared.stats.clone(), stop_rx.clone(),
+            )));
+            Some(addr)
+        };
         if cfg.plain {
             let l = TcpListener::bind((cfg.bind.as_str(), cfg.port))
                 .await
@@ -143,10 +157,12 @@ impl Server {
         if let Some(w) = &shared.worlds {
             tasks.push(tokio::spawn(world_janitor(w.clone(), shared.cfg.world_sweep_ms, stop_rx.clone())));
         }
+        tasks.push(tokio::spawn(shared.stats.clone().sample(stop_rx.clone())));
         tasks.push(tokio::spawn(janitor(shared.clone(), stop_rx)));
         Ok(Server {
             addr,
             tls_addr,
+            dashboard_addr,
             shared,
             stop,
             tasks,
@@ -370,6 +386,8 @@ async fn run_conn<S>(
     let started = Instant::now();
     let mut last_frame = started;
     let mut in_session = false;
+    let mut presence = None;
+    let mut first = true;
     let mut wc = WorldConn::default();
     let mut buf: Vec<u8> = Vec::with_capacity(8192);
     let mut chunk = [0u8; 8192];
@@ -382,6 +400,26 @@ async fn run_conn<S>(
                 Ok(Some((frame, used))) => {
                     buf.drain(..used);
                     last_frame = Instant::now();
+                    let opening = std::mem::take(&mut first);
+                    if frame.kind == b'Y' || presence.is_some() {
+                        let valid = if opening {
+                            frame.kind == b'Y' && frame.payload == codec::PROTO.as_bytes()
+                        } else {
+                            presence.is_some() && frame.kind == b'K' && frame.payload.is_empty()
+                        };
+                        if !valid {
+                            break 'conn fail(&out, Fail::new("bad-state", "invalid presence frame")).await;
+                        }
+                        let over = shared.reg.lock().unwrap().account(id, &frame);
+                        if let Some(f) = over {
+                            break 'conn fail(&out, f).await;
+                        }
+                        if opening {
+                            presence = Some(shared.stats.join());
+                        }
+                        out.send(codec::encode(b'Y', b"ok"), cfg.queue_cap);
+                        continue;
+                    }
                     let world_kind = matches!(frame.kind, b'N' | b'O' | b'I' | b'V' | b'U' | b'F' | b'L' | b'T')
                         || (wc.joined.is_some() && matches!(frame.kind, b'B' | b'D' | b'Q' | b'H' | b'J' | b'A'));
                     if world_kind {
@@ -462,7 +500,7 @@ async fn run_conn<S>(
                 }
             }
         }
-        let engaged = in_session || wc.engaged;
+        let engaged = in_session || wc.engaged || presence.is_some();
         let deadline = if engaged {
             last_frame + Duration::from_millis(cfg.idle_ms)
         } else {
@@ -488,6 +526,7 @@ async fn run_conn<S>(
             }
         }
     };
+    drop(presence);
     out.kill(None, &cause);
     // the bridge link closes now, not after the linger below
     wc.link = None;

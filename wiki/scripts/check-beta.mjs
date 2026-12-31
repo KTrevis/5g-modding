@@ -1,9 +1,11 @@
+import { checkDashboard } from './check-dashboard.mjs';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
 const root = join(import.meta.dirname, '../dist-beta');
+await checkDashboard(root);
 const read = path => readFile(join(root, path));
 const json = async path => JSON.parse(await read(path));
 assert.deepEqual(await read('_worker.js'), await readFile(join(import.meta.dirname, 'launch.mjs')));

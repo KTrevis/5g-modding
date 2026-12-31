@@ -312,6 +312,9 @@ int  bw_mod_net_pending(void);
  */
 void bw_mod_net_frame(void);
 
+/* Enable aggregate presence for the selected campaign on the game thread. */
+void bw_mod_net_presence(int enabled);
+
 /*
  * The peers of the session: how many there are, and a peer's number and
  * display name.  The port's own menu shows them.

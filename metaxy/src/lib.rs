@@ -7,6 +7,7 @@
 pub mod bridge;
 pub mod codec;
 pub mod config;
+mod dashboard;
 pub mod events;
 pub mod logging;
 pub mod outbox;
