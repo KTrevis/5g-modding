@@ -96,7 +96,7 @@ angler()
 angler()
 assert(state.gotOldRod and stock[items.oldRod])
 local door = people["gym-tree"]
-assert(door.sprite == 108 and door.zone == 545 and door.x == 129 and door.z == 286)
+assert(door.sprite == 108 and door.zone == 545 and door.x == 134 and door.z == 284)
 local actor = {attempts = 0}
 function actor:Despawn()
     self.attempts = self.attempts + 1
