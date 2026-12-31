@@ -64,6 +64,7 @@ extern void  UI_SetInputMode(u32 value) SH_WEAK;
 #define T_BAG         0x18u     /* MyItem*                                 */
 #define T_HEAP        0x0Cu     /* u16                                     */
 #define T_SHOPSTATE   0x08u     /* u8: the shop's own state                */
+#define T_NEXTSTATE   0x09u     /* u8: its state once the message has ended */
 #define T_ITEMS       0x28u     /* ShopItem[40]: u16 id, pad, s32 price    */
 #define T_COUNT       0x168u    /* u16                                     */
 #define T_ISTM        0x16Au    /* u8                                      */
@@ -269,6 +270,7 @@ static u32 currency(const Shop *s)
  * replaces the old.  The yes/no list has its own goal. */
 static int g_goal = -1, g_goal_a;
 static int g_yn_goal = -1;
+static int g_said = -1;         /* the state the dialog was last drawn in, -1 over the list */
 static u32 g_next;
 static int g_top;               /* the first list row shown                */
 static int g_scroll_px;         /* pixel-accurate direct touch scroll      */
@@ -434,21 +436,42 @@ static void price_text(const Shop *s, u32 price, char *out, int max)
     }
 }
 
+/* The state the dialog is drawn for.  The game prints a question first and only then opens its answers: the dialog has
+ * them from its first frame, so it does not change size under the text. */
+static int dialog_state(const Shop *s)
+{
+    const int st = s->state == S_MESSAGE ? (int)rd8(s->t, T_NEXTSTATE) : s->state;
+
+    if (st == S_QTY_ENTER || st == S_QTY) {
+        return S_QTY;
+    }
+    if (st == S_YESNO_OPEN || st == S_YESNO_OPEN2 || st == S_YESNO || s->state == S_PURCHASE) {
+        return S_YESNO;
+    }
+    return S_MESSAGE;
+}
+
 /* The dialog over the list: the game's message and what it waits for. */
 static void draw_dialog(EidosUiCtx *c, const Shop *s, int mx, int my, int mw, int mh)
 {
-    char msg[256];
+    static char msg[256];
     int dw = ui_min(mw - 24, 320), lines, dh, dx, dy, i;
     int row_h = 20;
-    int qty = s->state == S_QTY, yn = s->state == S_YESNO;
-    int wait = !qty && !yn;
+    int qty = dialog_state(s) == S_QTY, yn = dialog_state(s) == S_YESNO;
+    int wait = !qty && !yn, live = s->state == dialog_state(s);     /* live: the game takes the answer */
 
-    message_text(s, msg, (int)sizeof msg);
+    /* As each step begins, and kept through it: at its end the game already writes the next text, or the list's
+     * prices, over this one. */
+    if (s->state == S_MESSAGE || (s->state != g_said && s->state != S_PURCHASE)) {
+        message_text(s, msg, (int)sizeof msg);
+    }
+    g_said = s->state;
     lines = ui_wrap(msg, dw - 24, UI_FONT_LARGE, NULL, NULL);
     if (lines < 1) {
         lines = 1;
     }
-    dh = 12 + lines * 16 + ((qty || yn) ? row_h + 10 : 0) + 6;
+    /* (a message alone has room for two lines: a lower box is a lit button to the themes, theme_bw_kit.c role_of) */
+    dh = 12 + (wait ? ui_max(lines, 2) : lines) * 16 + ((qty || yn) ? row_h + 10 : 0) + 6;
     if (qty) {
         dh += row_h + 6;
     }
@@ -459,9 +482,9 @@ static void draw_dialog(EidosUiCtx *c, const Shop *s, int mx, int my, int mw, in
         ui_game_key(BW_KEY_A);        /* a click anywhere moves a message on */
     }
     ui_panel(c, dx, dy, dw, dh, UI_CUT_TL | UI_CUT_BR, 8, MODAL_FILL2, ACCENT, 255);
-    (void)ui_text_wrapped(c, dx + 12, dy + 10, dw - 24, 16, 6, msg, UI_LIGHT, SHADOW, UI_FONT_LARGE);
+    (void)ui_text_wrapped(c, dx + 12, dy + (wait && lines == 1 ? 18 : 10), dw - 24, 16, 6, msg, UI_LIGHT, SHADOW, UI_FONT_LARGE);
     if (yn) {
-        const void *menu = rdp(s->t, T_YESNO);
+        const void *menu = live ? rdp(s->t, T_YESNO) : NULL;    /* (before, the last question's, freed) */
         int cur = menu != NULL ? (int)rd8(menu, 0x2D) : 0;
         const char *labels[2];
         int bw = 56, by = dy + dh - row_h - 8, hover = -1;
@@ -485,7 +508,7 @@ static void draw_dialog(EidosUiCtx *c, const Shop *s, int mx, int my, int mw, in
             ui_text(c, bx + (bw - ui_text_w(labels[i], UI_FONT_LARGE)) / 2,
                     by + ui_text_y(row_h, UI_FONT_LARGE), labels[i], UI_WHITE, SHADOW,
                     UI_FONT_LARGE, 1);
-            if (st & EIDOS_UI_CLICK) {
+            if (live && (st & EIDOS_UI_CLICK)) {
                 g_yn_goal = i;
             }
         }
@@ -494,20 +517,20 @@ static void draw_dialog(EidosUiCtx *c, const Shop *s, int mx, int my, int mw, in
         char num[24], total[32], tot_price[24];
         int by = dy + dh - row_h * 2 - 14, bx = dx + 12, nw = 52, wh;
 
-        if (small_button(c, bx, by, 28, row_h, "-10")) {
+        if (small_button(c, bx, by, 28, row_h, "-10") && live) {
             ui_game_key(BW_KEY_LEFT);
         }
-        if (small_button(c, bx + 32, by, 24, row_h, "-")) {
+        if (small_button(c, bx + 32, by, 24, row_h, "-") && live) {
             ui_game_key(BW_KEY_DOWN);
         }
         snprintf(num, sizeof num, "\xC3\x97%u", n);
         ui_panel(c, bx + 60, by, nw, row_h, UI_CUT_TL | UI_CUT_BR, 3, ROW_EMPTY, EDGE_BLUE, 255);
         ui_text(c, bx + 60 + (nw - ui_text_w(num, UI_FONT_LARGE)) / 2,
                 by + ui_text_y(row_h, UI_FONT_LARGE), num, UI_WHITE, SHADOW, UI_FONT_LARGE, 1);
-        if (small_button(c, bx + 60 + nw + 4, by, 24, row_h, "+")) {
+        if (small_button(c, bx + 60 + nw + 4, by, 24, row_h, "+") && live) {
             ui_game_key(BW_KEY_UP);
         }
-        if (small_button(c, bx + 60 + nw + 32, by, 28, row_h, "+10")) {
+        if (small_button(c, bx + 60 + nw + 32, by, 28, row_h, "+10") && live) {
             ui_game_key(BW_KEY_RIGHT);
         }
         price_text(s, n * price, tot_price, (int)sizeof tot_price);
@@ -515,14 +538,14 @@ static void draw_dialog(EidosUiCtx *c, const Shop *s, int mx, int my, int mw, in
         ui_text(c, dx + dw - 12 - ui_text_w(total, UI_FONT_LARGE), by + ui_text_y(row_h, UI_FONT_LARGE),
                 total, UI_WHITE, SHADOW, UI_FONT_LARGE, 1);
         by += row_h + 6;
-        if (small_button(c, dx + dw - 12 - 56 * 2 - 6, by, 56, row_h, ui_tr("OK"))) {
+        if (small_button(c, dx + dw - 12 - 56 * 2 - 6, by, 56, row_h, ui_tr("OK")) && live) {
             ui_game_key(BW_KEY_A);
         }
-        if (small_button(c, dx + dw - 12 - 56, by, 56, row_h, ui_tr("BACK"))) {
+        if (small_button(c, dx + dw - 12 - 56, by, 56, row_h, ui_tr("BACK")) && live) {
             ui_game_key(BW_KEY_B);
         }
         wh = eidos_ui_wheel(ui_rect(mx, my, mw, mh));
-        if (wh != 0) {
+        if (wh != 0 && live) {
             ui_game_key(wh > 0 ? BW_KEY_UP : BW_KEY_DOWN);
         }
     }
@@ -562,7 +585,7 @@ static void run_shop(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         fprintf(stderr, "ui: shop state %d cursor %d count %d qty %u max %u tm %d bp %d\n", s.state,
                 s.cursor, s.count, rd16(t, T_QTY), rd32(t, T_MAXQTY), s.tm, s.bp);
     }
-    browse = s.state == S_LIST || s.state == S_QTY_ENTER || s.state == S_LIST_RESUME;
+    browse = s.state == S_LIST || s.state == S_LIST_RESUME;
 
     mw = ui_clamp(cw * 90 / 100, 330, 520);
     mw = ui_min(mw, cw - 8);
@@ -765,6 +788,8 @@ static void run_shop(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
     if (!browse && s.state != S_INIT) {
         draw_dialog(c, &s, mx, my, mw, mh);
+    } else {
+        g_said = -1;
     }
 
     /* ---- the key hints ---------------------------------------------- */
@@ -772,11 +797,11 @@ static void run_shop(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
         Hint h[4];
         int n = 0;
 
-        if (s.state == S_QTY) {
+        if (!browse && dialog_state(&s) == S_QTY) {
             h[n].key = "A"; h[n].what = "Buy"; h[n].keymask = BW_KEY_A; n++;
             h[n].key = "B"; h[n].what = "Back"; h[n].keymask = BW_KEY_B; n++;
             h[n].key = "UP DOWN"; h[n].what = "Amount"; h[n].keymask = BW_KEY_UP; n++;
-        } else if (s.state == S_YESNO) {
+        } else if (!browse && dialog_state(&s) == S_YESNO) {
             h[n].key = "A"; h[n].what = "Choose"; h[n].keymask = BW_KEY_A; n++;
             h[n].key = "B"; h[n].what = "No"; h[n].keymask = BW_KEY_B; n++;
         } else if (!browse) {
@@ -792,7 +817,7 @@ static void run_shop(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 static void reset_shop(void)
 {
     g_seen = NULL;
-    g_goal = g_yn_goal = -1;
+    g_goal = g_yn_goal = g_said = -1;
     g_top = 0;
     g_scroll_px = 0;
     g_prev_cursor = -1;

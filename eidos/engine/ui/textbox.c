@@ -550,13 +550,17 @@ int ui_textbox_h(const void *bmpwin)
 }
 
 static void textbox_draw(EidosUiCtx *c, int kind, int x, int y, int w, const void *bmpwin,
-                         int tail_x, int tail_y, int tail_side)
+                         int tail_x, int tail_y, int tail_side, int keep)
 {
     WinBmp b;
-    int h, tx, ty, themed = 0;
+    int h, tx, ty, themed = 0, empty;
     u32 fill, edge, ink, shadow;
 
-    if (!win_bmp((const u8 *)bmpwin, &b) || b.ink < 0 || b.top >= b.bottom) {
+    if (!win_bmp((const u8 *)bmpwin, &b)) {
+        return;
+    }
+    empty = b.ink < 0 || b.top >= b.bottom;
+    if (empty && !keep) {
         return;                         /* nothing printed in it yet        */
     }
     h = b.h + 10;
@@ -588,6 +592,9 @@ static void textbox_draw(EidosUiCtx *c, int kind, int x, int y, int w, const voi
     if (kind == UI_TEXTBOX_SYSTEM && !themed) {
         strip(c, x, y, h, 7, TB_HL);
     }
+    if (empty) {
+        return;                         /* (between two texts: the box alone) */
+    }
     tx = x + (kind == UI_TEXTBOX_SYSTEM ? 10 : 8);
     ty = y + 5;
     if (kind == UI_TEXTBOX_BALLOON) {
@@ -606,7 +613,7 @@ void ui_textbox_draw(EidosUiCtx *c, int kind, int x, int y, int w, const void *b
 {
     (void)tail_x;
     (void)tail_y;
-    textbox_draw(c, kind, x, y, w, bmpwin, -1, -1, 0);
+    textbox_draw(c, kind, x, y, w, bmpwin, -1, -1, 0, 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -617,6 +624,7 @@ typedef struct FieldWin {
     const u8 *bmpwin;
     int kind;
     const u8 *talkwin;      /* its TalkMsgWin (the tail's target), or NULL */
+    u32 slot;               /* that one's bit among the talk system's 32, or 0 */
 } FieldWin;
 
 static int field_wins(void *fm, FieldWin *out, int max, u32 *hide, const void *skip)
@@ -650,6 +658,7 @@ static int field_wins(void *fm, FieldWin *out, int max, u32 *hide, const void *s
                 out[n].bmpwin = bw;
                 out[n].kind = w[2] ? UI_TEXTBOX_NARRATION : UI_TEXTBOX_BALLOON;
                 out[n].talkwin = w;
+                out[n].slot = 1u << i;
                 n++;
             }
         }
@@ -679,6 +688,7 @@ static int field_wins(void *fm, FieldWin *out, int max, u32 *hide, const void *s
             out[n].bmpwin = bw;
             out[n].kind = bw[9] == 0xE ? UI_TEXTBOX_SYSTEM : UI_TEXTBOX_NARRATION;
             out[n].talkwin = NULL;
+            out[n].slot = 0;
             n++;
         }
     }
@@ -728,6 +738,10 @@ int ui_textbox_field_kind(void *fm, const void *bmpwin)
  * nothing printed in it (it clears the text some frames before it closes
  * the window) draws no box. */
 static int g_field_drawn;
+/* The talk windows that have shown a text since they opened.  The game empties such a window for a few frames between
+ * two texts and keeps it on the screen (the clerk's "Hello!" and what follows): its box stays too.  It closes one
+ * with its last text still in it. */
+static u32 g_spoken;
 
 int ui_textbox_field_drawn(void)
 {
@@ -741,6 +755,7 @@ u32 ui_textbox_field(EidosUiCtx *c, void *fm, float ox, float oy, float s, const
     int n = field_wins(fm, w, 8, &hide, skip), i;
     int cw = c->canvas->w, ch = c->canvas->h;
     const u8 *info = NULL;
+    u32 spoken = 0;
 
     g_field_drawn = 0;
 
@@ -782,14 +797,18 @@ u32 ui_textbox_field(EidosUiCtx *c, void *fm, float ox, float oy, float s, const
                 ty = (int)(oy + (float)py * s);
             }
         }
-        textbox_draw(c, w[i].kind, x, y, bwid, bw, tx, ty, side);
         {
             WinBmp b;
+            /* (state 4: open, neither opening nor closing) */
+            const int keep = (g_spoken & w[i].slot) != 0u && rd16(w[i].talkwin, 0) == 4;
 
-            if (win_bmp(bw, &b) && b.ink >= 0 && b.top < b.bottom) {
+            textbox_draw(c, w[i].kind, x, y, bwid, bw, tx, ty, side, keep);
+            if (keep || (win_bmp(bw, &b) && b.ink >= 0 && b.top < b.bottom)) {
                 g_field_drawn++;            /* textbox_draw's own test */
+                spoken |= w[i].slot;
             }
         }
     }
+    g_spoken = spoken;
     return hide;
 }
