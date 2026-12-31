@@ -1819,7 +1819,7 @@ impl Plan {
                 }
             }
             // A wall-mounted prop can sit behind the first collision row.
-            let min_z = if self.room.as_ref().is_some_and(|r| r.bounds[1] == z) {
+            let min_z = if self.room.as_ref().is_some_and(|r| r.back_row(p.at[0] as usize) == Some(z)) {
                 (z as f32 - mesh::WALL_INSET).max(0.)
             } else {
                 z as f32

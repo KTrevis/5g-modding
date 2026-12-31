@@ -35,7 +35,7 @@ return {
     {zone=434, bit=2, name="Viridian City", x=48, z=185},
     {zone=443, bit=4, name="Pewter City", x=39, z=52},
     {zone=458, bit=8, name="Cerulean City", x=167, z=83},
-    {zone=545, bit=16, name="Vermilion City", x=130, z=267},
+    {zone=545, bit=16, name="Vermilion City", x=129, z=267},
     {zone=496, bit=32, name="Lavender Town", x=260, z=172},
     {zone=575, bit=64, name="Celadon City", x=118, z=192},
     {zone=473, bit=128, name="Saffron City", x=14, z=51},
