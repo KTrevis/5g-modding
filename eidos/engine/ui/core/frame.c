@@ -324,9 +324,14 @@ static void set_safe(const EidosUiFrame *in)
     g_ui_ctx.bar_top = -1;
 }
 
-#ifdef EIDOS_LUA_UI
+/* Field panels use the game canvas and input directly. The browser embeds
+ * Lua without the Yoga UI or the Lua console. */
+#if defined(EIDOS_LUA_UI) || defined(EIDOS_WEB)
+#define EIDOS_FIELD_PANEL
 #include "lua/game.h"
+#endif
 
+#ifdef EIDOS_LUA_UI
 /* Renewed by a running script every frame. A stopped quest or a failed
  * reload must never leave the field controls masked. */
 static struct {
@@ -363,7 +368,9 @@ static void draw_field_overlay(EidosUiCtx *c)
     }
     if (!field_overlay.passive) g_ui_take |= BW_KEY_GAME;
 }
+#endif
 
+#ifdef EIDOS_FIELD_PANEL
 /* A mod's own window over the live world, renewed every frame. The mod sends
  * the elements (sdk/lua/game.h, PANEL_*) in canvas pixels; the active theme
  * and the game's data draw them. Every word uses the game's standard font. */
@@ -502,7 +509,9 @@ static void draw_field_panel(EidosUiCtx *c, EidosUiView *view)
     if (field_panel.take == BW_KEY_GAME) field_panel.wheel += g_ui_wheel;
     g_ui_take |= field_panel.take;
 }
+#endif
 
+#ifdef EIDOS_LUA_UI
 /* A transient native menu. The mod provides the records and item IDs,
  * the active theme supplies the window, font, rows and bound back key. */
 static struct { BwLuaRecordBoard data; u32 frame; int tap; } records;
@@ -1044,7 +1053,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
 #ifdef EIDOS_LUA_UI
         if (!strcmp(r->name, "field")) draw_field_light(&g_ui_ctx);
 #endif
-#ifdef EIDOS_LUA_UI
+#ifdef EIDOS_FIELD_PANEL
         /* A mod's window owns the pointer: the scene under it sees none. */
         int *const pointer[] = {&g_ui_mx, &g_ui_my, &g_ui_down, &g_ui_pressed, &g_ui_released, &g_ui_wheel, &g_ui_right};
         int held[7], covered = field_panel_live() && field_panel.take == BW_KEY_GAME;
@@ -1054,16 +1063,18 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
         }
 #endif
         r->run(&g_ui_ctx, view, &f);
-#ifdef EIDOS_LUA_UI
+#ifdef EIDOS_FIELD_PANEL
         for (int n = 0; covered && n < 7; n++) *pointer[n] = held[n];
 #endif
         view->menu_active = bw_mod_normal_speed &&
             (bw_mod_normal_speed(r->name) || (view->menu_active && bw_mod_normal_speed("@choice")));
 #ifdef EIDOS_LUA_UI
-        if (view->mode == EIDOS_VIEW_WORLD) {
-            draw_field_overlay(&g_ui_ctx);
-            draw_field_panel(&g_ui_ctx, view);
-        }
+        if (view->mode == EIDOS_VIEW_WORLD) draw_field_overlay(&g_ui_ctx);
+#endif
+#ifdef EIDOS_FIELD_PANEL
+        if (view->mode == EIDOS_VIEW_WORLD) draw_field_panel(&g_ui_ctx, view);
+#endif
+#ifdef EIDOS_LUA_UI
         lua_ui_draw_mods(&g_ui_ctx);
 #endif
         ui_try_overlay(&g_ui_ctx);
