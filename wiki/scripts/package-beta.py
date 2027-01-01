@@ -9,7 +9,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "updates"))
 from native import DEFAULT_MODS, deploy_home, mod_catalog, resources, theme, validate_mods, web_mounts
-from release import sources
+from release import add_navdex, sources
 
 site = ROOT / "wiki/dist-beta"
 play = site / "play"
@@ -43,6 +43,8 @@ for source, name in resources(DEFAULT_MODS):
 # The native updater includes a legacy diploma placeholder. The browser builds the real file.
 for name in generated:
     files.pop(name, None)
+if "navdex" in DEFAULT_MODS:
+    add_navdex(files, ROOT)
 index = {}
 with gzip.open(play / "mods.bin", "wb", compresslevel=3) as bundle:
     for name, data in files.items():

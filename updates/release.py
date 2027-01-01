@@ -137,6 +137,26 @@ def add_windows_engine(data, host, public, version):
     data["windows_ui"] = package(public, ui)
 
 
+def add_navdex(files, root):
+    """The installed updater accepts binary resources only in the Kanto maps archive."""
+    for member in ("0/2/53.msg", "0/2/54.msg", "0/2/279.msg", "0/2/280.msg",
+                   "2/4/676", "2/5/1011", "2/5/1012"):
+        source = root / "mods/navdex/a/0" / member
+        name = "mods/kanto/a/0/" + member
+        if source.resolve() != source or not source.is_file():
+            raise ValueError(f"Missing NavDex resource - {member}")
+        data = source.read_bytes()
+        if member.endswith(".msg"):
+            # Merge only our new line. The other Kanto items share these banks.
+            existing = files.get(name, b"")
+            if re.search(rb"(?m)^\s*676\s*=", existing) or not re.fullmatch(rb"676 = [^\r\n]+\n?", data):
+                raise ValueError(f"Conflicting NavDex text - {name}")
+            data = existing + (b"\n" if existing and not existing.endswith(b"\n") else b"") + data
+        elif name in files:
+            raise ValueError(f"Conflicting NavDex resource - {name}")
+        files[name] = data
+
+
 def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     public.mkdir(parents=True, exist_ok=True)
     validation = validate_mods(mods, mod_catalog(root))
@@ -187,6 +207,8 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     if "kanto" in mods:
         files.update(model_patches.package_files(root))
         files.update(generators.package_files(required))
+        if "navdex" in mods:
+            add_navdex(files, root)
     if files:
         # The client rejects the whole release for one bad path.
         taken = {path.lower() for pkg in packages.values() for path in pkg["files"]}

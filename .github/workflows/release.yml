@@ -51,19 +51,25 @@ jobs:
 
   baseline:
     needs: guard
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      previous: ${{ steps.plan.outputs.previous }}
     runs-on: ubuntu-24.04
     environment: production
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: ./.github/actions/kanto
         with:
           stage: baseline
           config: ${{ secrets.KANTO_CONFIG }}
           key: ${{ secrets.KANTO_INPUTS_KEY }}
-      - run: python updates/ci_release.py baseline
+      - id: plan
+        run: python updates/ci_release.py baseline
         env:
+          FORCE_FULL_REBUILD: ${{ vars.FORCE_FULL_REBUILD }}
           KANTO_SIGNING_KEY: ${{ secrets.KANTO_SIGNING_KEY }}
       - run: python updates/ci_artifacts.py pack baseline
         env:
@@ -77,7 +83,8 @@ jobs:
           retention-days: 2
 
   module:
-    needs: guard
+    needs: baseline
+    if: needs.baseline.outputs.mode == 'full'
     runs-on: ubuntu-24.04
     environment: production
     steps:
@@ -233,6 +240,11 @@ jobs:
     outputs:
       verified: ${{ steps.upload.outputs.verified }}
     needs: [tests, baseline, native, web]
+    if: >-
+      !cancelled() && needs.tests.result == 'success' && needs.baseline.result == 'success' &&
+      needs.web.result == 'success' &&
+      ((needs.baseline.outputs.mode == 'full' && needs.native.result == 'success') ||
+       (needs.baseline.outputs.mode == 'content' && needs.native.result == 'skipped' && needs.baseline.outputs.previous != ''))
     environment: production
     permissions:
       contents: write
@@ -245,15 +257,29 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install cryptography rich
-      - uses: actions/download-artifact@v4
+      - if: needs.baseline.outputs.mode == 'content'
+        uses: actions/download-artifact@v4
+        with:
+          name: baseline
+          path: build-release
+      - if: needs.baseline.outputs.mode == 'content'
+        run: python updates/ci_artifacts.py unpack baseline
+        env:
+          KANTO_BUILD_KEY: ${{ secrets.KANTO_BUILD_KEY }}
+      - if: needs.baseline.outputs.mode == 'full'
+        uses: actions/download-artifact@v4
         with:
           pattern: native-*
           merge-multiple: true
           path: build-release/stage
-      - run: python updates/ci_release.py assemble full
+      - run: python updates/ci_release.py assemble ${{ needs.baseline.outputs.mode }}
         env:
           KANTO_CONFIG: ${{ secrets.KANTO_CONFIG }}
           KANTO_SIGNING_KEY: ${{ secrets.KANTO_SIGNING_KEY }}
+      - if: needs.baseline.outputs.mode == 'content'
+        run: python scripts/release/upload reuse
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: upload
         working-directory: build-release/stage/installers
         env:
@@ -261,12 +287,14 @@ jobs:
         run: python "$GITHUB_WORKSPACE/scripts/release/upload"
       - run: python updates/ci_release.py publish
         env:
+          EXPECTED_MANIFEST: ${{ needs.baseline.outputs.previous }}
           KANTO_CONFIG: ${{ secrets.KANTO_CONFIG }}
           KANTO_SIGNING_KEY: ${{ secrets.KANTO_SIGNING_KEY }}
           KANTO_SSH_KEY: ${{ secrets.KANTO_PUBLISH_KEY }}
 
   promote:
     needs: publish
+    if: "!cancelled() && needs.publish.result == 'success'"
     permissions:
       contents: write
     runs-on: ubuntu-24.04
@@ -281,6 +309,7 @@ jobs:
 
   pages:
     needs: promote
+    if: "!cancelled() && needs.promote.result == 'success'"
     environment: production
     runs-on: ubuntu-24.04
     steps:

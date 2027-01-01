@@ -5,7 +5,9 @@ description: Search controls and rewards.
 
 ## Find a Pokémon
 
-Use **L/R** to switch methods. Select a species you’ve caught, like [Pikachu](/pokedex/25/) in [Viridian Forest](/locations/viridian-forest/).
+Open **Bag → Key Items → NavDex** and choose **Use**.
+
+Select a species you’ve caught, like [Pikachu](/pokedex/25/) in [Viridian Forest](/locations/viridian-forest/).
 
 [![NavDex showing Pikachu’s 5% encounter chance in Viridian Forest.](/qol/navdex.webp)](/qol/navdex.webp)
 

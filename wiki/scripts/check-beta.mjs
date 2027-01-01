@@ -33,6 +33,10 @@ const pack = recipe.jobs.find(job => job.module === 'followers').output;
 assert.equal(mounts[pack], 'mods/followers/' + pack);
 assert.ok(!ids.includes(mounts[pack]));
 assert.ok(mods.includes('/mods/kanto'));
+assert.ok(mods.includes('/mods/navdex'));
+for (const member of ['2/4/676', '2/5/1011', '2/5/1012']) {
+  assert.ok(index['mods/kanto/a/0/' + member] > 0);
+}
 assert.ok(ids.every(id => id.startsWith('mods/') && !/\.(sav|nds|followers)$/i.test(id)));
 assert.equal(gunzipSync(await read('play/mods.bin')).length, ids.reduce((n, id) => n + index[id], 0));
 await WebAssembly.compile(await read('play/game.wasm'));

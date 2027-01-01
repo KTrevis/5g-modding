@@ -660,7 +660,13 @@ class UpdateTests(unittest.TestCase):
 
     def test_real_mod_set(self):
         self.write("eidos.exe", b"fixture")
-        data = release.build(self.root, self.public, self.key, release.DEFAULT_MODS + ["navdex"])
+        data = release.build(self.root, self.public, self.key, release.DEFAULT_MODS)
+        with zipfile.ZipFile(self.public / (data["maps"]["sha256"] + ".zip")) as archive:
+            for path in (release.ROOT / "mods/navdex/a").rglob("*"):
+                if path.is_file():
+                    name = "mods/kanto/" + path.relative_to(release.ROOT / "mods/navdex").as_posix()
+                    prefix = (release.ROOT / name).read_bytes() if path.suffix == ".msg" else b""
+                    self.assertEqual(archive.read(name), prefix + path.read_bytes())
         kanto = data["packages"]["kanto"]["files"]
         self.assertIn("mods/kanto/eidos/tables/battle_spots.txt", kanto)
         self.assertIn("mods/kanto/field_margins.txt", kanto)
