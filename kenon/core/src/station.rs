@@ -115,6 +115,11 @@ pub fn gift_shop(field: &[u8]) -> Result<Vec<u8>> {
     interior(field, "kusu_fl03", [-8., 21., -8., 25.])
 }
 
+/// Vermilion Gym. The corridor to Lt. Surge leaves a wide gap on both sides.
+pub fn gym(field: &[u8]) -> Result<Vec<u8>> {
+    interior(field, "mg09_r01", [-12., 25., -8., 34.])
+}
+
 fn interior(field: &[u8], texture: &str, bounds: [f32; 4]) -> Result<Vec<u8>> {
     let model = nsbmd::parse(field).ok_or("Invalid HGSS interior")?;
     let floor = model

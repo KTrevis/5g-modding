@@ -113,6 +113,7 @@ __pycache__/
 /mods/kanto/a/0/0/8/98[8-9]
 /mods/kanto/a/0/0/8/1540
 /mods/kanto/a/0/0/8/154[5-8]
+/mods/kanto/a/0/0/8/917
 /mods/kanto/a/0/0/8/1560
 /mods/kanto/a/0/0/8/2240
 /mods/kanto/a/0/0/8/2249
@@ -129,7 +130,7 @@ __pycache__/
 /mods/kanto/a/0/1/4/13[8-9]
 /mods/kanto/a/0/1/4/14[0-1]
 /mods/kanto/a/0/1/4/28[2-9]
-/mods/kanto/a/0/1/4/29[0-2]
+/mods/kanto/a/0/1/4/29[0-3]
 /mods/kanto/a/0/2/4/678
 /mods/kanto/a/0/4/9/76[4-9]
 /mods/kanto/a/0/4/9/77[0-8]
@@ -161,7 +162,7 @@ __pycache__/
 /mods/kanto/a/1/7/6/32
 /mods/kanto/a/1/7/6/34
 /mods/kanto/a/1/7/6/7[2-9]
-/mods/kanto/a/1/7/6/8[0-2]
+/mods/kanto/a/1/7/6/8[0-3]
 /mods/kanto/a/1/8/0/4[4-9]
 /mods/kanto/a/1/8/0/5[0-9]
 /mods/kanto/a/1/8/0/6[2-3]
@@ -172,7 +173,7 @@ __pycache__/
 /mods/kanto/a/2/2/9/32
 /mods/kanto/a/2/2/9/34
 /mods/kanto/a/2/2/9/7[2-9]
-/mods/kanto/a/2/2/9/8[0-2]
+/mods/kanto/a/2/2/9/8[0-3]
 
 # Local ROM files left by checkouts before the move to assets/
 /scenario/models/hgss/*/*.nsb*

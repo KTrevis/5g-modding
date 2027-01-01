@@ -31,7 +31,8 @@ function Mod.Game.GetCameraTarget() end
 function Mod.Game.FocusCamera(x, z, frames) end
 
 ---Move one loaded scenery model by its current pivot. Changes only the visual
----placement until the chunk reloads. Coordinates use 1/256-tile precision.
+---placement until the chunk reloads. A battle or a full-screen menu keeps it,
+---Mod.Game.Warp does not. Coordinates use 1/256-tile precision.
 ---@param x number Current matrix column, 0..32767.
 ---@param z number Current matrix row, 0..32767.
 ---@param toX number Destination column, 0..32767.

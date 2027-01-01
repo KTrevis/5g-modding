@@ -43,6 +43,7 @@ when the inputs, program and size limit match.
   For the Route 22 Gate, the generator takes the display lists, collision grid
   and object placements from Kenon's compiled block 1471 at build time. It
   binds them to field model 3 from the player's Black or White archive.
+  It also builds Vermilion Gym from HGSS block 313 with its two electric fences.
   Both Rust generators use [the same ABI](generators/wasm.rs).
 - The cache is found in `tools/generated` and its index in `tools/generation.json`. The game applies explicit model patches last. ROM sources and backups are never destinations.
 

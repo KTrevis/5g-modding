@@ -286,6 +286,48 @@
     "limit": 36,
     "sha256": "b0292789b9580fe6c11554a3c1a43758f88a9c885b442177f4e9ce0c487cd35f"
   },
+  "gym_bank": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/4/4",
+      "raw/a/1/0/6"
+    ],
+    "output": "a/0/1/4/293",
+    "limit": 8192,
+    "sha256": "9b652d33acca5b6ddb5855fa76bfb034d413e128ff09febd1fd8233592833381"
+  },
+  "gym_room": {
+    "module": "station",
+    "inputs": [
+      "raw/a/0/6/5",
+      "raw/a/1/0/6"
+    ],
+    "output": "a/0/0/8/917",
+    "limit": 65536,
+    "sha256": "fbd406c057368bcafade2de380bbf7fab38e1307dad9161a78900a8da806653d"
+  },
+  "gym_furniture": {
+    "module": "station",
+    "inputs": [
+      "base/a/2/2/9/79",
+      "raw/a/1/4/8",
+      "raw/a/1/0/6"
+    ],
+    "output": "a/2/2/9/83",
+    "limit": 49152,
+    "sha256": "62112b5916c25f3f57c610de8abd488c54648cabfd09f62001f30e88397ca111"
+  },
+  "gym_furniture_bank": {
+    "module": "station",
+    "inputs": [
+      "base/a/1/7/6/79",
+      "raw/a/1/4/8",
+      "raw/a/1/0/6"
+    ],
+    "output": "a/1/7/6/83",
+    "limit": 8192,
+    "sha256": "f3d3891c8b9b72fcbbe3d2c6fd120d1f52d99996b5740ace6cfd2fd9a87f9153"
+  },
   "brock_0": {"module": "pwt", "inputs": ["u32/816", "rom/black2/418"], "output": "a/0/7/2/760", "limit": 715, "sha256": "c94e283f09916c01a9e416c558dfd2485ee1a474c5bd23ca69c8a44fe721ebbe"},
   "brock_1": {"module": "pwt", "inputs": ["u32/817", "rom/black2/418"], "output": "a/0/7/2/761", "limit": 2207, "sha256": "3a1992ab07f60292833a76b44caf0eeb016f597aa8347cb1b179805c5d3ff54a"},
   "brock_2": {"module": "pwt", "inputs": ["u32/818", "rom/black2/418"], "output": "a/0/7/2/762", "limit": 546, "sha256": "f1bf9a3325659d042282e40a611ff876115d0dce0eba6377bd1980aa100f9415"},
