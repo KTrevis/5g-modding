@@ -1,0 +1,9 @@
+{
+  "$schema": "../../eidos/docs/eidos_mod.schema.json",
+  "id": "shiny-chain",
+  "name": "Shiny Chain",
+  "version": "1.0.0",
+  "description": "Catch or defeat the same wild species in a row to improve shiny odds.",
+  "api": 7,
+  "lua": "main.lua"
+}

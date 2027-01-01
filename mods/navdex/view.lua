@@ -271,14 +271,15 @@ function view.spot(p, size, x, y, tick)
     end
 end
 
-function view.result(p, size, hunt, level, reward)
-    local w, h = 212, reward and 46 or 28
+function view.result(p, size, hunt, level, reward, chain)
+    local w, h = 212, (reward and 46 or 28) + (chain and 18 or 0)
     local x, y = size.width - w - 8, math.max(size.top + 4, 24)
     p:box(x, y, w, h, 0x0c1018, FRAME_EDGE, 7, 240)
     p:fill(x + 7, y + 2, w - 10, 1, CYAN)
     p:text(x + 10, y + 6, (G.SeenSpeciesName(hunt.species) or "") .. ": Search level " .. level, WHITE, {width=170})
     p:text(x + w - 10, y + 6, "+1", CYAN, {align="right"})
     if reward then p:text(x + 10, y + 24, reward.unlocked, YELLOW) end
+    if chain then p:text(x + 10, y + h - 22, chain, CYAN, {width=w - 20}) end
 end
 
 function view.note(p, size, text)

@@ -26,13 +26,18 @@ local size = {width=640, height=360, top=0}
 local locked, loaded, moving = false, false, false
 
 local function unlock()
-    if locked then Mod.SceneLock(false) locked = false end
+    if locked then
+        Mod.Publish("navdex.panel", nil)
+        Mod.SceneLock(false)
+        locked = false
+    end
 end
 
 -- Forget the search without a word: another zone, save or scene took over.
 local function reset()
     if mode == "hunt" then G.StopWildSpot() end
     Mod.Publish("navdex.search", nil)
+    Mod.Publish("navdex.target", nil)
     Mod.Publish("navdex.battle", nil)
     mode, ui, spot, gained, wanted = nil, nil, nil, nil, false
     unlock()
@@ -80,6 +85,7 @@ end)
 local function open(last)
     if not loaded or not Mod.SceneLock(true) then return end
     locked = true
+    Mod.Publish("navdex.panel", "1")
     ui = {area=encounters.read(), tab=1, cursor=1, scroll=0}
     -- Never expose unseen species through cells, totals or cursor positions.
     for _, tab in ipairs(ui.area.tabs) do
@@ -125,10 +131,12 @@ local function begin()
     G.StopWildSpot()
     Mod.Publish("navdex.search", nil)
     spot = nil
+    Mod.Publish("navdex.target", tostring(hunt.species))
     if hunt.owner then
         -- The campaign that owns this zone starts its own kind of battle.
         Mod.Publish("navdex.battle", rolls.encode(hunt, G.Zone()))
     elseif not G.StartWildBattle(hunt.species, hunt.level, nil, hunt.traits) then
+        Mod.Publish("navdex.target", nil)
         mode = nil
         return
     end
@@ -138,6 +146,7 @@ end
 Mod.On("battle.start", function(e)
     if mode == "hunt" then reset() return end
     if mode ~= "battle" or e.wild ~= 1 or gained then return end
+    Mod.Publish("navdex.target", nil)
     Mod.Publish("navdex.battle", nil)
     local level, reward = levels.gain(hunt.species)
     gained = {level=level, reward=reward}
@@ -279,8 +288,14 @@ end
 function handlers.battle()
     timer = timer + 1
     if gained then
-        if G.FieldReady() then mode, timer = "result", 0 end
+        if G.FieldReady() then
+            for _, packet in ipairs(Mod.Published("chain.result")) do
+                if packet.source == "shiny-chain" and #packet.data <= 32 then gained.chain = packet.data end
+            end
+            mode, timer = "result", 0
+        end
     elseif timer > 300 and G.FieldReady() then
+        Mod.Publish("navdex.target", nil)
         Mod.Publish("navdex.battle", nil)
         mode = nil
     end
@@ -292,7 +307,7 @@ function handlers.result()
         mode, gained = nil, nil
         return
     end
-    show(function(p) view.result(p, size, hunt, gained.level, gained.reward) end, true)
+    show(function(p) view.result(p, size, hunt, gained.level, gained.reward, gained.chain) end, true)
 end
 
 Mod.OnFrame(function()
