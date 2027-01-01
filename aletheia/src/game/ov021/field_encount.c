@@ -799,11 +799,12 @@ u32 FIELD_ENCOUNT_CreatePersonality(const FieldEncountParam *param, struct Perso
     int mode = bw_wild_shiny_begin(encMon->shinyMode);
     personality = POKE_TOOL_CreatePersonalRnd(param->ownerId, encMon->species, encMon->form, gender, 2, mode);
     /* Changing bit 31 after a forced shiny can undo the successful roll. */
-    if (bw_wild_shiny_end() == 2) {
+    if (bw_wild_shiny_end() == 2)
 #else
     personality = POKE_TOOL_CreatePersonalRnd(param->ownerId, encMon->species, encMon->form, gender, 2, encMon->shinyMode == 2 ? 0 : 2);
-    if (encMon->shinyMode != 2) {
+    if (encMon->shinyMode != 2)
 #endif
+    {
         idCheck = (u16)personality ^ ((param->ownerId >> 16) ^ (u16)param->ownerId);
         if (idCheck & 1)
             personality |= 0x80000000;
