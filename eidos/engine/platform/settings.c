@@ -87,7 +87,7 @@ static EidosOption k_options[EIDOS_OPT_COUNT] = {
     { "Display", "maximized", "Window maximized", EIDOS_OPTKIND_CHOICE, 0, 1,
       1, 0, k_offon, "", 1, NULL },
     { "Layout", "arrangement", "Screen layout", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
-      EIDOS_LAYOUT_VERTICAL, k_arrangements, "", 0, NULL },
+      EIDOS_LAYOUT_ONE, k_arrangements, "", 0, NULL },
     { "Layout", "swap_screens", "Swap screens", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
       0, k_offon, "", 0, NULL },
     { "Layout", "gap", "Screen gap", EIDOS_OPTKIND_INT, 0, 128, 1, 0,
