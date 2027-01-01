@@ -5,6 +5,7 @@
 #endif
 #include "host.h"
 #include "reports.h"
+#include "report_watch.h"
 #include "report_build.h"
 #include "mod_api.h"
 #include "crash_log.h"
@@ -14,7 +15,8 @@
 
 static char folder[1200], release[96], consent[17], mods_git[48] = "unknown", location[2304] = "-1 0 0 0 -";
 static SDL_SpinLock lock;
-static SDL_AtomicInt heartbeat, background, paused, playing, battle;
+static SDL_AtomicInt paused, playing, battle;
+static ReportWatch monitor;
 static int enabled, allowed;
 static enum { CLOSED, ASK, PRIVACY, FAILED } page;
 static char trainer[128];
@@ -296,30 +298,24 @@ void reports_lua(const char *trace)
     if (save("lua", trace)) SDL_strlcpy(seen[count++], trace, sizeof seen[0]);
 }
 
+void reports_progress(void)
+{
+    SDL_AddAtomicInt(&monitor.heartbeat, 1);
+}
+
 void reports_pause(int value)
 {
     SDL_SetAtomicInt(&paused, value);
-    SDL_AddAtomicInt(&heartbeat, 1);
+    reports_progress();
 }
 
 static int SDLCALL watch(void *unused)
 {
     (void)unused;
-    int last = 0;
-    Uint64 since = 0, previous = 0;
     for (;;) {
         SDL_Delay(500);
-        Uint64 now = SDL_GetTicks();
-        int tick = SDL_GetAtomicInt(&heartbeat);
-        if (!tick || tick != last || now - previous > 2000 || SDL_GetAtomicInt(&paused) ||
-            SDL_GetAtomicInt(&background) || (!SDL_GetAtomicInt(&playing) && !SDL_GetAtomicInt(&battle)))
-            since = now;
-        if (since && now - since >= 15000) {
-            save("freeze", "");
-            since = 0;
-        }
-        last = tick;
-        previous = now;
+        bool active = !SDL_GetAtomicInt(&paused) && (SDL_GetAtomicInt(&playing) || SDL_GetAtomicInt(&battle));
+        if (watch_stalled(&monitor, SDL_GetTicks(), active)) save("freeze", "");
     }
     return 0;
 }
@@ -327,18 +323,7 @@ static int SDLCALL watch(void *unused)
 static bool SDLCALL lifecycle(void *unused, SDL_Event *ev)
 {
     (void)unused;
-    switch (ev->type) {
-    case SDL_EVENT_WILL_ENTER_BACKGROUND:
-    case SDL_EVENT_WINDOW_MINIMIZED:
-    case SDL_EVENT_WINDOW_FOCUS_LOST:
-        SDL_SetAtomicInt(&background, 1);
-        break;
-    case SDL_EVENT_DID_ENTER_FOREGROUND:
-    case SDL_EVENT_WINDOW_FOCUS_GAINED:
-        SDL_AddAtomicInt(&heartbeat, 1);
-        SDL_SetAtomicInt(&background, 0);
-        break;
-    }
+    watch_event(&monitor, ev->type);
     return true;
 }
 
@@ -401,7 +386,7 @@ void reports_tick(void)
 {
     if (!enabled) return;
     ++frame_number;
-    SDL_AddAtomicInt(&heartbeat, 1);
+    reports_progress();
 }
 
 void reports_open(void)
