@@ -60,6 +60,7 @@ def split(text, limit, minimum=1):
 def messages(release):
     notes = (release.get("body") or "").replace("[force_full_rebuild]", "").strip()
     content = (f"## 🚀 Kanto {release['tag_name']} is now available!\n"
+               "Already installed? Just restart the game to update.\n"
                f"[Download](<https://k5-wiki.pages.dev/download/>) · "
                f"[Release notes](<{release['html_url']}>)")
     while content or notes:
