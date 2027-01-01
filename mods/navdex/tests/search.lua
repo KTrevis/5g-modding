@@ -75,10 +75,16 @@ end
 assert(tables.item_shortcuts[tables.item_codes[ITEM]] == ITEM)
 
 -- The item arrives once, with the Pokédex.
+local count = Mod.Game.ItemCount
+Mod.Game.ItemCount = function() error("inventory read outside a stable field") end
 frames(60)
+ready = false
+flags[POKEDEX] = 1
+frames(2)
+ready = true
+Mod.Game.ItemCount = count
 assert(not bag[ITEM])
 assert(topics["navdex.item"] == tostring(ITEM))
-flags[POKEDEX] = 1
 topics["navdex.handover"] = tostring(zone)
 frames(200)
 assert(not bag[ITEM] and receipts == 0)
@@ -99,6 +105,10 @@ Mod.Game.ItemAdd = function(id, n)
     return add(id, n)
 end
 topics["navdex.handover"] = nil
+Mod.Game.ItemCount = function() return -1 end
+frames(31)
+assert(attempts == 0 and not bag[ITEM])
+Mod.Game.ItemCount = count
 for _ = 1, 200 do
     frame()
     if bag[ITEM] then break end

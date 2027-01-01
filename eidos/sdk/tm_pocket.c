@@ -450,6 +450,22 @@ u32 MYITEM_SAVEDATA_GetPocket(struct MyItem *bag, u32 pocket, struct BagSlot **s
     return pocket;
 }
 
+/* Lua can query ownership while the field heap is changing. Look in the
+ * live pockets instead of opening the item archive to find a pocket ID. */
+u32 bw_bag_item_count(struct MyItem *bag, u16 item)
+{
+    if (!item) return 0;
+    for (u32 pocket = BAG_POCKET_ITEMS; pocket <= BAG_POCKET_KEY_ITEMS; ++pocket) {
+        struct BagSlot *slots;
+        u32 count;
+        MYITEM_SAVEDATA_GetPocket(bag, pocket, &slots, &count);
+        for (u32 i = 0; i < count; ++i) {
+            if (slots[i].itemId == item) return slots[i].quantity;
+        }
+    }
+    return 0;
+}
+
 /* Slot `index` of a pocket, NULL past its end. */
 struct BagSlot *MYITEM_SAVEDATA_GetSlot(struct MyItem *bag, u32 pocket, u32 index)
 {

@@ -393,9 +393,7 @@ static int g_battle_static;
 /* The opposing trainers of the battle in progress. */
 static u16 g_battle_trainers[2];
 
-extern u32 MYITEM_SAVEDATA_GetItemQuantity(struct MyItem *bag, u16 itemId,
-                                           u16 heapId)
-    __attribute__((weak));
+extern u32 bw_bag_item_count(struct MyItem *bag, u16 item);  /* tm_pocket.c */
 
 /* ------------------------------------------------------------------ */
 /* The live objects                                                    */
@@ -1850,10 +1848,10 @@ static s32 state_item_count(u16 item)
 {
     struct MyItem *bag = live_bag();
 
-    if (bag == NULL || MYITEM_SAVEDATA_GetItemQuantity == NULL) {
+    if (bag == NULL) {
         return -1;
     }
-    return (s32)MYITEM_SAVEDATA_GetItemQuantity(bag, item, BW_STATE_BAG_HEAP);
+    return (s32)bw_bag_item_count(bag, item);
 }
 
 /* A saved shortcut can outlive the mod item it references. */
