@@ -168,6 +168,9 @@ connection, outside any session.
   bytes for Black and White). The text is the card's own for that language
   and, for an event with a card per Pokemon, for the card sent. For a wireless event the relay
   sends the card's local wireless copy when the archive has one.
+  The relay sets bit 0 at offset 0xB4 on the outgoing copy so the game
+  accepts each event ID only once per save, including across monthly runs.
+  The archived card and its checksum stay unchanged.
 - When is an event up: each time it ran (a run) comes back every month on
   the day of the month it first started and stays up for seven days. A run
   that started on the 31st starts on the last day of a shorter month.

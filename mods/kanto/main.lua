@@ -8,6 +8,7 @@ Q.onReady(function()
 end)
 
 require("zones.pallet.intro")
+require("campaign.signs")
 require("systems.wildlife.ambient_wildlife")
 require("campaign.exploration")
 require("zones.pallet.starter")

@@ -136,6 +136,27 @@ int bw_mod_v7_mystery_card_ok(const void *pgf, u32 size)
            card_id(card) < BW_MYSTERY_CARD_ID_MAX;
 }
 
+/* Both relay downloads and mod gifts use the same event IDs. Older
+ * albums can contain the card without its corresponding save flag. */
+s32 bw_mystery_card_slot(struct MysteryData *data, u32 id)
+{
+    u8 held[BW_MYSTERY_CARD_SIZE];
+    s32 slot = BW_MYSTERY_ADD_FULL;
+    u32 i, max;
+
+    if (id >= BW_MYSTERY_CARD_ID_MAX) return BW_MYSTERY_ADD_INVALID;
+    if (MYSTERY_DATA_IsEventFlag(data, id)) return BW_MYSTERY_ADD_KNOWN;
+    max = MYSTERY_DATA_GetCardMax(data);
+    for (i = 0; i < max; i++) {
+        if (!MYSTERY_DATA_GetCard(data, i, held)) {
+            if (slot < 0) slot = (s32)i;
+        } else if (card_id(held) == id) {
+            return BW_MYSTERY_ADD_KNOWN;
+        }
+    }
+    return slot;
+}
+
 s32 bw_mod_v7_mystery_card_add(const void *pgf, u32 size)
 {
     /* The game's handle (struct MysteryData: a buffer pointer, a save type
@@ -150,9 +171,8 @@ s32 bw_mod_v7_mystery_card_add(const void *pgf, u32 size)
     void *gd = bw_mod_state_game_data();
     struct SaveControl *save;
     u8 card[BW_MYSTERY_CARD_SIZE];
-    u8 held[BW_MYSTERY_CARD_SIZE];
-    u32 id, max, i;
-    s32 slot = -1;
+    u32 id;
+    s32 slot;
     s32 result;
 
     if (!bw_mod_v7_mystery_card_ok(pgf, size) || gd == NULL ||
@@ -172,25 +192,9 @@ s32 bw_mod_v7_mystery_card_add(const void *pgf, u32 size)
     memset(&room, 0, sizeof room);
     MYSTERY_DATA_Load(data, save, 0, 0);    /* mode 0: the main save's block */
 
-    if (MYSTERY_DATA_IsEventFlag(data, id) != 0) {
-        result = BW_MYSTERY_ADD_KNOWN;
-    } else {
-        result = 0;
-        max = MYSTERY_DATA_GetCardMax(data);
-        for (i = 0; i < max; i++) {
-            if (MYSTERY_DATA_GetCard(data, i, held) == 0) {
-                if (slot < 0) {
-                    slot = (s32)i;      /* the first free slot: where AddCard puts it */
-                }
-            } else if (card_id(held) == id) {
-                result = BW_MYSTERY_ADD_KNOWN;
-            }
-        }
-        if (result == 0 && slot < 0) {
-            result = BW_MYSTERY_ADD_FULL;
-        }
-    }
-    if (result == 0) {
+    slot = bw_mystery_card_slot(data, id);
+    result = slot;
+    if (slot >= 0) {
         /* A card file can come out of a save where its gift was handed
          * over: this one is new. */
         card[BW_MYSTERY_CARD_FLAGS] &= (u8)~2u;
@@ -207,7 +211,6 @@ s32 bw_mod_v7_mystery_card_add(const void *pgf, u32 size)
         }
         if (MYSTERY_DATA_AddCard(data, card) != 0) {
             MYSTERY_DATA_SetEventFlag(data, id);
-            result = slot;
         } else {
             result = BW_MYSTERY_ADD_FULL;
         }

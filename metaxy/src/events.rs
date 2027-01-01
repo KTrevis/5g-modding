@@ -163,6 +163,9 @@ impl Events {
                 if sha256_hex(&bytes) != c.sha256 {
                     return Err(format!("{}: SHA-256 does not match the list", p.display()));
                 }
+                if bytes.len() != 204 || u16::from_le_bytes([bytes[0xb0], bytes[0xb1]]) >= 2048 {
+                    return Err(format!("{}: invalid Wonder Card size or event ID", p.display()));
+                }
                 cards.push(bytes);
             }
             list.push(Event { info, starts, cards });
@@ -281,7 +284,11 @@ pub fn reply_payloads(live: &[Live<'_>]) -> Vec<Vec<u8>> {
             p.push(b'\n');
             p.extend_from_slice(card_text(l.event, l.card).replace('\n', "\t").as_bytes());
             p.push(b'\n');
+            let start = p.len();
             p.extend_from_slice(l.card);
+            // MYSTERY_TaskReceive checks the save's event ID only with bit 0 set.
+            // Apply this to the outgoing copy, including repeatable distributions.
+            p[start + 0xb4] |= 1;
             p
         })
         .collect()
@@ -319,6 +326,21 @@ mod tests {
         assert_eq!(parse_date("2011-02-29"), None);
         assert_eq!(parse_date("2012-02-29"), Some((2012, 2, 29)));
         assert_eq!(parse_date("x"), None);
+    }
+
+    #[test]
+    fn every_relay_card_requires_the_save_to_check_its_event_flag() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/mystery_events.json");
+        let events = Events::load(&path).unwrap();
+        for event in &events.list {
+            for card in &event.cards {
+                let payload = reply_payloads(&[Live { event, card }]).pop().unwrap();
+                let sent = payload.splitn(5, |&b| b == b'\n').nth(4).unwrap();
+                let mut expected = card.clone();
+                expected[0xb4] |= 1;
+                assert_eq!(sent, expected, "{}", event.info.title);
+            }
+        }
     }
 
     #[test]

@@ -645,6 +645,18 @@ class Compiles(unittest.TestCase):
             f.write(text)
         return p
 
+    def test_starter_messages(self):
+        if not CFG.aletheia_root or CFG.cc_id == "MSVC" or CFG.cflags:
+            self.skipTest("requires a native C compiler and aletheia")
+        arm9 = os.path.join(CFG.aletheia_root, "src/game/arm9")
+        out = os.path.join(self.tmp.name, "msgdata.c")
+        dsaddr.main([os.path.join(arm9, "msgdata.c"), "--cut-asm", "-o", out])
+        executable = os.path.join(self.tmp.name, "starter")
+        linker = "-Wl,-dead_strip" if sys.platform == "darwin" else "-Wl,--gc-sections"
+        subprocess.run([CFG.cc, "-ffunction-sections", linker, "-I", self.tmp.name, "-I", arm9,
+                        os.path.join(HERE, "starter_messages.c"), "-o", executable], check=True)
+        subprocess.run([executable], check=True)
+
     def test_fixture_parses_warning_free(self):
         orig = self.write("fixture.c", FIXTURE)
         out, sites, residue = dsaddr.rewrite(FIXTURE, orig)

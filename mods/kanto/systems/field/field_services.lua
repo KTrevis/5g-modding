@@ -1,15 +1,19 @@
 -- Preserve the tagged IDs already recorded in Kanto saves. The house
 -- is a fallback only. Visiting it must not replace the last nurse.
 local centers = assert(Mod.ReadTable("kanto_centers"))
+-- The Route 22 gate and the shared Center interior have tall counters.
+local spriteDepth = {[749] = 1}
 local sites = {
     [0x8000] = {zone=centers[0], town=centers[-1], x=centers[-2], z=centers[-3],
         onVisit=false, nurse=false},
 }
 for zone, town in pairs(centers) do
     if zone > 0 then
+        spriteDepth[zone] = 1
         sites[0x8000 | zone] = {zone=zone, town=town, x=7, z=12, onVisit=true, nurse=true}
     end
 end
+Mod.ExportTable("field_sprite_depth", spriteDepth)
 require("mods.adventure.checkpoints")(sites, 0x8000)
 
 require("mods.adventure.rods")({

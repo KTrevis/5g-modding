@@ -1816,6 +1816,23 @@ def main(argv=None) -> int:
                 source = "extern unsigned bw_area_record_count(void);\n" + source
                 source = _need(source, "if (record >= 282)",
                                "if (record >= 282 && record >= bw_area_record_count())")
+            if spath.endswith("/arm9/msgdata.c"):
+                # The game reads a descriptor twice, once to allocate the
+                # string and again to fill it. Reject an invalid range before
+                # either an archive seek or a copy from a resident bank.
+                alloc = "    str = STRBUF_Create(entry->length, bank->heapId);"
+                read = "    if (bank->resident == 0) {\n        void *encrypted;"
+                invalid = """    if (!entry->length || entry->offset > bank->file->size ||
+        entry->length > (bank->file->size - entry->offset) / 2) {"""
+                source = _need(source, alloc, invalid + """
+        return STRBUF_Create(1, bank->heapId);
+    }
+""" + alloc)
+                source = _need(source, read, invalid + """
+        STRBUF_Clear(dest);
+        return;
+    }
+""" + read)
             if spath.endswith("/arm9/poke_tool.c"):
                 source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
                 # A mod may grant extra TMs. Preserve native compatibility and
@@ -1934,7 +1951,22 @@ def main(argv=None) -> int:
             {first}""")
                     line = f"switch ({dispatch}) {{"
                     source = _need(source, line, f"if ({key} == 4) bw_fishing_select(rod);\n                " + line)
+            if spath.endswith("/ov121/mystery.c"):
+                # Relay gifts are once per save. Keep the original policy for
+                # infrared and for the unmodified game's receive path.
+                source = ("struct MysteryData;\nextern int bw_hook_enabled(const char *);\n"
+                          "extern int bw_mystery_card_slot(struct MysteryData *, unsigned);\n" + source)
+                check = "((MysteryPacketFlag *)&p->packet.flags)->bit && MYSTERY_DATA_IsEventFlag(p->mysteryData,p->packet.eventFlag)"
+                source = _need(source, check,
+                               "(p->mode != 2 && bw_hook_enabled(\"mystery_gift\"))"
+                               " ? bw_mystery_card_slot(p->mysteryData, p->packet.eventFlag) < 0"
+                               " : (" + check + ")")
             if spath.endswith("/ov223/psel.c"):
+                # The case, confirmation and UI captions share this small
+                # bank. Load it once so selecting a ball never re-seeks the
+                # archive while the overlay is animating.
+                source = _need(source, "MSGDATA_CreateFromArchive(0,3,430,",
+                               "MSGDATA_CreateFromArchive(1,3,430,")
                 # The case zoom normally uses three pre-rendered Unova
                 # sprites. For a changed species share its regular graphics
                 # and animation with the affine actor, retaining both owners.

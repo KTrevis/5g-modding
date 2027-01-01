@@ -383,8 +383,49 @@ static int test_popup(void)
     return 0;
 }
 
+/* Minimal save fixture. A legacy album may have a gap before a duplicate. */
+struct MysteryData {
+    u32 received;
+    u32 ids[2];
+};
+
+int MYSTERY_DATA_IsEventFlag(struct MysteryData *data, u32 id)
+{
+    return data->received == id;
+}
+
+u32 MYSTERY_DATA_GetCardMax(struct MysteryData *data)
+{
+    (void)data;
+    return 2;
+}
+
+int MYSTERY_DATA_GetCard(struct MysteryData *data, u32 index, void *out)
+{
+    u32 id = data->ids[index];
+    u8 *card = out;
+    if (id == BW_MYSTERY_CARD_ID_MAX) return 0;
+    memset(card, 0, BW_MYSTERY_CARD_SIZE);
+    card[BW_MYSTERY_CARD_ID] = (u8)id;
+    card[BW_MYSTERY_CARD_ID + 1] = (u8)(id >> 8);
+    return 1;
+}
+
+static void test_gift_slots(void)
+{
+    struct MysteryData save = {34, {BW_MYSTERY_CARD_ID_MAX, 2046}};
+    BW_CHECK_EQ("discarded gift", bw_mystery_card_slot(&save, 34), BW_MYSTERY_ADD_KNOWN);
+    BW_CHECK_EQ("album without flag", bw_mystery_card_slot(&save, 2046), BW_MYSTERY_ADD_KNOWN);
+    BW_CHECK_EQ("distinct event", bw_mystery_card_slot(&save, 254), 0);
+    save.ids[0] = 254;
+    BW_CHECK_EQ("second claim", bw_mystery_card_slot(&save, 254), BW_MYSTERY_ADD_KNOWN);
+    BW_CHECK_EQ("full album", bw_mystery_card_slot(&save, 35), BW_MYSTERY_ADD_FULL);
+    BW_CHECK_EQ("no save bit", bw_mystery_card_slot(&save, 2048), BW_MYSTERY_ADD_INVALID);
+}
+
 int main(void)
 {
+    test_gift_slots();
     if (test_md5() != 0 || test_hash() != 0 || test_clock() != 0 || test_web() != 0 || test_popup() != 0) {
         printf("a part stopped at a failed requirement\n");
     }

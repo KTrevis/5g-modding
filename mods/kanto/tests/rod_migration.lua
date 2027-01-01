@@ -57,8 +57,14 @@ end
 assert(snapshot.checkpoint_ids[0] == 0x8000 and not snapshot.checkpoint_ids[430])
 assert(snapshot.checkpoint_site[0x8000] == (430 << 16 | 428))
 assert(snapshot.checkpoint_mode[0x8000] == 2 and snapshot.checkpoint_tile[0x8000] == (10 << 16 | 6))
-for zone, town in pairs(Mod.ReadTable("kanto_centers")) do
+local centers = Mod.ReadTable("kanto_centers")
+assert(snapshot.field_sprite_depth[749] == 1)
+for zone, depth in pairs(snapshot.field_sprite_depth) do
+    assert(zone >= 427 and (zone == 749 or centers[zone]) and depth == 1)
+end
+for zone, town in pairs(centers) do
     if zone > 0 then
+        assert(snapshot.field_sprite_depth[zone] == 1)
         local id = 0x8000 | zone
         assert(snapshot.checkpoint_ids[zone] == id and snapshot.checkpoint_mode[id] == 1)
         assert(snapshot.checkpoint_site[id] == (zone << 16 | town) and snapshot.checkpoint_tile[id] == (7 << 16 | 12))

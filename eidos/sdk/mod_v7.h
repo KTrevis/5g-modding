@@ -29,6 +29,10 @@ extern "C" {
 #define BW_MYSTERY_ADD_KNOWN    (-2)
 #define BW_MYSTERY_ADD_FULL     (-3)
 
+/* Free album slot or a BW_MYSTERY_ADD_* error, with the album loaded. */
+struct MysteryData;
+s32 bw_mystery_card_slot(struct MysteryData *data, u32 id);
+
 s32 bw_mod_v7_national_dex(void);
 int bw_mod_v7_national_dex_set(void);
 s32 bw_mod_v7_mystery_card_add(const void *pgf, u32 size);

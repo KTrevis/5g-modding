@@ -10,7 +10,7 @@ local north, south = Q.map(471), Q.map(515)
 north:onInteract(183, 130, function()
     Q.say(L("passages.underground_path_follow_the_stairs_east"))
 end)
-south:onInteract(153, 229, function()
+south:onInteract(148, 229, function()
     Q.say(L("passages.underground_path_north_to_cerulean_city"))
 end)
 

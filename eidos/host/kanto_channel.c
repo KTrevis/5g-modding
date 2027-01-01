@@ -102,9 +102,12 @@ int kanto_channel_start(int *argc, char ***argv)
     char *profile = NULL, *extract = NULL;
     SDL_asprintf(&profile, "%s/profile", root);
     SDL_asprintf(&extract, "%s/extract", root);
-    char **args = SDL_calloc(*argc + 7, sizeof(*args));
+    char **args = SDL_calloc(*argc + 8, sizeof(*args));
     if (!args || !profile || !extract) return error("Out of memory");
     SDL_memcpy(args, *argv, *argc * sizeof(*args));
+    /* --mod makes boot treat Play as a bounded tool run unless it also
+     * receives --window. Leave the saved fullscreen setting alone. */
+    if (visible) args[(*argc)++] = "--window";
     args[(*argc)++] = "--profile-dir";
     args[(*argc)++] = profile;
     args[(*argc)++] = "--data-root";

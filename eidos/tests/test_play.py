@@ -1,6 +1,7 @@
 """Launcher regression checks using a small two-stage CMake project."""
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import sys
@@ -59,6 +60,27 @@ class PlayTest(unittest.TestCase):
         self.env = os.environ.copy()
         for key in ("SAVE", "GAME", "EIDOS_DEV_FD"):
             self.env.pop(key, None)
+
+    def test_channel_play_opens_game_window(self):
+        # The packaged launcher adds --mod, which makes the engine default
+        # to a headless 600-frame run. Exercise Play without an actual UI.
+        if not shutil.which("cc") or not shutil.which("pkg-config") or subprocess.call(
+                ["pkg-config", "--exists", "sdl3"]):
+            self.skipTest("The desktop launcher test needs SDL3 and a C compiler")
+        flags = subprocess.check_output(["pkg-config", "--cflags", "--libs", "sdl3"], text=True)
+        (self.root / "kanto_channel.h").write_text('static const char kanto_channel[] = "{}";\n')
+        binary = self.root / "launcher"
+        subprocess.run(["cc", "-I", self.root, "-I", ROOT / "updates/core", "-I", ROOT / "eidos/host",
+                        ROOT / "eidos/host/kanto_channel.c", ROOT / "eidos/tests/channel_play.c",
+                        *shlex.split(flags), "-o", binary], check=True)
+        env = dict(self.env, EIDOS_KANTO_DIR=str(self.root))
+        env.pop("EIDOS_WINDOW_HIDDEN", None)
+        for options in ([], ["--fullscreen"]):
+            args = subprocess.check_output([binary, *options], env=env, text=True).splitlines()
+            self.assertIn("--window", args)
+            self.assertIn("--mod", args)
+            self.assertNotIn("--windowed", args)
+            self.assertEqual(args[:len(options)], options)
 
     def launch(self, success=True, command=("./scripts/game/play", "--no-dev")):
         marker = self.root / "launched"

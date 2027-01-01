@@ -1499,6 +1499,12 @@ class Aletheia:
         for obj in objects:
             for loc, tgt in armdata.object_pointer_words(obj):
                 out[loc] = tgt
+        if oid == 10:
+            # The field VM's command 433 is marked as a number in g_02170A3C.
+            # Both PC access and whiteout wait on this fade. Relocate the
+            # Thumb pointer through the normal cross-overlay trampoline so
+            # WebAssembly calls ov021's WaitScriptEffect, not a DS address.
+            out.setdefault(0x0217062C + 433 * 4, 0x021B2AA1)
         return out
 
 

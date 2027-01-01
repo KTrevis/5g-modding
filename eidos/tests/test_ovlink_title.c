@@ -56,6 +56,24 @@ int main(int argc, char **argv)
         file = (const u8 *)bw_ovl_file_bytes(img->id, 0, 4);
         snprintf(label, sizeof(label), "ov%03lu first word", (unsigned long)img->id);
         BW_CHECK_EQ(label, bw_rd32((const u8 *)bw_ds_ptr(d->ram_address)), bw_rd32(file));
+        if (img->id == 10) {
+            /* PC storage and whiteout both dispatch this field command.
+             * A raw Thumb address would trap on the browser's call_indirect. */
+            const u32 wait = 0x0217062Cu + 433u * 4u;
+            u32 j;
+            for (j = 0; j < img->data->reloc_count; ++j) {
+                if (img->data->relocs[j].where == wait) {
+                    break;
+                }
+            }
+            BW_REQUIRE("WaitScriptEffect has a relocation", j < img->data->reloc_count);
+            BW_CHECK_EQ("WaitScriptEffect is code", img->data->relocs[j].kind, BW_DATA_RELOC_CODE);
+            BW_CHECK_EQ("WaitScriptEffect Thumb entry", img->data->relocs[j].target, 0x021B2AA1u);
+            if (bw_data_relocation_supported()) {
+                BW_CHECK_EQ("WaitScriptEffect trampoline", bw_rd32((const u8 *)bw_ds_ptr(wait)),
+                            (u32)(uintptr_t)img->data->funcs[img->data->relocs[j].index].fn);
+            }
+        }
         printf("  ov%03lu: %lu functions compiled, %lu stubs, %lu pointer words, %lu names\n",
                (unsigned long)img->id, (unsigned long)img->defined_count,
                (unsigned long)img->stub_count, (unsigned long)img->data->reloc_count,
