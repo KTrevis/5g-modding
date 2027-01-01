@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "mod_script_cmd.h"
+#include "mod_script.h"
 #include "port.h"
 #include "port_test.h"
 
@@ -121,6 +122,52 @@ static void vm_start(TVm *vm, u8 *script)
     vm->pc = script;
 }
 
+/* Reuse the same script for a regional PC, then the cartridge PC. */
+static const u8 pc_original[] = {
+    175, 0, 3, 0, 0xff, 0xff, 3, 0,
+    52, 0, 38, 0, 2, 0,
+    28, 0, 0x8e, 0x28, 0xff, 0xff
+};
+static u8 pc_script[sizeof pc_original];
+static int regional, evaluations;
+
+static int pc_hook(void *state, BwModScriptCommand *cmd)
+{
+    (void)state;
+    if (!regional) return BW_MOD_SCRIPT_CONTINUE;
+    if (cmd->opcode == 28) return BW_MOD_SCRIPT_REPLACE;
+    cmd->args[0] = cmd->opcode == 175 ? 41 : 43;
+    return BW_MOD_SCRIPT_CONTINUE;
+}
+
+static int pc_menu(TVm *vm, void *user)
+{
+    (void)user;
+    BW_CHECK_EQ("menu reads the selected label", vm->pc[0], regional ? 41 : 3);
+    BW_CHECK_EQ("help and item stay intact", memcmp(vm->pc + 2, pc_original + 4, 4), 0);
+    BW_CHECK_EQ("script intact during menu", memcmp(pc_script, pc_original, sizeof pc_script), 0);
+    vm->pc += 6;
+    return 0;
+}
+
+static int pc_report(TVm *vm, void *user)
+{
+    (void)user;
+    BW_CHECK_EQ("report reads the selected line", vm->pc[0], regional ? 43 : 38);
+    BW_CHECK_EQ("window mode stays intact", vm->pc[2], 2);
+    BW_CHECK_EQ("script intact during report", memcmp(pc_script, pc_original, sizeof pc_script), 0);
+    vm->pc += 4;
+    return 1;
+}
+
+static int pc_evaluate(TVm *vm, void *user)
+{
+    (void)user;
+    evaluations++;
+    vm->pc += 2;
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     static const u16 two[2] = { 7, 9 };
@@ -131,6 +178,23 @@ int main(int argc, char **argv)
 
     BW_TEST_SETUP(argc, argv);
     g_table[3] = game_op3;
+
+    memcpy(pc_script, pc_original, sizeof pc_script);
+    g_table[175] = pc_menu;
+    g_table[52] = pc_report;
+    g_table[28] = pc_evaluate;
+    BW_CHECK_EQ("bind menu", bw_mod_script_register(BW_MOD_SCRIPT_FIELD, 175, pc_hook, NULL), 0);
+    BW_CHECK_EQ("bind report", bw_mod_script_register(BW_MOD_SCRIPT_FIELD, 52, pc_hook, NULL), 0);
+    BW_CHECK_EQ("bind evaluation", bw_mod_script_register(BW_MOD_SCRIPT_FIELD, 28, pc_hook, NULL), 0);
+    for (regional = 1; regional >= 0; --regional) {
+        vm_start(&vm, pc_script);
+        BW_CHECK_EQ("report yields", VM_Control(&vm), 1);
+        BW_CHECK_EQ("resume at CallScript", vm.pc == pc_script + 14, 1);
+        BW_CHECK_EQ("finish PC script", VM_Control(&vm), 0);
+        BW_CHECK_EQ("only cartridge evaluates", evaluations, 1 - regional);
+        BW_CHECK_EQ("reusable script", memcmp(pc_script, pc_original, sizeof pc_script), 0);
+    }
+    bw_mod_script_reset();
 
     printf("the key\n");
     /* FNV-1a of "a:b": the bytes 'a' ':' 'b' */

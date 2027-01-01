@@ -2,6 +2,10 @@
 import argparse
 from pathlib import Path
 import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "regions/tools"))
+from regional_pc import PC_HEADER, pc_bank
 
 ROOT = Path(__file__).resolve().parents[1]
 # First free lines in Black. See maps/tests/test_black_content.py.
@@ -78,20 +82,32 @@ def export(root, base, language, write):
         bank = path.name.split(".")[0]
         if bank.isdigit() and path.read_text(encoding="utf-8").startswith(HEADER):
             bank_ids.add(bank)
-    for bank in sorted(bank_ids):
-        path = root / f"a/0/0/2/{bank}.{language}.msg"
+
+    def stage(path, new, header=HEADER):
         old = path.read_text(encoding="utf-8") if path.exists() else None
-        new = HEADER + "".join(banks[bank]) if bank in banks else None
-        if old is not None and not old.startswith(HEADER):
+        if old is not None and not old.startswith(header):
             raise ValueError(f"{path}: refusing to overwrite a hand-written bank")
         if new != old:
             changes[path] = new
+
+    for bank in sorted(bank_ids):
+        stage(root / f"a/0/0/2/{bank}.{language}.msg",
+              HEADER + "".join(banks[bank]) if bank in banks else None)
+    default = next(iter(languages(root)))
+    suffix = "" if language == default else "." + language
+    messages = None
+    if language == default or translated:
+        strings = {**base, **{k: v for k, v in translated.items() if v}}
+        messages, profiles = pc_bank(root, strings, read(root / "pc_profiles.txt"), HEADER)
+        stage(root / "generated/pc.lua", profiles, PC_HEADER)
+    stage(root / f"a/0/0/3/314{suffix}.msg", messages)
     if changes and not write:
         raise ValueError(f"Run tools/localize.py --sync to update native translations for {language}")
     for path, content in changes.items():
         if content is None:
             path.unlink()
         else:
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8")
 
 

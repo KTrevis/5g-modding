@@ -8,7 +8,7 @@ for _, town in ipairs(geo.towns) do
     if text ~= key then town.name = text end
 end
 local region = {
-    id = "kanto", name = L("region.kanto"), dex = "kanto",
+    id = "kanto", name = L("region.kanto"), dex = "kanto", centers = "kanto_centers",
     seasons = false,
     zones = geo.zones, outdoor = geo.outdoor, towns = geo.towns,
     visits = "flyTowns", startZone = assert(geo.startZone, "Missing starting zone"), badges = "kantoBadges",

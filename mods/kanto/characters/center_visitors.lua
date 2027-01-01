@@ -10,7 +10,9 @@ local function visitor(zone, id, sprite, x, z, line, dir)
         talk=type(line) == "function" and line or function() Q.say(line) end}
 end
 
--- Viridian's other regular is native object 7. The parcel quest owns both clerks.
+require("mods.regions.centers").bind(require("campaign.centers"), actors, L)
+
+-- The parcel quest owns both Viridian clerks.
 visitor(439, "viridian-pc", 44, 3, 12, L("center_visitors.the_receptionist_showed_me_how_to"), 3)
 visitor(439, "viridian-antidote", 11, 9, 15, L("center_visitors.i_always_buy_antidotes_before_walking"), 3)
 visitor(439, "viridian-shopper", 31, 5, 16, function()

@@ -381,6 +381,8 @@ int main(void)
     BW_REQUIRE("the battle effect VM's widest command carries 60 bytes",
                bwidth == 60u);
     BW_REQUIRE("it fits the view", bwidth <= (u32)BW_MOD_SCRIPT_ARGS_MAX);
+    BW_REQUIRE("CallScript consumes only the child script ID",
+               bw_mod_script_operand_width(BW_MOD_SCRIPT_FIELD, 28) == 2u);
     fwidth = bw_mod_script_operand_width(BW_MOD_SCRIPT_FIELD,
                                          T_WIDEST_FIELD_OPCODE);
     BW_REQUIRE("the field VM's widest command carries 22 bytes",

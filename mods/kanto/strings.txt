@@ -533,6 +533,7 @@ celadon_residents.protein_for_attack_iron_for_defense = Protein for Attack, Iron
 celadon_residents.my_little_sisters_a_trainer_youd = My little sister's a Trainer. You'd never guess it from the fuss she makes over a drink!
 
 # center_visitors.lua
+center_visitors.free_healing = Every Pokémon Center I've stopped at has healed my team for free!
 center_visitors.the_receptionist_showed_me_how_to = The receptionist showed me how to use the PC in the corner. She was so kind!
 center_visitors.i_always_buy_antidotes_before_walking = I always buy Antidotes before walking through Viridian Forest. Watch out for Weedle!
 center_visitors.theyve_got_potions_in_stock_again = They've got Potions in stock again!
@@ -2142,6 +2143,15 @@ red_duel.charmander = Charmander
 red_duel.squirtle = Squirtle
 red_duel.red = Red: ...
 red_duel.red_2 = Red: ...!
+
+# Regional PC messages
+pc.kanto.storage = Bill's PC
+pc.kanto.unavailable = Oak: Try again in a moment.
+pc.kanto.report = Oak: {1} Pokédex
+pc.count = Caught: {1} of {2}
+pc.early = Keep exploring!
+pc.late = Great work!
+pc.complete = What a collection!
 
 # region.lua
 region.kanto = Kanto
@@ -4294,7 +4304,7 @@ viridian.trainer_tips_catch_pok_mon_and = Trainer Tips: Catch Pokémon and expan
 viridian.coming_up_with_nicknames_is_fun = Coming up with nicknames is fun, but hard. Simple names are the easiest to remember.
 viridian.my_daddy_loves_pok_mon_too = My daddy loves Pokémon too.
 viridian.the_pok_mart_in_the_pok = The Poké Mart in the Pokémon Center sells Antidotes.
-viridian.theres_a_pok_mon_center_in = There's a Pokémon Center in every town ahead. They don't charge any money either!
+center_visitors.regional_healing = I've walked all over {1}. Every Pokémon Center I've stopped at has healed my team for free!
 viridian.okay_be_sure_to_read_the = Okay! Be sure to read the blackboard carefully!
 viridian.whew_im_trying_to_memorize_all = Whew! I'm trying to memorize all my notes.
 viridian.you_want_to_know_about_the = You want to know about the two kinds of caterpillar Pokémon?
