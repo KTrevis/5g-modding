@@ -1,4 +1,4 @@
-/* Local collector. Never copy log lines, exception messages or player data
+/* Local collector. Only opted-in Lua reports include error text. Never copy logs
  * into automatic reports. The launcher drains completed files only. */
 #if defined(__linux__) && !defined(_GNU_SOURCE)
 #define _GNU_SOURCE
@@ -9,18 +9,19 @@
 #include "report_build.h"
 #include "mod_api.h"
 #include "crash_log.h"
+#include "sha256.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static char folder[1200], release[96], consent[17], mods_git[48] = "unknown", location[2304] = "-1 0 0 0 -";
+static char folder[1200], release[96], consent[20], mods_git[48] = "unknown", location[2304] = "-1 0 0 0 -";
 static SDL_SpinLock lock;
 static SDL_AtomicInt paused, playing, battle;
 static ReportWatch monitor;
 static int enabled, allowed;
 static enum { CLOSED, ASK, PRIVACY, FAILED } page;
 static char trainer[128];
-static char seen[64][1536];
+static u8 seen[64][32];
 static int count;
 
 #if defined(__APPLE__) || defined(__linux__)
@@ -142,20 +143,31 @@ static void prune(int keep)
     SDL_free(files);
 }
 
-static bool save(const char *kind, const char *trace)
+static bool save(const char *kind, const char *trace, const char *hashes, const char *message, size_t length)
 {
     if (!enabled || !SDL_TryLockSpinlock(&lock)) return false;
     bool ok = false;
     if (allowed) {
-        char file[1400], tmp[1400], name[80], header[4096];
+        char file[1400], tmp[1400], name[80], header[16384];
         SDL_Time now = 0;
         SDL_GetCurrentTime(&now);
         snprintf(name, sizeof name, "%019lld-%llu.evt", (long long)now,
                  (unsigned long long)SDL_GetPerformanceCounter());
         path(file, name);
         path(tmp, "writing.tmp");
-        int n = snprintf(header, sizeof header, "K1\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n\n", consent, release,
-                         KANTO_BUILD_ID, SDL_GetPlatform(), kind, location, trace);
+        /* K2 ends with a byte string. Newlines and embedded NULs are data. */
+        int n = snprintf(header, sizeof header, "%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n",
+                         hashes ? "K2" : "K1", consent, release, KANTO_BUILD_ID, SDL_GetPlatform(),
+                         kind, location, trace, hashes ? hashes : "");
+        if (hashes && n > 0 && n < (int)sizeof header) {
+            header[n++] = !message ? '-' : length > 8192 ? 'T' : 'M';
+            if (length > 8192) length = 8192;
+            if (length > sizeof header - n) n = -1;
+            else if (length) {
+                memcpy(header + n, message, length);
+                n += (int)length;
+            }
+        }
         if (n > 0 && n < (int)sizeof header && SDL_SaveFile(tmp, header, (size_t)n)) {
             prune(14);
             ok = SDL_RenamePath(tmp, file);
@@ -263,15 +275,16 @@ static void choose(int yes)
     SDL_LockSpinlock(&lock);
     SDL_Time now = 0;
     SDL_GetCurrentTime(&now);
-    snprintf(consent, sizeof consent, "%016llx", (unsigned long long)now);
+    snprintf(consent, sizeof consent, "v2:%016llx", (unsigned long long)now);
     allowed = 0;
-    if (SDL_SaveFile(tmp, yes ? consent : "no", yes ? 16 : 2) && SDL_RenamePath(tmp, file)) {
+    if (SDL_SaveFile(tmp, yes ? consent : "no", yes ? strlen(consent) : 2) && SDL_RenamePath(tmp, file)) {
         allowed = yes;
         page = CLOSED;
     } else {
         SDL_RemovePath(file);
         page = FAILED;
     }
+    count = 0;
     used = opcode = script_pc = turns = field_ready = 0;
     history[0] = 0;
     strcpy(scene, "-");
@@ -287,15 +300,23 @@ static void choose(int yes)
 void reports_crash(const char *kind, const char *trace)
 {
     if (enabled) bw_crash_log_say("Kanto %s build %s at %s\n", release, KANTO_BUILD_ID, location);
-    save(kind, trace);
+    save(kind, trace, NULL, NULL, 0);
 }
 
-void reports_lua(const char *trace)
+void reports_lua(const char *trace, const char *hashes, const char *message, size_t length)
 {
     if (!allowed || count >= 64 || !*trace) return;
+    /* A hot reload can change code at the same location. Keep the existing
+     * per-stack limit for errors whose message varies on every frame. */
+    BwSha256 sha;
+    u8 key[32];
+    bw_sha256_start(&sha);
+    bw_sha256_add(&sha, trace, strlen(trace) + 1);
+    bw_sha256_add(&sha, hashes, strlen(hashes));
+    bw_sha256_end(&sha, key);
     for (int i = 0; i < count; i++)
-        if (!strcmp(trace, seen[i])) return;
-    if (save("lua", trace)) SDL_strlcpy(seen[count++], trace, sizeof seen[0]);
+        if (!memcmp(key, seen[i], sizeof key)) return;
+    if (save("lua", trace, hashes, message, length)) memcpy(seen[count++], key, sizeof key);
 }
 
 void reports_progress(void)
@@ -315,7 +336,7 @@ static int SDLCALL watch(void *unused)
     for (;;) {
         SDL_Delay(500);
         bool active = !SDL_GetAtomicInt(&paused) && (SDL_GetAtomicInt(&playing) || SDL_GetAtomicInt(&battle));
-        if (watch_stalled(&monitor, SDL_GetTicks(), active)) save("freeze", "");
+        if (watch_stalled(&monitor, SDL_GetTicks(), active)) save("freeze", "", NULL, NULL, 0);
     }
     return 0;
 }
@@ -354,7 +375,9 @@ void reports_init(const char *profile)
     enabled = 1;
     path(file, "consent");
     char *choice = SDL_LoadFile(file, NULL);
-    if (choice && strlen(choice) == 16 && strspn(choice, "0123456789abcdef") == 16) {
+    /* Previous prompts did not cover raw Lua messages. Preserve refusals. */
+    if (choice && !strncmp(choice, "v2:", 3) && strlen(choice) == 19 &&
+        strspn(choice + 3, "0123456789abcdef") == 16) {
         strcpy(consent, choice);
         allowed = 1;
     } else if (!choice || strcmp(choice, "no"))
@@ -462,18 +485,18 @@ void reports_draw(EidosUiCtx c)
     if (page == ASK) {
         line(c, 10, "Automatic error reports", 0x91ead6);
         line(c, 34, "Send crashes, freezes and Lua errors", UI_WHITE);
-        line(c, 50, "to the Kanto crash server?", UI_WHITE);
+        line(c, 50, "with messages and script hashes?", UI_WHITE);
         line(c, 66, "Build, platform, stack, map, position,", UI_WHITE);
         line(c, 80, "quest progress and recent game events.", UI_WHITE);
-        line(c, 94, "No save files or dialogue text.", UI_WHITE);
-        line(c, 111, "Change this in Settings > Privacy.", 0xa7cddd);
+        line(c, 94, "Errors may include names or paths.", UI_WHITE);
+        line(c, 111, "Kanto server. Settings > Privacy.", 0xa7cddd);
         cancel = "Decline";
         action = "Allow";
     } else if (page == PRIVACY) {
         line(c, 10, "Automatic error reports", 0x91ead6);
         line(c, 40, allowed ? "Reports are on." : "Reports are off.", UI_WHITE);
         line(c, 65, "Crashes, freezes and Lua errors only.", UI_WHITE);
-        line(c, 82, "No screenshots or save files.", UI_WHITE);
+        line(c, 82, "Includes Lua messages and hashes.", UI_WHITE);
         if (allowed) line(c, 108, "Turning off clears pending reports.", 0xffbc9b);
         action = allowed ? "Turn off" : "Enable...";
     } else {
