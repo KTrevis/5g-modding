@@ -90,7 +90,7 @@
     "inputs": ["u32/1471", "black/data/a/0/0/8"],
     "output": "a/0/0/8/1471",
     "limit": 110600,
-    "sha256": "0f4846bd57130d95ea2248b149453b2d7e9b7132728826b13117a803be9996fd"
+    "sha256": "6ef23dbc8c3a19aa848978d2c35707e98483d3aec1168be100f776e328f308d8"
   },
   "champion_room": {
     "module": "champion",

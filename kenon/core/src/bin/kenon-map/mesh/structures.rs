@@ -127,6 +127,35 @@ impl Mesh {
         Ok(())
     }
 
+    /// Local u follows the wall. Positive depth faces the room.
+    pub(super) fn gate_passage(&mut self, [x, z]: [f32; 2], [dx, dz]: [f32; 2], width: f32) {
+        let [wood, trim, cap] = GATE_FRAME;
+        let p = |u: f32, h: f32, d: f32| [x + dx * u - dz * d, h, z + dz * u + dx * d];
+        let (left, right, top) = (0.25, width - 0.25, 2.5);
+        let face = |a, b, low, high, d| [p(a, low, d), p(b, low, d), p(b, high, d), p(a, high, d)];
+        self.quad(BACKDROP, face(left, right, 0., top, -0.75), 8., 8.);
+        // A raised sill makes the opening readable even when the camera looks along the wall.
+        self.quad(cap, [p(left, 0.04, 0.375), p(right, 0.04, 0.375),
+            p(right, 0.04, -0.75), p(left, 0.04, -0.75)], 32., 18.);
+        for (a, b, inner, outer) in [(0., left, left, 0.), (right, width, right, width)] {
+            self.quad(trim, face(a, b, 0., top, 0.125), 8., 16.);
+            let side = |u, near, far| [p(u, 0., near), p(u, 0., far), p(u, top, far), p(u, top, near)];
+            let (near, far) = if a == 0. { (0.125, -0.75) } else { (-0.75, 0.125) };
+            self.quad(wood, side(inner, near, far), 16., 16.);
+            let (start, end) = if a == 0. { (0., 0.125) } else { (0.125, 0.) };
+            self.quad(wood, side(outer, start, end), 2., 16.);
+            // Hide the outside of the recess against the black room surround.
+            self.quad(BACKDROP, side(outer, far.min(0.), near.min(0.)), 8., 8.);
+        }
+        self.quad(BACKDROP, [p(0., top, 0.), p(width, top, 0.),
+            p(width, top, -0.75), p(0., top, -0.75)], 8., 8.);
+        self.quad(wood, face(0., width, top, 3.25, 0.), 16., 16.);
+        self.quad(cap, face(0., width, top, top + 0.25, 0.1875), 32., 4.);
+        self.quad(wood, [p(0., top, -0.75), p(width, top, -0.75), p(width, top, 0.1875), p(0., top, 0.1875)], 16., 16.);
+        self.quad(cap, [p(0., top + 0.25, 0.1875), p(width, top + 0.25, 0.1875),
+            p(width, top + 0.25, 0.), p(0., top + 0.25, 0.)], 32., 3.);
+    }
+
     /// The dark opening behind a leaf on a side wall, one tile along `[dx, dz]`.
     pub(super) fn doorway(&mut self, [x, z]: [f32; 2], [dx, dz]: [f32; 2]) {
         let [left, right, top] = CABIN_OPENING;

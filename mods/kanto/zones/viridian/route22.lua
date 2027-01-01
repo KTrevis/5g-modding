@@ -94,13 +94,13 @@ local function check()
     Q.say(closed() and L("route22.officer_i_need_to_see_a")
         or L("route22.officer_thats_the_boulder_badge_follow"))
 end
-actors.onEnter(749, function() return World.block(8, 7, closed()) end)
-actors.place {id = "route22-officer", zone = 749, x = 7, z = 8, sprite = 72, dir = 3, talk = check}
-gate:onInteract(8, 7, check, closed)
+actors.onEnter(749, function() return World.block(8, 4, closed()) end)
+actors.place {id = "route22-officer", zone = 749, x = 7, z = 5, sprite = 72, dir = 3, talk = check}
+gate:onInteract(8, 4, check, closed)
 gate:onStep(function(e)
-    if e.x ~= 8 or e.z ~= 8 or e.dir == 1 then return end
+    if e.x ~= 8 or e.z ~= 5 or e.dir == 1 then return end
     Q.run("boulder-check", function()
         check()
-        if closed() then Q.player:walkTo(8, 9) end
+        if closed() then Q.player:walkTo(8, 6) end
     end)
 end)
