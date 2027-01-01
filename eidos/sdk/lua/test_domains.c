@@ -1,5 +1,8 @@
 /* Exercise the native request boundary directly, without the Lua VM. */
 #include "mod_domains.h"
+#include "input.h"
+#include "dsmem.h"
+#include "reward.h"
 #include "mod_state.h"
 #include "port.h"
 #include "vfs.h"
@@ -106,6 +109,60 @@ struct GameEvent *ov010_EVENT_BATTLE_CreateEncounterTask(struct GameSystem *s, s
     CHECK(format == calls && id == (format == 1 ? 2 : 1) && second == (format == 1 ? id : 0));
     ++calls;
     return NULL;
+}
+
+/* A reward owns at most one saved field track. Simulate an audio
+ * backend that never reports the end of the sequence or transition. */
+struct FieldSoundSystem { int busy, playing, depth, pushes, pops; };
+static struct FieldSoundSystem audio;
+struct FieldSoundSystem *GAME_DATA_GetBgmInfo(const struct GameData *data)
+{
+    CHECK(data == (const struct GameData *)gs);
+    return &audio;
+}
+u32 FIELD_SOUND_SYSTEM_IsBusy(struct FieldSoundSystem *s) { return s->busy; }
+int FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth(struct FieldSoundSystem *s) { return s->depth; }
+int GFL_USE_IsSeqPlaying(u32 id) { CHECK(id == 1303 || id == 1304); return audio.playing; }
+void FIELD_SOUND_SYSTEM_PostRequest(struct FieldSoundSystem *s, u32 kind, u32 id, u16 out, u16 in)
+{
+    (void)out;
+    (void)in;
+    if (kind == 3) { CHECK(!s->depth); s->depth++; s->pushes++; }
+    else if (kind == 4) { CHECK(s->depth); s->depth--; s->pops++; }
+    else CHECK(kind == 7 && (id == 1303 || id == 1304));
+}
+
+static void reward_card(int kind, int busy, int playing, int depth)
+{
+    BwReward card = {.kind=kind, .title="Gift", .id=1, .jingle=kind == REWARD_POKEMON ? 1304 : 1303};
+    audio = (struct FieldSoundSystem){.busy=busy, .playing=playing, .depth=depth};
+    int step = 0;
+    CHECK(bw_lua_show_reward((const char *)&card, offsetof(BwReward, pixels)) && current == &request);
+    u32 start = bw_input_frame_number();
+    while (!run(current, &step, request.work)) {
+        if (bw_input_frame_number() - start >= 1800) {
+            fprintf(stderr, "Expected reward to close before the scene timeout, got step %d, busy %d, playing %d, depth %d\n",
+                    step, audio.busy, audio.playing, audio.depth);
+            exit(1);
+        }
+        bw_input_frame();
+    }
+    CHECK(bw_input_frame_number() - start == (busy || playing ? 600u : 180u));
+    CHECK(audio.depth == depth && audio.pushes == (!busy && !depth) && audio.pops == audio.pushes);
+    current = NULL;
+}
+
+static void rewards(void)
+{
+    bw_ds_reset();
+    bw_dsref__GameSystemGlobal = &gs;
+    gs->field = gs;
+    bw_mod_state_set_game_data(gs);
+    bw_mod_state_set_field_player(gs);
+    reward_card(REWARD_POKEMON, 0, 1, 0);
+    reward_card(REWARD_ITEM, 1, 0, 0);
+    reward_card(REWARD_POKEDEX, 0, 0, 1);
+    reward_card(REWARD_ITEM, 0, 0, 0);
 }
 
 static void trainer_duel(void)
@@ -253,6 +310,7 @@ int main(void)
     presentation();
     field_and_regions();
     battle();
+    rewards();
     trainer_duel();
     if (getenv("EIDOS_TEST_BLACK")) copy_trainer(getenv("EIDOS_TEST_BLACK"));
     return 0;

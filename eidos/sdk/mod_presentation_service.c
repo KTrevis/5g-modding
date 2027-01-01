@@ -240,6 +240,14 @@ static int reward_sound(int *step)
     struct FieldSoundSystem *sound = GAME_DATA_GetBgmInfo(bw_mod_state_game_data());
     if (!sound) return 0;
     if (*step == 3) return 0;
+    /* Audio completion can be lost. Release the field before the scene
+     * watchdog fires, restoring only a track pushed by this card. */
+    if (bw_input_frame_number() - reward_start >= 600u) {
+        if (*step == 1 && FIELD_SOUND_SYSTEM_GetPendingBgmStackDepth(sound))
+            FIELD_SOUND_SYSTEM_PostRequest(sound, POP, 0, 0, 6);
+        *step = 3;
+        return 0;
+    }
     if (FIELD_SOUND_SYSTEM_IsBusy(sound)) return 1;
     if (*step == 0) {
         /* The field has only one music slot. Never pop another event's music. */
