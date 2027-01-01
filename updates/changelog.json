@@ -2,6 +2,14 @@
   {
     "date": "2027-01-01",
     "changes": [
+      "NavDex was missing by mistake. It's now included.",
+      "Retry rival battles after a loss.",
+      "Lost Infinite Rare Candies return on save load."
+    ]
+  },
+  {
+    "date": "2027-01-01",
+    "changes": [
       "Snorlax now lies down at the Route 11 junction.",
       "HD-2D battles run faster in fast-forward mode.",
       "Fixed flickering shop and dialogue boxes."
@@ -28,13 +36,5 @@
       "See translator credits when you select a language.",
       "Fixed flashing dialogue and a crash during travel."
     ]
-  },
-  {
-    "changes": [
-      "Import a Black 2 or White 2 ROM when prompted.",
-      "Explore Mt. Moon Square and new postgame quests.",
-      "Look for wild Pokémon in towns and along routes."
-    ],
-    "date": "2026-12-29"
   }
 ]

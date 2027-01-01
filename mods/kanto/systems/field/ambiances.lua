@@ -227,6 +227,8 @@ define("bright evening", {
     extends="bright", sunColor={0xffe8cc, .42}, cookie=0, skyColor={0xdce4f8, .52}, lamps=1.1, glow=1,
     vignette=.45,
 })
+-- By day their windows show the sky. The warm light of the houses' comes in the evening.
+look.texture({0x743EA104}, {emit=sky_glass, keep=.9, radius=5, halo=.12}, "bright")
 local clean = {dawn="bright evening", day="bright", dusk="bright evening", night="bright evening"}
 
 -- An arena under its spotlights: the middle bright, the edges dark.
