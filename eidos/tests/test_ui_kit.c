@@ -1087,6 +1087,15 @@ static int test_data(const char *root)
     bw_fs_restart();
     BW_REQUIRE("PC after same-game reset", image_pixels(ui_mon_front(498, 0, 0)) > 100);
     ui_assets_reset();
+    /* The same save and species can return after several soft resets. */
+    for (int reset = 0; reset < 3; ++reset) {
+        BW_CHECK_EQ("no stale front before restart", bw_fs_archive_open("a/0/0/4", NULL), 0);
+        bw_fs_restart();
+        BW_REQUIRE("same species after restart", image_pixels(ui_mon_front(498, 0, 0)) > 100);
+        BW_REQUIRE("front reopened", bw_fs_archive_open("a/0/0/4", NULL) > 0);
+        ui_assets_reset();
+    }
+    BW_CHECK_EQ("last front released", bw_fs_archive_open("a/0/0/4", NULL), 0);
     return ok ? 0 : 1;
 }
 
