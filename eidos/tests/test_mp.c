@@ -978,6 +978,122 @@ static void test_restore(void)
     (void)bw_plat_remove_tree(g);
 }
 
+/* Stand in for a loaded field and a two-step game save. The multiplayer
+ * files, recovery note, network callbacks and timers are the real ones. */
+extern void *bw_dsref__GameSystemGlobal;
+static int field_busy, save_starts, save_step;
+static void *test_system;
+
+void *GAMESYSTEM_GetGameData(const void *gs) { return (void *)gs; }
+void *GAMESYSTEM_GetFieldMap(const void *gs) { return (void *)gs; }
+void *GAMESYSTEM_GetEvent(const void *gs) { return field_busy ? (void *)gs : NULL; }
+
+int GAME_DATA_SaveStart(void *gd)
+{
+    (void)gd;
+    save_starts++;
+    save_step = 0;
+    return 0;
+}
+
+int GAME_DATA_SaveMain(void *gd)
+{
+    (void)gd;
+    if (!save_step++) return 1;
+    if (!bw_mp_is_host() && t_write("session.sav", "checkpoint", 10)) return 3;
+    return 2;
+}
+
+static void test_drop_save(void)
+{
+    char code[16], note[64];
+
+    printf("disconnect saves on the multiplayer file only\n");
+    t_gone("session.unsent");
+    t_gone("unsent-" T_HA ".sav");
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_join("ABC234");
+    say(1, "hostid " T_HA);
+    t_send_save(1, "old");
+    say(1, "start");
+    test_system = &field_busy;
+    bw_dsref__GameSystemGlobal = &test_system;
+    bw_mp_on_net(1, BW_SESSION_LEAVE, NULL, 0);
+    bw_mp_frame_at(100);
+    BW_CHECK_EQ("no save before the title switches files", save_starts, 0);
+    BW_CHECK_EQ("switch to multiplayer", bw_mp_title_file(), 1);
+    say(1, "start");
+    field_busy = 1;
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, "lost", 4);
+    sent_reset();
+    bw_mp_frame_at(101);
+    BW_CHECK_EQ("no save during an event", save_starts, 0);
+    field_busy = 0;
+    bw_mp_frame_at(102);
+    bw_mp_frame_at(103);
+    bw_mp_frame_at(104);
+    BW_CHECK_EQ("one save while disconnected", save_starts, 1);
+    snprintf(note, sizeof note, T_HA " %08x", (unsigned)t_crc("checkpoint", 10));
+    BW_CHECK_EQ("the offline save is marked immediately", t_holds("session.unsent", note), 1);
+    bw_mp_frame_at(100 + BW_MP_REJOIN_EVERY_MS);
+    BW_CHECK_EQ("no offline upload", sent_has("save "), 0);
+    say(1, "start");
+    bw_mp_frame_at(20000);
+    bw_mp_frame_at(20001);
+    BW_CHECK_EQ("send the new save on reconnect", sent_has("save 10 0 "), 1);
+
+    bw_mp_on_net(1, BW_SESSION_LEAVE, NULL, 0);
+    bw_mp_frame_at(20002);
+    bw_mp_frame_at(20003);
+    BW_CHECK_EQ("host loss saves too", save_starts, 2);
+    sent_reset();
+    say(1, "pause");
+    bw_mp_frame_at(30000);
+    bw_mp_frame_at(30001);
+    BW_CHECK_EQ("an unacknowledged upload restarts", sent_has("save 10 0 "), 1);
+    BW_CHECK_EQ("rejoining does not save twice", save_starts, 2);
+    say(1, "start");
+    bw_mp_on_net(1, BW_SESSION_LEAVE, NULL, 0);
+    bw_mp_frame_at(30002);
+    bw_mp_frame_at(30003);
+    bw_mp_frame_at(30001 + BW_MP_HOST_WAIT_MS);
+    BW_CHECK_EQ("timeout ends the session", bw_mp_state(), BW_MP_ENDED);
+    bw_mp_leave();
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_join("ABC234");
+    say(1, "hostid " T_HA);
+    t_send_save(1, "old");
+    BW_CHECK_EQ("the local checkpoint survives timeout and rejoin", t_holds("session.sav", "checkpoint"), 1);
+    bw_mp_leave();
+    t_gone("session.unsent");
+
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_host(code, sizeof code);
+    bw_mp_on_net(2, BW_SESSION_JOIN, NULL, 0);
+    hello(2, "W -");
+    BW_CHECK_EQ("host starts", bw_mp_start(), 0);
+    (void)bw_mp_title_file();
+    bw_mp_frame_at(0);
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, "lost", 4);
+    bw_mp_frame_at(1);
+    bw_mp_frame_at(2);
+    BW_CHECK_EQ("host saves on relay loss", save_starts, 4);
+    bw_mp_frame_at(2 + BW_MP_REJOIN_EVERY_MS);
+    BW_CHECK_EQ("host resumes", bw_mp_start(), 0);
+    bw_mp_on_net(2, BW_SESSION_LEAVE, NULL, 0);
+    bw_mp_frame_at(2 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    bw_mp_frame_at(3 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    bw_mp_frame_at(4 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    BW_CHECK_EQ("host saves at the group pause", save_starts, 5);
+    bw_dsref__GameSystemGlobal = NULL;
+    bw_mp_leave();
+    (void)bw_mp_title_file();
+    bw_mp_reset();
+}
+
 int main(void)
 {
     /* every file the layer writes goes to the test's own folder */
@@ -987,6 +1103,7 @@ int main(void)
     test_relay_restart();
     test_saves();
     test_save_safety();
+    test_drop_save();
     test_games();
     test_restore();
     test_shared();

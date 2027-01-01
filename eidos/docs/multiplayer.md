@@ -155,6 +155,15 @@ use multiplayer for now (SPEC section 17).
   the name. A joiner cannot learn the new code by itself: its session ends
   with "the relay restarted: ask the host for the new code", its game goes
   back to the title, and the player joins the new code.
+- A game that loses the relay or its host requests a local save immediately.
+  When the grace expires, the remaining games also save on pause. Each game
+  uses its multiplayer file and flushes it to disk while held. A joiner
+  keeps the unconfirmed save and uploads it after reconnecting, or when
+  joining the same host again (see below).
+- Saving requires a loaded field with no event running. During a battle,
+  menu or script, the request waits for the field to become idle after
+  play resumes. If the session ends first, or the process crashes before
+  writing the file, only the previous save is available.
 - The timers are `#ifndef` in `sdk/mp.h`, so a test build can shorten them.
 
 ## The saves (built, first part)
@@ -208,7 +217,7 @@ use multiplayer for now (SPEC section 17).
 
 ## Saving (built)
 
-- Only the host saves. A joiner's field menu has no Save (the label stays,
+- Only the host can save manually. A joiner's field menu has no Save (the label stays,
   the button does nothing). When the host's game writes its save, the host
   sends `savenow`; each joiner's game runs the game's own save at its next
   quiet moment (the first frame where the field runs and no field event

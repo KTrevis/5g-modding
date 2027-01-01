@@ -157,8 +157,9 @@ static struct {
     char       fp[33];              /* a joiner: who it is to this host */
     int        in_game;             /* a joiner: its game runs the save the host sent */
     u32        last_writes;         /* the save writes already acted on */
-    int        save_wanted;         /* a joiner: the host saved; save at the next quiet moment */
-    int        saving;              /* a joiner: the game's save runs */
+    int        save_wanted;         /* save at the next quiet moment */
+    int        saving;              /* the game's save runs */
+    int        drop_save;           /* persist locally even without the relay */
     void      *save_gd;             /* the game data the save runs on */
     int        save_test;           /* the port's own check */
     u8         save_pending[BW_MP_PLAYERS_MAX];  /* the host: saves not in yet, by peer - 1 */
@@ -217,6 +218,7 @@ extern int  bw_mod_event_remote(u32 player, const void *buf, u32 size) BW_MP_WEA
 extern void bw_arm7_backup_set_path(const char *path) BW_MP_WEAK;
 extern u32  bw_arm7_backup_writes(void) BW_MP_WEAK;
 extern int  bw_arm7_backup_dirty(void) BW_MP_WEAK;
+extern int  bw_arm7_backup_flush(void) BW_MP_WEAK;
 
 /* The game's save, run by the port on a joiner when the host saved
  * (src/game/arm9/game_data.c), and the game data the port has bound. */
@@ -1529,6 +1531,10 @@ static void joiner_upload_send(int now)
     if (getenv("EIDOS_MP_TEST_NO_UPLOAD") != NULL) {
         return;
     }
+    if ((g_mp.drop_save && g_mp.saving) || g_mp.state == BW_MP_RECONNECTING ||
+        g_mp.state == BW_MP_HOST_GONE || g_mp.state == BW_MP_ENDED) {
+        return;
+    }
     if (!g_mp.up_due || (!now && g_mp.now_ms < g_mp.up_last_ms + BW_MP_UPLOAD_EVERY_MS) ||
         sending_to(1) || mp_path(path, sizeof(path), "session.sav") != 0) {
         return;
@@ -2186,6 +2192,27 @@ static void joiner_on_roster(const char *msg, u32 size)
     }
 }
 
+/* Only the title can switch the chip to the multiplayer file. A drop
+ * before that switch must never write the player's single-player slot.
+ * Reuse a save already running, including one requested by the host. */
+static void save_on_drop(void)
+{
+    if (!g_mp.in_game || g_coop_file_due || !bw_slots_outside() || g_leave_wait) {
+        return;
+    }
+    if (!g_mp.host && (sending_to(1) || unsent_for_this_host())) {
+        /* A final piece sent just before the loss may never be acknowledged.
+         * Restart from disk instead of blocking the new upload behind it. */
+        sends_clear();
+        g_mp.up_due = 1;
+        g_mp.up_full = 1;
+    }
+    g_mp.drop_save = 1;
+    if (!g_mp.saving) {
+        g_mp.save_wanted = 1;
+    }
+}
+
 static void joiner_on_message(u32 peer, const char *msg, u32 size)
 {
     if (peer != 1u) {
@@ -2214,6 +2241,9 @@ static void joiner_on_message(u32 peer, const char *msg, u32 size)
     } else if (size == 5 && memcmp(msg, "start", 5) == 0) {
         g_mp.state = BW_MP_PLAYING;
     } else if (size == 5 && memcmp(msg, "pause", 5) == 0) {
+        if (g_mp.state == BW_MP_PLAYING) {
+            save_on_drop();
+        }
         g_mp.state = BW_MP_PAUSED;
     } else if (size > 5 && memcmp(msg, "tset ", 5) == 0) {
         char key[BW_MP_SHARED_KEY];
@@ -3014,6 +3044,7 @@ void bw_mp_on_net(u32 peer, int kind, const void *buf, u32 size)
 
         copy_n(why, sizeof(why), (const char *)buf, size);
         if (strcmp(why, "lost") == 0 && g_mp.state != BW_MP_LOBBY) {
+            save_on_drop();
             /* the relay is gone for this game: join the same code again */
             g_mp.state = BW_MP_RECONNECTING;
             g_mp.next_rejoin = g_mp.now_ms + BW_MP_REJOIN_EVERY_MS;
@@ -3046,6 +3077,7 @@ void bw_mp_on_net(u32 peer, int kind, const void *buf, u32 size)
     if (kind == (int)BW_SESSION_LEAVE && peer == 1u) {
         /* the host is gone: hold the game while it comes back */
         if (g_mp.state != BW_MP_LOBBY) {
+            save_on_drop();
             g_mp.state = BW_MP_HOST_GONE;
             g_mp.host_gone_until = g_mp.now_ms + BW_MP_HOST_WAIT_MS;
         }
@@ -3233,6 +3265,8 @@ void bw_mp_leave(void)
         joiner_upload_send(1);          /* the save's last change, not lost */
     }
     g_mp.in_game = 0;
+    g_mp.drop_save = 0;
+    g_mp.save_wanted = 0;
     g_net->leave();
     g_mp.state = BW_MP_OFF;
     snprintf(g_mp.reason, sizeof(g_mp.reason), "left");
@@ -3361,20 +3395,22 @@ static void *field_present(void)
     return gs == NULL ? NULL : GAMESYSTEM_GetFieldMap(gs);
 }
 
-/* A joiner's game saves at the first quiet moment after the host saved. */
+/* The held game still pumps multiplayer frames, including this save. */
 static void field_quiet_save(void)
 {
     void *gd;
 
     if (!g_mp.save_wanted || g_mp.saving ||
-        (g_mp.host && !g_mp.save_test && !g_leave_save) || GAME_DATA_SaveStart == NULL) {
+        (g_mp.host && !g_mp.save_test && !g_leave_save && !g_mp.drop_save) ||
+        GAME_DATA_SaveStart == NULL || GAME_DATA_SaveMain == NULL) {
         return;
     }
     gd = field_quiet_game_data();
     if (gd == NULL) {
         return;
     }
-    fprintf(stderr, "eidos: multiplayer: saving this game (%s)\n", g_leave_save ? "leaving" : "the host saved");
+    fprintf(stderr, "eidos: multiplayer: saving this game (%s)\n",
+            g_leave_save ? "leaving" : g_mp.drop_save ? "connection lost" : "the host saved");
     g_mp.save_wanted = 0;
     g_mp.saving = 1;
     g_mp.save_gd = gd;
@@ -3763,6 +3799,25 @@ void bw_mp_frame_at(u64 t)
 
         if (r == 2 || r == 3) {
             g_mp.saving = 0;
+            if (g_mp.drop_save) {
+                g_mp.drop_save = 0;
+                /* The normal delayed chip write may never run while held.
+                 * Record the upload before a timeout can return to title.
+                 * Each paused game saves itself, so no savenow broadcast. */
+                if (r == 2 && bw_arm7_backup_flush != NULL &&
+                    (bw_arm7_backup_flush() != 0 ||
+                     (bw_arm7_backup_dirty != NULL && bw_arm7_backup_dirty()))) {
+                    r = 3;
+                }
+                if (r == 2) {
+                    if (bw_arm7_backup_writes != NULL) {
+                        g_mp.last_writes = bw_arm7_backup_writes();
+                    }
+                    if (!g_mp.host) {
+                        joiner_upload();
+                    }
+                }
+            }
 #if defined(__wasm__) && defined(EIDOS_LUA)
             if (g_mp.save_test) dev_save_result = r == 2 ? 1 : -1;
 #endif
@@ -3796,6 +3851,7 @@ void bw_mp_frame_at(u64 t)
     switch (g_mp.state) {
     case BW_MP_GRACE:
         if (g_mp.host && t >= g_mp.grace_until) {
+            save_on_drop();
             g_mp.state = BW_MP_PAUSED;
             host_broadcast_roster();
             host_send_word("pause");
