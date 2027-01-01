@@ -12,15 +12,14 @@ GUILD = "1585692461270044896"
 CHANNEL = "1588509059735101511"
 
 
-def discord(url, content=None):
+def discord(url, payload=None):
     if not re.fullmatch(r"https://discord\.com/api/(?:v10/)?webhooks/[0-9]+/[\w.-]+", url):
         raise ValueError("Missing or invalid DISCORD_UPDATES_WEBHOOK")
     path = url.removeprefix("https://discord.com")
     body = None
-    if content is not None:
+    if payload is not None:
         path += "?wait=true"
-        body = json.dumps({"content": content, "allowed_mentions": {"parse": []},
-                           "flags": 4})  # Suppress automatic link previews.
+        body = json.dumps({**payload, "allowed_mentions": {"parse": []}})
     for attempt in range(4):
         conn = http.client.HTTPSConnection("discord.com", timeout=15)
         try:
@@ -42,20 +41,43 @@ def discord(url, content=None):
         return data["id"]
 
 
+def units(text):
+    return len(text.encode("utf-16-le")) // 2
+
+
+def split(text, limit, minimum=1):
+    """Prefer whole sections, then lines and words within the UTF-16 budget."""
+    if units(text) <= limit:
+        return text, ""
+    raw = text.encode("utf-16-le")
+    end = len(raw[:limit * 2].decode("utf-16-le", errors="ignore"))
+    start = len(raw[:minimum * 2].decode("utf-16-le", errors="ignore"))
+    cut = next((i for sep in ("\n\n", "\n", " ")
+                if (i := text.rfind(sep, max(start, end // 2), end + 1)) > 0), end)
+    return text[:cut].rstrip(), text[cut:].lstrip()
+
+
 def messages(release):
     notes = (release.get("body") or "").replace("[force_full_rebuild]", "").strip()
-    text = (f"## 🚀 Kanto {release['tag_name']} is now available!\n\n"
-            f"{notes}\n\n[Download](https://k5-wiki.pages.dev/download/) · "
-            f"[Release notes]({release['html_url']})")
-    # Keep paragraphs and lines together where possible. Count emoji as UTF-16 units.
-    while len(text.encode("utf-16-le")) > 4000:
-        limit = len(text.encode("utf-16-le")[:4000].decode("utf-16-le", errors="ignore"))
-        cut = next((i for sep in ("\n\n", "\n", " ")
-                    if (i := text.rfind(sep, 0, limit + 1)) >= limit // 2), limit)
-        yield text[:cut].rstrip()
-        text = text[cut:].lstrip()
-    if text:
-        yield text
+    content = (f"## 🚀 Kanto {release['tag_name']} is now available!\n"
+               f"[Download](<https://k5-wiki.pages.dev/download/>) · "
+               f"[Release notes](<{release['html_url']}>)")
+    while content or notes:
+        payload = {}
+        # Put overflow before the embeds so the full changelog reads in order.
+        if units(notes) > 6000:
+            room = 2000 - units(content) - (2 if content else 0)
+            prefix, notes = split(notes, room, units(notes) - 6000)
+            content = (content + "\n\n" + prefix).strip()
+        if content:
+            payload["content"] = content
+        content = ""
+        if notes:
+            block, notes = split(notes, 6000, 6000)
+            first, second = split(block, 4096, units(block) - 4096 if units(block) > 4096 else 1)
+            payload["embeds"] = [{"description": part, "color": 0x2F80ED}
+                                 for part in (first, second) if part]
+        yield payload
 
 
 def api(path, *args):

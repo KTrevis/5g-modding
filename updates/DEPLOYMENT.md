@@ -97,8 +97,9 @@ Set the production environment secret `DISCORD_UPDATES_WEBHOOK` to an incoming
 webhook for Kanto's `#updates` channel. Keep the URL out of logs and Git.
 After Pages succeeds, the announce job checks the latest release and webhook
 destination, then posts the GitHub release body with download and release links.
-Write the body in Discord-compatible Markdown. Use short paragraphs so that
-long notes can split cleanly. Mentions do not notify users or roles.
+Write the body in Discord-compatible Markdown. The title and links use message text. Embeds hold up to 6,000 UTF-16
+units in total. Longer notes use spare message space first, then additional
+messages if needed. Keep paragraphs short for clean splits. Mentions do not notify users or roles.
 
 If only announce fails, the release is already live. Check the last confirmed
 message in the job log and in Discord before retrying only that job. Each

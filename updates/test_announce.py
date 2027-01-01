@@ -18,12 +18,32 @@ class Announcement(unittest.TestCase):
     def test_long_changelog(self):
         body = "## Changes\n" + "- 🎉 New feature\n" * 250 + "🍬" * 2300
         parts = list(messages(dict(RELEASE, body=body + "\n[force_full_rebuild]")))
-        self.assertTrue(all(0 < len(p.encode("utf-16-le")) <= 4000 for p in parts))
-        self.assertEqual("".join(parts).count("🎉"), 250)
-        self.assertEqual("".join(parts).count("🍬"), 2300)
-        self.assertNotIn("force_full_rebuild", "".join(parts))
-        self.assertIn("v1.2.3", parts[0])
-        self.assertIn(RELEASE["html_url"], parts[-1])
+        self.assertEqual(len(parts), 2)
+        text = ""
+        for part in parts:
+            self.check_limits(part)
+            text += part.get("content", "") + "".join(e["description"] for e in part["embeds"])
+        self.assertEqual(text.count("🎉"), 250)
+        self.assertEqual(text.count("🍬"), 2300)
+        self.assertNotIn("force_full_rebuild", text)
+        self.assertIn("v1.2.3", parts[0]["content"])
+        self.assertIn(RELEASE["html_url"], parts[0]["content"])
+
+    def check_limits(self, part):
+        size = script["units"]
+        self.assertLessEqual(size(part.get("content", "")), 2000)
+        lengths = [size(e["description"]) for e in part.get("embeds", [])]
+        self.assertTrue(all(0 < n <= 4096 for n in lengths))
+        self.assertLessEqual(sum(lengths), 6000)
+
+    def test_single_post(self):
+        for length in (0, 4096, 4097, 6000, 6001, 7800):
+            body = "x" * length
+            part, = messages(dict(RELEASE, body=body))
+            self.check_limits(part)
+            intro, = messages(dict(RELEASE, body=""))
+            text = part["content"].removeprefix(intro["content"]).strip()
+            self.assertEqual(text + "".join(e["description"] for e in part.get("embeds", [])), body)
 
     @patch("http.client.HTTPSConnection")
     def test_destination_mentions_and_rate_limit(self, connect):
@@ -43,7 +63,7 @@ class Announcement(unittest.TestCase):
         limited.read.return_value = b'{"retry_after":1.5}'
         conn.getresponse.side_effect = [limited, response]
         with patch("time.sleep") as wait:
-            discord(URL, RELEASE["body"])
+            discord(URL, {"content": RELEASE["body"]})
             wait.assert_called_once_with(1.5)
         method, path, body, _ = conn.request.call_args.args
         self.assertEqual(method, "POST")
@@ -51,7 +71,7 @@ class Announcement(unittest.TestCase):
         self.assertEqual(json.loads(body)["allowed_mentions"], {"parse": []})
 
     def test_resume_and_skip(self):
-        release = dict(RELEASE, body="x" * 2100)
+        release = dict(RELEASE, body="x" * 8100)
         history = []
 
         def api(path, *args):
