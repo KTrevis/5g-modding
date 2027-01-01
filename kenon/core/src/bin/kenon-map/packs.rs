@@ -930,6 +930,11 @@ impl Resources {
                 return Err(format!("Zone {}: cabin door frames need bank {}", plan.zone, champion::DOOR_BANK).into());
             }
         }
+        for plan in plans.values().filter(|p| p.nugget_bridge) {
+            if self.areas.get(&plan.zone).copied().map(usize::from) != Some(champion::BRIDGE_BANK) {
+                return Err(format!("Zone {}: Nugget Bridge needs bank {}", plan.zone, champion::BRIDGE_BANK).into());
+            }
+        }
         let sources = tree_sheets(b)?;
         for (arc, area, bank) in &mut self.files {
             if *arc != 14 || !(282..=284).contains(area) {
@@ -948,6 +953,9 @@ impl Resources {
                 &*bank
             };
             let mut bytes = trees::bank(base, *area, |i, sequel| sources.get(&(i, sequel)).map(Vec::as_slice))?;
+            if *area == champion::BRIDGE_BANK {
+                bytes = champion::nugget_bridge(&bytes, nitro3d::bank(13).ok_or("Missing Route 24 bank")?)?;
+            }
             if *area == champion::DOOR_BANK {
                 let liner = b.member(Member { arc: 14, index: champion::LINER })?;
                 bytes = champion::door_frame(&bytes, &liner)?;

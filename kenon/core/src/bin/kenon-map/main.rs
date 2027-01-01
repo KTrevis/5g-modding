@@ -357,6 +357,8 @@ struct Plan {
     ripple_fishing: Option<[(u16, u8, u8); 5]>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     bridge_shadows: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    nugget_bridge: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     ring_road: Option<RingRoad>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1448,6 +1450,7 @@ impl Plan {
             ripple_encounters: None,
             ripple_fishing: None,
             bridge_shadows: false,
+            nugget_bridge: false,
             fishing_encounters: None,
             rod_encounters: BTreeMap::new(),
             floor_encounters: false,
@@ -2950,6 +2953,12 @@ fn run() -> Result<()> {
                     .collect();
             }
             let mut atlas = textures::load(&b)?;
+            if plans.values().any(|p| p.nugget_bridge) {
+                for (name, id) in kenon_core::champion::BRIDGE_TEXTURES {
+                    let img = nitro3d::preview(id).ok_or("Missing Nugget Bridge texture")?;
+                    atlas.insert(name.into(), textures::Surface::new(img));
+                }
+            }
             for plan in plans.values() {
                 for id in plan.textures() {
                     if !atlas.contains_key(id) {

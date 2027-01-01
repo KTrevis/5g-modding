@@ -3,7 +3,7 @@ use super::*;
 impl Mesh {
     // A water tile owns only its shores against land. The outside of
     // the block is open, so a canal can continue into the next block.
-    pub(super) fn banks(&mut self, rows: &[Row], x: i32, z: i32, open: bool) {
+    pub(super) fn banks(&mut self, rows: &[Row], x: i32, z: i32, open: bool, river: bool) {
         let water = |dx: i32, dz: i32| {
             rows.get((z + dz) as usize)
                 .and_then(|row| row.get((x + dx) as usize))
@@ -53,10 +53,13 @@ impl Mesh {
             // The straight edge and its rounded ends must use the same
             // cross-section. An extra flat lip on the straight edge opens
             // a triangular gap where it meets the sloping arc.
+            // The narrow river lip is just under a tenth of a tile deep.
+            // Two texels keep the waterline in scale even around the bends.
+            let bottom = if river { 7. } else { 11. };
             let rock = [
                 ("sea_gake01", (0., 0., 3.), (0.125, 0., 6.)),
                 ("sea_gake01", (0.125, 0., 6.), (0.25, -0.3125, 16.)),
-                ("sea_gake02", (0.25, -0.3125, 5.), (0.3125, WATER_LEVEL, 11.)),
+                ("sea_gake02", (0.25, -0.3125, 5.), (0.3125, WATER_LEVEL, bottom)),
             ];
             let profile = if beach { &BEACH_PROFILE[..] } else { &rock[..] };
             for &(material, (a, y, v), (b, h, w)) in profile {

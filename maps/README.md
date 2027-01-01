@@ -425,6 +425,7 @@ Each plan can define `grass_encounters` and `surf_encounters` independently. Bot
 Black's phenomena read their own tables. They appear once the player holds the region's first badge.
 
 - `spot_encounters` holds 12 ground slots for rustling grass. With `floor_encounters`, it also turns the floor into Black's cave ground, which raises dust clouds. Dust gives a Pokémon 40% of the time and otherwise a gem or an evolution stone.
+- `nugget_bridge: true` draws the gold deck and rails on the three-lane bridge in Route 24 and Cerulean City. Enable it on both plans at the boundary. Bank 283 supplies the HeartGold textures. The existing `bridge` and `fence` cells still control movement.
 - `bridge_shadows: true` lets the shadow of a flying Pokémon cross the plan's `bridge` tiles. It shares `spot_encounters` with the grass, so list flying species there. Shadows give a Pokémon 20% of the time and otherwise a feather.
 - `ripple_encounters` holds five Surf slots for rippling water, and `ripple_fishing` the five Super Rod slots there. The Super Rod uses Black's 40/40/15/4/1 in ripples. Old and Good Rods keep their usual table with a certain bite.
 - Every map where the ground or the water can raise a phenomenon needs its table. `maps/tests/test_encounters.py` checks both directions.

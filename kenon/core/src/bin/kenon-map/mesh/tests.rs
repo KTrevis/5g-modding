@@ -76,7 +76,7 @@ fn tree_groups_keep_both_widths_and_all_layers_across_blocks() {
     for left in [0, 32] {
         let mesh = outdoor_geometry(
             &plan.rows, [left, 0], &Atlas::new(), None, false, None,
-            plan.trees, &|_, _| 0.,
+            plan.trees, false, &|_, _| 0.,
         );
         assert!(!mesh.0.contains_key(TreeKind::Green.layers()[0]));
         for x in (16..56).step_by(4).filter(|x| (left..left + 32).contains(x)) {
@@ -113,8 +113,8 @@ fn plateau_steps_meet_the_landing_across_a_block_boundary() {
     rows[31][31..33].fill(Cell::Auto(Plateau));
     rows[32][31..33].fill(Cell::Auto(StairsNorth));
     for first in [0, 32] {
-        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None, false, None, None, &|_, _| 0.);
-        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None, false, None, None, &|_, _| 0.);
+        let upper = outdoor_geometry(&rows, [first, 0], &Atlas::new(), None, false, None, None, false, &|_, _| 0.);
+        let lower = outdoor_geometry(&rows, [first, 32], &Atlas::new(), None, false, None, None, false, &|_, _| 0.);
         let x = if first == 0 { 31. } else { 0. };
         let steps = &lower.0[STAIR_STONE];
         assert_eq!(steps.len(), 16);
@@ -215,7 +215,7 @@ fn pass_margin_extends_only_the_outer_block() {
         (PassMargin::South, 0, (0, 32)),
         (PassMargin::South, 32, (0, 38)),
     ] {
-        let mesh = outdoor_geometry(&rows, [0, start], &Atlas::new(), None, false, Some(margin), None, &|_, _| 0.);
+        let mesh = outdoor_geometry(&rows, [0, start], &Atlas::new(), None, false, Some(margin), None, false, &|_, _| 0.);
         let z = mesh.0["grass01ax"]
             .iter()
             .flat_map(|(points, _)| points.map(|p| p[2] as i32));
@@ -741,7 +741,7 @@ fn pit_rims_follow_cave_materials_without_changing_the_opening() {
     rows[8][11] = Cell::Auto(CavePit);
     let mut stone = geometry(&rows, [0, 0], &Atlas::new());
     stone.cave_palette(CavePalette::Slate);
-    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, None, &|_, _| 0.);
+    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, None, false, &|_, _| 0.);
     assert_eq!(stone.0[PIT_WALL], ice.0[PIT_WALL]);
     assert_eq!(stone.0[BACKDROP], ice.0[BACKDROP]);
     let rim = &stone.0[CavePalette::Slate.materials()[2]];
@@ -772,7 +772,7 @@ fn ice_cave_keeps_the_water_and_walk_plane() -> Result<()> {
     rows[6][8] = Cell::Auto(CaveRock);
     rows[7][9] = Cell::Auto(Water);
     let stone = geometry(&rows, [0, 0], &Atlas::new());
-    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, None, &|_, _| 0.);
+    let ice = outdoor_geometry(&rows, [0, 0], &Atlas::new(), None, true, None, None, false, &|_, _| 0.);
     assert_eq!(stone.0[CAVE_FLOOR], ice.0[btx::FROST]);
     assert_eq!(stone.0["sea_mizu1"], ice.0["sea_mizu1"]);
     assert!(!ice.0.contains_key(ROCK_FACE));
@@ -1216,7 +1216,7 @@ fn rocks_turn_by_tile_and_stay_on_it() {
             row[36..44].fill(Cell::Auto(terrain));
         }
         let build = |rows: &[Row], first| {
-            outdoor_geometry(rows, [first, 0], &Atlas::new(), None, ice, None, None, &heading)
+            outdoor_geometry(rows, [first, 0], &Atlas::new(), None, ice, None, None, false, &heading)
         };
         let mesh = build(&rows, 32);
         // Side by side rocks touch at most: each one keeps every face on its tile.
@@ -1413,7 +1413,7 @@ fn beaches_slope_into_the_water_without_a_stone_rim() {
         let mut rows = vec![vec![Cell::Auto(Water); 32]; 32];
         rows[8].fill(land);
         let mut mesh = Mesh::default();
-        mesh.banks(&rows, 4, 9, true);
+        mesh.banks(&rows, 4, 9, true, false);
         assert_eq!(mesh.0.contains_key(btx::CAVE_SAND), sandy);
         assert_eq!(mesh.0.contains_key("sea_gake01"), !sandy);
         assert_eq!(mesh.0["sea_gake02"].len(), 1);
@@ -1435,7 +1435,7 @@ fn beaches_round_headlands_and_coves_within_the_water() {
         }
         let mut mesh = Mesh::default();
         for &[x, z] in cells {
-            mesh.banks(&rows, x, z, true);
+            mesh.banks(&rows, x, z, true, false);
         }
         // Both endpoints of each sloping sand edge must meet a matching
         // edge on the next face. A flat lip used to leave a triangular gap.
@@ -1509,4 +1509,36 @@ fn a_road_stops_at_the_foot_of_a_fence() {
     assert_eq!(span("grass01ax"), (10., 10.5));
     assert_eq!(span("michi01b"), (10.5, 11.));
     assert!(!turf(&rows, 10, 10, true));
+}
+
+#[test]
+fn nugget_bridge_keeps_three_lanes_across_the_city_boundary() -> Result<()> {
+    for (json, start, edge) in [
+        (include_str!("../../../../../../maps/plans/route-24.json"), 32, 64.),
+        (include_str!("../../../../../../maps/plans/cerulean.json"), 0, 0.),
+    ] {
+        let plan: Plan = serde_json::from_str(json)?;
+        let blocked = plan.validate()?;
+        let row = if start == 0 { 0 } else { 63 };
+        // Isolate the join from city paving, which requires a separate texture atlas.
+        let mut rows = vec![vec![Cell::Auto(Grass); 32]; 32];
+        rows[row - start][5..12].clone_from_slice(&plan.rows[row][37..44]);
+        for x in [37, 43] {
+            assert_eq!(plan.rows[row][x].terrain(), Water);
+        }
+        let mesh = outdoor_geometry(
+            &rows, [0, 0], &Atlas::new(), None, false, None, None,
+            plan.nugget_bridge, &|_, _| 0.,
+        );
+        let i = row * plan.rows[0].len() + 38;
+        assert_eq!(&blocked[i..i + 5], &[true, false, false, false, true]);
+        for (name, x) in [("a12_gbb3", 38.5), ("a12_gbb2", 40.5), ("a12_gbb3", 42.5)] {
+            assert!(mesh.0[name].iter().any(|(face, _)| face.contains(&[x - 32., 0.03125, edge - start as f32])));
+        }
+        assert!(mesh.0.contains_key("a12_gbb1"));
+        assert!(mesh.0["sea_mizu1"].iter().any(|(face, _)| {
+            face[0][0] <= 5. && face[1][0] >= 12. && face[0][1] == WATER_LEVEL
+        }));
+    }
+    Ok(())
 }

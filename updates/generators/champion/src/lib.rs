@@ -6,6 +6,10 @@ include!("../../wasm.rs");
 fn run(input: &[u8]) -> Option<Vec<u8>> {
     let files = inputs(input)?;
     match files[..] {
+        [area, base, banks, black] if area.len() == 4 && word(area, 0)? == champion::BRIDGE_BANK => {
+            let bank = trees::bank(base, champion::BRIDGE_BANK, |i, _| member(black, i)).ok()?;
+            champion::nugget_bridge(&bank, member(banks, 13)?).ok()
+        }
         [area, base, black] if area.len() == 4 => {
             let area = word(area, 0)?;
             let bank = trees::bank(base, area, |i, _| member(black, i)).ok()?;

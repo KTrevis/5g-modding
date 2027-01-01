@@ -1,6 +1,63 @@
 use super::*;
 
 impl Mesh {
+    // Mirror the planks at the centre so the bevels face the two rails.
+    pub(super) fn gold_deck(&mut self, left: f32, right: f32, z: f32) {
+        let mid = (left + right) / 2.;
+        let y = 0.03125;
+        for (a, b, u, v) in [(left, mid, 2., 31.), (mid, right, 31., 2.)] {
+            self.0.entry("a12_gbb2".into()).or_default().push((
+                [[a, y, z + 1.], [b, y, z + 1.], [b, y, z], [a, y, z]],
+                [[u, 16.], [v, 16.], [v, 0.], [u, 0.]],
+            ));
+        }
+        for (a, b, u, v) in [(left - 0.5, left, 0., 16.), (right, right + 0.5, 16., 0.)] {
+            self.0.entry("a12_gbb3".into()).or_default().push((
+                [[a, y, z + 1.], [b, y, z + 1.], [b, y, z], [a, y, z]],
+                [[u, 16.], [v, 16.], [v, 0.], [u, 0.]],
+            ));
+        }
+    }
+
+    pub(super) fn gold_rail(&mut self, x: f32, row: usize, last: bool) {
+        let z = row as f32;
+        let faces = self.0.entry("a12_gbb1".into()).or_default();
+        let mut face = |points, [u, v, w, h]: [f32; 4]| {
+            faces.push((points, [[u, v + h], [u + w, v + h], [u + w, v], [u, v]]));
+        };
+        let (l, r, f) = (x - 0.125, x + 0.125, z + 1.);
+        face([[l, 0.5, f], [r, 0.5, f], [r, 0.5, z], [l, 0.5, z]], [16., 5., 3., 26.]);
+        for (a, b, c) in [(l, z, f), (r, f, z)] {
+            face([[a, -0.25, b], [a, -0.25, c], [a, 0.5, c], [a, 0.5, b]], [20., 4., 10., 14.]);
+        }
+
+        // Four-row spans line up across the Route 24 / Cerulean boundary.
+        if row % 4 != 0 && !last {
+            return;
+        }
+        let center = if row % 4 == 0 { z + 0.25 } else { f - 0.25 };
+        let ring = |radius: f32, y| {
+            let a = radius * 0.4375;
+            [[-a, radius], [a, radius], [radius, a], [radius, -a],
+             [a, -radius], [-a, -radius], [-radius, -a], [-radius, a]]
+                .map(|[dx, dz]| [x + dx, y, center + dz])
+        };
+        let foot = ring(0.1875, -0.25);
+        let neck = ring(0.1875, 0.75);
+        let rim = ring(0.25, 1.);
+        let cap = ring(0.15625, 1.1875);
+        for i in 0..8 {
+            let j = (i + 1) % 8;
+            let u = (i % 4) as f32 * 4.;
+            face([foot[i], foot[j], neck[j], neck[i]], [u, 0., 4., 16.]);
+            face([neck[i], neck[j], rim[j], rim[i]], [u, 25., 4., 6.]);
+            face([rim[i], rim[j], cap[j], cap[i]], [u, 20., 4., 5.]);
+        }
+        for i in [1, 3, 5] {
+            face([cap[0], cap[i], cap[i + 1], cap[i + 2]], [5., 20., 5., 2.]);
+        }
+    }
+
     // hashi01a contains a post cap, a dark beam and a board with a nail at the left.
     fn timber(&mut self, points: [Point; 4], [u, v, w, h]: [f32; 4]) {
         self.0
