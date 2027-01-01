@@ -336,6 +336,7 @@
 ---@field name string Tracker tab label.
 ---@field zones integer[] Explicit area ownership, including interiors.
 ---@field dex? string Regional Pokédex identifier.
+---@field centers? string Campaign table mapping Center interiors to towns.
 ---@field seasons? boolean False turns the season cycle off in this region's zones. Defaults to true.
 ---@field visits? string Quest field containing the visited town mask.
 ---@field initialVisits? integer Default mask for a new game.
@@ -363,6 +364,18 @@
 
 ---Prepare zone lookup and the starting town's visit bit in place.
 ---@alias PrepareRegion fun(region: TownMapRegion): PreparedRegion
+
+---@class RegionalCenters
+---@field collect fun(regions: PreparedRegion[]): table<integer, integer> Map Center interior zone IDs to town zone IDs.
+---@field bind fun(towns: table<integer, integer>, actors: ActorPlacement, L: fun(key: string, ...): string) Register local visitor dialogue when the campaign starts.
+
+---@class RegionalPCProfile
+---@field dex string Pokédex ID of the registered region.
+---@field start integer First message index in bank 314 for the regional report.
+---@field species integer[] Species IDs counted by the report.
+
+---Install PC report handlers during initialization. Each profile key must name a registered non-native region.
+---@alias InstallRegionalPC fun(profiles: table<string, RegionalPCProfile>, regions: TownMapRegion[])
 
 ---@class RegionalFlyMoves
 ---@field flyText? {empty:string, prompt:string, failed:string}

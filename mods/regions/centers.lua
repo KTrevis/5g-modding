@@ -31,4 +31,4 @@ function centers.bind(towns, actors, L)
     for zone in pairs(towns) do actors.onTalk(Q.map(zone):npc(7), backpacker) end
 end
 
-return centers
+return centers --[[@as RegionalCenters]]
