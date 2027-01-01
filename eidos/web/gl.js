@@ -147,6 +147,7 @@ precision highp isampler2D;
     },
     glGetUniformfv(id, loc, p) {
       const v = gl.getUniform(objects[id], objects[loc]);
+      if (v == null) return;
       floats(p, v.length || 1).set(typeof v === "number" ? [v] : v);
     },
     glGetIntegerv(k, p) {
@@ -285,13 +286,17 @@ precision highp isampler2D;
       if (canvas.height !== h) canvas.height = h;
     },
     frame() {
-      if (gl.isContextLost())
-        throw Error(
-          "WebGL context lost. Reload to resume from your last save.",
-        );
+      if (gl.isContextLost()) return null;
+      let bitmap;
+      try {
+        bitmap = canvas.transferToImageBitmap();
+      } catch (error) {
+        if (gl.isContextLost()) return null;
+        throw error;
+      }
       const label = lit ? "HD-2D" : "WebGL 2";
       lit = false;
-      return { bitmap: canvas.transferToImageBitmap(), label };
+      return { bitmap, label };
     },
   };
 }

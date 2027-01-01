@@ -176,8 +176,9 @@ first 3D snapshot is normal.
 Without WebGL 2, EXT_color_buffer_float or OES_draw_buffers_indexed, the
 worker falls back to the 512 × 384 software path. Append `&software` to
 test it. The fallback blends the two Eidos canvases over the world and
-approximates menu blur and tint without HD-2D. If the context is lost,
-reload to resume from the last save.
+approximates menu blur and tint without HD-2D. If WebGL loses its context,
+the worker skips the lost frame and continues the same game in software.
+Save before reloading to re-enable WebGL.
 
 Networking is absent. Optional
 SDL calls return zero and log their first use. Other unsupported imports stop

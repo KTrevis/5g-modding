@@ -1894,6 +1894,27 @@ static void one_state(EidosPlatform *p, int ow, int oh)
     }
 }
 
+#ifdef EIDOS_WEB
+__attribute__((import_module("env"), import_name("webgl_lost")))
+int webgl_lost(void);
+
+/* Switch only after the GL backend has returned from presentation. The
+ * next frame will query the new backend before composing both screens. */
+static void web_software_fallback(EidosPlatform *p)
+{
+    int i;
+
+    eidos_gpu_destroy(p->gl);
+    p->gl = NULL;
+    p->renderer = SDL_CreateRenderer(p->window, NULL);
+    for (i = 0; i < 2; i++) {
+        p->tex[i] = SDL_CreateTexture(p->renderer, SDL_PIXELFORMAT_ABGR8888,
+                                      SDL_TEXTUREACCESS_STREAMING,
+                                      SCREEN_W * p->tex_n[i], SCREEN_H * p->tex_n[i]);
+    }
+}
+#endif
+
 /* Draw both screen textures into the current output.  Used by present and
  * by every runtime change, so a new mode shows at once. */
 static void render(EidosPlatform *p)
@@ -1940,6 +1961,11 @@ static void render(EidosPlatform *p)
         } else {
             eidos_gpu_present(p->gl, ow, oh, rects);
         }
+#ifdef EIDOS_WEB
+        if (webgl_lost()) {
+            web_software_fallback(p);
+        }
+#endif
         return;
     }
     SDL_RenderClear(p->renderer);

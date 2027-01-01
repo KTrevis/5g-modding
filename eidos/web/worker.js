@@ -846,8 +846,12 @@ function sdl(report, flush, gpu) {
       await flush();
       updatePosition();
       const selected = drawn[world] || drawn[0];
-      if (useGL || selected?.p) {
-        const { bitmap, label } = useGL ? gpu.frame() : { label: "Software" };
+      const output = useGL ? gpu.frame() : { label: "Software" };
+      if (!output) {
+        log("WebGL context lost. Continuing with software rendering.");
+        gpu = null;
+      } else if (useGL || selected?.p) {
+        const { bitmap, label } = output;
         const pixels = useGL ? null : compose(selected),
           w = bitmap?.width ?? width,
           h = bitmap?.height ?? height;
@@ -999,6 +1003,7 @@ function sdl(report, flush, gpu) {
       return 1;
     },
     SDL_RenderPresent: present(false),
+    webgl_lost: () => gpu === null,
     ...(gpu
       ? { ...gpu.api, SDL_GL_SwapWindow: present(true) }
       : { SDL_GL_CreateContext: () => 0 }),
