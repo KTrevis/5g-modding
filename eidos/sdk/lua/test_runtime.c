@@ -48,6 +48,39 @@ static void write_file(const char *name, const char *text)
     CHECK(f && fputs(text, f) >= 0 && !fclose(f));
 }
 
+#ifdef EIDOS_KANTO_PORTABLE
+int main(void)
+{
+    /* A packaged campaign stays on one revision throughout play. Simulate
+     * an unavailable import at two successive source polling boundaries. */
+    write_file("main.lua", "require('services')\nrequire('eon_intro'); generation = 1");
+    write_file("services.lua", "return true");
+    write_file("eon_intro.lua", "\n\n\nreturn require('config')");
+    write_file("config.lua", "return 42");
+    write_file("second.lua", "return true");
+    bw_lua_sync(0);
+    CHECK(!bw_lua_error(0) && bw_lua_eval(0, "assert(generation == 1)"));
+    CHECK(!remove("services.lua"));
+    bw_lua_sync(2538468);
+    int entry_error = bw_lua_error(0) != NULL;
+    write_file("services.lua", "return true");
+    CHECK(!remove("config.lua"));
+    bw_lua_sync(2538480);
+    CHECK(!entry_error && !bw_lua_error(0));
+    write_file("config.lua", "return 42");
+    write_file("main.lua", "require('eon_intro'); generation = 2");
+    bw_lua_sync(2538492);
+    CHECK(bw_lua_eval(0, "assert(generation == 1)"));
+    catalog = "it";
+    bw_lua_sync(0);
+    CHECK(bw_lua_eval(0, "assert(generation == 2)"));
+    bw_lua_stop(0);
+    bw_lua_stop(1);
+    CHECK(!remove("main.lua") && !remove("second.lua"));
+    CHECK(!remove("eon_intro.lua") && !remove("config.lua") && !remove("services.lua"));
+    return 0;
+}
+#else
 int main(void)
 {
     write_file("second.lua", "Mod.Session.count = 42\nprint('ready', Mod.Session.count)");
@@ -263,6 +296,8 @@ int main(void)
     CHECK(!remove("main.lua") && !remove("step.lua"));
     return 0;
 }
+
+#endif
 
 int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
 {

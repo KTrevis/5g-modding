@@ -1282,6 +1282,11 @@ void bw_lua_sync(u32 frame)
             reload(slot, &mod);
         } else if (frame - slot->last_poll >= 12) {
             slot->last_poll = frame;
+#if defined(EIDOS_KANTO_CHANNEL) || defined(EIDOS_KANTO_PORTABLE)
+            /* The launcher installs a complete revision before starting the game.
+             * A transient read failure must not reload a running campaign. */
+            if (slot->live && !getenv("EIDOS_WATCH_MODS")) continue;
+#endif
             if (changed(slot->watch)) reload(slot, &mod);
         }
     }
