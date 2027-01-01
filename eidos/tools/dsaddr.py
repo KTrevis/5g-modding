@@ -1843,22 +1843,46 @@ def main(argv=None) -> int:
                     source = _need(source, bind, validate + bind + "\n    if (!bw_cell_sequence_valid(bank)) return;")
                 else:
                     refresh = "void NNSi_G2dRefreshCellAnimation(CellAnim *pCellAnim)\n{"
-                    source = _need(source, refresh, validate + refresh + """
-    const AnimSequenceData *seq = pCellAnim->animCtrl.pAnimSequence;
-    const AnimFrameData *frame = pCellAnim->animCtrl.pActiveCurrent;
+                    validate += """static int bw_cell_frame_valid(const AnimCtrl *ctrl, const AnimFrameData *frame)
+{
+    const AnimSequenceData *seq = ctrl->pAnimSequence;
     if (!frame || !bw_cell_sequence_valid(seq))
-        return;
+        return 0;
     uptr offset = (uptr)frame - (uptr)seq->pAnmFrameArray;
-    if (offset % sizeof(*frame) || offset / sizeof(*frame) >= seq->numFrames || !frame->pContent)
-        return;""")
-                    # A rejected first bind leaves an active controller with
-                    # no sequence. Do not advance it until a valid bind.
-                    for call in ("if (NNS_G2dTickAnimCtrl(&pCellAnim->animCtrl, frames) != 0) {",
-                                 "if (NNSi_G2dSetCellAnimationCurrentFrame(&pCellAnim->animCtrl, frameIdx) != 0) {",
-                                 "NNS_G2dResetCellAnimation((AnimCtrl *)(&pCellAnim->animCtrl));"):
+    return offset % sizeof(*frame) == 0 && offset / sizeof(*frame) < seq->numFrames;
+}
+
+static int bw_cell_active_valid(const AnimCtrl *ctrl)
+{
+    return bw_cell_frame_valid(ctrl, ctrl->pActiveCurrent) && ctrl->pActiveCurrent->pContent;
+}
+
+"""
+                    source = _need(source, refresh, validate + refresh +
+                                   "\n    if (!bw_cell_active_valid(&pCellAnim->animCtrl)) return;")
+                    # Tick reads the cursor before refresh. A rejected first
+                    # bind can also leave a multi-cell instance without nodes.
+                    for obj, call in (
+                        ("pCellAnim", "if (NNS_G2dTickAnimCtrl(&pCellAnim->animCtrl, frames) != 0) {"),
+                        ("pCellAnim", "if (NNSi_G2dSetCellAnimationCurrentFrame(&pCellAnim->animCtrl, frameIdx) != 0) {"),
+                        ("pCellAnim", "NNS_G2dResetCellAnimation((AnimCtrl *)(&pCellAnim->animCtrl));"),
+                        ("pMCAnim", "unsigned short stepFrames = pMCAnim->animCtrl.pCurrent->frames;"),
+                        ("pMCAnim", "if (NNSi_G2dSetCellAnimationCurrentFrame(&pMCAnim->animCtrl, frameIdx) == 0"),
+                    ):
+                        ctrl = obj + "->animCtrl"
                         source = _need(source, "    " + call,
-                                       "    if (!pCellAnim->animCtrl.pCurrent || "
-                                       "!bw_cell_sequence_valid(pCellAnim->animCtrl.pAnimSequence)) return;\n    " + call)
+                                       f"    if (!bw_cell_frame_valid(&{ctrl}, {ctrl}.pCurrent)) return;\n    " + call)
+                    bind_mc = "    NNS_G2dSetCellAnimationBank((CellAnim *)(&pMCAnim->animCtrl), (void *)pAnimSeq);"
+                    source = _need(source, bind_mc, "    if (!bw_cell_sequence_valid(pAnimSeq)) return;\n" + bind_mc)
+                    active = "pMCAnim->animCtrl.pActiveCurrent->frames == 0"
+                    source = _need(source, active, "!bw_cell_active_valid(&pMCAnim->animCtrl) || " + active)
+                    for signature, instance in (
+                        ("NNS_G2dRestartMCAnimation(MultiCellAnim *pMCAnim)", "pMCAnim->mc."),
+                        ("NNS_G2dSetMCAnimationSpeed(MultiCellAnim *pMCAnim, fx32 speed)", "pMCAnim->mc."),
+                        ("NNSi_G2dTickMCInstance(MCInstance *pMCInst, fx32 frames)", "pMCInst->"),
+                    ):
+                        entry = "void " + signature + "\n{"
+                        source = _need(source, entry, entry + f"\n    if (!{instance}pCurrentMultiCell) return;")
             if spath.endswith("/arm9/msgdata.c"):
                 # The game reads a descriptor twice, once to allocate the
                 # string and again to fill it. Reject an invalid range before

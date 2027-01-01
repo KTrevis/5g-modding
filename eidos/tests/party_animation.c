@@ -19,6 +19,9 @@ CellTransferState *NNSi_G2dRequestCellTransferState(u32 id, u32 off, u32 size) {
 
 int main(void)
 {
+    MultiCellAnim multi = {0};
+    NNSi_G2dTickMCInstance(&multi.mc, 4096);
+    NNS_G2dSetMCAnimationSpeed(&multi, 4096);
     NodeRec node = {0};
     AnimFrameData frames[2] = {{&node, 1, 0}, {&node, 1, 0}};
     AnimSequenceData seq = {.numFrames=1, .pAnmFrameArray=frames};
@@ -33,7 +36,14 @@ int main(void)
     assert(!bw_cell_sequence_valid(&seq));
     seq.numFrames = 1;
     anim.animCtrl.pAnimSequence = &seq;
+    anim.animCtrl.pCurrent = frames + 1;
     anim.animCtrl.pActiveCurrent = frames + 1;
+    NNS_G2dTickCellAnimation(&anim, 4096);
+    NNS_G2dSetCellAnimationCurrentFrame(&anim, 0);
+    NNS_G2dRestartCellAnimation(&anim);
+    anim.animCtrl.pCurrent = (void *)((char *)frames + 1);
+    NNS_G2dTickCellAnimation(&anim, 4096);
+    assert(!bw_cell_active_valid(&anim.animCtrl));
     NNSi_G2dRefreshCellAnimation(&anim);
     assert(!anim.pCurrentCell);
     anim.animCtrl.pActiveCurrent = 0;
