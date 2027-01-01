@@ -13,6 +13,15 @@ assert(L("intro.1_yo_2_gramps_isnt_around", "Blue", "A%{1}") == "A%{1}, where is
 assert(L("parcel.you_delivered_oaks_parcel") == "You delivered Oak's Parcel.")
 assert(L("vs_view.beaten_1_8", 3) == "Beaten 3/8")
 
+-- A missing translation must not interrupt zone setup or a badge scene.
+local lookup = Mod.GetString
+Mod.GetString = function() return nil end
+local missing = dofile("mods/kanto/campaign/kanto_text.lua")
+assert(missing("passages.theres_no_room_in_your_bag", "Potion") == "passages.theres_no_room_in_your_bag")
+Mod.GetString = lookup
+assert(L("pewter.1_received_the_boulder_badge", "A%{2}") == "A%{2} received the Boulder Badge!")
+assert(L("passages.theres_no_room_in_your_bag", "Full Restore") == "There's no room in your Bag for the Full Restore.")
+
 -- Register translated names with the same actor IDs and persistent fields.
 package.loaded["campaign.kanto_text"] = L
 dofile("mods/kanto/tests/campaign.lua")
