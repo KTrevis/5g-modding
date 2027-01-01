@@ -110,7 +110,13 @@ extern "C" {
  * select_campaign runs after resolving roots and before reading settings.
  * Return -1 if campaign selection fails.
  */
-int bw_mod_menu_start(int explicit_roots, int (*select_campaign)(void));
+int bw_mod_menu_start_campaign(int explicit_roots, int (*select_campaign)(void));
+
+/* Restore the profile when no campaign selection is needed. */
+static inline int bw_mod_menu_start(void)
+{
+    return bw_mod_menu_start_campaign(0, 0);
+}
 
 /*
  * The menu opens: rebuild the model from the port's list and the player's

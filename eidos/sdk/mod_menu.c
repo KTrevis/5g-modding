@@ -2369,7 +2369,7 @@ static void restore_roots(void)
     }
 }
 
-int bw_mod_menu_start(int explicit_roots, int (*select_campaign)(void))
+int bw_mod_menu_start_campaign(int explicit_roots, int (*select_campaign)(void))
 {
     model_build_roots(explicit_roots);
     if (!explicit_roots) restore_roots();
