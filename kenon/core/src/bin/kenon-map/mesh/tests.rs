@@ -3,16 +3,37 @@ use super::encoding::pack_terrain;
 use super::*;
 
 #[test]
-fn route22_gate_keeps_the_guards_clear_of_the_partition() -> Result<()> {
+fn route22_gate_keeps_the_aisle_and_both_checkpoints_clear() -> Result<()> {
     let mut plan: Plan = serde_json::from_str(include_str!("../../../../../../maps/plans/route-22-gate.json"))?;
     plan.expand_room()?;
     let blocked = plan.validate()?;
-    for x in 2..=14 {
-        assert_eq!(blocked[7 * plan.width() + x], x != 8);
+    let open = |x: usize, z: usize| !blocked[z * plan.width() + x];
+    for z in 4..=13 {
+        assert!(open(8, z));
     }
-    let walls = plan.room.as_ref().unwrap().partitions.as_ref().unwrap();
+    for (x, z) in [(7, 5), (3, 8), (3, 9)] {
+        assert!(open(x, z));
+    }
+    for (x, z) in [(6, 5), (5, 8), (6, 11)] {
+        assert!(!open(x, z) && !open(16 - x, z));
+    }
+    // A sideways step onto the north pad would bypass the badge check at (8, 4).
+    assert!((7..=9).all(|x| !open(x, 3)));
+    assert!(!open(2, 8) && !open(2, 9));
+    let room = plan.room.as_ref().unwrap();
+    assert_eq!(room.gate_openings, Some([8, 8]));
+    assert_eq!(room.rug, Some([7, 3, 3, 10]));
+    assert!(!plan.props.iter().any(|p| p.model == 40985 || (p.model == 32769 && p.bounds[1] != 14)));
+    Ok(())
+}
+
+#[test]
+fn inset_partition_recesses_the_front_and_cap() -> Result<()> {
+    let walls: Partitions = serde_json::from_str(
+        r#"{"inset":true,"side":"side","trim":"trim","cap":"cap","bounds":[[2,7,6,1]]}"#,
+    )?;
     let mut mesh = Mesh::default();
-    mesh.partition(walls, 7., 7., [false, false, false, true], [false; 2]);
+    mesh.partition(&walls, 7., 7., [false, false, false, true], [false; 2]);
     let front = |id: &str| {
         mesh.0[id].iter().flat_map(|(quad, _)| quad.iter().map(|p| p[2])).fold(0., f32::max)
     };

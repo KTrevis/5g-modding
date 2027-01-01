@@ -481,6 +481,19 @@ fn block_with(
             } else {
                 floor_tile(&mut m, r.bounds[0] + col, back_row, north, 1., WALL_INSET);
             }
+            if let Some([center, _]) = r.gate_openings {
+                let column = r.bounds[0] + col;
+                if column.abs_diff(center) <= 1 {
+                    if column == center {
+                        if let Some(carpet) = &r.carpet {
+                            m.floor(carpet, left - 1., north, 0.02, 2., WALL_INSET);
+                            m.floor(carpet, left + 1., north, 0.02, 1., WALL_INSET);
+                        }
+                        m.gate_passage([left - 1., north], [1., 0.], 3.);
+                    }
+                    continue;
+                }
+            }
             // An opening reaches into the tiles beside the door.
             let opening = plan.props.iter().filter(|p| p.rotation() == 0. && plan.wall_door(p)).find_map(|p| {
                 let [a, b, top] = opening(p);
@@ -527,7 +540,13 @@ fn block_with(
                         && w.at[1] == r.bounds[1] + row
                 })
             {
-                m.wall_panel(&r.wall, [x, front], [x, back]);
+                match r.gate_openings {
+                    Some([_, west]) if r.bounds[1] + row == west => {
+                        m.gate_passage([x, front + 1.], [0., -1.], 2.);
+                    }
+                    Some([_, west]) if r.bounds[1] + row == west + 1 => {}
+                    _ => m.wall_panel(&r.wall, [x, front], [x, back]),
+                }
             }
             if !cutout(r.bounds[0] + r.bounds[2] - 1, r.bounds[1] + row) {
                 m.wall_panel(&r.wall, [x + width, back], [x + width, front]);
