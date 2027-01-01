@@ -1,4 +1,4 @@
-//! Assemble Saffron Station, Route 22 Gate and Mt. Moon Square on the player's device.
+//! Assemble Saffron Station, Route 22 Gate, Mt. Moon Square and Vermilion Gym on the player's device.
 use kenon_core::{g3d, nsbmd, station, texset};
 use std::collections::BTreeMap;
 include!("../../wasm.rs");
@@ -94,6 +94,15 @@ fn furniture(base: &[u8], rooms: &[u8], ids: &[usize], clips: Option<&[u8]>) -> 
                 def[20 + slot * 4..24 + slot * 4].copy_from_slice(&offset.to_le_bytes());
                 def.extend(member(clips?, slot + 1)?);
             }
+        } else if matches!(id, FENCE | BACK_FENCE) {
+            // The three looping clips of each electric fence.
+            let first = if id == FENCE { 192 } else { 195 };
+            def[16..20].copy_from_slice(&[1, 0, 3, 1]);
+            for slot in 0..3 {
+                let offset = (def.len() - 16) as u32;
+                def[20 + slot * 4..24 + slot * 4].copy_from_slice(&offset.to_le_bytes());
+                def.extend(member(clips?, first + slot)?);
+            }
         } else if id == 292 {
             def[4..12].copy_from_slice(&[49, 1, 2, 0, 3, 0, 12, 0]);
         }
@@ -133,7 +142,7 @@ fn furniture(base: &[u8], rooms: &[u8], ids: &[usize], clips: Option<&[u8]>) -> 
         .ok()?;
         models.push(model);
     }
-    if clips.is_some() {
+    if ids.contains(&301) {
         // Kenon emits the door before its parent.
         entries.swap(1, 2);
         models.swap(1, 2);
@@ -203,7 +212,14 @@ fn route22(lands: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
+/// Vermilion Gym: land, texture bank and the two electric fences.
+const GYM_LAND: usize = 313;
+const GYM_BANK: usize = 49;
+const FENCE: usize = 199;
+const BACK_FENCE: usize = 200;
+
 fn run(input: &[u8]) -> Option<Vec<u8>> {
+    const GYM_IDS: &[usize] = &[1, 78, FENCE, BACK_FENCE];
     const SQUARE: &[usize] = &[292, 301, 322, 31];
     const SHOP_IDS: &[usize] = &[1, 19, 22, 51];
     let moon = |lands: &[u8], id, grid, ids| {
@@ -215,10 +231,31 @@ fn run(input: &[u8]) -> Option<Vec<u8>> {
         block.starts_with(b"WB")
             && word(block, 12).and_then(|at| word(block, at)) == Some(SHOP_IDS.len())
     };
+    // Only the archive of animations holds a texture animation at this index.
+    let fence_clips = |clips: &[u8]| member(clips, 192).is_some_and(|c| c.starts_with(b"BTA0"));
     match inputs(input)?[..] {
         [id, lands] if id == 1471u32.to_le_bytes() => route22(lands),
         [items] if member(items, 142).is_some_and(|i| i.len() == 36) => {
             Some(member(items, 142)?.to_vec())
+        }
+        [banks, clips]
+            if fence_clips(clips) && member(banks, GYM_BANK).is_some_and(|b| b.starts_with(b"BTX0")) =>
+        {
+            Some(member(banks, GYM_BANK)?.to_vec())
+        }
+        [lands, clips] if fence_clips(clips) => assemble(
+            station::gym(model(lands, GYM_LAND)?).ok()?,
+            GYM,
+            member(lands, GYM_LAND)?,
+            GYM_IDS,
+        ),
+        [base, rooms, clips]
+            if base.starts_with(b"AB") && fence_clips(clips) && member(rooms, 301).is_none() =>
+        {
+            furniture(base, rooms, GYM_IDS, Some(clips))
+        }
+        [base, rooms, clips] if base.starts_with(b"BTX0") && fence_clips(clips) => {
+            furniture_bank(base, rooms, GYM_IDS)
         }
         [banks] if member(banks, 13)?.starts_with(b"BTX0") => Some(member(banks, 13)?.to_vec()),
         [banks, rooms]

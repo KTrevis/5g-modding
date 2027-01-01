@@ -101,6 +101,7 @@ Route 28 and Mt. Silver use HeartGold's own ground models, with their relief and
 | Field | Meaning |
 | --- | --- |
 | `bank` | HGSS texture bank |
+| `indoor` | `true` for a building: same camera, lighting and field rules as `room` |
 | `models` | One land member of `a/0/6/5` per block, in the order of `chunks` |
 | `planes` | Walking heights in tiles: `bounds` `[x, z, width, depth]`, `height` and, for a flight, the side it climbs to in `up` |
 | `plates` | Flat ground added past a block's edge |
@@ -109,6 +110,7 @@ Route 28 and Mt. Silver use HeartGold's own ground models, with their relief and
 - [hgss_land.py](hgss_land.py) wrote these plans from a local extraction. Edit the plans afterward. A new place needs its entry in `PLACES` and its files in [models.tsv](../assets/heartgold/models.tsv).
 - The compiler replaces HeartGold's flat trees, tall grass, flowers, fence, ponds and cave lakes with Black's on the same tiles (`PLANTS` in [land.rs](../kenon/core/src/bin/kenon-map/land.rs)). Banks 10 and 102 also take the green of Black's meadow. Bank 96 uses the snowy trees and grass of Icirrus City. Its flat rocks become solid ones in Black's grey rock, under a cap of snow. The waterfalls stay HeartGold's.
 - HeartGold also starts wild encounters on 15 bare tiles beside the ponds of Route 28 and Mt. Silver. The plans make them plain ground.
+- [Vermilion Gym](plans/vermilion-gym.json) uses HGSS land 313 and bank 49, with the bins, machines and poles in the ground model. Its bins stand on rows 13, 15 and 17, as [vermilion.lua](../mods/kanto/zones/vermilion/vermilion.lua) expects. Bank 282 keeps the textures and fences of the gym's former room because players already hold it.
 - HGSS clears caves to black. The compiler closes bank 80 blocks with black faces so that Black's sky stays hidden.
 - The summit repeats HeartGold's panorama on both sides because Eidos shows a wider view.
 

@@ -22,8 +22,8 @@ fn ground(b: &Bridge, season: usize, ids: &BTreeSet<&str>, group: &[&Plan]) -> R
     // texture memory to the actors.
     if let Some(land) = group.iter().find_map(|p| p.hgss_land.as_ref()) {
         let mut pack = Pack::default();
-        if matches!(land.bank, 13 | 27) {
-            return Ok(nitro3d::bank(land.bank).ok_or("Missing Mt. Moon sheet")?.to_vec());
+        if matches!(land.bank, 13 | 27 | 49) {
+            return Ok(nitro3d::bank(land.bank).ok_or("Missing HGSS sheet")?.to_vec());
         }
         if land.bank == kenon_core::station::BANK {
             return kenon_core::station::bank(nitro3d::bank(land.bank).ok_or("Missing station sheet")?,
@@ -1062,10 +1062,18 @@ pub fn prepare(
         pools.entry(area).or_default().extend(group);
     }
     for (&area, group) in &pools {
+        // Vermilion Gym used these before it had its own bank. Players already
+        // hold the shared bank with them.
+        let former: &[&str] = if area == FIRST {
+            &["hg_i_gve", "km231_048", "km244_041", "km229_045", "km229_053", "km231_047"]
+        } else {
+            &[]
+        };
         let mut ids: BTreeSet<_> = group
             .iter()
             .filter(|p| !p.cycling_road)
             .flat_map(|p| p.textures().filter(move |id| !p.hgss_interior() || *id == btx::TOWER))
+            .chain(former.iter().copied())
             // `outdoor_banks` adds it to the bank players already hold.
             .filter(|id| *id != mesh::DOOR_FRAME)
             .filter(|id| btx::is_generated(*id) || nitro3d::terrain(id).is_some() || maprender::ground_slot(id).is_some())
@@ -1083,6 +1091,10 @@ pub fn prepare(
                     .map(|m| (m.model, m.static_pose, p.shape(m)))
             })
             .collect();
+        if area == FIRST {
+            // Both electric fences of Vermilion Gym, before its own bank.
+            models.extend([53447, 53448].map(|code| (code, false, Shape::Native)));
+        }
         // Keep the original Black slots (including attached doors) in each
         // shared pack. Other towns and rooms refer to them by local number.
         for plan in group {

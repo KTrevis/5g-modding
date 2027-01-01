@@ -2653,7 +2653,7 @@ fn compile(
         if plan.pokemon_center {
             // Keep the native camera, area, text bank and service scripts.
             header.copy_from_slice(&headers[48..96]);
-        } else if plan.room.is_some() {
+        } else if plan.room.is_some() || plan.hgss_land.as_ref().is_some_and(|l| l.indoor) {
             // The starter home's indoor camera and field settings.
             header.copy_from_slice(&headers[390 * 48..391 * 48]);
             // The starter home's loader crashes when binding the four-block
@@ -2665,7 +2665,7 @@ fn compile(
             if plan
                 .room
                 .as_ref()
-                .is_some_and(|r| r.bounds[2] > 16 || r.bounds[3] > 12)
+                .is_none_or(|r| r.bounds[2] > 16 || r.bounds[3] > 12)
             {
                 header[32..34].copy_from_slice(&u16::MAX.to_le_bytes());
             }
@@ -3365,12 +3365,11 @@ mod tests {
             let fence = plan.props.iter().find(|p| p.model == code).unwrap();
             assert_eq!(plan.prop_position(fence), [6.5, 1., z as f32 + 0.25]);
             for x in 0..32 {
-                if z == 8 || (4..=8).contains(&x) {
-                    assert_eq!(!blocked[z * 32 + x], (5..=7).contains(&x));
-                }
+                assert_eq!(!blocked[z * 32 + x], (5..=7).contains(&x));
             }
         }
-        assert!(blocked[9 * 32 + 4] && blocked[9 * 32 + 8]);
+        // The niche between both fences leads nowhere.
+        assert!(!blocked[9 * 32 + 4] && blocked[9 * 32 + 3] && blocked[9 * 32 + 9]);
     }
 
     #[test]

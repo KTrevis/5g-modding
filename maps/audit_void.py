@@ -21,6 +21,8 @@ def outdoor(plan):
         return False
     if plan.get("hgss_land", {}).get("bank") in (27, 48):  # Gift shop and Magnet Train interiors
         return False
+    if plan.get("hgss_land", {}).get("indoor"):
+        return False
     return not ("hgss_land" in plan and any("cave_floor" in row for row in plan["rows"]))
 
 

@@ -83,7 +83,7 @@ actors.onEnter(ZONE, function()
 end)
 
 local function inspectBin(x, z)
-    local index = (z-12)//2*5 + x//2
+    local index = (z-13)//2*5 + x//2
     if open() then
         Q.say(L("vermilion.both_electric_fences_are_off"))
     elseif state.vermilionLocks == 1 then
@@ -103,7 +103,7 @@ local function inspectBin(x, z)
     end
 end
 
-for z = 12, 16, 2 do
+for z = 13, 17, 2 do
     for x = 2, 10, 2 do
         gym:onInteract(x, z, function() inspectBin(x, z) end)
     end
@@ -123,10 +123,10 @@ local function trainer(flag, x, z, dir, range, sprite, name, class, party, befor
         before = before, after = after, leader = "beatSurge"}
 end
 
-trainer("beatVermilionWorker", 1, 17, 3, 3, 67, L("vermilion.finn"), 44, {{25,21,9,86,98,104,21}, {25,21,9,86,98,104,21}},
+trainer("beatVermilionWorker", 1, 18, 3, 3, 67, L("vermilion.finn"), 44, {{25,21,9,86,98,104,21}, {25,21,9,86,98,104,21}},
     L("vermilion.finn_my_two_partners_light_up"),
     L("vermilion.finn_try_the_bins_beside_the"))
-trainer("beatVermilionMusician", 5, 15, 2, 2, 56, L("vermilion.kit"), 30,
+trainer("beatVermilionMusician", 5, 16, 2, 2, 56, L("vermilion.kit"), 30,
     {{100,21,43,33,103,49,209}, {81,21,42,84,48,49,86}},
     L("vermilion.kit_my_amp_just_blew_a"),
     L("vermilion.kit_hear_that_hum_each_lock"))

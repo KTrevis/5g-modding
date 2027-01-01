@@ -92,7 +92,7 @@
   "548": {"slots": 6, "cells": {"7,9": "fan-chair", "11,9": "fan-pikachu", "11,8": "fan-pikachu-owner", "9,4": "fan-reception", "3,9": "fan-seel", "3,8": "fan-seel-owner"}},
   "549": {"slots": 1, "cells": {"5,5": "verm-dux"}},
   "550": {"slots": 3, "cells": {"7,5": "verm-letter", "4,6": "verm-pidgey", "9,8": "verm-post"}},
-  "551": {"slots": 4, "cells": {"11,11": "beatVermilionGentleman", "5,15": "beatVermilionMusician", "1,17": "beatVermilionWorker", "9,20": "verm-guide"}},
+  "551": {"slots": 4, "cells": {"11,11": "beatVermilionGentleman", "5,16": "beatVermilionMusician", "1,18": "beatVermilionWorker", "9,20": "verm-guide"}},
   "552": {"slots": 1, "cells": {"5,6": "verm-harbor"}},
   "575": {"slots": 12, "cells": {"109,194": "celadon-fisher", "117,194": "celadon-grunt-east", "106,211": "celadon-grunt-south", "79,211": "celadon-gym-fan", "81,211": "celadon-gym-tree", "78,198": "celadon-koffing", "98,205": "celadon-lost-coins", "107,194": "celadon-poliwrath", "88,201": "celadon-reputation", "112,201": "celadon-scientist", "96,204": "celadon-softboiled", "99,193": "celadon-tea"}},
   "576": {"slots": 9, "cells": {"4,42": "beatGarden1", "10,29": "beatGarden2", "11,14": "beatGarden3", "3,14": "beatGarden4", "11,10": "beatGarden5", "3,10": "beatGarden6", "9,6": "beatGarden7", "8,44": "celadon-guide", "7,4": "erika"}},
