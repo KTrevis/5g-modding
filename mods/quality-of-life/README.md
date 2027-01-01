@@ -5,7 +5,7 @@ Open **Settings → QoL** from the title screen. All switches except Infinite Ra
 - **Masuda Ditto** gives up to five extra shiny rolls when either parent is a Ditto from another Trainer. Different languages still grant the usual bonus when this switch is off. The bonuses never stack.
 - **Better Shinies** applies [350 custom shiny palettes](../better-shinies/README.md) to battles and matching followers. On by default. Restart after changing it. It does not affect shiny odds.
 - **Infinite Rare Candy** gives you one reusable Rare Candy (ID 677) per save when you regain control in the field. Look in Medicine. Switch it off and restart to remove it from the bag. Switch it back on and restart to restore it. A held or stored candy is removed when it returns to the bag while the option is off. Shops refuse this candy. Ordinary Rare Candies still work and sell as usual.
-- **Party Exp. Share** gives each battle-ready Pokémon that would otherwise earn no Exp. 50% of what it would earn by fighting. No held item is required. Existing rewards, including those from a held Exp. Share, stay unchanged. Level caps still apply.
+- **Party Exp. Share** gives each battle-ready Pokémon that would otherwise earn no Exp. 50% of what it would earn by fighting. Reserves that earn Exp. this way also receive the full effort values (EVs) for the defeated Pokémon. No held item is required. Existing rewards, including those from a held Exp. Share, stay unchanged. Level caps still apply.
 - **Normal menu speed** pauses fast-forward in menus and choice prompts.
 - **Toggle running** makes B toggle running when no preference is saved.
 

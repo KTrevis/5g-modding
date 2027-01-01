@@ -10,4 +10,4 @@ help preset.run_mode "Press B to toggle running if no mode is saved. Restart to 
 option betterShinies bool "Better Shinies" on
 help betterShinies "Custom shiny colors in battles and for followers. Restart to apply."
 option lua.partyExp bool "Party Exp. Share" on
-help lua.partyExp "Eligible reserves earn 50% Exp. without a held item. Restart to apply."
+help lua.partyExp "Eligible reserves earn 50% Exp. and full EVs. Restart to apply."
