@@ -585,7 +585,7 @@ extern BOOL FS_UnloadOverlay(u32 target, u32 id);
 
 static int field_compiled(u32 id)
 {
-    return id == 21;
+    return id == 10 || id == 21;
 }
 
 static void field_noop(const BwOverlayDesc *overlay)
@@ -607,6 +607,7 @@ int main(void)
     int i;
 
     bw_overlay_set_provider(&field_provider);
+    BW_REQUIRE("load actor overlay", FS_LoadOverlay(0, 10));
     BW_REQUIRE("load field overlay", FS_LoadOverlay(0, 21));
 
     printf("the seam\n");

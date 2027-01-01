@@ -15,8 +15,10 @@ pub(super) struct App {
     package: Package,
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 const TARGET: &str = "linux-x86_64";
+#[cfg(all(target_os = "linux", target_arch = "aarch64"))]
+const TARGET: &str = "linux-aarch64";
 #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
 const TARGET: &str = "macos-arm64";
 #[cfg(all(target_os = "macos", target_arch = "x86_64"))]
@@ -53,11 +55,17 @@ fn installed() -> Result<PathBuf> {
 
 #[cfg(target_os = "linux")]
 fn check_image(path: &Path) -> Result<()> {
+    #[cfg(target_arch = "x86_64")]
+    const MACHINE: u16 = 62;
+    #[cfg(target_arch = "aarch64")]
+    const MACHINE: u16 = 183;
     let mut header = [0; 20];
     fs::File::open(path)?.read_exact(&mut header)?;
     ensure!(
-        &header[..5] == b"\x7fELF\x02" && &header[8..11] == b"AI\x02" && header[18..20] == [62, 0],
-        "invalid x86_64 AppImage"
+        &header[..6] == b"\x7fELF\x02\x01"
+            && &header[8..11] == b"AI\x02"
+            && header[18..20] == MACHINE.to_le_bytes(),
+        "invalid AppImage for {TARGET}"
     );
     Ok(())
 }
@@ -266,6 +274,21 @@ mod tests {
         assert!(activate(&path, &stage, "game").is_err());
         assert_eq!(fs::read(&path)?, [3]);
         assert_eq!(fs::read(backup.join("personal"))?, b"keep");
+        Ok(())
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn only_accept_native_appimages() -> Result<()> {
+        let tmp = tempfile::tempdir()?;
+        let image = tmp.path().join("Kanto.AppImage");
+        let mut header = *b"\x7fELF\x02\x01\x01\0AI\x02\0\0\0\0\0\x03\0\0\0";
+        for (machine, arch) in [(62, "x86_64"), (183, "aarch64"), (40, "arm")] {
+            header[18] = machine;
+            fs::write(&image, header)?;
+            assert_eq!(check_image(&image).is_ok(), arch == std::env::consts::ARCH);
+        }
+        assert_eq!(TARGET, format!("linux-{}", std::env::consts::ARCH));
         Ok(())
     }
 

@@ -16,9 +16,15 @@ COPY --from=rust /usr/local/cargo /usr/local/cargo
 ENV RUSTUP_HOME=/usr/local/rustup PATH=/usr/local/cargo/bin:$PATH
 # linuxdeploy is itself an AppImage. Containers have no FUSE.
 ENV APPIMAGE_EXTRACT_AND_RUN=1
-RUN curl -fsSL -o /usr/local/bin/linuxdeploy \
-        https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20250213-2/linuxdeploy-x86_64.AppImage \
-    && echo "4648f278ab3ef31f819e67c30d50f462640e5365a77637d7e6f2ad9fd0b4522a  /usr/local/bin/linuxdeploy" | sha256sum -c - \
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+        amd64) arch=x86_64; sha=4648f278ab3ef31f819e67c30d50f462640e5365a77637d7e6f2ad9fd0b4522a ;; \
+        arm64) arch=aarch64; sha=06706ac8189797dccd36bd384105892cb5e6e71f784f4df526cc958adc223cd6 ;; \
+        *) exit 1 ;; \
+    esac \
+    && curl -fsSL -o /usr/local/bin/linuxdeploy \
+        "https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20250213-2/linuxdeploy-${arch}.AppImage" \
+    && echo "$sha  /usr/local/bin/linuxdeploy" | sha256sum -c - \
     && chmod 755 /usr/local/bin/linuxdeploy
 # The build runs as the caller's user, on a volume mounted here.
 RUN mkdir -m 1777 /cache

@@ -335,10 +335,14 @@ class UpdateTests(unittest.TestCase):
 
     @patch("native.subprocess.run")
     def test_linux_uses_the_shared_module(self, run):
-        native.clients({"linux"}, self.root / "channel.json", self.root)
-        module, linux = (call.args[0] for call in run.call_args_list)
+        native.clients({"linux", "linux-aarch64"}, self.root / "channel.json", self.root)
+        module, linux, arm = (call.args[0] for call in run.call_args_list)
         self.assertIn("--module-only", module)
         self.assertEqual(linux[1], native.EIDOS / "linux/build.py")
+        self.assertEqual(arm[1], linux[1])
+        self.assertEqual(arm[arm.index("--arch") + 1], "aarch64")
+        self.assertEqual(linux[linux.index("--arch") + 1], "x86_64")
+        self.assertEqual(arm[arm.index("--build-dir") + 1], self.root / "linux-aarch64")
         self.assertEqual(linux[linux.index("--build-dir") + 1], self.root / "linux")
 
     def test_rom_tables_from_extracted_black(self):
@@ -503,6 +507,7 @@ class UpdateTests(unittest.TestCase):
                 for line in (release.ROOT / manifest).read_text().splitlines()
             }
             self.assertFalse(files & outputs)
+        self.assertNotIn("mods/kanto/a/0/0/8/1471", files)
         self.assertNotIn("mods/kanto/a/0/0/8/1560", files)  # Built by a generator.
         self.assertIn("mods/kanto/wb_sound_data.sdat/party-restored.sbnk", files)
         self.assertIn("mods/kanto/kanto.dex", files)

@@ -125,8 +125,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [windows, linux, android, macos, ios]
-    runs-on: ${{ (matrix.platform == 'macos' || matrix.platform == 'ios') && 'macos-15' || 'ubuntu-24.04' }}
+        platform: [windows, linux, linux-aarch64, android, macos, ios]
+    runs-on: ${{ (matrix.platform == 'macos' || matrix.platform == 'ios') && 'macos-15' || matrix.platform == 'linux-aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -324,3 +324,22 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+
+  announce:
+    needs: pages
+    if: "!cancelled() && needs.pages.result == 'success'"
+    environment: production
+    permissions:
+      contents: read
+      statuses: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Post the verified release notes to Discord
+        run: python3 scripts/release/announce
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISCORD_UPDATES_WEBHOOK: ${{ secrets.DISCORD_UPDATES_WEBHOOK }}

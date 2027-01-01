@@ -468,7 +468,9 @@ static BwModAvatar g_avatars[BW_MOD_AVATAR_MAX];
 /* The entity pool, or NULL when the game is not there. */
 static struct MmdlSys *pool(void)
 {
-    if (g_game_data == NULL || GAME_DATA_GetOccupyInfo == NULL) {
+    /* The Wi-Fi Club retains the pool while overlay 10 and its lookup
+     * routines are absent. Treat leases as stale until the field returns. */
+    if (g_game_data == NULL || GAME_DATA_GetOccupyInfo == NULL || !bw_overlay_is_loaded(10)) {
         return NULL;
     }
     return (struct MmdlSys *)GAME_DATA_GetOccupyInfo(

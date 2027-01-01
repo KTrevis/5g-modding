@@ -31,6 +31,7 @@ when the inputs, program and size limit match.
   a change, run `./scripts/maps/kenon-map sync`, then copy the hashes from `kenon-map.json`
   to `recipes.json`. The tests reject any difference between Kenon, the plan
   and the program.
+- Bank 283 uses HeartGold terrain bank 13 (archive `a/0/4/4`) for Nugget Bridge. Kenon and the Champion generator both call `nugget_bridge` after adding the trees.
 - The Champion generator also extends terrain banks 282–284 with [tree textures](../kenon/core/src/trees.rs). It reads Black’s terrain archive and adds Floccesy Town’s spring tree from Black 2 NitroFS file 361, member 214, to bank 284. Bank 282, used by the S.S. Anne, also gets the wood around the Royal Unova’s cabin doors (Black bank 265). The offline import keeps all three original banks intact.
 - The [station generator](generators/station/) builds the hall, platform,
   shared texture bank and two furniture files. The collision masks come
@@ -39,6 +40,9 @@ when the inputs, program and size limit match.
   boarding scene 0. The same generator builds Mt. Moon Square and its shop
   from HGSS blocks 393, 394 and 234, including the pond reflection, the animated
   shop door and the stairs. It copies Like Mail to the new Heart Mail slot 678.
+  For the Route 22 Gate, the generator takes the display lists, collision grid
+  and object placements from Kenon's compiled block 1471 at build time. It
+  binds them to field model 3 from the player's Black or White archive.
   Both Rust generators use [the same ABI](generators/wasm.rs).
 - The cache is found in `tools/generated` and its index in `tools/generation.json`. The game applies explicit model patches last. ROM sources and backups are never destinations.
 

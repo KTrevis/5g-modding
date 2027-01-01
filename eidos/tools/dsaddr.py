@@ -1868,7 +1868,32 @@ def main(argv=None) -> int:
                 source = "extern unsigned bw_trainer_seed_id(unsigned);\n" + source
                 read = "TPOKE_DATA_ReadParty(trid, tp);"
                 source = _need(source, read, read + "\n    trid = bw_trainer_seed_id(trid);")
+            if spath.endswith("/arm9/gf_font.c"):
+                # Sparse NFTR maps use 0xffff for a hole. Passing it to the
+                # glyph reader seeks beyond the archive and breaks width lookup.
+                source = _need(source, "return map->mapInfo[(u16)(ch - map->ccodeBegin)];",
+                               """{
+                    u16 glyph = map->mapInfo[(u16)(ch - map->ccodeBegin)];
+                    return glyph == 0xffff ? font->missingGlyphIndex : glyph;
+                }""")
+            if spath.endswith("/ov091/plist_plate.c"):
+                # Preserve the eligibility message the game already chose.
+                # This byte is padding in PlistPlate, beside the slot index.
+                source = _need(source, "label = plate->labelState;",
+                               "plate->pad05 = 0;\n    label = plate->labelState;")
+                for field, pos in (("msgId", "0x1d"), ("label", "PLIST_PLATE_LABEL_X")):
+                    call = f"POKELIST_PrintTextMain(work, plate->window, (u16){field}, {pos}, 0x1f, 0x440);"
+                    indent = "            " if field == "label" else "        "
+                    source = _need(source, "\n" + indent + call,
+                                   f"\n{indent}plate->pad05 = (u8){field};\n{indent}{call}")
             if spath.endswith("/ov091/pokelist.c"):
+                # Keep the party bank resident while the menu owns it. Reserve
+                # room for the bank so showing item text needs no streamed
+                # reads or temporary buffer on the already busy child heap.
+                source = _need(source, "GFL_HEAP_CreateChildHeap(1, 0x17, 0x30000);",
+                               "GFL_HEAP_CreateChildHeap(1, 0x17, 0x33000);")
+                source = _need(source, "MSGDATA_CreateFromArchive(0, 2, POKELIST_MSG_ARCHIVE,",
+                               "MSGDATA_CreateFromArchive(1, 2, POKELIST_MSG_ARCHIVE,")
                 # Guard party use (including move selection and evolution).
                 # Leave SetHeldItem's transfer and other bag operations alone.
                 source = "extern int bw_item_reusable(unsigned);\n" + source

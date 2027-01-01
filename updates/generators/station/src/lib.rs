@@ -1,4 +1,4 @@
-//! Assemble Saffron Station and Mt. Moon Square on the player's device.
+//! Assemble Saffron Station, Route 22 Gate and Mt. Moon Square on the player's device.
 use kenon_core::{g3d, nsbmd, station, texset};
 use std::collections::BTreeMap;
 include!("../../wasm.rs");
@@ -176,6 +176,33 @@ fn furniture_bank(base: &[u8], rooms: &[u8], ids: &[usize]) -> Option<Vec<u8>> {
     texset::encode(&textures, &palettes, false).ok()
 }
 
+fn route22(lands: &[u8]) -> Option<Vec<u8>> {
+    let template = model(lands, 3)?;
+    let lists: Vec<_> = GATE_LISTS.iter().map(|list| list.to_vec()).collect();
+    let mut body = nsbmd::replace_map_lists(template, &lists)?;
+    let model = nsbmd::parse(template)?;
+    for (slot, name, w, h) in [
+        (3, "km217_051", 32, 32),
+        (9, "km229_045", 16, 16),
+        (10, "km229_053", 8, 16),
+        (11, "km231_047", 32, 32),
+        (14, "km090_068", 8, 8),
+        (15, "km217_036", 32, 32),
+        (21, "km217_043", 16, 32),
+    ] {
+        let old = model.materials.get(slot)?.texture.as_deref()?;
+        nsbmd::retarget_map_material(&mut body, slot, old, name, w, h, false, false)?;
+    }
+    let grid = 20 + body.len() as u32;
+    let mut out = b"WB\x03\0".to_vec();
+    for at in [20, grid, grid + 4 + 32 * 32 * 8, grid + GATE_GRID.len() as u32] {
+        out.extend(at.to_le_bytes());
+    }
+    out.extend(body);
+    out.extend(GATE_GRID);
+    Some(out)
+}
+
 fn run(input: &[u8]) -> Option<Vec<u8>> {
     const SQUARE: &[usize] = &[292, 301, 322, 31];
     const SHOP_IDS: &[usize] = &[1, 19, 22, 51];
@@ -189,6 +216,7 @@ fn run(input: &[u8]) -> Option<Vec<u8>> {
             && word(block, 12).and_then(|at| word(block, at)) == Some(SHOP_IDS.len())
     };
     match inputs(input)?[..] {
+        [id, lands] if id == 1471u32.to_le_bytes() => route22(lands),
         [items] if member(items, 142).is_some_and(|i| i.len() == 36) => {
             Some(member(items, 142)?.to_vec())
         }

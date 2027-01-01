@@ -2,7 +2,7 @@ use super::*;
 
 #[cfg(test)]
 pub(super) fn geometry(rows: &[Row], origin: [usize; 2], atlas: &Atlas) -> Mesh {
-    outdoor_geometry(rows, origin, atlas, None, false, None, None, &|x, z| details::heading(ZONE, x, z))
+    outdoor_geometry(rows, origin, atlas, None, false, None, None, false, &|x, z| details::heading(ZONE, x, z))
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -14,6 +14,7 @@ pub(super) fn outdoor_geometry(
     ice_cave: bool,
     margin: Option<PassMargin>,
     trees: Option<TreeKind>,
+    nugget_bridge: bool,
     // Heading of the rock on a tile, counted from the corner of the block.
     heading: &dyn Fn(usize, usize) -> f32,
 ) -> Mesh {
@@ -37,11 +38,34 @@ pub(super) fn outdoor_geometry(
     } else {
         rows
     };
+    // The ground and shore pass sees one uninterrupted river. The deck,
+    // rails and collision grid still use the original walkable cells.
+    let mut river;
+    let ground = if nugget_bridge {
+        river = rows.to_vec();
+        for (row, bed) in rows.iter().zip(&mut river) {
+            for (x, cell) in bed.iter_mut().enumerate() {
+                if row[x].terrain() == BridgeTile || bridge_side(row, x) {
+                    *cell = Cell::Auto(Water);
+                }
+            }
+        }
+        river.as_slice()
+    } else {
+        rows
+    };
     let open = open_air(rows);
     let north_rows = if north { extra } else { 0 };
     let heading = |x: usize, z: usize| heading(x - first, (z - start).saturating_sub(north_rows));
     for (z, row) in rows.iter().enumerate().skip(start).take(32 + extra) {
-        m.ground_row(rows, z, first, atlas, road);
+        m.ground_row(ground, z, first, atlas, road);
+        if nugget_bridge {
+            for col in first..first + 32 {
+                if row[col].terrain() == BridgeTile || bridge_side(row, col) {
+                    m.banks(ground, col as i32, z as i32, open, true);
+                }
+            }
+        }
         let mut x = first;
         while x < first + 32 {
             let tile = row[x].terrain();
@@ -60,7 +84,9 @@ pub(super) fn outdoor_geometry(
                         if tile == SeaRock {
                             m.sea_rock(col, z, heading(col, z));
                         }
-                        m.banks(rows, col as i32, z as i32, open);
+                        let river_edge = nugget_bridge && (col.saturating_sub(1)..=col + 1)
+                            .any(|i| i < row.len() && bridge_side(row, i));
+                        m.banks(ground, col as i32, z as i32, open, river_edge);
                     }
                 }
                 BowNorth | BowSouth => {
@@ -176,13 +202,21 @@ pub(super) fn outdoor_geometry(
                         );
                     }
                 }
+                BridgeTile if nugget_bridge => m.gold_deck(left, end as f32, top),
                 BridgeTile => m.bridge_deck(row, x, end, top),
                 BridgeEw => {
                     for col in x..end {
                         m.bridge_ew(rows, col, z);
                     }
                 }
-                Fence if end == x + 1 && bridge_side(row, x) => m.bridge_rail(rows, x, z),
+                Fence if end == x + 1 && bridge_side(row, x) => {
+                    if nugget_bridge {
+                        let last = rows.get(z + 1).is_some_and(|next| !bridge_side(next, x));
+                        m.gold_rail(left + 0.5, z, last);
+                    } else {
+                        m.bridge_rail(rows, x, z);
+                    }
+                }
                 Fence => {
                     let fence = |m: &mut Mesh, from: [f32; 2], to: [f32; 2]| {
                         if row[x].texture() == Some("hg_sa_walk") {

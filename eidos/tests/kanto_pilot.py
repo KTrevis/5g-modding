@@ -219,7 +219,8 @@ Mod.OnFrame(function()
         phase = 1
     elseif phase == 1 and G.Zone() == 545 then
         if G.BadgeHas(2) == 0 then G.BadgeSet(2) end
-        assert(state.roamerRoute and state.roamer2Route and state.roamer3Route and state.latiasRoute)
+        -- Starter 1 puts Suicune in slot 2. Only Entei and Raikou roam.
+        assert(state.roamerRoute and not state.roamer2Route and state.roamer3Route and state.latiasRoute)
         phase = 2
         print("test:roamers-ready")
     elseif phase == 3 then

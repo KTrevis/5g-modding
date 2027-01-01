@@ -293,6 +293,25 @@ pub fn door_frame(base: &[u8], liner: &[u8]) -> Result<Vec<u8>> {
     texset::encode(&images, &colors, true)
 }
 
+pub const BRIDGE_BANK: usize = 283;
+pub const BRIDGE_TEXTURES: [(&str, &str); 3] = [
+    ("a12_gbb1", "hg013_000"),
+    ("a12_gbb2", "hg013_001"),
+    ("a12_gbb3", "hg013_002"),
+];
+
+/// Insert the post, planks and edging from HeartGold terrain bank 13.
+pub fn nugget_bridge(base: &[u8], source: &[u8]) -> Result<Vec<u8>> {
+    let (base, sheet) = (set(base)?, set(source)?);
+    let (mut images, mut colors) = contents(&base)?;
+    for (name, _) in BRIDGE_TEXTURES {
+        let i = sheet.textures.iter().position(|t| t.name == name).ok_or("Missing bridge texture")?;
+        images.insert(name.into(), sheet.raw_texture(i).ok_or("Missing bridge pixels")?);
+        colors.insert(format!("{name}_pl"), sheet.standalone_palette(i).ok_or("Missing bridge palette")?);
+    }
+    texset::encode(&images, &colors, true)
+}
+
 /// Add white marble and silver to the texture bank `base`. The patterns come
 /// from the League (41), HeartGold's Champion (65) and Black's pond. They keep
 /// their shading and get names of their own beside the other rooms.

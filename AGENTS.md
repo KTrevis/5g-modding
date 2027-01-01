@@ -5,7 +5,8 @@
 
 # Git workflow
 
-- Merge completed work into `dev`. Target `dev` for pull requests.
+- Never merge branches or pull requests unless the user explicitly requests that specific merge. This includes local and fast-forward merges.
+- When the user requests a merge without specifying a target, use `dev`. Target `dev` for pull requests.
 
 # Black's original content
 

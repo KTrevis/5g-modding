@@ -13,7 +13,7 @@ Three pieces, each pinned and verified against a SHA-256 recorded below:
                  host's C++ compiler (USE_INTERNAL_SHA256: no OpenSSL), and
                  its runtime (wasm2c/wasm-rt-*.c), which stage two compiles
 
-The prebuilt wasi-sdk and binaryen exist for Windows x86_64, Linux x86_64
+The prebuilt wasi-sdk and binaryen exist for Windows x86_64, Linux (arm64 and x86_64)
 and macOS (arm64 and x86_64); another host gets an error naming what is
 missing.
 
@@ -50,12 +50,14 @@ WABT = "1.0.37"
 
 # the archive for each host
 WASI_SDK_PKGS = {
+    "linux-arm64": "wasi-sdk-25.0-arm64-linux.tar.gz",
     "windows-x86_64": "wasi-sdk-25.0-x86_64-windows.tar.gz",
     "linux-x86_64": "wasi-sdk-25.0-x86_64-linux.tar.gz",
     "macos-arm64": "wasi-sdk-25.0-arm64-macos.tar.gz",
     "macos-x86_64": "wasi-sdk-25.0-x86_64-macos.tar.gz",
 }
 BINARYEN_PKGS = {
+    "linux-arm64": "binaryen-version_123-aarch64-linux.tar.gz",
     "windows-x86_64": "binaryen-version_123-x86_64-windows.tar.gz",
     "linux-x86_64": "binaryen-version_123-x86_64-linux.tar.gz",
     "macos-arm64": "binaryen-version_123-arm64-macos.tar.gz",
@@ -72,6 +74,8 @@ URLS = {
 # Hashed from the downloads (--print-sha); binaryen's and wabt's agree with
 # the .sha256 files their releases publish beside them.
 SHA256 = {
+    "wasi-sdk-25.0-arm64-linux.tar.gz": "47fccad8b2498f2239e05e1115c3ffc652bf37e7de2f88fb64b2d663c976ce2d",
+    "binaryen-version_123-aarch64-linux.tar.gz": "4b6bd61ba6cd3b18c993b4657d93426c782f9b91b74be0d38018cd8be1319376",
     "wasi-sdk-25.0-x86_64-windows.tar.gz": "ebd4868f95a6e764bf29283e3bdf54df0df3902a29737176da9c17da218b939b",
     "wasi-sdk-25.0-x86_64-linux.tar.gz": "52640dde13599bf127a95499e61d6d640256119456d1af8897ab6725bcf3d89c",
     "wasi-sdk-25.0-arm64-macos.tar.gz": "e1e529ea226b1db0b430327809deae9246b580fa3cae32d31c82dfe770233587",

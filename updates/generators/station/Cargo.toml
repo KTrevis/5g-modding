@@ -12,6 +12,7 @@ crate-type = ["cdylib"]
 kenon-core = { path = "../../../kenon/core" }
 
 [build-dependencies]
+kenon-core = { path = "../../../kenon/core" }
 serde_json = "1"
 
 [profile.release]

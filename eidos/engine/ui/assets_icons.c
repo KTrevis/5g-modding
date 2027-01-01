@@ -517,6 +517,11 @@ static void rig_drop(void)
     for (i = 0; g_slots != NULL && i < FRONT_SLOTS; i++) {
         slot_drop(&g_slots[i]);
     }
+    /* Release the archive before a restart recycles its file slot. */
+    if (g_rig_arc_state == 1) {
+        bw_arc_close(&g_rig_arc);
+    }
+    g_rig_arc_state = 0;
 }
 
 /* The members of a form's front: its sheets' first member and its palette. */
@@ -563,10 +568,6 @@ static FrontSlot *rig_use_form(u16 species, u8 form, int shiny)
         /* another game's data: its own archive, its own pictures */
         gen = eidos_ui_data_generation();
         rig_drop();
-        if (g_rig_arc_state == 1) {
-            bw_arc_close(&g_rig_arc);
-        }
-        g_rig_arc_state = 0;
     }
     g_front_clock++;
     for (i = 0; i < FRONT_SLOTS; i++) {

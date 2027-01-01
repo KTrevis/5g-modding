@@ -395,8 +395,9 @@ fn block_with(
                                 floor_tile(&mut m, a, b, b as f32, 1., 1.);
                             }
                             m.partition(p, left, b as f32, neighbours, corners);
-                            if p.tall && !neighbours[2] {
-                                floor_tile(&mut m, a, b, b as f32 + 0.5, 1., 0.5);
+                            let setback = p.south_setback();
+                            if setback > 0. && !neighbours[2] {
+                                floor_tile(&mut m, a, b, b as f32 + 1. - setback, 1., setback);
                             }
                         }
                         continue;
@@ -767,6 +768,7 @@ fn block_with(
             plan.ice_cave,
             plan.pass_margin,
             plan.trees,
+            plan.nugget_bridge,
             &|x, z| details::heading(plan.zone, left + x, top + z),
         )
     };
@@ -937,6 +939,9 @@ fn block_with(
     if let Some(sand) = mesh.0.remove(btx::CAVE_SAND) {
         mesh.0.insert(plan.sand_material().into(), sand);
     }
+    // The gold posts push the block over the strip threshold. Keep the
+    // original diagonal on the non-planar cliffs and banks beside the river.
+    let strip = |id: &str| compact && !(plan.nugget_bridge && matches!(id, CLIFF_FACE | "sea_gake01" | "sea_gake02"));
     let mut lists = vec![vec![0; 4]; model.shapes.len()];
     let mut free = Vec::new();
     for draw in &model.draws {
@@ -948,7 +953,7 @@ fn block_with(
             continue;
         };
         if let Some(faces) = mesh.0.remove(id) {
-            lists[draw.shape] = encode_terrain(&faces, compact, id, plan.cave_palette);
+            lists[draw.shape] = encode_terrain(&faces, strip(id), id, plan.cave_palette);
         } else if model.materials.iter().filter(|m| m.texture == mat.texture).count() == 1 {
             // Water has two passes sharing the same texture binding.
             free.push((draw, id));
@@ -962,7 +967,7 @@ fn block_with(
         let info = atlas
             .get(&id)
             .ok_or_else(|| format!("Missing material {id}"))?;
-        lists[draw.shape] = encode_terrain(&faces, compact, &id, plan.cave_palette);
+        lists[draw.shape] = encode_terrain(&faces, strip(&id), &id, plan.cave_palette);
         if id == btx::GRAVES && plan.spiral_stairs() {
             if let Some(p) = plan.props.iter().find(|p| p.side_stair() && p.model == 32771) {
                 let list = &mut lists[draw.shape];

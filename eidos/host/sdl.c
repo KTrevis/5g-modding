@@ -955,7 +955,11 @@ u32 w2c_env_SDL_PollEvent(struct w2c_env *e, u32 out)
 #endif
 #ifdef KANTO_REPORTS
     do {
-        if (!SDL_PollEvent(&ev)) return 0;
+        if (!SDL_PollEvent(&ev)) {
+            /* Multiplayer holds pump the window without advancing Lua frames. */
+            reports_progress();
+            return 0;
+        }
     } while (reports_event(&ev));
 #else
     if (!SDL_PollEvent(&ev)) {

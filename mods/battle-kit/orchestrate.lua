@@ -5,8 +5,16 @@ local function orchestrate(S)
     local pause, ready = S.pause, S.ready
     local combat = {}
 
+    -- An encounter may start while a field prompt is closing, even
+    -- when this scheduler did not request the encounter.
+    Mod.On("battle.start", function()
+        local scene = S.current()
+        if scene then scene.battleActive = true end
+    end)
+
     Mod.On("battle.end", function(e)
         local scene = S.current()
+        if scene then scene.battleActive = nil end
         if scene and scene.wild and e.wild == 1 then scene.outcome = e.outcome end
         if scene and scene.trainer and e.trainer_id and e.trainer_id[1] == scene.trainer then scene.outcome = e.outcome end
     end)

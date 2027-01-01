@@ -32,6 +32,7 @@
 #include "kit.h"
 #include "theme.h"
 #include "port.h"
+#include "fs.h"
 #include "port_test.h"
 
 /* ------------------------------------------------------------------ */
@@ -58,10 +59,10 @@ void eidos_ui_hint_press(u32 keys)
     eidos_ui_press(keys, 2);
 }
 
-/* the game data is one game's for the whole test */
+static u32 generation;
 u32 eidos_ui_data_generation(void)
 {
-    return 0;
+    return generation;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1040,9 +1041,9 @@ static int test_data(const char *root)
     BW_REQUIRE("heroine figure 33", ui_overworld(33, 0, 0) != NULL);
     BW_REQUIRE("no figure 34", ui_overworld(34, 0, 0) == NULL);
     BW_REQUIRE("no direction 4", ui_overworld(0, 4, 0) == NULL);
-    /* a Pokemon's front comes from its animated sprite; trainers' are not decoded */
+    /* A Pokemon's front comes from its animated sprite. */
     BW_REQUIRE("Pokemon front", image_pixels(ui_mon_front(495, 0, 0)) > 100);
-    BW_REQUIRE("trainer fronts are not decoded", ui_trainer_front(1) == NULL);
+    BW_REQUIRE("trainer front", image_pixels(ui_trainer_front(1)) > 100);
 
     /* the contact sheet, in UI_KIT_THEME's theme when set (plasma, or the
      * default) */
@@ -1067,6 +1068,25 @@ static int test_data(const char *root)
         printf("  contact sheet: %s\n", path);
     }
     free(cv.rgba);
+    /* A restart frees every file slot. A new front must use a fresh archive,
+     * even if we load the same game and request a different species. */
+    generation++;
+    ui_assets_reset();
+    bw_fs_restart();
+    BW_REQUIRE("open PC first", image_pixels(ui_mon_front(495, 0, 0)) > 100);
+    BW_REQUIRE("front archive in use", bw_fs_archive_open("a/0/0/4", NULL) > 0);
+    generation++;
+    ui_assets_reset();
+    BW_CHECK_EQ("front archive released before FS restart", bw_fs_archive_open("a/0/0/4", NULL), 0);
+    bw_fs_restart();
+    BW_REQUIRE("item icon reuses first slot", ui_item_icon(4) != NULL);
+    BW_REQUIRE("PC front after restart", image_pixels(ui_mon_front(501, 0, 0)) > 100);
+    BW_CHECK_EQ("PC preserves item archive", bw_fs_archive_open("a/0/2/5", NULL), 1);
+    BW_CHECK_EQ("HP Up reward after PC", ui_item_icon(45) != NULL, 1);
+    ui_assets_reset();
+    bw_fs_restart();
+    BW_REQUIRE("PC after same-game reset", image_pixels(ui_mon_front(498, 0, 0)) > 100);
+    ui_assets_reset();
     return ok ? 0 : 1;
 }
 
