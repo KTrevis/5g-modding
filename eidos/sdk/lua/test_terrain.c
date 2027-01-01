@@ -1,6 +1,7 @@
 /* Exercise the native actor bridge without game assets. The game supplies
  * entity lookup, sight and the field pointer in a regular build. */
 #include "actors.h"
+#include "overlay.h"
 #include "mod_avatar.h"
 #include "mod_state.h"
 #include <stdio.h>
@@ -23,6 +24,20 @@ extern void *bw_dsref__GameSystemGlobal;
 extern int eidos_tile_blocked(int, int);
 extern u32 eidos_tile_move_attr(int, int, u32);
 
+extern BOOL FS_LoadOverlay(u32 target, u32 id);
+extern BOOL FS_UnloadOverlay(u32 target, u32 id);
+static int compiled(u32 id) { return id == 10; }
+static void noop(const BwOverlayDesc *desc) { (void)desc; }
+static const BwOverlayProvider provider = {compiled, noop, noop};
+static int paused;
+int ov010_FLDMMDL_CheckPossibleAcmd(struct Mmdl *m) { CHECK(m); return 1; }
+int ov010_FLDMMDL_CheckMoveBitAcmd(struct Mmdl *m) { CHECK(m); return 0; }
+int ov010_FLDMMDL_CheckMoveBitMovePause(struct Mmdl *m) { CHECK(m); return paused; }
+void FLDMMDL_OnMoveBitMovePause(struct Mmdl *m) { CHECK(m); paused = 1; }
+void ov010_FLDMMDL_OffMoveBitMovePause(struct Mmdl *m) { CHECK(m); paused = 0; }
+u32 FLDMMDL_GetObjCode(const struct Mmdl *m) { CHECK(m); return 42; }
+u32 FLDMMDL_GetEventId(const struct Mmdl *m) { CHECK(m); return 5; }
+
 static void *event;
 static int map_ready;
 struct GameEvent *GAMESYSTEM_GetEvent(const struct GameSystem *s) { CHECK(s == gs); return event; }
@@ -31,7 +46,10 @@ struct FieldMap *GAMESYSTEM_GetFieldMap(struct GameSystem *s) { return s->field;
 void *GAME_DATA_GetOccupyInfo(const struct GameData *data) { return (void *)data; }
 struct PlayerWork *GAME_DATA_GetMyPlayerWork(struct GameData *data) { return (void *)data; }
 u16 GAME_DATA_GetPlayerZoneId(const struct PlayerWork *player) { CHECK(player); return zone; }
-struct Mmdl *FLDMMDL_SysSearchObjId(struct MmdlSys *sys, u32 id) { return id == 12 || id == 0xffu ? (void *)sys : NULL; }
+struct Mmdl *FLDMMDL_SysSearchObjId(struct MmdlSys *sys, u32 id) {
+    CHECK(bw_overlay_is_loaded(10));
+    return id == 12 || id == 0xffu ? (void *)sys : NULL;
+}
 u32 FLDMMDL_GetObjId(const struct Mmdl *m) { CHECK(m); return 12; }
 int FLDMMDL_CheckStatusBit(const struct Mmdl *m, u32 bit) { CHECK(m && bit); return 0; }
 u32 ov010_FLDMMDL_SysCheckStatusBit(struct MmdlSys *sys, u32 bit) { CHECK(sys && bit); return 0; }
@@ -133,14 +151,37 @@ static void test_arrival(void)
     bw_mod_state_frame();
 }
 
+/* The Wi-Fi Club unloads field code while the save still owns a pool. */
+static void test_field_unload(void)
+{
+    BwLuaRequest lease = {.args={ACTOR_NATIVE, 12}};
+    CHECK(bw_lua_actor(0, &lease) && lease.result == ACTOR_OK && paused);
+    BwLuaRequest read = {.args={ACTOR_READ, lease.args[1]}};
+    event = gs;
+    CHECK(FS_UnloadOverlay(0, 10));
+    CHECK(bw_lua_actor(0, &read) && read.result == ACTOR_STALE);
+    CHECK(paused);
+    CHECK(FS_LoadOverlay(0, 10));
+    event = NULL;
+    paused = 0;
+    CHECK(bw_lua_actor(0, &read) && read.result == ACTOR_STALE);
+    lease = (BwLuaRequest){.args={ACTOR_NATIVE, 12}};
+    CHECK(bw_lua_actor(0, &lease) && lease.result == ACTOR_OK);
+    bw_lua_actors_clear(0);
+    CHECK(!paused);
+}
+
 int main(void)
 {
+    bw_overlay_set_provider(&provider);
+    CHECK(FS_LoadOverlay(0, 10));
     bw_dsref__GameSystemGlobal = &gs;
     bw_mod_state_set_game_data(gs);
     CHECK(barrier(0, 9, 1) == ACTOR_BUSY);
     gs->field = gs;
     test_camera();
     test_arrival();
+    test_field_unload();
     BwLuaRequest facing = {.args={ACTOR_FACING}};
     CHECK(bw_lua_actor(0, &facing) && facing.result == ACTOR_OK && facing.args[1] == 1);
     CHECK(sight(12, 3, 4) == ACTOR_OK);

@@ -646,16 +646,48 @@ class Compiles(unittest.TestCase):
         return p
 
     def test_starter_messages(self):
+        self.run_fixture("starter_messages.c", "msgdata.c")
+
+    def test_party_glyph(self):
+        self.run_fixture("party_glyph.c", "gf_font.c")
+
+    def run_fixture(self, fixture, unit, *flags):
         if not CFG.aletheia_root or CFG.cc_id == "MSVC" or CFG.cflags:
             self.skipTest("requires a native C compiler and aletheia")
         arm9 = os.path.join(CFG.aletheia_root, "src/game/arm9")
-        out = os.path.join(self.tmp.name, "msgdata.c")
-        dsaddr.main([os.path.join(arm9, "msgdata.c"), "--cut-asm", "-o", out])
-        executable = os.path.join(self.tmp.name, "starter")
+        if unit:
+            out = os.path.join(self.tmp.name, unit)
+            dsaddr.main([os.path.join(arm9, unit), "--cut-asm", "-o", out])
+        executable = os.path.join(self.tmp.name, "fixture")
         linker = "-Wl,-dead_strip" if sys.platform == "darwin" else "-Wl,--gc-sections"
         subprocess.run([CFG.cc, "-ffunction-sections", linker, "-I", self.tmp.name, "-I", arm9,
-                        os.path.join(HERE, "starter_messages.c"), "-o", executable], check=True)
+                        *flags, os.path.join(HERE, fixture), "-o", executable], check=True)
         subprocess.run([executable], check=True)
+
+    def test_party_menu(self):
+        if not CFG.aletheia_root:
+            self.skipTest("requires aletheia")
+
+        def generate(unit):
+            path = os.path.join(CFG.aletheia_root, "src/game/ov091", unit)
+            out = os.path.join(self.tmp.name, unit)
+            dsaddr.main([path, "--cut-asm", "-o", out])
+            with open(out) as f:
+                return f.read()
+
+        with self.subTest("item messages"):
+            mode = re.search(r"MSGDATA_CreateFromArchive\((\d), 2, POKELIST_MSG_ARCHIVE,",
+                             generate("pokelist.c"))
+            self.assertIsNotNone(mode)
+            self.run_fixture("starter_messages.c", "msgdata.c", "-DPARTY_RESIDENT=" + mode[1])
+        with self.subTest("plate labels"):
+            ui = os.path.join(ROOT, "engine/ui")
+            self.run_fixture("party_labels.c", None, "-I" + os.path.join(ROOT, "sdk"),
+                             "-I" + os.path.join(ROOT, "engine/platform"),
+                             "-I" + ui, "-I" + os.path.join(ui, "party"))
+            plate = generate("plist_plate.c")
+            self.assertTrue("plate->pad05 = (u8)label;" in plate)
+            self.assertTrue("plate->pad05 = (u8)msgId;" in plate)
 
     def test_fixture_parses_warning_free(self):
         orig = self.write("fixture.c", FIXTURE)

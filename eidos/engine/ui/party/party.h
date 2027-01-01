@@ -247,6 +247,8 @@ static inline void draw_hints(EidosUiCtx *c, const char *const *pairs, const u32
 /* PlistPlate */
 #define PP_MON         0x00
 
+#define PP_ELIGIBILITY 0x05      /* bank 157 message cached in PlistPlate.pad05 */
+
 #define PP_HP          0x06
 
 #define PP_ISEMPTY     0x14

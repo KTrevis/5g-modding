@@ -9,6 +9,7 @@ void reports_lua(const char *trace);
 void reports_crash(const char *kind, const char *trace);
 void reports_open(void);
 void reports_tick(void);
+void reports_progress(void);
 void reports_game_event(unsigned code, unsigned value);
 void reports_command(unsigned op, unsigned pc);
 void reports_pause(int paused);

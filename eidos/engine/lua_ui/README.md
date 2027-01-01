@@ -356,7 +356,9 @@ end)
   another music effect (1300–1330), or 0 for silence. If the field music
   slot is already occupied, playback is skipped. Wait for `Game.FieldReady()`
   before continuing the dialogue. It waits for the animation, the end of
-  the jingle and the return of field music.
+  the jingle and the return of field music. If the audio system stays busy
+  or never signals the end of the jingle, the card stops waiting for audio
+  after 600 ticks and requests restoration of its saved track.
   Use an item ID, `"pokedex"`, `{species = 25}`, or
   `{width = w, height = h, rgba = bytes}` (1–96 pixels per side, RGBA8
   rows from top to bottom). Each caption accepts up to 63 UTF-8 bytes

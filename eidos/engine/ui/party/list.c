@@ -50,69 +50,14 @@ static int party_read(PartyView *v)
     return v->count >= 0 && v->count <= 6;
 }
 
-/*
- * The labels the teach list (mode 6: a TM or a tutor's move, "ABLE" /
- * "NOT ABLE" / "LEARNED") and the evolution-stone list (mode 16: "ABLE" /
- * "NOT ABLE") print in place of a Pokemon's HP (PLIST_PLATE_DrawMonInfo).
- * The game's own checks decide them (POKELIST_GetMoveLearnStatus,
- * POKELIST_CheckEvolution); they read the personal data and allocate, so
- * they run on the game's thread and the answers are kept here, per plate:
- * the message of bank 157 to print, 0 while not known.
- */
-
-extern int ov091_POKELIST_GetMoveLearnStatus(const void *work, void *mon, u8 slot) BW_WEAK;
-extern u32 ov091_POKELIST_CheckEvolution(const void *work, void *mon, u32 item) BW_WEAK;
-
-#define PA_ITEM 0x44            /* PokelistArg.itemId (u16)                  */
-
-static volatile u16 g_pl_label[6];
-static const void *volatile g_pl_label_work;
-static volatile int g_pl_label_asked;
-
-static int plate_is_mon(const void *work, int i, void **mon);
-
-static void party_labels_game(void *arg)
+/* PLIST_PLATE_DrawMonInfo already ran the move or evolution check.
+ * Read its result with the plate. A queued check could outlive the party
+ * heap and allocate from it after the game closed the menu. */
+static u16 party_label(const PartyView *v, int i)
 {
-    const void *work = arg;
-    const void *pa = rdp(work, PL_ARG);
-    int mode = pa != NULL ? rds32(pa, PA_MODE) : -1;
-    int teach = mode == 6 || rds32(work, PL_RESTORE18) == 1;
-    int i;
+    const void *plate = rdp(v->work, PL_PLATES + 4u * (u32)i);
 
-    for (i = 0; i < 6; i++) {
-        void *mon = NULL;
-        u16 msg = 0;
-
-        if (plate_is_mon(work, i, &mon)) {
-            if (teach && ov091_POKELIST_GetMoveLearnStatus != NULL) {
-                int st = ov091_POKELIST_GetMoveLearnStatus(work, mon, (u8)i);
-
-                msg = st <= 1 ? 0x89 : st == 2 ? 0x8A : 0x8B;
-            } else if (mode == 16 && ov091_POKELIST_CheckEvolution != NULL) {
-                msg = ov091_POKELIST_CheckEvolution(work, mon, rd16(pa, PA_ITEM)) != 0 ? 0x8C : 0x8D;
-            }
-        }
-        g_pl_label[i] = msg;
-    }
-    g_pl_label_work = work;
-    g_pl_label_asked = 0;
-}
-
-/* The label of plate i, or 0; asks the game for the list's labels the first
- * time and again every 30 frames (a Pokemon that learnt the move turns to
- * LEARNED). */
-static u16 party_label(const PartyView *v, int i, u32 frame)
-{
-    static u32 last;
-
-    if (v->mode != 6 && v->mode != 16 && rds32(v->work, PL_RESTORE18) != 1) {
-        return 0;
-    }
-    if (!g_pl_label_asked && (g_pl_label_work != v->work || frame - last >= 30u)) {
-        last = frame;
-        g_pl_label_asked = eidos_ui_game_call(party_labels_game, (void *)v->work);
-    }
-    return g_pl_label_work == v->work ? g_pl_label[i] : 0;
+    return plate != NULL ? rd8(plate, PP_ELIGIBILITY) : 0;
 }
 
 static int party_match(void)
@@ -158,19 +103,6 @@ static int party_match(void)
      * mode 6: the Pokemon a TM or a tutor teaches (message 0xE), each with
      * ABLE, NOT ABLE or LEARNED; mode 16: the Pokemon an evolution stone is
      * used on (message 0xD), each with ABLE or NOT ABLE (#24) */
-    return 1;
-}
-
-/* Plate i of the list's work holds a Pokemon (*mon then); the game's
- * thread asks it (party_labels_game). */
-static int plate_is_mon(const void *work, int i, void **mon)
-{
-    const void *pl = rdp(work, PL_PLATES + 4u * (u32)i);
-
-    if (pl == NULL || rds32(pl, PP_ISEMPTY) != 0 || rdp(pl, PP_MON) == NULL) {
-        return 0;
-    }
-    *mon = rdp(pl, PP_MON);
     return 1;
 }
 
@@ -333,7 +265,7 @@ static void party_mon_fill(const PartyView *v, int i, const EidosUiFrame *in, in
         m->form = (int)pv(mon, P_FORM);
         m->type1 = kit_type((int)pv(mon, P_TYPE1));
         m->type2 = kit_type((int)pv(mon, P_TYPE2));
-        lm = party_label(v, i, in->frame);
+        lm = party_label(v, i);
         if (lm != 0) {
             (void)msg_text(BANK_PARTY, lm, note, note_n, 0);
             m->note = note;
@@ -610,7 +542,7 @@ static void party_plates(PartyFrame *pf)
             {
                 /* the teach and evolution lists: the game's label in place
                  * of the HP (ABLE in blue, NOT ABLE in pink, LEARNED in grey) */
-                u16 lm = egg ? 0 : party_label(&pf->v, i, in->frame);
+                u16 lm = egg ? 0 : party_label(&pf->v, i);
                 char lt[32];
 
                 if (lm != 0) {

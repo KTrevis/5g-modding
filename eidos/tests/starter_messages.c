@@ -9,10 +9,11 @@
 u8 g_Byte_02146A54;
 char MSGDATA_AllocSite[] = "text";
 struct StrbufStatics sStrbufStatics = {0xffff};
-static u32 section[44], cursor;
+static u32 section[44], cursor, seeks, scratch;
 
 int ARC_TOOL_SeekHandle(struct FSFile *file, u32 pos)
 {
+    ++seeks;
     assert(pos <= sizeof section);
     cursor = pos;
     return 1;
@@ -25,7 +26,10 @@ void ARC_TOOL_ReadHandle(struct ArcHandleRaw *file, u32 size, void *dest)
     cursor += size;
 }
 
-void *GFL_HEAP_Alloc(u32 id, u32 size, int clear, const char *site, u16 tag) { return calloc(1, size); }
+void *GFL_HEAP_Alloc(u32 id, u32 size, int clear, const char *site, u16 tag) {
+    if (tag == 0xd6) ++scratch;
+    return calloc(1, size);
+}
 u32 GFL_HEAP_Free(void *p) { free(p); return 1; }
 void MI_CpuCopy8(const void *src, void *dest, u32 size) { memcpy(dest, src, size); }
 
@@ -37,6 +41,16 @@ int main(void)
     u16 key = (20 + 3) * 0x2983u & 0xffff;
     u16 units[] = {'A' ^ key, (u16)(0xffff ^ ((key << 3) | (key >> 13)))};
     memcpy(section + 43, units, sizeof units);
+#ifdef PARTY_RESIDENT
+    /* Reuse the same encrypted fixture with the generated party bank mode.
+     * Showing a message must only allocate the result on the party heap. */
+    bank.resident = PARTY_RESIDENT;
+    *entry = (struct MsgEntry){.offset = 43 * 4, .length = 2};
+    struct Strbuf *label = MSGDATA_AllocString(&bank, 20);
+    assert(label->length == 1 && label->chars[0] == 'A');
+    assert(!scratch && !seeks);
+    STRBUF_Delete(label);
+#endif
     for (bank.resident = 0; bank.resident <= 1; ++bank.resident) {
         *entry = (struct MsgEntry){.offset = 43 * 4, .length = 2};
         struct Strbuf *s = MSGDATA_AllocString(&bank, 20);
