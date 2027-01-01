@@ -331,17 +331,19 @@ mod tests {
         let manifest: serde_json::Value = serde_json::from_slice(&manifest)?;
         for name in [
             "a/0/0/8/1471", "a/0/0/8/1560", "a/0/1/4/282", "a/0/1/4/283", "a/0/1/4/284", "a/0/0/8/2289", "a/0/0/8/2290",
-            "a/0/1/4/290", "a/1/7/6/80", "a/2/2/9/80",
+            "a/0/1/4/290", "a/1/7/6/80", "a/2/2/9/80", "a/2/2/9/72",
             "a/0/0/8/917", "a/0/1/4/293", "a/1/7/6/83", "a/2/2/9/83",
         ] {
             let data = fs::read(root.join(LAYER).join(name))?;
             assert!(data == fs::read(repo.join("mods/kanto").join(name))?, "{name}");
             assert_eq!(manifest["files"][format!("mod/{name}")], hash(&data), "{name}");
         }
-        // The imported bank stays as distributed for the next launch's check.
-        let base = fs::read(root.join(".mods/kanto/a/0/1/4/284"))?;
-        assert!(include_str!("../../../assets/heartgold/packs.sha256")
-            .contains(&format!("{}  a/0/1/4/284", hash(&base))));
+        // The imported banks stay as distributed for the next launch's check.
+        for name in ["a/0/1/4/284", "a/2/2/9/72"] {
+            let base = fs::read(root.join(".mods/kanto").join(name))?;
+            assert!(include_str!("../../../assets/heartgold/packs.sha256")
+                .contains(&format!("{}  {name}", hash(&base))));
+        }
         Ok(())
     }
 
@@ -487,7 +489,7 @@ mod tests {
         for (name, digest) in [
             (
                 "a/0/4/9/786",
-                "b31450ab08778e9e713eec85d75dba9008b367b11cd0845825cb12b6c8675d6f",
+                "f47303aebdd5e76b79e9fe5fe47ff15b139726d1bdc2bc2cc022d2a9be76a87c",
             ),
             (
                 "kanto.followers",

@@ -1,5 +1,5 @@
-//! Assemble Saffron Station, Route 22 Gate, Mt. Moon Square and Vermilion Gym on the player's device.
-use kenon_core::{g3d, nsbmd, station, texset};
+//! Assemble Saffron Station, Route 22 Gate, Mt. Moon Square, Vermilion Gym and Kanto furniture on the player's device.
+use kenon_core::{g3d, nsbmd, props, station, texset};
 use std::collections::BTreeMap;
 include!("../../wasm.rs");
 include!(concat!(env!("OUT_DIR"), "/walk.rs"));
@@ -235,6 +235,7 @@ fn run(input: &[u8]) -> Option<Vec<u8>> {
     let fence_clips = |clips: &[u8]| member(clips, 192).is_some_and(|c| c.starts_with(b"BTA0"));
     match inputs(input)?[..] {
         [id, lands] if id == 1471u32.to_le_bytes() => route22(lands),
+        [base] if base.starts_with(b"AB") => props::unlit_quads(base, "km_pokedex"),
         [items] if member(items, 142).is_some_and(|i| i.len() == 36) => {
             Some(member(items, 142)?.to_vec())
         }
