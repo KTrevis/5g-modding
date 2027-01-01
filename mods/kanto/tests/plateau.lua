@@ -204,13 +204,17 @@ for i = 1, 3 do
     state.starterChoice1g, state.foughtRedLeague = i, false
     answer = 0
     step(9)
-    assert(blocked and duels == (i-1)*2)
+    assert(blocked and duels == (i-1)*3)
     step(10)
     answer, result = 1, nil
     step(9)
     assert(blocked and not state.foughtRedLeague and not npcs["red-league"] and music == 2145)
     step(10)
-    result = i ~= 2
+    result = false
+    step(9)
+    assert(blocked and not state.foughtRedLeague and state.leagueStage == 0 and music == 2145)
+    step(10)
+    result = true
     step(9)
     assert(state.foughtRedLeague and state.leagueStage == 0 and blocked and music == 2145)
     assert(not npcs["red-league"] and heals == 2)
@@ -221,8 +225,8 @@ for i = 1, 3 do
     assert(state.foughtRedLeague and entries[755]() and blocked)
     step(10)
     step(9)
-    assert(duels == 2*i and not blocked and state.leagueStage == 1)
+    assert(duels == 3*i and not blocked and state.leagueStage == 1)
     step(10)
 end
-assert(losses == 1)
+assert(losses == 3)
 print("Indigo Plateau OK")

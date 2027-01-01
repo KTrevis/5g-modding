@@ -3,6 +3,7 @@ local classes = require("data.classes")
 local copy = require("data.trainer_rows")
 -- Narrative duels select a profile for their VS introductions.
 local rowsBySize = {26, 33, 34, 42, 575, 434}
+local redRows = {[3] = 89, [4] = 491, [6] = 594}
 -- Each leader uses an exclusive intro and a fixed party size.
 local leaderRows = {
     [classes.lorelei] = {row = 228, size = 5},
@@ -22,7 +23,7 @@ local function resolve(name, class, party)
     local leader = leaderRows[class]
     local row
     if class == classes.red and name == L("character.red") then
-        row = #party == 6 and 594 or #party == 4 and 491 or rowsBySize[#party]
+        row = redRows[#party] or rowsBySize[#party]
     elseif class == classes.blue and name == L("character.blue") and #party == 4 then
         row = 90 -- Same VS portrait as the lab duel, with four party slots.
     elseif class == classes.blue and name == L("character.blue") and #party == 5 then

@@ -12,7 +12,7 @@ local partners = {
 }
 local function team(stage, starter)
     if stage == "forest" then
-        return {{16,7,51,33,28}, starter, {25,9,9,84,45,39}, {12,10,14,93,33,81,106}}
+        return {{16,7,51,33,28}, starter, {25,9,9,84,45,39}}
     end
     if stage == "summit" then
         return {
@@ -38,8 +38,8 @@ local function team(stage, starter)
     return {{17,19,51,16,98,28,18}, {12,20,14,93,79,16,78}, starter, {25,22,9,486,86,98,104}}
 end
 
--- nil means no battle started. Only story duels consume the encounter on defeat.
-return function(stage, npc, flag, restore)
+-- nil means no battle started. Each scene records completion only after a win.
+return function(stage, npc, restore)
     local state = Q.data
     while not partners[stage][state.starterChoice1g] do
         state.starterChoice1g = Q.choose(L("red_duel.which_pok_mon_did_you_choose"),
@@ -53,7 +53,6 @@ return function(stage, npc, flag, restore)
     })
     if won then return true end
     if not lost then return nil end
-    if flag then state[flag] = true end
     restore()
     G.Whiteout()
     return false

@@ -122,7 +122,7 @@ local function collect(file, src, record)
             for choice=1,3 do
                 state.starterChoice1g=choice
                 trainer.fight=function(_,name,_,party) record("red-"..stage..choice,name,party) return true end
-                assert(result(stage,noop,"test",noop))
+                assert(result(stage,noop,noop))
             end
         end
     end

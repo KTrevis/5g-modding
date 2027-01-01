@@ -179,7 +179,7 @@ local function challenge(red)
         red:Face(0)
         return restore()
     end
-    local won = duelRed("mansion", Q.map(lab):npc(red:Inspect().object), "foughtRedMansion", restore)
+    local won = duelRed("mansion", Q.map(lab):npc(red:Inspect().object), restore)
     if won == nil then red:Face(0) return restore() end
     if not won then return end
     red:Face(0)

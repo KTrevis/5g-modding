@@ -265,7 +265,7 @@ for i = 1, 3 do
     step(x, 9)
     assert(not state.beatShipRival and whiteouts == i)
     enter(675)
-    assert(not actors["red-bow"])
+    assert(actors["red-bow"])
     outcome = 0
     enter(666)
     step(x, 10)
@@ -384,14 +384,13 @@ assert(blocked[138] and shipZ == 64)
 enter(650, 828)
 assert(blocked[138] and shipZ == 64 and moves == 330)
 assert(#soundtrack == 2)
--- A different voyage for each starter. Red is optional and excludes Blue's
--- battle even when the player loses. The captain and Cut stay available.
+-- Lose to both rivals before winning against Red. Only then does Blue skip his duel.
 music = 1018
 local previousDuels, previousHeals, previousWhiteouts = duels, healed, whiteouts
 for i = 1, 3 do
     state.starterChoice1g, state.rivalName = i, nil
     state.shipLeft, state.beatShipRival, state.gotHM01 = false, false, false
-    state.challengedShipBlue, state.spokeShipBlue, state.foughtShipRed = false, false, false
+    state.spokeShipBlue, state.foughtShipRed = false, false
     enter(651)
     talk("ship-sailor")
     assert(lastLine:find("out on the bow", 1, true))
@@ -399,17 +398,27 @@ for i = 1, 3 do
     pos = i == 1 and {x=15, z=15} or {x=16, z=16}
     restChoice = 2
     talk("red-bow")
-    assert(not state.foughtShipRed and redDuels == i-1 and actors["red-bow"].dir == 0 and music == 1018)
-    restChoice, outcome = 1, i == 1 and 1 or 0
+    assert(not state.foughtShipRed and redDuels == 2*(i-1) and actors["red-bow"].dir == 0 and music == 1018)
+    restChoice, outcome = 1, Mod.Game.OUTCOME_LOSS
     talk("red-bow")
-    assert(redDuels == i and state.foughtShipRed and music == 1018)
-    assert(healed == previousHeals and whiteouts == previousWhiteouts+1)
+    reload()
+    assert(actors["red-bow"] and not state.foughtShipRed and music == 1018)
+    enter(666)
+    step(31+i,10)
+    step(31+i,9)
+    assert(duels == previousDuels+i and not state.spokeShipBlue and not state.beatShipRival)
+    enter(675)
+    pos = {x=16, z=16}
+    outcome = Mod.Game.OUTCOME_WIN
+    talk("red-bow")
+    assert(redDuels == 2*i and state.foughtShipRed and music == 1018)
+    assert(healed == previousHeals and whiteouts == previousWhiteouts+2*i)
     reload()
     assert(not actors["red-bow"] and state.foughtShipRed)
     enter(666)
     step(31+i,10)
     step(31+i,9)
-    assert(duels == previousDuels and state.spokeShipBlue and not state.beatShipRival)
+    assert(duels == previousDuels+i and state.spokeShipBlue and not state.beatShipRival)
     reload()
     assert(not actors["ship-rival"] and state.spokeShipBlue)
     enter(673)

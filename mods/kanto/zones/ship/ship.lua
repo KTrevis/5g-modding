@@ -46,10 +46,10 @@ Q.map(DOCK):onStep(function(e)
     end)
 end)
 
--- The first rival challenged on board owns the duel, even after a loss.
+-- Only a victory settles the choice of rival.
 local duelRed = require("zones.mt_silver.red_duel")
 local function atBow()
-    return not state.shipLeft and not state.beatShipRival and not state.challengedShipBlue
+    return not state.shipLeft and not state.beatShipRival
         and not state.gotHM01 and not state.foughtShipRed
 end
 actors.place {id = "ship-sailor", zone = LOBBY, sprite = 12571, x = 25, z = 10, dir = 2,
@@ -66,7 +66,7 @@ local function bowChallenge(actor)
     if G.PartyCount() == 0 or Q.ask(L("ship.red_holds_up_a_pok_ball")) ~= 1 then
         return restore()
     end
-    local won = duelRed("ship", Q.map(675):npc(actor:Inspect().object), "foughtShipRed", restore)
+    local won = duelRed("ship", Q.map(675):npc(actor:Inspect().object), restore)
     if won == false then return end
     if won then
         Q.say(L("ship.red_tips_his_cap_then_he"))
@@ -118,7 +118,6 @@ local function challenge(actor)
         state.starterChoice1g = Q.choose(L("ship.which_pok_mon_did_you_choose"),
             {L("ship.bulbasaur"), L("ship.charmander"), L("ship.squirtle")})
     end
-    state.challengedShipBlue = true
     local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, classes.blue, {
         {17,19,51,33,28,16,98}, {20,16,50,33,39,98,158}, {64,18,28,100,134,93,50},
         starters[state.starterChoice1g],

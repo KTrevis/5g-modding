@@ -189,7 +189,7 @@ local wait = require("mods.cutscene-kit.cutscene").wait
 local summit = Q.map(977)
 local function challenge(red)
     local restore = rivalMusic("red")
-    local won = duelRed("summit", summit:npc(red:Inspect().object), nil, restore)
+    local won = duelRed("summit", summit:npc(red:Inspect().object), restore)
     if won == false then return end -- The duel restored the music before whiteout.
     if won then
         wait(36)

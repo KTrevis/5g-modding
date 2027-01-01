@@ -253,15 +253,19 @@ for i, p in ipairs({{13,26}, {15,26}, {14,27}}) do
     answer, win = 1, nil
     talk("red-mansion")
     assert(not Q.data.foughtRedMansion and actors["red-mansion"].dir == 0 and music == 2139)
-    win = i ~= 2
+    win = false
     talk("red-mansion")
-    assert(Q.data.foughtRedMansion and music == 2139 and redDuels == 2*i)
+    reload()
+    assert(actors["red-mansion"] and not Q.data.foughtRedMansion and music == 2139)
+    win = true
+    talk("red-mansion")
+    assert(Q.data.foughtRedMansion and music == 2139 and redDuels == 3*i)
     reload()
     assert(not actors["red-mansion"] and Q.data.foughtRedMansion and bag[661] == 1)
     tile(14, 25)
     assert(lines[#lines]:find("violent impulses"))
 end
-assert(losses == 1)
+assert(losses == 3)
 Q.data.leagueChampion, Q.data.foughtRedMansion = true, false
 enter(738)
 assert(not actors["red-mansion"])

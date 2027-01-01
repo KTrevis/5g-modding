@@ -138,7 +138,7 @@ Mod = {
             if name == "Bug Catcher" then key = "Scout" .. ({[26]=1,[33]=2,[34]=3})[row] end
             if name == "Red" then
                 assert(music == 2157 and theme == 2158)
-                assert(row == 491 and class == 122 and heals == 0)
+                assert(row == 89 and class == 122 and heals == 0)
             elseif name == "Brock" then
                 assert(row == 11 and class == 105)
             elseif name == "Jr. Trainer" then
@@ -151,6 +151,10 @@ Mod = {
                 local e = {trainer_id = row, index = index - 1}
                 emit("battle.trainer_mon", e)
                 assert(e.species == mon[1] and e.level == mon[2] and e.item == 0 and e.form == 0)
+                if name == "Red" then
+                    assert(e.ability == mon[3])
+                    for slot = 1, 4 do assert(e["move"..slot] == (mon[3+slot] or 0)) end
+                end
                 if name == "Brock" and index == 2 then assert(e.move3 == 317) end
             end
             battle = row
@@ -225,21 +229,21 @@ talk(actors["route2-scientist"].object)
 -- Native record 89 has no item and basic AI, unlike 491. Class 38 selects the VS introduction.
 do
     local env = setmetatable({Mod = {Game = {CopyTrainer = function(name, source, slots, _, intro, seed)
-        assert(name == "Red" and source == 89 and #slots == 4 and intro == 38 and seed == 491)
+        assert(name == "Red" and source == 89 and table.concat(slots, ",") == "1,2,3" and intro == 38 and seed == 89)
         return 616
     end}}}, {__index = _G})
-    assert(assert(loadfile("mods/kanto/data/trainer_rows.lua", "t", env))()(491, "Red") == 616)
+    assert(assert(loadfile("mods/kanto/data/trainer_rows.lua", "t", env))()(89, "Red") == 616)
 end
-for choice, species in ipairs({7, 1, 4}) do
+for choice, starter in ipairs({{7,8,67,33,39,145}, {1,8,65,33,45,73}, {4,8,66,10,45,52}}) do
     state.starterChoice1g, state.foughtRedForest = choice, false
-    teams.Red = {{16,7}, {species,8}, {25,9}, {12,10}}
+    teams.Red = {{16,7,51,33,28}, starter, {25,9,9,84,45,39}}
     enter(442)
     local previous = shown
     answer = 0
     local lane = choice == 1 and 9 or 10
     step(lane, 25)
     assert(not actors["red-forest"] and shown == previous)
-    assert(not starts.Red or starts.Red == choice-1)
+    local attempts = starts.Red or 0
     step(lane, 24)
     local red = actors["red-forest"]
     assert(shown == previous + 1 and badge == 0 and awards == 0)
@@ -260,8 +264,16 @@ for choice, species in ipairs({7, 1, 4}) do
     assert(music == 2143)
     assert(shown == previous + (choice == 2 and 1 or 2))
     assert(badge == 0 and awards == 0)
-    assert(state.foughtRedForest and starts.Red == choice)
-    if outcome == 0 then assert(not actors["red-forest"]) end
+    assert(starts.Red == attempts + 1)
+    if outcome ~= Mod.Game.OUTCOME_WIN then
+        reload()
+        assert(not state.foughtRedForest)
+        outcome = Mod.Game.OUTCOME_WIN
+        step(lane, 25)
+        step(lane, 24)
+        assert(starts.Red == attempts + 2)
+    end
+    assert(state.foughtRedForest and not actors["red-forest"])
     assert(heals == 0 and whiteouts == math.min(choice, 2))
     reload()
     assert(state.foughtRedForest and not actors["red-forest"])

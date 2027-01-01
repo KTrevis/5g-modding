@@ -1,5 +1,5 @@
 local fields = {
-    foughtShipRed = "boolean", challengedShipBlue = "boolean", spokeShipBlue = "boolean",
+    foughtShipRed = "boolean", spokeShipBlue = "boolean",
     beatShipRival = "boolean", helpedCaptain = "boolean",
     gotHM01 = "boolean", shipLeft = "boolean",
 }

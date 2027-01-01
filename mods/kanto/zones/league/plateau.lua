@@ -95,7 +95,7 @@ local function surprise()
     end
     wait(30)
     local restore = rivalMusic("red")
-    local won = duelRed("league", hall:npc(red:Inspect().object), "foughtRedLeague", restore)
+    local won = duelRed("league", hall:npc(red:Inspect().object), restore)
     if won == false then return end
     if won then
         wait(36)

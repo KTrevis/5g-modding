@@ -14,8 +14,8 @@ Red’s defeat later in the Champion’s room.
 
 - If the player declines or the battle fails to start, registration stays open.
 - After a win, Red turns toward the door, walks around the player and leaves.
-- A loss or draw triggers the normal defeat sequence.
-- Both outcomes set `foughtRedLeague`. Red does not heal the team. The player
+- After a loss or draw, Red challenges the player again at the next registration.
+- Only a win sets `foughtRedLeague`. Red does not heal the team. The player
   can visit the nurse and must confirm again before the door opens.
 - Returning Champions and players already facing the Elite Four skip this scene.
 

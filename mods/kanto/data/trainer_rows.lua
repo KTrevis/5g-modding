@@ -105,7 +105,10 @@ local profiles = {
     [434] = {source = 434, slots = {1, 2, 3, 4, 5, 6}, lines = {
         [1] = L("trainer_rows.i_gave_it_everything_i_had"),
     }},
-    -- Red. Copy a native record that holds four Pokémon, basic AI and no item.
+    -- Red uses the same basic AI and no items in the forest and on the ship.
+    [89] = {source = 89, slots = {1, 2, 3}, intro = 38, lines = {
+        [17] = "...!", [20] = "...!", [1] = "...",
+    }},
     [491] = {source = 89, slots = {1, 2, 3, 4}, intro = 38, lines = {
         [17] = "...!",
         [20] = "...!",

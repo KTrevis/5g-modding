@@ -78,7 +78,7 @@ local function challengeRed(actor, approach)
     if Mod.Game.PartyCount() == 0 or Q.ask(L("forest.red_holds_up_a_pok_ball")) ~= 1 then
         return decline()
     end
-    local won = duelRed("forest", forest:npc(actor:Inspect().object), "foughtRedForest", restore)
+    local won = duelRed("forest", forest:npc(actor:Inspect().object), restore)
     if won == nil then return decline() end
     if not won then return end
     Q.say(L("forest.red_tips_his_cap_to_you"))
