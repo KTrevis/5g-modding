@@ -185,7 +185,9 @@ class BlackContent(unittest.TestCase):
                     continue  # Intentional camera settings
                 if table == "unsellable_items" and file.parent.name == "quality-of-life":
                     rows = [line.partition("#")[0].strip() for line in (file.parent / name).read_text().splitlines()]
-                    self.assertEqual([row for row in rows if row], ["677 = 1"])  # Infinite Rare Candy
+                    self.assertEqual([row for row in rows if row], ["677 = 1"])
+                    self.assertGreaterEqual(677, len(list(members(BLACK / "a/0/2/4"))))
+                    self.assertTrue((file.parent / "a/0/2/4/677").is_file())
                     continue
                 self.assertEqual(file.parent.name, "kanto", file)
                 self.assertIn(table, {"kanto_centers", "map_markers", "kanto_rods", "kanto_weights", "kanto_shortcuts",
