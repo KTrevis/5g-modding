@@ -73,29 +73,17 @@ end
 -- The Y button code of the save points back at the item.
 assert(tables.item_shortcuts[tables.item_codes[ITEM]] == ITEM)
 
--- The item arrives once, with the Pokédex.
-frames(60)
-assert(not bag[ITEM])
+-- Neither a new Pokédex nor a reload should trigger the gift.
 assert(topics["navdex.item"] == tostring(ITEM))
 flags[POKEDEX] = 1
-topics["navdex.handover"] = tostring(zone)
 frames(200)
 assert(not bag[ITEM] and receipts == 0)
-bag[ITEM] = 1
-frames(2)
-topics["navdex.handover"] = nil
-emit("save.begin") emit("save.load") frames(60)
-assert(bag[ITEM] == 1 and receipts == 0)
--- An older save without the item or a pending scene gets the automatic gift.
-bag[ITEM], saved = nil, ""
-emit("save.load")
-frames(200)
-assert(bag[ITEM] == 1 and receipts == 1)
 emit("save.begin") emit("save.load") frames(200)
-assert(bag[ITEM] == 1 and receipts == 1)
-bag[ITEM] = 0 -- a lost copy comes back without a second announcement
+assert(not bag[ITEM] and receipts == 0)
+-- Existing owners can still use the item.
+bag[ITEM] = 1
 emit("save.load") frames(60)
-assert(bag[ITEM] == 1 and receipts == 1)
+assert(bag[ITEM] == 1 and receipts == 0)
 
 -- Slots of one species are merged and sorted by rate.
 local area = encounters.read()

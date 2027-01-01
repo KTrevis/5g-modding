@@ -2,6 +2,12 @@
   {
     "date": "2027-01-01",
     "changes": [
+      "Paused the NavDex gift so you can leave Oak's lab."
+    ]
+  },
+  {
+    "date": "2027-01-01",
+    "changes": [
       "NavDex was missing by mistake. It's now included.",
       "Retry rival battles after a loss.",
       "Lost Infinite Rare Candies return on save load."
@@ -27,14 +33,6 @@
     "changes": [
       "K5 now counts active games, including solo play.",
       "Play online together on web and native platforms."
-    ]
-  },
-  {
-    "date": "2026-12-31",
-    "changes": [
-      "Choose Italian in Options under Game > Language.",
-      "See translator credits when you select a language.",
-      "Fixed flashing dialogue and a crash during travel."
     ]
   }
 ]
