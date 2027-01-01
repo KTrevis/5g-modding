@@ -111,26 +111,31 @@ to retry an announcement.
 
 ## Build reuse
 
-The baseline job compares the tag with the commit in the signed production
-manifest. Its summary gives the release mode and reason. To force a full build
-for one tag, put `[force_full_rebuild]` in the release description before
-publication. The repository or production variable `FORCE_FULL_REBUILD=true`
-forces full builds until cleared.
+The baseline job compares the release commit with the signed production
+revision. Its summary lists the selected builds and previous downloads to reuse.
+The publisher checks the previous Latest tag against that revision, verifies
+the GitHub digests of reused installers and regenerates SHA256SUMS for all six.
+It preserves omitted targets in the signed manifest, including their application
+revisions. A production change after planning stops publication.
 
-- **Content** skips the shared native module and all six native builds.
-  The workflow authenticates the signed content bundle, checks the previous
-  Latest installers and checksums against GitHub digests, and copies them to
-  the new release. The updater keeps the existing native packages. New offline
-  installations still contain the last full build until they connect.
-  Publication stops if the production manifest changed since planning.
-- **Full** builds the shared native WASM once and authenticates it and the
-  offline bundle in each native job. Engine changes, incompatible packages,
-  missing commit history and unclassified paths select this mode.
+- Signed mod and map updates run no native jobs. Existing installers pick up
+  content changes when online.
+- An Android or iOS change builds that app. Shared mobile picker changes build
+  both. Linux changes build both architectures. Changes to the desktop updater
+  build Linux and macOS. Changes to the Windows host build Windows.
+- Windows ZIP assembly changes reuse the signed engine, bootstrap and UI
+  packages. The installer receives the current signed maps and scripts. The
+  release checks the ZIP for duplicate files and compares every map member.
+- Shared engine changes, unknown paths, incompatible clients or missing
+  history trigger a full build. Use `[force_full_rebuild]` in the release body
+  or `FORCE_FULL_REBUILD=true` to refresh every offline installer.
 
-Both modes run tests and rebuild the browser client and wiki. The content path
-accepts files listed in signed mod and map packages. The Kanto map archive
-also carries the original NavDex item artwork, record and text additions
-because installed clients only accept scripts and metadata in the NavDex package.
+The site and browser content are packaged every time. The web game module
+and shared native module can come from a successful release run at the exact
+production commit. The native module is authenticated for its original run
+and encrypted again for this run. Missing or expired artifacts trigger a
+source build of the required module. Browser import recipes are generated
+from the current checkout even when the game module is reused.
 
 The compiler cache contains ccache results and manifests. The module and web
 jobs also keep source parses keyed by parser code and input text. Each platform

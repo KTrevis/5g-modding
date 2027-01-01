@@ -52,7 +52,11 @@ jobs:
   baseline:
     needs: guard
     outputs:
-      mode: ${{ steps.plan.outputs.mode }}
+      platforms: ${{ steps.plan.outputs.platforms }}
+      reuse: ${{ steps.plan.outputs.reuse }}
+      repack: ${{ steps.plan.outputs.repack }}
+      base: ${{ steps.plan.outputs.base }}
+      web: ${{ steps.plan.outputs.web }}
       previous: ${{ steps.plan.outputs.previous }}
     runs-on: ubuntu-24.04
     environment: production
@@ -84,7 +88,7 @@ jobs:
 
   module:
     needs: baseline
-    if: needs.baseline.outputs.mode == 'full'
+    if: needs.baseline.outputs.platforms != '[]'
     runs-on: ubuntu-24.04
     environment: production
     steps:
@@ -101,7 +105,16 @@ jobs:
           scope: module
           key: ${{ secrets.KANTO_BUILD_KEY }}
           token: ${{ github.token }}
-      - run: python updates/ci_release.py module
+      - name: Prepare the shared native module
+        env:
+          BASE_SHA: ${{ needs.baseline.outputs.base }}
+          GH_TOKEN: ${{ github.token }}
+          KANTO_BUILD_KEY: ${{ secrets.KANTO_BUILD_KEY }}
+        run: |
+          if [[ -z "$BASE_SHA" ]] || ! python updates/ci_artifacts.py reuse module; then
+            unset GH_TOKEN KANTO_BUILD_KEY
+            python updates/ci_release.py module
+          fi
       - run: python updates/ci_artifacts.py pack module
         env:
           KANTO_BUILD_KEY: ${{ secrets.KANTO_BUILD_KEY }}
@@ -111,7 +124,7 @@ jobs:
           path: build-release/module.bin
           if-no-files-found: error
           compression-level: 0
-          retention-days: 2
+          retention-days: 7
       - uses: ./.github/actions/compiler-cache
         continue-on-error: true
         with:
@@ -121,11 +134,12 @@ jobs:
 
   native:
     needs: [baseline, module]
+    if: needs.baseline.outputs.platforms != '[]'
     environment: production
     strategy:
       fail-fast: false
       matrix:
-        platform: [windows, linux, linux-aarch64, android, macos, ios]
+        platform: ${{ fromJSON(needs.baseline.outputs.platforms) }}
     runs-on: ${{ (matrix.platform == 'macos' || matrix.platform == 'ios') && 'macos-15' || matrix.platform == 'linux-aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
@@ -189,7 +203,7 @@ jobs:
           save: 'true'
 
   web:
-    needs: guard
+    needs: baseline
     environment: production
     runs-on: ubuntu-24.04
     steps:
@@ -221,14 +235,24 @@ jobs:
           scope: web
           key: ${{ secrets.KANTO_BUILD_KEY }}
           token: ${{ github.token }}
+      - name: Prepare the browser module
+        env:
+          BASE_SHA: ${{ needs.baseline.outputs.base }}
+          REBUILD_WEB: ${{ needs.baseline.outputs.web }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$REBUILD_WEB" == 1 || -z "$BASE_SHA" ]] || ! python updates/ci_artifacts.py reuse web; then
+            unset GH_TOKEN
+            ./eidos/web/build.sh
+          fi
       - working-directory: wiki
-        run: npm run build:beta
+        run: npm run package:beta
       - uses: actions/upload-artifact@v4
         with:
           name: site
           path: wiki/dist-beta
           if-no-files-found: error
-          retention-days: 2
+          retention-days: 7
       - uses: ./.github/actions/compiler-cache
         continue-on-error: true
         with:
@@ -243,8 +267,8 @@ jobs:
     if: >-
       !cancelled() && needs.tests.result == 'success' && needs.baseline.result == 'success' &&
       needs.web.result == 'success' &&
-      ((needs.baseline.outputs.mode == 'full' && needs.native.result == 'success') ||
-       (needs.baseline.outputs.mode == 'content' && needs.native.result == 'skipped' && needs.baseline.outputs.previous != ''))
+      ((needs.baseline.outputs.platforms != '[]' && needs.native.result == 'success') ||
+       (needs.baseline.outputs.platforms == '[]' && needs.native.result == 'skipped' && needs.baseline.outputs.previous != ''))
     environment: production
     permissions:
       contents: write
@@ -257,29 +281,34 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install cryptography rich
-      - if: needs.baseline.outputs.mode == 'content'
+      - if: "!contains(fromJSON(needs.baseline.outputs.platforms), 'windows')"
         uses: actions/download-artifact@v4
         with:
           name: baseline
           path: build-release
-      - if: needs.baseline.outputs.mode == 'content'
+      - if: "!contains(fromJSON(needs.baseline.outputs.platforms), 'windows')"
         run: python updates/ci_artifacts.py unpack baseline
         env:
           KANTO_BUILD_KEY: ${{ secrets.KANTO_BUILD_KEY }}
-      - if: needs.baseline.outputs.mode == 'full'
+      - if: needs.baseline.outputs.platforms != '[]'
         uses: actions/download-artifact@v4
         with:
           pattern: native-*
           merge-multiple: true
           path: build-release/stage
-      - run: python updates/ci_release.py assemble ${{ needs.baseline.outputs.mode }}
+      - if: needs.baseline.outputs.reuse != '[]'
+        run: python scripts/release/upload reuse
+        env:
+          BASE_SHA: ${{ needs.baseline.outputs.base }}
+          REUSE_INSTALLERS: ${{ needs.baseline.outputs.reuse }}
+          GH_TOKEN: ${{ github.token }}
+      - run: python updates/ci_release.py assemble
         env:
           KANTO_CONFIG: ${{ secrets.KANTO_CONFIG }}
           KANTO_SIGNING_KEY: ${{ secrets.KANTO_SIGNING_KEY }}
-      - if: needs.baseline.outputs.mode == 'content'
-        run: python scripts/release/upload reuse
-        env:
-          GH_TOKEN: ${{ github.token }}
+          BUILD_PLATFORMS: ${{ needs.baseline.outputs.platforms }}
+          REPACK_WINDOWS: ${{ needs.baseline.outputs.repack }}
+          EXPECTED_MANIFEST: ${{ needs.baseline.outputs.previous }}
       - id: upload
         working-directory: build-release/stage/installers
         env:

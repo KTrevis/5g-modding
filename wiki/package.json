@@ -12,7 +12,8 @@
     "generate": "node scripts/encounters.mjs && node scripts/modding.mjs",
     "predev": "npm run generate",
     "prebuild": "npm run generate",
-    "build:beta": "cd .. && ./eidos/web/build.sh && python3 eidos/web/prepare_import.py && cd wiki && npm run generate && astro build --mode beta --outDir dist-beta && python3 scripts/package-beta.py && node scripts/check-beta.mjs"
+    "build:beta": "cd .. && ./eidos/web/build.sh && cd wiki && npm run package:beta",
+    "package:beta": "cd .. && python3 eidos/web/prepare_import.py && cd wiki && npm run generate && astro build --mode beta --outDir dist-beta && python3 scripts/package-beta.py && node scripts/check-beta.mjs"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.4.0",

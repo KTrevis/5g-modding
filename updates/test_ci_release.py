@@ -155,16 +155,161 @@ class HostedRelease(unittest.TestCase):
         allowed = ["mods/kanto/tests/firered/collect.lua", "updates/mods.txt", "mods/navdex/eidos_mod.json", "mods/navdex/main.lua",
                    "mods/navdex/a/0/2/4/676", "mods/kanto/main.lua", "wiki/src/content/docs/navdex.md"]
         with patch.object(ci_release.native, "resources", return_value=[]):
-            self.assertIsNone(ci_release.rebuild_reason(old, new, allowed))
+            self.assertEqual(ci_release.affected(old, new, allowed), set())
             legacy = dict(old, desktop={"linux-x86_64": {}, "macos-arm64": {}})
-            self.assertTrue(ci_release.rebuild_reason(legacy, new, allowed))
+            self.assertTrue(ci_release.affected(legacy, new, allowed))
             for path in ["eidos/main.c", "updates/core/src/lib.rs", "updates/engine.json",
                          "mods/kanto/profile-defaults.ini", "mods/navdex/a/0/2/4/677", "unknown"]:
-                self.assertTrue(ci_release.rebuild_reason(old, new, allowed + [path]), path)
-            self.assertTrue(ci_release.rebuild_reason(old, dict(new, min_engine=7), allowed))
-            self.assertTrue(ci_release.rebuild_reason(dict(old, desktop={}), new, allowed))
+                self.assertTrue(ci_release.affected(old, new, allowed + [path]), path)
+            self.assertTrue(ci_release.affected(old, dict(new, min_engine=7), allowed))
+            self.assertTrue(ci_release.affected(dict(old, desktop={}), new, allowed))
         with patch.object(ci_release.native, "resources", return_value=[(None, "mods/navdex/profile-defaults.ini")]):
-            self.assertTrue(ci_release.rebuild_reason(old, new, allowed))
+            self.assertTrue(ci_release.affected(old, new, allowed))
+
+    @patch.dict(os.environ, GITHUB_REPOSITORY="owner/game", GITHUB_RUN_ID="42", GITHUB_SHA="b"*40,
+                KANTO_BUILD_KEY=base64.b64encode(bytes(32)).decode())
+    def test_module_reuse_checks_prior_run_and_rebinds_to_current_run(self):
+        base = "a"*40
+        wasm = bytes.fromhex("0061736d01000000") + b"fixture"
+        blob = ci_artifacts.transfer(wasm, f"module/41/{base}")
+
+        def download(args, **kwargs):
+            (Path(args[-1]) / "module.bin").write_bytes(blob)
+
+        with patch("subprocess.run", side_effect=download), patch("subprocess.check_output", return_value="41") as runs:
+            ci_artifacts.reuse_module(self.root, "module", base)
+            self.assertIn("head_sha=" + base, runs.call_args.args[0][2])
+            ci_artifacts.intermediate(self.root, "module", restore=False)
+            path = self.root / "build/eidos/module/eidos_boot.wasm"
+            path.unlink()
+            ci_artifacts.intermediate(self.root, "module", restore=True)
+            self.assertEqual(path.read_bytes(), wasm)
+            runs.return_value = "40"
+            with self.assertRaises(InvalidTag):
+                ci_artifacts.reuse_module(self.root, "module", base)
+            runs.return_value = ""
+            with self.assertRaisesRegex(ValueError, "No matching"):
+                ci_artifacts.reuse_module(self.root, "module", base)
+
+    def test_matrix_and_reuse_are_complementary(self):
+        import json
+        out = self.root / "output"
+        base = "a" * 40
+        with (patch.dict(os.environ, GITHUB_OUTPUT=str(out), GITHUB_STEP_SUMMARY=str(self.root / "summary")),
+              patch.object(ci_release, "signing_key"), patch.object(release, "build"),
+              patch.object(ci_release.native, "bundle"), patch.object(ci_release, "plan") as plan):
+            for builds in (set(), {"windows-zip"}, {"ios", "android"}, {"linux", "windows-zip"}, ci_release.FULL):
+                out.write_text("")
+                plan.return_value = builds, base, "b" * 64
+                ci_release.baseline({"relay_port": 443})
+                fields = dict(line.split("=", 1) for line in out.read_text().splitlines())
+                platforms = json.loads(fields["platforms"])
+                self.assertEqual(set(platforms), builds.intersection(ci_release.PLATFORMS))
+                self.assertEqual(fields["repack"], str(int("windows-zip" in builds)))
+                self.assertEqual(fields["web"], str(int("web" in builds)))
+                self.assertEqual(set(json.loads(fields["reuse"])), {
+                    name for target, name in ci_release.PLATFORMS.items() if target not in builds})
+                self.assertEqual(fields["base"], "" if builds == ci_release.FULL else base)
+
+    def test_platform_selection(self):
+        new = dict(mods=[], min_engine=6, packages={})
+        old = dict(new, mods_git="a" * 40, packages={"engine": {"engine_version": 6}},
+                   android=True, windows_bootstrap=True, windows_assets=True, windows_ui=True,
+                   desktop=dict.fromkeys(ci_release.DESKTOP.values()))
+        for paths, expected in [
+            (["eidos/android/app/build.gradle"], {"android"}),
+            (["eidos/ios/build.py", "eidos/host/ios_view.m"], {"ios"}),
+            (["eidos/host/pick_mobile.c"], {"android", "ios"}),
+            (["eidos/host/switch2_apple.m"], {"macos", "ios"}),
+            (["eidos/install/picker_mac.m"], {"macos"}),
+            (["eidos/host/nintendo/src/usb.rs"], {"windows", "linux", "linux-aarch64"}),
+            (["eidos/linux/build.py"], {"linux", "linux-aarch64"}),
+            (["updates/core/src/desktop.rs"], {"linux", "linux-aarch64", "macos"}),
+            (["updates/bootstrap.c", "eidos/ios/Info.plist.in"], {"windows", "ios"}),
+            (["eidos/web/save.c"], {"web"}),
+            (["eidos/web/player.js", "wiki/package.json"], set()),
+            (["updates/core/src/lib.rs"], set(ci_release.PLATFORMS)),
+            (["eidos/engine/shared.c"], ci_release.FULL),
+            (["unknown", "eidos/host/kanto_win.c"], ci_release.FULL),
+        ]:
+            with self.subTest(paths=paths):
+                self.assertEqual(ci_release.affected(old, new, paths), expected)
+        with patch.object(ci_release, "script_targets", return_value={"windows-zip"}):
+            paths = ["updates/windows.py", "updates/native.py", "updates/release.py",
+                     "mods/navdex/tools/item.py"]
+            self.assertEqual(ci_release.affected(old, new, paths), {"windows-zip"})
+            self.assertEqual(ci_release.affected(old, new, paths + ["updates/bootstrap.c"]), {"windows"})
+            self.assertEqual(ci_release.affected(old, new, paths + ["eidos/ios/build.py"]), {"windows-zip", "ios"})
+
+    def test_runtime_changes_are_distinct_from_compiler_changes(self):
+        path = self.root / "updates/windows.py"
+        path.parent.mkdir()
+        before = b"def engine(): return 1\ndef write_runtime(): return 2\n"
+        with patch.object(ci_release, "ROOT", self.root), patch("subprocess.check_output", return_value=before):
+            path.write_bytes(before.replace(b"return 2", b"return 3"))
+            functions = {"write_runtime": {"windows-zip"}}
+            self.assertEqual(ci_release.script_targets("old", "updates/windows.py", functions), {"windows-zip"})
+            path.write_bytes(before.replace(b"return 1", b"return 3"))
+            self.assertEqual(ci_release.script_targets("old", "updates/windows.py", functions), {"windows"})
+
+    def test_repack_uses_signed_binaries_without_building(self):
+        for name in ["eidos.exe", "SDL3.dll", "launcher.dll"]:
+            (self.root / name).write_bytes(b"fixture")
+        old = release.build(self.root, self.server, self.key, ["navdex"])
+        old["windows_bootstrap"] = release.package(self.server, {"eidos.exe": b"MZfixture"})
+        old["windows_assets"] = release.package(self.server, {"mods/kanto/profile-defaults.ini": b"data"})
+        release.write_manifest(self.server, self.key, old)
+        expected = hashlib.sha256((self.server / "manifest.json").read_bytes()).hexdigest()
+        data = release.build(None, self.public, self.key, ["navdex"])
+        installer = self.root / "windows.zip"
+        with zipfile.ZipFile(installer, "w") as archive:
+            for name in ("Yoga", "Lua.html", "SDL3.txt"):
+                archive.writestr("K5/licenses/" + name, b"license")
+            archive.writestr("K5/tools/game.exe", b"stale")
+        with (patch.multiple(ci_release, PUBLIC=self.public, FILES=self.root),
+              patch("release.windows_tools", side_effect=AssertionError),
+              patch("windows.engine", side_effect=AssertionError),
+              patch.dict(os.environ, EXPECTED_MANIFEST="0" * 64)):
+            with self.assertRaisesRegex(ValueError, "Production changed"):
+                ci_release.repack_windows(self.key, data, self.server.as_uri())
+            os.environ["EXPECTED_MANIFEST"] = expected
+            ci_release.repack_windows(self.key, data, self.server.as_uri())
+            with zipfile.ZipFile(installer) as z:
+                self.assertEqual(z.read("K5/tools/game.exe"), b"fixture")
+                self.assertEqual(z.read("K5/eidos.exe"), b"MZfixture")
+                self.assertEqual(z.read("K5/tools/ui/launcher.dll"), b"fixture")
+                self.assertEqual(release.verify(z.read("K5/tools/installed.json"), self.key.public_key()), data)
+            (self.server / (old["windows_ui"]["sha256"] + ".zip")).write_bytes(b"damaged")
+            with self.assertRaisesRegex(ValueError, "Damaged"):
+                ci_release.repack_windows(self.key, data, self.server.as_uri())
+
+    def test_partial_release_keeps_omitted_platforms(self):
+        import json
+        for name in ["eidos.exe", "SDL3.dll", "launcher.dll"]:
+            (self.root / name).write_bytes(b"fixture")
+        old = release.build(self.root, self.server, self.key, ["navdex"])
+        old["android"] = dict(release.package(self.server, {"Kanto.apk": b"old"}), version=500, certificate="ab"*32)
+        old["desktop"] = {"linux-aarch64": dict(release.package(self.server, {"Kanto.AppImage": b"arm"}),
+                                                revision=old["revision"])}
+        release.write_manifest(self.server, self.key, old)
+        digest = hashlib.sha256((self.server / "manifest.json").read_bytes()).hexdigest()
+        data = release.build(None, self.public, self.key, ["navdex"])
+        with zipfile.ZipFile(self.root / "onboarding.zip", "w") as archive:
+            for path in self.public.iterdir():
+                archive.write(path, path.name)
+        image = dict(release.package(self.public, {"Kanto.AppImage": b"x86"}), revision=data["revision"])
+        (self.root / "linux.json").write_text(json.dumps({"linux-x86_64": image}))
+        with (patch.dict(os.environ, GITHUB_SHA=data["mods_git"]),
+              patch.multiple(ci_release, PUBLIC=self.public, OUT=self.root, STAGE=self.root)):
+            ci_release.assemble(self.key, ["linux"])
+        partial = release.verify((self.public / "manifest.json").read_bytes(), self.key.public_key())
+        self.assertEqual(partial["desktop"], {"linux-x86_64": image})
+        publish = runpy.run_path(str(SCRIPTS / "deploy"))["publish"]
+        publish(self.remote, self.public, partial, self.key, None, Mock(), restricted=True, expected_manifest=digest)
+        live = release.verify((self.server / "manifest.json").read_bytes(), self.key.public_key())
+        self.assertEqual(live["desktop"], {**old["desktop"], "linux-x86_64": image})
+        self.assertEqual(live["android"], old["android"])
+        self.assertEqual(live["packages"]["engine"], old["packages"]["engine"])
 
     def test_plan_uses_signed_production_revision(self):
         event = self.root / "event.json"
@@ -176,14 +321,14 @@ class HostedRelease(unittest.TestCase):
         config = {"channel": {"url": self.server.as_uri()}}
         with patch.dict(os.environ, GITHUB_EVENT_PATH=str(event), FORCE_FULL_REBUILD="", GITHUB_SHA=new["mods_git"]), \
                 patch("subprocess.run") as ancestor, patch("subprocess.check_output", return_value=b"mods/navdex/main.lua\0"), \
-                patch.object(ci_release, "rebuild_reason", return_value=None) as policy:
-            mode, _, digest = ci_release.plan(config, new, self.key)
-            self.assertEqual(mode, "content")
+                patch.object(ci_release, "affected", return_value=set()) as policy:
+            builds, _, digest = ci_release.plan(config, new, self.key)
+            self.assertEqual(builds, set())
             self.assertEqual(digest, hashlib.sha256((self.server / "manifest.json").read_bytes()).hexdigest())
             self.assertIn(old["mods_git"], ancestor.call_args.args[0])
             policy.assert_called_once_with(old, new, ["mods/navdex/main.lua"])
             ancestor.side_effect = subprocess.CalledProcessError(1, "git")
-            self.assertEqual(ci_release.plan(config, new, self.key)[0], "full")
+            self.assertEqual(ci_release.plan(config, new, self.key)[0], ci_release.FULL)
 
     def test_manual_override_and_missing_baseline(self):
         event = self.root / "event.json"
@@ -191,10 +336,10 @@ class HostedRelease(unittest.TestCase):
         with patch.dict(os.environ, GITHUB_EVENT_PATH=str(event), FORCE_FULL_REBUILD=""), \
                 patch.object(ci_release, "urlopen", side_effect=OSError) as request:
             event.write_text('{"release":{"body":"[force_full_rebuild]"}}')
-            self.assertEqual(ci_release.plan(config, {}, self.key)[0], "full")
+            self.assertEqual(ci_release.plan(config, {}, self.key)[0], ci_release.FULL)
             request.assert_not_called()
             event.write_text('{"release":{"body":null}}')
-            self.assertEqual(ci_release.plan(config, {}, self.key)[0], "full")
+            self.assertEqual(ci_release.plan(config, {}, self.key)[0], ci_release.FULL)
             request.assert_called_once()
 
     def test_navdex_resources(self):
@@ -219,7 +364,7 @@ class HostedRelease(unittest.TestCase):
                 archive.write(path, path.name)
         with patch.dict(os.environ, GITHUB_SHA=data["mods_git"]), \
                 patch.multiple(ci_release, PUBLIC=self.public, OUT=self.root):
-            ci_release.assemble(self.key, False)
+            ci_release.assemble(self.key, [])
         self.assertEqual(release.verify((self.public / "manifest.json").read_bytes(), self.key.public_key()), data)
         publish = runpy.run_path(str(SCRIPTS / "deploy"))["publish"]
         with self.assertRaisesRegex(ValueError, "Production changed"):
@@ -232,15 +377,19 @@ class HostedRelease(unittest.TestCase):
         files = ci_release.NAMES + ["SHA256SUMS"]
         assets = [dict(name=name, digest="sha256:" + hashlib.sha256(name.encode()).hexdigest(),
                        state="uploaded", size=len(name)) for name in files]
-        previous = dict(tag_name="v1.0", assets=assets, draft=False, prerelease=False)
+        previous = dict(tag_name="v1.0", assets=assets, draft=False, prerelease=False, sha="a"*40)
         with contextlib.chdir(self.root), patch.dict(reuse.__globals__, api=lambda _: previous), \
-                patch("subprocess.run"):
+                patch("subprocess.run") as download:
             folder = Path("build-release/stage/installers")
             folder.mkdir(parents=True)
             for name in files:
                 (folder / name).write_bytes(name.encode())
             reuse()
             (folder / "ios.ipa").write_bytes(b"changed")
+            reuse(["windows.zip"])
+            with self.assertRaisesRegex(ValueError, "production commit"):
+                reuse(["windows.zip"], "b" * 40)
+            self.assertNotIn("ios.ipa", download.call_args.args[0])
             with self.assertRaisesRegex(ValueError, "differ"):
                 reuse()
 
@@ -403,13 +552,13 @@ class HostedRelease(unittest.TestCase):
             (self.root / (kind + ".json")).write_text(json.dumps({target: pkg}))
         with patch.multiple(ci_release, PUBLIC=self.public, FILES=self.root, STAGE=self.root), \
                 patch.dict(os.environ, GITHUB_SHA=data["mods_git"]):
-            ci_release.assemble(self.key, True)
+            ci_release.assemble(self.key, list(ci_release.PLATFORMS))
             signed = release.verify((self.public / "manifest.json").read_bytes(), self.key.public_key())
             self.assertEqual(signed["android"], android)
             self.assertEqual(set(signed["desktop"]), {"macos-arm64", "linux-x86_64", "linux-aarch64"})
             (self.public / (android["sha256"] + ".zip")).write_bytes(b"invalid")
             with self.assertRaisesRegex(ValueError, "Damaged"):
-                ci_release.assemble(self.key, True)
+                ci_release.assemble(self.key, list(ci_release.PLATFORMS))
 
     def test_environment_scope(self):
         import json
