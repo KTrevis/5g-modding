@@ -31,6 +31,15 @@ void __wrap_eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
 #include <SDL3/SDL.h>
 
 // Use SDL's own layout and constants for events delivered by the web worker.
+__attribute__((export_name("web_key")))
+void web_key(SDL_Event *e, int scancode, int down)
+{
+    SDL_zero(*e);
+    e->type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+    e->key.scancode = (SDL_Scancode)scancode;
+    e->key.down = down != 0;
+}
+
 __attribute__((export_name("web_pointer")))
 int web_pointer(SDL_Event *e, int kind, int finger, int id, int button,
                 float x, float y, int w, int h)

@@ -50,22 +50,19 @@ function startGame() {
     canvas = document.querySelector("canvas");
   const stats = document.querySelector("#stats");
   const storage = document.querySelector("#storage");
-  const lines = [],
-    keys = {
-      KeyX: 27,
-      KeyS: 22,
-      KeyA: 4,
-      KeyQ: 20,
-      KeyE: 8,
-      Tab: 43,
-      Backspace: 42,
-      KeyZ: 29,
-      Enter: 40,
-      ArrowRight: 79,
-      ArrowLeft: 80,
-      ArrowDown: 81,
-      ArrowUp: 82,
-    };
+  const lines = [];
+  // Physical positions, as in SDL. Include unbound keys for Options → Controls.
+  const keys = {
+    Enter: 40, Escape: 41, Backspace: 42, Tab: 43, Space: 44,
+    Minus: 45, Equal: 46, BracketLeft: 47, BracketRight: 48, Backslash: 49,
+    Semicolon: 51, Quote: 52, Backquote: 53, Comma: 54, Period: 55, Slash: 56,
+    Insert: 73, Home: 74, PageUp: 75, Delete: 76, End: 77, PageDown: 78,
+    ArrowRight: 79, ArrowLeft: 80, ArrowDown: 81, ArrowUp: 82,
+    ShiftLeft: 225, ShiftRight: 229,
+  };
+  for (let i = 0; i < 26; i++) keys["Key" + String.fromCharCode(65 + i)] = 4 + i;
+  for (let i = 0; i < 10; i++) keys["Digit" + ((i + 1) % 10)] = 30 + i;
+  const heldKeys = new Set();
   let context,
     nextTime = 0;
   // A game input unlocks Web Audio. Eidos already applies the master gain.
@@ -126,10 +123,29 @@ function startGame() {
       storage.textContent = "";
     note(message);
   }
+  async function clipboard(request) {
+    let result = null;
+    try {
+      if (document.hasFocus() && navigator.userActivation?.isActive !== false) {
+        if (request.read) {
+          const text = await navigator.clipboard.readText();
+          // Keep unrelated large clipboard contents out of the game worker.
+          if (text.length < request.read) result = text;
+        } else {
+          await navigator.clipboard.writeText(request.write);
+          result = true;
+        }
+      }
+    } catch {
+      // Permission denied or unavailable. Leave manual entry usable.
+    }
+    worker.postMessage({ clipboardResult: result });
+  }
   worker.onerror = (e) => stopped(e.message);
   worker.onmessage = ({ data }) => {
     if (typeof data === "string") return note(data);
     if (data.fatal) return stopped(data.fatal);
+    if (data.clipboard) return clipboard(data.clipboard);
     if (data.save) {
       storage.textContent = startButton
         ? data.save
@@ -155,34 +171,29 @@ function startGame() {
     }
     stats.textContent = `${data.walking ? "Auto · " : ""}${data.scene} ${data.position} · ${data.label} · Frame ${frame} · ${w}×${h} · ${rate} presents/s · SDL keys ${input || "–"}`;
   };
-  for (const type of ["keydown", "keyup"])
-    addEventListener(type, (e) => {
-      if (
-        startButton &&
-        (e.metaKey ||
-          e.ctrlKey ||
-          e.altKey ||
-          e.code === "Tab" ||
-          (e.target.closest?.("button, a") && e.key === "Enter"))
-      )
-        return;
-      if (type === "keydown" && !e.repeat && (typing || keys[e.code]))
-        unlockAudio();
-      if (
-        typing &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")
-      ) {
-        e.preventDefault();
-        if (type === "keydown") worker.postMessage({ text: e.key });
-        return;
-      }
-      if (keys[e.code]) {
-        e.preventDefault();
-        worker.postMessage([keys[e.code], type === "keydown"]);
-      }
-    });
+  addEventListener("keydown", (e) => {
+    if (
+      e.metaKey || e.ctrlKey || e.altKey ||
+      (startButton && e.code === "Tab") ||
+      (e.target.closest?.("button, a") && (e.key === "Enter" || e.code === "Space"))
+    ) return;
+    const code = keys[e.code];
+    if (!e.repeat && (typing || code)) unlockAudio();
+    if (typing && (e.key.length === 1 || e.key === "Enter" || e.key === "Backspace")) {
+      e.preventDefault();
+      worker.postMessage({ text: e.key });
+    } else if (code) {
+      e.preventDefault();
+      if (e.repeat || heldKeys.has(code)) return;
+      heldKeys.add(code);
+      worker.postMessage([code, true]);
+    }
+  });
+  // Modifiers, focus and text mode may have changed since the press.
+  addEventListener("keyup", (e) => {
+    const code = keys[e.code];
+    if (heldKeys.delete(code)) worker.postMessage([code, false]);
+  });
   // Map CSS coordinates to the current renderer's pixels, including after
   // a resize. Capture each contact so releasing outside stops movement.
   const active = new Map();
@@ -258,6 +269,7 @@ function startGame() {
   onblur = () => {
     for (const p of active.values()) pointer({ ...p, kind: 2 });
     active.clear();
+    heldKeys.clear();
     worker.postMessage([0, false]);
   };
 

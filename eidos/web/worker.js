@@ -560,6 +560,17 @@ function relaySockets() {
   };
 }
 
+// Only the document can access the clipboard. Suspend the calling game
+// action until it succeeds or the browser declines the request.
+let clipboardReply;
+function clipboard(request) {
+  if (clipboardReply) return null;
+  return new Promise((resolve) => {
+    clipboardReply = resolve;
+    postMessage({ clipboard: request });
+  });
+}
+
 // JSPI preserves the Wasm call stack. Eidos uses a separate linear stack
 // per fiber, so restore its exported stack pointer before resuming.
 function fibers() {
@@ -616,7 +627,15 @@ function fibers() {
       return 0;
     },
     ...relaySockets(),
-    clipboard_get: () => -1,
+    clipboard_get: suspend(async (out, size) => {
+      if (!out || size < 2) return -1;
+      const text = await clipboard({ read: size });
+      if (!text || text.includes("\0") || enc.encode(text).length >= size)
+        return -1;
+      refresh();
+      copy(out, text);
+      return 0;
+    }),
   };
 }
 
@@ -631,6 +650,7 @@ let pendingSize;
 const width = 512,
   height = 384;
 const textQueue = [],
+  keyEvents = [],
   events = [];
 let textMode = false,
   holdWorld = false,
@@ -823,6 +843,17 @@ function sdl(report, flush, gpu) {
   const textures = new Map();
   const drawn = [];
   const keyNames = new Map();
+  const names = {
+    40: "Return", 41: "Escape", 42: "Backspace", 43: "Tab", 44: "Space",
+    45: "-", 46: "=", 47: "[", 48: "]", 49: "\\", 51: ";", 52: "'",
+    53: "`", 54: ",", 55: ".", 56: "/",
+    73: "Insert", 74: "Home", 75: "PageUp", 76: "Delete", 77: "End",
+    78: "PageDown", 79: "Right", 80: "Left", 81: "Down", 82: "Up",
+    225: "Left Shift", 229: "Right Shift",
+  };
+  for (let i = 0; i < 26; i++) names[4 + i] = String.fromCharCode(65 + i);
+  for (let i = 0; i < 10; i++) names[30 + i] = String((i + 1) % 10);
+  const codes = new Map(Object.entries(names).map(([k, v]) => [v, Number(k)]));
   let keyboard,
     software,
     frame = 0,
@@ -891,16 +922,21 @@ function sdl(report, flush, gpu) {
     // WAMR checks the return code before creating a threaded timer.
     os_cond_init: () => -1,
     os_cond_destroy: () => -1,
+    SDL_SetClipboardText: suspend(async (p) => {
+      refresh();
+      return (await clipboard({ write: str(p) })) ? 1 : 0;
+    }),
     SDL_GetScancodeName(code) {
-      if (code < 4 || code > 29) return 0;
+      const name = names[code];
+      if (!name) return 0;
       if (!keyNames.has(code)) {
-        const p = alloc(2);
-        copy(p, String.fromCharCode(65 + code - 4));
+        const p = alloc(name.length + 1);
+        copy(p, name);
         keyNames.set(code, p);
       }
       return keyNames.get(code);
     },
-    SDL_GetScancodeFromName: (p) => (str(p) === "Return" ? 40 : 0),
+    SDL_GetScancodeFromName: (p) => codes.get(str(p)) ?? 0,
     SDL_StartTextInput() {
       keys.clear();
       tapped.clear();
@@ -929,13 +965,17 @@ function sdl(report, flush, gpu) {
         mem.set(events.shift(), p);
         return 1;
       }
+      if (p && keyEvents.length) {
+        const [code, down] = keyEvents.shift();
+        game.web_key(p, code, down);
+        return 1;
+      }
       if (!textMode || !textQueue.length || !p) return 0;
       const key = textQueue.shift();
-      mem.fill(0, p, p + 128);
       if (key === "Enter" || key === "Backspace") {
-        put(p, 0x300);
-        put(p + 24, key === "Enter" ? 40 : 42);
+        game.web_key(p, key === "Enter" ? 40 : 42, true);
       } else {
+        mem.fill(0, p, p + 128);
         put(p, 0x303);
         put(p + 20, p + 64);
         copy(p + 64, key);
@@ -1104,7 +1144,10 @@ onmessage = ({ data }) => {
   if (typeof data === "string") boot(data).catch(fail);
   else if (data.size) pendingSize = data.size;
   else if ("playing" in data) playing = data.playing;
-  else if (data.pointer) {
+  else if ("clipboardResult" in data) {
+    clipboardReply?.(data.clipboardResult);
+    clipboardReply = null;
+  } else if (data.pointer) {
     const p = data.pointer;
     if (waypoint >= 0) {
       if (p.kind !== 0 || !position) return;
@@ -1120,8 +1163,14 @@ onmessage = ({ data }) => {
   } else if (!data[0]) {
     keys.clear();
     tapped.clear();
-  } else if (data[1]) {
-    keys.add(data[0]);
-    tapped.add(data[0]);
-  } else keys.delete(data[0]);
+    keyEvents.length = 0;
+  } else {
+    const [code, down] = data;
+    if (keys.has(code) === down) return;
+    keyEvents.push(data);
+    if (down) {
+      keys.add(code);
+      tapped.add(code);
+    } else keys.delete(code);
+  }
 };
