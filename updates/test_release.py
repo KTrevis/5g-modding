@@ -657,6 +657,16 @@ class UpdateTests(unittest.TestCase):
             self.assertIn(f"mods/quality-of-life/a/0/0/2/{bank}.msg", files)
         source = release.sources(release.ROOT / "mods/quality-of-life")
         self.assertIn("mods/quality-of-life/eidos/tables/reusable_items.txt", source)
+        self.assertIn("quality-of-life", release.DEFAULT_MODS)
+        release.build(None, self.public, self.key, ["quality-of-life"])
+        client.update(self.root)
+        for name in ("main.lua", "eidos_mod.json", "unsellable_items.txt"):
+            installed = self.root / ".mods/quality-of-life" / name
+            self.assertEqual(installed.read_bytes(), source[f"mods/quality-of-life/{name}"])
+        meta = json.loads(source["mods/quality-of-life/eidos_mod.json"])
+        self.assertIn("unsellable_items unsellable_items.txt", meta["tables"])
+        rows = source["mods/quality-of-life/unsellable_items.txt"].decode().splitlines()
+        self.assertEqual([r for r in rows if r and not r.startswith("#")], ["677 = 1"])
 
     def test_real_mod_set(self):
         self.write("eidos.exe", b"fixture")

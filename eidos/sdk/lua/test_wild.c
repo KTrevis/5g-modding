@@ -309,6 +309,21 @@ u32 MISC_SubMoney(struct MiscSave *m, u32 n) { CHECK(m); return money -= n; }
 u32 POKEPARTY_GetCapacity(const struct Party *p) { CHECK(p); return 6; }
 struct SodateyaWork { struct PokemonParam held; int count, gained; };
 static struct SodateyaWork care;
+static struct PokemonParam second_boarder;
+struct BoxPokemon { u16 item; };
+static struct BoxPokemon empty_box, last_slot;
+static int unavailable_box;
+struct BoxPokemon *BOX_SAVEDATA_GetPokemon(struct GameData *data, u32 box, u32 pos)
+{
+    CHECK(data && box < 24 && pos < 30);
+    if (unavailable_box) return NULL;
+    return box == 23 && pos == 29 ? &last_slot : &empty_box;
+}
+u32 POKE_TOOL_GetBoxValue(struct BoxPokemon *mon, u32 field, u32 arg)
+{
+    CHECK(!arg && (field == BW_MON_FIELD_SPECIES || field == BW_MON_FIELD_ITEM));
+    return field == BW_MON_FIELD_ITEM ? mon->item : mon->item != 0;
+}
 struct SodateyaWork *ov021_FIELDMAP_GetSodateya(struct FieldMap *map)
 {
     CHECK(map == gs->field);
@@ -317,8 +332,8 @@ struct SodateyaWork *ov021_FIELDMAP_GetSodateya(struct FieldMap *map)
 int ov021_SODATEYA_GetPokemonCount(struct SodateyaWork *w) { return w->count; }
 struct PokemonParam *ov021_SODATEYA_GetPokemon(struct SodateyaWork *w, u32 i)
 {
-    CHECK(i == 0 && w->count == 1);
-    return &w->held;
+    CHECK(i < (u32)w->count && i < 2);
+    return i ? &second_boarder : &w->held;
 }
 int ov021_SODATEYA_GetCurrentLevel(struct SodateyaWork *w, u32 i) { CHECK(!i); return w->held.level + w->gained; }
 int ov021_SODATEYA_GetLevelsGained(struct SodateyaWork *w, int i) { CHECK(!i); return w->gained; }
@@ -577,6 +592,32 @@ static void egg_rolls(void)
     CHECK(!bw_limits_apply() && bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) == 677);
     CHECK(bw_item_reusable(677) && !bw_item_reusable(50) && !bw_item_reusable(678));
     CHECK(bw_mod_loader_load_all() == 1);
+    CHECK(bw_mod_table_overlay("unsellable_items", 677, 0) == 1);
+    CHECK(!bw_mod_table_overlay("unsellable_items", 50, 0));
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.GetInventory():IsHeld(677) == nil)"));
+    bw_dsref__GameSystemGlobal = &gs;
+    gs->field = gs;
+    bw_mod_state_set_game_data(gs);
+    bw_mod_state_set_field_player(gs);
+    members = 1;
+    slot.item = 677;
+    const char *held = "assert(Mod.Game.GetInventory():IsHeld(677) == true)";
+    CHECK(bw_lua_eval(0, held));
+    slot.item = 50;
+    care.count = 2;
+    second_boarder.item = 677;
+    CHECK(bw_lua_eval(0, held));
+    care.count = 0;
+    last_slot.item = 677;
+    CHECK(bw_lua_eval(0, held));
+    last_slot.item = 0;
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.GetInventory():IsHeld(677) == false)"));
+    unavailable_box = 1;
+    CHECK(bw_lua_eval(0, "assert(Mod.Game.GetInventory():IsHeld(677) == nil)"));
+    unavailable_box = members = slot.item = 0;
+    bw_mod_state_set_field_player(NULL);
+    bw_mod_state_set_game_data(NULL);
+    bw_dsref__GameSystemGlobal = gs->field = NULL;
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 5);
     CHECK(bw_egg_shiny_roll(parents, b.ot, 3, 3) == 0);
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);

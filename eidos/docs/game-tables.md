@@ -67,6 +67,14 @@ The party screen applies the usual eligibility checks and effects.
 Giving the item to a Pokémon still moves it out of the Bag. The flag
 does not affect battle use, selling, discarding or script removals.
 
+## unsellable_items
+
+Declare a table in the mod manifest, for example
+`"tables": ["unsellable_items unsellable_items.txt"]`. In that file,
+`677 = 1` makes the shop refuse item 677 before asking for a quantity.
+Missing or zero entries keep the usual price and key item checks.
+This table does not change item use, giving or discarding.
+
 ## item_icons.txt
 
 Maps each item's bag icon to its tile member and palette member in a/0/2/5.

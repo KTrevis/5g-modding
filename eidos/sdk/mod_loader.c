@@ -1334,6 +1334,10 @@ static int lua_service(BwModLoaderMod *m, int id, BwLuaRequest *r, char *bytes)
         m->field.move_reminder = r->args[0] == 1;
         r->result = 1;
         return 1;
+    case LUA_ITEM_HELD:
+        if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST)) return 0;
+        r->result = bw_lua_item_held((u16)r->args[0]);
+        return r->result >= 0;
     case LUA_ITEM_REMOVE:
         if (r->args[0] < 1 || r->args[0] > bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) ||
             r->args[1] < 1 || r->args[1] > 65535) return 0;

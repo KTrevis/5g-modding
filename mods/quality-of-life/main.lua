@@ -11,14 +11,14 @@ if Mod.Settings.masuda ~= false then
     end)
 end
 
--- Keep the original delivery marker for existing saves. Only a successful
--- removal by this option makes a delivered candy eligible for another grant.
+-- Older saves keep the delivery marker even after a sale. Reconcile it
+-- with the bag and all possible holders once per load.
 local enabled = Mod.Settings.infiniteCandy
 local G = Mod.Game
 local function restore(fresh)
     local data = fresh and "" or Mod.Storage.Load()
     Mod.Session.candyState = data
-    Mod.Session.pendingCandy = enabled and (data == "" or data == "removed")
+    Mod.Session.pendingCandy = enabled and (data == "" or data == "removed" or data == "677")
         or (not enabled and data == "677")
 end
 Mod.On("game.new", function() restore(true) end)
@@ -34,6 +34,17 @@ Mod.OnFrame(function()
     local count = bag:Count(CANDY)
     -- A held or stored candy may return to the bag later.
     if not count or (not enabled and count == 0) then return end
+    if enabled and count == 0 then
+        -- Older engines cannot rule out a holder. Never guess.
+        if not bag.IsHeld then return end
+        local held = bag:IsHeld(CANDY)
+        if held == nil then return end
+        if held then
+            Mod.Session.candyState = "677"
+            Mod.Session.pendingCandy = false
+            return
+        end
+    end
     if not Mod.SceneLock(true) then return end
     Mod.SceneLock(false)
     if enabled then

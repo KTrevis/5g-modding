@@ -384,6 +384,11 @@ function bag:Count(id)
     if n and n >= 0 then return n end
     return nil
 end
+function bag:IsHeld(id)
+    local held = sdk.ItemHeld(id)
+    if held ~= nil then return held == 1 end
+    return nil
+end
 function bag:Add(id, count) return sdk.ItemAdd(id, count or 1) == 0 end
 function bag:Remove(id, count) return sdk.ItemRemove(id, count or 1) == 1 end
 function game.GetInventory() return bag end

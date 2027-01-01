@@ -2796,6 +2796,43 @@ extern int ov021_SODATEYA_GetWithdrawCost(struct SodateyaWork *, int) __attribut
 extern void ov021_SODATEYA_DepositPokemon(struct SodateyaWork *, void *, u32) __attribute__((weak));
 extern void ov021_SODATEYA_WithdrawPokemon(struct SodateyaWork *, u32, void *) __attribute__((weak));
 
+/* Only a complete scan can establish absence. Check all 24 physical
+ * boxes, including slots beyond the currently unlocked boxes. */
+int bw_lua_item_held(u16 item)
+{
+    struct GameSystem *gs = bw_scene_field();
+    struct Party *party = bw_scene_party();
+    if (!gs || !party || !POKEPARTY_GetCount || !POKE_TOOL_GetPartyValue ||
+        !POKE_TOOL_GetBoxValue || !ov021_FIELDMAP_GetSodateya ||
+        !ov021_SODATEYA_GetPokemonCount || !ov021_SODATEYA_GetPokemon) return -1;
+    u32 members = POKEPARTY_GetCount(party);
+    if (members > 6) return -1;
+    for (u32 i = 0; i < members; ++i) {
+        struct PokemonParam *mon = live_member(i);
+        if (!mon) return -1;
+        if (POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_ITEM, 0) == item) return 1;
+    }
+    struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
+    struct SodateyaWork *care = map ? ov021_FIELDMAP_GetSodateya(map) : NULL;
+    if (!care) return -1;
+    int count = ov021_SODATEYA_GetPokemonCount(care);
+    if (count < 0 || count > 2) return -1;
+    for (int i = 0; i < count; ++i) {
+        struct PokemonParam *mon = ov021_SODATEYA_GetPokemon(care, i);
+        if (!mon) return -1;
+        if (POKE_TOOL_GetPartyValue(mon, BW_MON_FIELD_ITEM, 0) == item) return 1;
+    }
+    for (u32 box = 0; box < 24; ++box) {
+        for (u32 slot = 0; slot < 30; ++slot) {
+            struct BoxPokemon *mon = live_box_pokemon(box, slot);
+            if (!mon) return -1;
+            if (POKE_TOOL_GetBoxValue(mon, BW_MON_FIELD_SPECIES, 0) &&
+                POKE_TOOL_GetBoxValue(mon, BW_MON_FIELD_ITEM, 0) == item) return 1;
+        }
+    }
+    return 0;
+}
+
 /* A single boarder. Leave native breeding pairs alone. */
 extern u8 ov021_SODATEYA_GetCompatibility(struct SodateyaWork *) __attribute__((weak));
 extern void ov021_SODATEYA_DeclineEgg(struct SodateyaWork *) __attribute__((weak));

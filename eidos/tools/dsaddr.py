@@ -1861,6 +1861,10 @@ def main(argv=None) -> int:
                         "if (!bw_item_reusable(work->arg->itemId)) { " + use + " }")
             if spath.endswith("/ov070/itemmenu.c"):
                 source = "extern int bw_field_item_use(unsigned);\n" + source
+                source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
+                # Use the shop's usual refusal before quantity selection or payment.
+                source = _need(source, "if (canHold == 0 || isKeyItem != 0) {",
+                    'if (canHold == 0 || isKeyItem != 0 || bw_mod_table_overlay("unsellable_items", work->selectedItemId, 0)) {')
                 source = _need(source, "if (work->currentPocket != 4)\n                GAME_BEACON_SetItemUse(work->selectedItemId);",
                     """if (work->currentPocket == 4 && ITEMMENU_IsBrowseMode(work) &&
                     bw_field_item_use(work->selectedItemId)) {

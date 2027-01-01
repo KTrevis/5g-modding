@@ -4,9 +4,17 @@ Open **Settings → QoL** from the title screen. All switches except Infinite Ra
 
 - **Masuda Ditto** gives up to five extra shiny rolls when either parent is a Ditto from another Trainer. Different languages still grant the usual bonus when this switch is off. The bonuses never stack.
 - **Better Shinies** applies [350 custom shiny palettes](../better-shinies/README.md) to battles and matching followers. On by default. Restart after changing it. It does not affect shiny odds.
-- **Infinite Rare Candy** gives you one reusable Rare Candy (ID 677) per save when you regain control in the field. Look in Medicine. Switch it off and restart to remove it from the bag. Switch it back on and restart to restore it. A held or stored candy is removed when it returns to the bag while the option is off. Discarded candies are not replaced.
+- **Infinite Rare Candy** gives you one reusable Rare Candy (ID 677) per save when you regain control in the field. Look in Medicine. Switch it off and restart to remove it from the bag. Switch it back on and restart to restore it. A held or stored candy is removed when it returns to the bag while the option is off. Shops refuse this candy. Ordinary Rare Candies still work and sell as usual.
 - **Normal menu speed** pauses fast-forward in menus and choice prompts.
 - **Toggle running** makes B toggle running when no preference is saved.
+
+## Recover a sold Infinite Rare Candy
+
+1. Update both Eidos and Quality of Life. Enable **Settings → QoL → Infinite Rare Candy** and restart the game.
+2. Load your existing save and return to the field. Once you can move, check **Bag → Medicine**. Make room there if the pocket is full.
+3. Save again. You do not need to switch the option off first.
+
+If a Pokémon in your party, a PC box or the Day Care holds the candy, take it back from that Pokémon. The game skips delivery while it can find a copy or cannot check every location. It does not remove existing duplicates. Old saves do not distinguish a sale from a discard, so either loss qualifies for recovery on load. You keep any money from a past sale.
 
 ## Building the module
 

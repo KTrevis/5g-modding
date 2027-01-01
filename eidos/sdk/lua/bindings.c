@@ -194,6 +194,9 @@ static int access_call(lua_State *L)
     case LUA_OPEN_SHOP:
         r.args[0] = checked(L, 1, 1, 0);
         break;
+    case LUA_ITEM_HELD:
+        r.args[0] = checked(L, 1, 16, 0);
+        break;
     case LUA_ITEM_REMOVE:
         r.args[0] = checked(L, 1, 16, 0);
         r.args[1] = checked(L, 2, 16, 0);
@@ -426,6 +429,7 @@ static void bind_access(lua_State *L, BwLuaBindings *b)
         {"FieldTimer", LUA_FIELD_TIMER, -1}, {"RecordBoard", LUA_RECORD_BOARD, -1},
         {"HoldDpad", LUA_HOLD_DPAD, -1},
         {"Teleport", LUA_TELEPORT, -1}, {"Warp", LUA_WARP, -1},
+        {"ItemHeld", LUA_ITEM_HELD, -1},
         {"ItemRemove", LUA_ITEM_REMOVE, -1},
         {"Gift", LUA_GIFT, -1},
         {"GameClear", LUA_GAME_CLEAR, -1},

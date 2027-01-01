@@ -1,7 +1,9 @@
 -- Run from the repository root with lua mods/quality-of-life/tests/candy.lua.
 local handlers, count, stored, rewards, ready, full = {}, 0, "", 0, false, false
 local blocked = false
+local held = false
 local bag = {}
+function bag:IsHeld(id) assert(id == 677) return held end
 function bag:Count(id) assert(id == 677) return count end
 function bag:Add(id, n)
     assert(id == 677 and n == 1)
@@ -53,11 +55,12 @@ full = false
 handlers.frame()
 handlers.frame()
 assert(count == 1 and rewards == 1)
-count = 0 -- held or discarded
+count, held = 0, true
 handlers["save.begin"]()
 handlers["save.load"]()
 handlers.frame()
 assert(count == 0 and rewards == 1)
+held = false
 handlers["game.new"]()
 handlers.frame()
 assert(count == 1 and rewards == 2)
@@ -90,7 +93,7 @@ handlers["save.begin"]()
 assert(count == 1 and rewards == 3 and stored == "677")
 
 -- Toggling with the candy outside the bag must never duplicate it.
-count = 0
+count, held = 0, true
 restart(false)
 handlers.frame()
 handlers["save.begin"]()
@@ -100,7 +103,47 @@ handlers.frame()
 assert(count == 0 and rewards == 3)
 restart(false)
 handlers.frame()
-count = 1
+count, held = 1, false
 handlers.frame()
 handlers["save.begin"]()
 assert(count == 0 and stored == "removed")
+
+-- Legacy sale, saved with the old delivery marker. Do not infer absence
+-- when the engine is outdated or a storage location is unavailable.
+stored = "677"
+restart(true)
+local scan = bag.IsHeld
+bag.IsHeld = nil
+handlers.frame()
+bag.IsHeld, held = scan, nil
+handlers.frame()
+assert(count == 0 and rewards == 3)
+held, full = false, true
+handlers.frame()
+handlers["save.begin"]()
+assert(stored == "677" and count == 0)
+full = false
+handlers.frame()
+handlers.frame()
+handlers["save.begin"]()
+assert(stored == "677" and count == 1 and rewards == 4)
+restart(true)
+handlers.frame()
+assert(count == 1 and rewards == 4)
+
+-- A holder takes precedence even if the delivery marker was lost or stale.
+for _, marker in ipairs({"", "removed", "677"}) do
+    count, held, stored = 0, true, marker
+    restart(true)
+    handlers.frame()
+    handlers["save.begin"]()
+    assert(stored == "677" and count == 0 and rewards == 4)
+    restart(false)
+    handlers.frame()
+    handlers["save.begin"]()
+    restart(true)
+    handlers.frame()
+    count, held = 1, false
+    handlers.frame()
+    assert(count == 1 and rewards == 4)
+end

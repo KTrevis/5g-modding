@@ -550,6 +550,7 @@ function Mod.Game.DexSighting(species) end
 ---@field badges integer
 
 ---@class EidosInventory
+---@field IsHeld fun(self:EidosInventory, id:integer):boolean? True if a party, PC or Day Care Pokémon holds this item ID. Returns nil outside the quiet field or if unavailable. Scans all boxes, so avoid polling each frame.
 ---@field Count fun(self:EidosInventory, id:integer):integer?
 ---@field Add fun(self:EidosInventory, id:integer, count?:integer):boolean
 ---@field Remove fun(self:EidosInventory, id:integer, count?:integer):boolean Remove count (default 1) from a live callback. False if unavailable or insufficient.
