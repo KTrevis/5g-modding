@@ -13,6 +13,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Check Eidos overrides, encounter rates and HD-2D shader definitions
+        run: |
+          python3 eidos/tools/patch_originals.py aletheia
+          python3 eidos/tests/test_encounter_grace.py
+          python3 eidos/tests/test_look.py
       - name: Check Lua dependencies and optional imports
         run: python3 -m unittest discover -s eidos/tests -p test_mod_graph.py
       - name: Check campaign languages, dialogue and native scripts

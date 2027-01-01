@@ -42,15 +42,15 @@ class AssetCache(unittest.TestCase):
         (staged / "sample").write_bytes(b"asset")
         (staged / ".complete.json").write_text(json.dumps({"sample": 5}))
         cache.LOCAL.mkdir()
-        cache.install(staged)
+        cache.install(staged, {})
         dest = self.root / "sample"
         self.assertEqual(dest.read_bytes(), b"asset")
         dest.write_bytes(b"local edit")
-        cache.install(staged)
+        cache.install(staged, {})
         self.assertEqual(dest.read_bytes(), b"local edit")
         self.assertEqual((staged / "sample").read_bytes(), b"asset")
         dest.unlink()
-        cache.install(staged)
+        cache.install(staged, {})
         self.assertEqual(dest.read_bytes(), b"asset")
 
     def test_failed_build_preserves_previous_version(self):

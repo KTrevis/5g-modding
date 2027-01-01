@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 
-from lua_fixtures import ACTORS, game_env, make_mod
+from lua_fixtures import ACTORS, game_command, game_env, make_mod
 
 
 SCENARIO = """
@@ -61,13 +61,13 @@ end)
 
 PATROL = """
 local G, M = Mod.Game, Patrol.Move
-local iris, leo, blockedAt
+local iris, leo, blocked
 G.OnZoneEnter(391, function(zone)
     iris = assert(Patrol.SpawnNPC{id='iris', zone=zone, sprite=4, x=3, z=4})
     leo = assert(Patrol.SpawnNPC{id='leo', zone=zone, sprite=1, x=5, z=4})
     iris:On('sequence.done', function() error('loop stopped') end)
     iris:On('movement.done', function(actor, result, step)
-        assert(result == 'done' and blockedAt)
+        assert(result == 'done' and blocked)
         if step == 1 then
             assert(actor:Inspect().x == 5)
         else
@@ -77,12 +77,13 @@ G.OnZoneEnter(391, function(zone)
     end)
     assert(iris:Play(M.loop{M.right(2), M.left(2)}))
 end)
-Mod.OnFrame(function(t)
-    if not iris then return end
+Mod.OnFrame(function()
+    if not iris or blocked then return end
     local state = iris:Inspect()
-    if not state or state.step ~= 1 or state.completed ~= 1 then return end
-    blockedAt = blockedAt or t
-    if t == blockedAt + 20 then assert(leo:Stop()) end
+    if not state or state.step ~= 1 or state.completed ~= 1 or state.moving then return end
+    assert(state.x == 4 and leo:Inspect().x == 5)
+    blocked = true
+    assert(leo:Stop())
 end)
 """
 
@@ -111,8 +112,6 @@ def main():
         shutil.copyfile(args.save, profile / 'saves/pokeblack.sav')
         (profile / 'settings.ini').write_text('[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n')
         mod = make_mod(root, dependencies=["actors"])
-        cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
-               '--window', '--windowed', '--layout', 'one', '--mod', f'{ACTORS};{mod}', '--volume', '0']
         for source, markers in (
             (SCENARIO, ['npc-field-ok', 'npc-zone-ok']),
             (RESTORE, ['npc-restore-ok']),
@@ -123,6 +122,7 @@ def main():
             script.write_text(f"mash field A 35\nawait {markers[-1]}\nquit\n")
             env = game_env(EIDOS_UI_SCRIPT=str(script))
             env.pop('EIDOS_DEBUG_WARP', None)
+            cmd = game_command(args, profile, f'{ACTORS};{mod}', env, reuse_profile=True)
             run = subprocess.run(cmd, env=env, cwd=root, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True, errors='replace', timeout=90)
             if run.returncode or 'Lua error |' in run.stdout or any(run.stdout.count(m) != 1 for m in markers):

@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 
-from lua_fixtures import ACTORS, MODS, SCENARIO_KIT, game_env, make_mod
+from lua_fixtures import ACTORS, MODS, SCENARIO_KIT, game_command, game_env, make_mod
 
 
 SERVICES = """
@@ -71,17 +71,18 @@ end)
 """
 CAMERA = """
 local G = Mod.Game
-local start, base, phase
-Mod.OnFrame(function(t)
-    if not start then
+local base, phase
+Mod.OnFrame(function()
+    if not phase then
         if G.Zone() ~= 391 or not G.FieldReady() then return end
-        start = t
         base = assert(G.GetCameraTarget())
         assert(not base.owned and G.FocusCamera(7, 3, 24))
-    elseif t == start + 8 then
+        phase = "start"
+    elseif phase == "start" then
         local p = assert(G.GetCameraTarget())
-        assert(p.owned and p.remaining > 0 and p.remaining < 24)
-    elseif not phase and G.GetCameraTarget().remaining == 0 then
+        assert(p.owned and p.remaining > 0, "camera stopped before the pan was observed")
+        if p.remaining < 24 then phase = "panning" end
+    elseif phase == "panning" and G.GetCameraTarget().remaining == 0 then
         phase = "follow"
         local p = assert(G.GetCameraTarget())
         assert(p.owned and p.remaining == 0 and p.x == 7 and p.z == 3)
@@ -92,6 +93,24 @@ Mod.OnFrame(function(t)
         local p = assert(G.GetCameraTarget())
         assert(not p.owned and p.x == base.x and p.z == base.z)
         print('camera-ok')
+    end
+end)
+"""
+FOLLOWERS = """
+local G, phase = Mod.Game, "start"
+Mod.OnFrame(function()
+    if not G.FieldReady() then return end
+    local pos = G.GetPlayer().position
+    if phase == "start" then
+        assert(G.Zone() == 391 and G.GivePokemon(25, 12) == "party")
+        assert(G.Warp(391, 2, 5, 3))
+        phase = "warp"
+    elseif phase == "warp" and pos.x == 2 then
+        phase = "walk"
+    elseif phase == "walk" then
+        if pos.x < 5 then G.HoldDirections(3) return end
+        phase = "done"
+        print("followers-ok")
     end
 end)
 """
@@ -152,6 +171,17 @@ STORAGE = FIELD + """
     end))
 end)
 """
+REPEL = FIELD + """
+    local bag = G.GetInventory()
+    local before = G.ItemCount(79)
+    assert(G.RepelSteps() == 0 and bag:Add(79, 2))
+    assert(G.UseRepel(79), "Repel did not start")
+    assert(G.RepelSteps() == 100 and G.ItemCount(79) == before + 1)
+    assert(not G.UseRepel(79), "A second Repel replaced the active one")
+    assert(G.RepelSteps() == 100 and G.ItemCount(79) == before + 1)
+    print("repel-ok")
+end)
+"""
 TRADE = FIELD + """
     for i=1,6 do assert(G.GivePokemon(24+i,12) == 'party') end
     local mon = G.GetPartyMember(1)
@@ -159,13 +189,16 @@ TRADE = FIELD + """
     local offer = {wanted=26, species=4, nickname="Ember", trainer="Lee", trainerId=12345, female=true}
     assert(not mon:Trade(offer) and mon:IsValid() and mon:Name() == "Sparky")
     offer.wanted = 25
-    assert(mon:Trade(offer))
-    assert(not mon:IsValid() and not mon:Rename("Stale"))
-    local received = G.GetPartyMember(1)
-    assert(received.species == 4 and received.level == 12 and received.otId == 12345)
-    assert(received:Name() == "Ember" and not received:Rename("Stolen"))
-    assert(G.PartyCount() == 6 and G.DexCaught(4) == 1 and G.GetPartyMember(2).species == 26)
-    print("trade-ok")
+    -- The trade scene yields until the game has replaced the party slot.
+    assert(Q.run("trade", function()
+        assert(mon:Trade(offer))
+        assert(not mon:IsValid() and not mon:Rename("Stale"))
+        local received = G.GetPartyMember(1)
+        assert(received.species == 4 and received.level == 12 and received.otId == 12345)
+        assert(received:Name() == "Ember" and not received:Rename("Stolen"))
+        assert(G.PartyCount() == 6 and G.DexCaught(4) == 1 and G.GetPartyMember(2).species == 26)
+        print("trade-ok")
+    end))
 end)
 """
 MART = """
@@ -269,10 +302,12 @@ def main():
         (AUDIO, 'audio-ok', ''),
         (JOURNAL, 'journal-ok', 'wait ready_field 1\nkey X\nwait ready_field-menu 1\nkey B'),
         (CAMERA, 'camera-ok', ''),
+        (FOLLOWERS, 'followers-ok', ''),
         (DAYCARE, 'daycare-ok', ''),
         (MENU, 'menu-ok', 'wait question 1\nkey A\nwait question 1\nkey B'),
         (STORAGE, 'pc-ok', 'wait pc 1\nmash field B 8'),
-        (TRADE, 'trade-ok', ''),
+        (REPEL, 'repel-ok', ''),
+        (TRADE, 'trade-ok', 'await trade-ok A'),
         (MART, 'mart-ok', 'wait shop_list 1\nkey A\nwait shop_qty 1\nkey A\n'
               'wait shop_confirm 1\nkey A\n' + 'wait shop_message 1\nkey A\n' * 2 +
               'wait shop_list 1\nkey B\n'
@@ -300,13 +335,22 @@ def main():
             script.write_text(f'mash field A 35\n{steps}\nquit\n')
             source = source.replace(marker, 'test:' + marker)
             mod = make_mod(root, source=source, dependencies=["actors", "battle-kit", "scenario-kit", "shop-kit"])
-            cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
-                   '--window', '--windowed', '--layout', 'one',
-                   '--mod', f"{ACTORS};{MODS / 'battle-kit'};{MODS / 'shop-kit'};{SCENARIO_KIT};{mod}", '--volume', '0']
-            run = subprocess.run(cmd, cwd=root, env=game_env(EIDOS_UI_SCRIPT=str(script)), stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            env = game_env(EIDOS_UI_SCRIPT=str(script))
+            if marker == "followers-ok":
+                table = mod / "eidos/tables/followers.txt"
+                table.parent.mkdir(parents=True)
+                table.write_text("following = on\n25 = 0x101A\n")
+                env["EIDOS_FOLLOW_LOG"] = "1"
+            mods = f"{ACTORS};{MODS / 'battle-kit'};{MODS / 'shop-kit'};{SCENARIO_KIT};{mod}"
+            cmd = game_command(args, profile, mods, env)
+            run = subprocess.run(cmd, cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                  text=True, errors='replace', timeout=120)
             if run.returncode or 'Lua error |' in run.stdout or run.stdout.count(marker) != 1:
                 raise RuntimeError(f'{marker} failed\n{run.stdout[-3000:]}')
+            if marker == "followers-ok":
+                for event in ("picture 4122 0", "made 1 391", "walks 4 5"):
+                    if f"eidos: following: {event}" not in run.stdout:
+                        raise RuntimeError(f"Expected follower event {event}\n{run.stdout[-1500:]}")
             print(marker, flush=True)
 
 

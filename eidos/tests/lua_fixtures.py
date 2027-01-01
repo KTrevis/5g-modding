@@ -22,6 +22,19 @@ def game_env(**settings):
     return dict(os.environ, EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1", **settings)
 
 
+def game_command(args, profile, mods, env, *options, reuse_profile=False):
+    """Run a single-screen probe with play-test or a standalone Eidos binary."""
+    game = args.game.resolve()
+    if game == MODS.parent / "scripts/game/play-test":
+        env.update(SAVE=str(profile / "saves/pokeblack.sav"), DATA=str(args.data.resolve()))
+        # A restart probe uses the same temporary profile across processes.
+        if reuse_profile:
+            options = ("--profile-dir", profile, *options)
+        return [game, "--mods", mods, *options]
+    return [game, "--profile-dir", profile, "--data-root", args.data.resolve(),
+            "--window", "--windowed", "--layout", "one", "--mod", mods, "--volume", "0", *options]
+
+
 def make_mod(root, identifier="probe", source="", **metadata):
     mod = root / identifier
     mod.mkdir(parents=True)

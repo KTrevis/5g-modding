@@ -98,4 +98,8 @@ class Music(unittest.TestCase):
         self.assertEqual([tracks.pop(i) for i in range(2153, 2157)],
                          ["1113", "1114", "1115", "1112"])
         self.assertEqual([tracks.pop(2157), tracks.pop(2158)], ["1336", "1124"])
+        # The opening speech has its own sequence outside the map headers.
+        professor = (MOD / "new-game-professor.txt").read_text()
+        self.assertRegex(professor, r"(?m)^music\s*=\s*2161\b")
+        self.assertEqual(tracks.pop(2161), "1010")
         self.assertEqual(used, set(tracks))
