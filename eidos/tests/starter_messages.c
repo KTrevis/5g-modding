@@ -63,5 +63,19 @@ int main(void)
         s = MSGDATA_AllocString(&bank, 20);
         assert(!s->length);
         STRBUF_Delete(s);
+        /* Reject a truncated last entry without poisoning the next read. */
+        entry->offset = sizeof section - sizeof units;
+        entry->length = 0xffff;
+        s = MSGDATA_AllocString(&bank, 20);
+        assert(!s->length);
+        STRBUF_Delete(s);
+        entry->length = 0;
+        s = MSGDATA_AllocString(&bank, 20);
+        assert(!s->length);
+        STRBUF_Delete(s);
+        entry->length = 2;
+        s = MSGDATA_AllocString(&bank, 20);
+        assert(s->length == 1 && s->chars[0] == 'A');
+        STRBUF_Delete(s);
     }
 }
