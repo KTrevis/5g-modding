@@ -236,12 +236,15 @@ extern int bw_egg_shiny_roll(struct PokemonParam **, u32, u32, u32);
 extern int bw_wild_shiny_begin(int);
 extern int bw_wild_shiny_end(void);
 
-static int charm_owned, draws, hit;
+/* Back both the quantity stub and direct pocket reads with a full bag. */
+static u16 charm_bag[0x9c0 / sizeof(u16)];
+enum { CHARM_SLOT = 0x4d8 / sizeof(u16) };  /* First Key Items slot. */
+static int draws, hit;
 void *GAME_DATA_GetMyItem(const void *game) { return (void *)game; }
 u32 MYITEM_SAVEDATA_GetItemQuantity(void *bag, u16 item, u16 heap)
 {
     (void)heap;
-    return bag == &charm_owned && item == 42 && charm_owned;
+    return bag == charm_bag && item == charm_bag[CHARM_SLOT] ? charm_bag[CHARM_SLOT + 1] : 0;
 }
 u32 GFL_USE_GetRandom(u32 range)
 {
@@ -259,11 +262,12 @@ static void test_shiny_charm(void)
     fclose(f);
     BW_CHECK_EQ("register charm", bw_mod_table_load("test", "shiny_charm", "test_charm.txt", "test"), 0);
     remove("test_charm.txt");
-    bw_mod_state_set_game_data(&charm_owned);
+    bw_mod_state_set_game_data(charm_bag);
     BW_CHECK_EQ("empty bag", bw_egg_shiny_roll(NULL, 0, 1, 1), 0);
     bw_wild_shiny_begin(0);
     BW_CHECK_EQ("empty bag keeps ordinary roll", bw_wild_shiny_end(), BW_SHINY_ROLL);
-    charm_owned = 1;
+    charm_bag[CHARM_SLOT] = 42;
+    charm_bag[CHARM_SLOT + 1] = 1;
     BW_CHECK_EQ("charm alone", bw_egg_shiny_roll(NULL, 0, 1, 1), 2);
     BW_CHECK_EQ("charm plus Masuda", bw_egg_shiny_roll(NULL, 0, 1, 2), 7);
     bw_wild_shiny_begin(2);
