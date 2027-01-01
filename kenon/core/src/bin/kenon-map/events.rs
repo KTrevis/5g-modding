@@ -414,7 +414,7 @@ pub fn redirect_center(zone: usize, native: &mut Vec<u8>, encoded: &[u8]) -> Res
     }
     native[offset..offset + 4].copy_from_slice(&encoded[8..12]);
 
-    // viridian.lua gives this NPC a local dialogue about free healing.
+    // center_visitors.lua gives this NPC a local dialogue about free healing.
     if zone == 439 {
         return Ok(());
     }

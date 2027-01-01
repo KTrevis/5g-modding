@@ -10,7 +10,20 @@ local function visitor(zone, id, sprite, x, z, line, dir)
         talk=type(line) == "function" and line or function() Q.say(line) end}
 end
 
--- Viridian's other regular is native object 7. The parcel quest owns both clerks.
+-- The Black Center template gives object 7 a line about White Forest.
+-- Bind it even on maps that omit the backpacker. This never spawns an NPC.
+local registry = require("mods.regions.registry")
+local function backpacker()
+    local id = registry.GetRegion()
+    local name = id and L("region." .. id)
+    if not name or name == "region." .. id then return Q.say(L("center_visitors.free_healing")) end
+    Q.say(L("viridian.theres_a_pok_mon_center_in", name))
+end
+for zone in pairs(assert(Mod.ReadTable("kanto_centers"))) do
+    if zone > 0 then actors.onTalk(Q.map(zone):npc(7), backpacker) end
+end
+
+-- The parcel quest owns both Viridian clerks.
 visitor(439, "viridian-pc", 44, 3, 12, L("center_visitors.the_receptionist_showed_me_how_to"), 3)
 visitor(439, "viridian-antidote", 11, 9, 15, L("center_visitors.i_always_buy_antidotes_before_walking"), 3)
 visitor(439, "viridian-shopper", 31, 5, 16, function()

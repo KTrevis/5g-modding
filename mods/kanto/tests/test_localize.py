@@ -16,6 +16,7 @@ class CatalogTest(unittest.TestCase):
         self.root = Path(temp.name)
         self.base = localize.check(localize.ROOT)
         shutil.copy(localize.ROOT / "languages.txt", self.root)
+        shutil.copy(localize.ROOT / "kanto.dex", self.root)
         self.catalog = self.root / "strings.fr.txt"
         self.banks = self.root / "a/0/0/2"
         shutil.copytree(localize.ROOT / "a/0/0/2", self.banks)
@@ -33,6 +34,17 @@ class CatalogTest(unittest.TestCase):
                 self.assertEqual(self.base[f"msg.54.{item}"], machine)
                 self.assertTrue(self.base[f"msg.279.{item}"].startswith(f"a {machine} ("))
                 self.assertTrue(self.base[f"msg.280.{item}"].startswith(f"{machine}s ("))
+
+    def test_regional_pc(self):
+        (self.root / "islands.dex").write_text("ISLANDS\nISLANDS DEX\n25 501 6\n")
+        strings = {**self.base, "region.islands": "Islands", "pc.islands.storage": "Ada's PC",
+                   "pc.islands.report": "Elm: {1}", "pc.islands.unavailable": "Try later."}
+        messages, profiles = localize.pc_bank(self.root, strings)
+        self.assertIn('["islands"] = {start=41, species={25,501,6}}', profiles)
+        self.assertIn('["kanto"] = {start=47,', profiles)
+        self.assertIn("46 = Elm: Islands" + r"\nCaught: 3 of 3", messages)
+        self.assertIn("49 = Oak: Kanto Pokédex" + r"\nCaught: 0 of 151", messages)
+        localize.sync(localize.ROOT, self.base)
 
     def test_partial_translation(self):
         self.catalog.write_text("intro.1_yo_2_gramps_isnt_around = {2}, hello! — {1}\n"

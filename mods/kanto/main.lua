@@ -77,6 +77,7 @@ require("zones.pallet.resident_lab")
 
 require("systems.field.field_services")
 require("characters.center_visitors")
+require("mods.regions.pc")(require("generated.pc"))
 require("systems.trainers.vs_seeker").register()
 require("campaign.rod_migration")
 require("systems.services.link_cable")
