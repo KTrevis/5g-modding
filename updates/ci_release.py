@@ -10,6 +10,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 from urllib.request import urlopen
 
@@ -52,22 +53,55 @@ def remote(config):
                config["target"]]
 
 
-def init(config):
+@contextmanager
+def timed(label):
+    start = time.monotonic()
+    try:
+        yield
+    finally:
+        line = f"{label}: {time.monotonic() - start:.1f} s"
+        print(line, flush=True)
+        if summary := os.getenv("GITHUB_STEP_SUMMARY"):
+            with open(summary, "a") as out:
+                print("-", line, file=out)
+
+
+def init(config, *, inputs=True):
+    CONFIG.write_text(json.dumps(config))
+    CHANNEL.write_text(json.dumps(config["channel"]))
+    check_channel(CHANNEL)
+    if not inputs:
+        return
     with remote(config) as ssh:
         raw = subprocess.check_output(ssh + ["inputs"])
     if hashlib.sha256(raw).hexdigest() != config["inputs"]:
         raise ValueError("The private input archive changed")
     ci_inputs.restore(raw, Path(os.environ["KANTO_INPUTS"]))
-    CONFIG.write_text(json.dumps(config))
-    CHANNEL.write_text(json.dumps(config["channel"]))
-    check_channel(CHANNEL)
+
+
+def windows_baseline(bundle, public, key):
+    """Reuse only content authenticated by this run's signed offline manifest."""
+    public.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(bundle) as archive:
+        data = verify(archive.read("manifest.json"), key.public_key())
+        if data["mods_git"] != os.environ["GITHUB_SHA"] or "engine" in data["packages"]:
+            raise ValueError("Unexpected baseline revision or engine")
+        packages = list(data["packages"].values())
+        if "maps" in data:
+            packages.append(data["maps"])
+        for pkg in packages:
+            name = pkg["sha256"] + ".zip"
+            raw = archive.read(name)
+            if len(raw) != pkg["size"] or hashlib.sha256(raw).hexdigest() != pkg["sha256"]:
+                raise ValueError("Damaged baseline package")
+            (public / name).write_bytes(raw)
+    return data
 
 
 def baseline(config):
     key = signing_key(config)
     data = release.build(None, PUBLIC, key, relay_port=config["relay_port"])
     native.bundle(CHANNEL, OUT, PUBLIC, data)
-    shutil.copyfile(OUT / "onboarding.zip", STAGE / "onboarding.zip")
 
 
 def package(platform, config):
@@ -86,7 +120,9 @@ def package(platform, config):
                           EIDOS_KEYSTORE_PASSWORD="android", EIDOS_KEY_PASSWORD="android")
     if platform == "windows":
         key = signing_key(config)
-    native.clients({platform}, CHANNEL, OUT, mobile_build=number)
+    else:
+        with timed(f"{platform} host"):
+            native.clients({platform}, CHANNEL, OUT, mobile_build=number, prebuilt=True)
     if platform == "ios":
         with tempfile.TemporaryDirectory() as tmp:
             app = Path(tmp) / "Payload/eidos.app"
@@ -97,11 +133,20 @@ def package(platform, config):
     if platform == "windows":
         import windows
         cache = HOME / "cache"
-        host = windows.engine(cache, OUT)
-        data = release.build(host, PUBLIC, key, relay_port=config["relay_port"])
-        data.update(release.windows_packages(PUBLIC, cache, data["mods"]))
-        release.write_manifest(PUBLIC, key, data)
-        release.client_zip(host, FILES / "windows.zip", PUBLIC, key, config["channel"]["url"], cache)
+        with timed("Verify signed content"):
+            data = windows_baseline(OUT / "onboarding.zip", PUBLIC, key)
+        with timed("Windows engine and importer"):
+            host = windows.engine(cache, OUT)
+        with timed("Windows bootstrap"):
+            bootstrap = release.windows_tools(cache)
+        with timed("Windows packages and installer"):
+            release.stamp(data)
+            engine = json.loads((ROOT / "updates/engine.json").read_bytes())
+            release.add_windows_engine(data, host, PUBLIC, engine["current"])
+            data.update(release.windows_packages(PUBLIC, cache, data["mods"], bootstrap=bootstrap))
+            release.write_manifest(PUBLIC, key, data)
+            release.client_zip(host, FILES / "windows.zip", PUBLIC, key, config["channel"]["url"], cache,
+                               bootstrap=bootstrap)
         return
     if platform == "android":
         pkg = release.android_package(PUBLIC, number, False, build_tools="35.0.0")
@@ -163,7 +208,10 @@ if __name__ == "__main__":
     HOME.mkdir(parents=True, exist_ok=True)
     config = json.loads(os.environ.pop("KANTO_CONFIG") if action in ("init", "publish", "assemble") else CONFIG.read_bytes())
     if action == "init":
-        init(config)
+        init(config, inputs=os.getenv("KANTO_NEEDS_INPUTS") != "false")
+    elif action == "module":
+        with timed("Shared native WASM"):
+            native.build64(CHANNEL, OUT)
     elif action == "baseline":
         baseline(config)
     elif action == "assemble" and sys.argv[2] in ("full", "content", "check"):

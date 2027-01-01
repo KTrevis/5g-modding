@@ -37,6 +37,7 @@ The installer populates these environment secrets through standard input.
 | Name | Source and scope |
 | --- | --- |
 | KANTO_CONFIG | Existing channel, public reporting DSN, Android certificate, relay, SSH host pin and input checksum |
+| KANTO_BUILD_KEY | Random 32-byte key in Base64, generated once by the installer for intermediate artifacts |
 | KANTO_SIGNING_KEY | Original 32-byte Ed25519 key in Base64 |
 | KANTO_ANDROID_KEYSTORE | Original debug keystore in Base64, checked against the live certificate |
 | KANTO_INPUTS_KEY | New SSH key limited to reading the private compiler inputs |
@@ -78,6 +79,26 @@ Legacy installer URLs redirect to GitHub Releases.
 
 Run `./scripts/release/deploy relay` separately to change the multiplayer service.
 Use `./scripts/release/deploy --help` for local builds and manual recovery.
+
+## Build reuse
+
+The module job builds the native WASM once, in parallel with the signed offline
+content and the web build. Each native job authenticates the module and offline
+bundle for its run and commit. Windows verifies the offline signature, commit and package hashes
+before adding the engine. The browser builds its own module with embedded Lua.
+
+The compiler cache contains ccache results and manifests. The module and web
+jobs also keep source parses keyed by parser code and input text. Each platform
+and WASM variant has its own encrypted artifact, retained for seven days.
+The next release tries the last successful release run. Missing, expired or
+unauthenticated caches trigger a cold build. The compiler checks the source,
+included headers, flags and compiler identity for each object. Check the job
+summaries for timings and hit rates. Compare runs on the same runner type.
+
+Keep `KANTO_BUILD_KEY` stable during a run. Rotate it between releases to
+invalidate stored artifacts. Retry failed jobs in the original run to reuse
+successful jobs. Always rebuild installers for a new revision because they
+embed version metadata or the signed offline content.
 
 ## Recovery
 

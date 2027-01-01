@@ -137,7 +137,12 @@ def install(config, ssh, store):
             print("Configured", name)
         gh("variable", "set", "CLOUDFLARE_ACCOUNT_ID", "--repo", REPO, "--env", "production", input=account)
         print("Configured CLOUDFLARE_ACCOUNT_ID")
-        if "CLOUDFLARE_API_TOKEN" not in gh("secret", "list", "--repo", REPO, "--env", "production").split():
+        installed = gh("secret", "list", "--repo", REPO, "--env", "production").split()
+        if "KANTO_BUILD_KEY" not in installed:
+            gh("secret", "set", "KANTO_BUILD_KEY", "--repo", REPO, "--env", "production",
+               input=base64.b64encode(os.urandom(32)).decode())
+            print("Configured KANTO_BUILD_KEY")
+        if "CLOUDFLARE_API_TOKEN" not in installed:
             print("Add CLOUDFLARE_API_TOKEN in the production environment.")
 
 

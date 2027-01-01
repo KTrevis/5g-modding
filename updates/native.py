@@ -90,11 +90,7 @@ def rom_tables(extract):
         dest.write_text(gendata.render(data, words=not name.startswith("h16_"), halves=name.startswith("h16_")))
 
 
-def clients(platforms, channel, out, *, mobile_build=None, android_version=None, android_debug=False):
-    if not platforms:
-        return
-    if sys.platform != "darwin" and set(platforms) & {"macos", "ios"}:
-        raise ValueError("Apple builds require macOS and Xcode.")
+def build64(channel, out, *, host=False, prebuilt=False):
     common = ["--kanto-channel", str(channel)]
     base = out / "eidos"
     args = [
@@ -110,10 +106,30 @@ def clients(platforms, channel, out, *, mobile_build=None, android_version=None,
     ]
     if os.getenv("GITHUB_ACTIONS"):
         args += ["--host-jobs", "3"]
-    if "macos" not in platforms:
+    if not host:
         args.append("--module-only")
-    env = dict(os.environ, CARGO_TARGET_DIR=str(out / "cargo"), KANTO_BUNDLE=str(out / "onboarding.zip"))
-    subprocess.run(args, cwd=ROOT, env=env, check=True)
+    elif prebuilt:
+        args.append("--host-only")
+    subprocess.run(args, cwd=ROOT, env=client_env(out), check=True)
+
+
+def client_env(out):
+    return dict(os.environ, CARGO_TARGET_DIR=str(out / "cargo"), KANTO_BUNDLE=str(out / "onboarding.zip"))
+
+
+def clients(platforms, channel, out, *, mobile_build=None, android_version=None, android_debug=False,
+            prebuilt=False):
+    if not platforms:
+        return
+    if sys.platform != "darwin" and set(platforms) & {"macos", "ios"}:
+        raise ValueError("Apple builds require macOS and Xcode.")
+    common = ["--kanto-channel", str(channel)]
+    base = out / "eidos"
+    if prebuilt and not (base / "module/eidos_boot.wasm").is_file():
+        raise ValueError("Missing shared native module")
+    if not prebuilt or "macos" in platforms:
+        build64(channel, out, host="macos" in platforms, prebuilt=prebuilt)
+    env = client_env(out)
     for platform in ("linux", "android", "ios"):
         if platform not in platforms:
             continue

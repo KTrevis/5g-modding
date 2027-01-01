@@ -117,6 +117,26 @@ def sources(folder):
     return result
 
 
+def stamp(data):
+    revision = time.time_ns()
+    seconds, nanos = divmod(revision, 1_000_000_000)
+    version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
+    data.update(revision=revision, version=version)
+
+
+def add_windows_engine(data, host, public, version):
+    packages = data["packages"]
+    packages["engine"] = package(
+        public,
+        {"game.exe": (host / "eidos.exe").read_bytes(), "SDL3.dll": (host / "SDL3.dll").read_bytes()},
+    )
+    packages["engine"]["engine_version"] = version
+    ui = {name: path.read_bytes() for path, name in theme(public.parent)}
+    for name in ("launcher.dll", "SDL3.dll"):
+        ui["tools/ui/" + name] = (host / name).read_bytes()
+    data["windows_ui"] = package(public, ui)
+
+
 def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     public.mkdir(parents=True, exist_ok=True)
     validation = validate_mods(mods, mod_catalog(root))
@@ -126,12 +146,6 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
     if not 1 <= engine["minimum"] <= engine["current"] <= 0xffffffff:
         raise ValueError("Invalid engine compatibility range")
     packages = {}
-    if host:
-        packages["engine"] = package(
-            public,
-            {"game.exe": (host / "eidos.exe").read_bytes(), "SDL3.dll": (host / "SDL3.dll").read_bytes()},
-        )
-        packages["engine"]["engine_version"] = engine["current"]
     for name in mods:
         if not re.fullmatch("[a-z0-9][a-z0-9_-]*", name) or name == "engine":
             raise ValueError(f"Invalid mod ID - {name}")
@@ -148,16 +162,11 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
             raise ValueError(f"Incompatible mod or missing dependency - {name}")
         packages[name] = dict(package(public, files), version=meta["version"], dependencies=deps)
     revision_for = runpy.run_path(str(ROOT / "eidos/tools/report_build.py"))["revision"]
-    revision = time.time_ns()
-    seconds, nanos = divmod(revision, 1_000_000_000)
-    version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
     data = {
         "format": 3,
         "min_engine": max(engine["minimum"], 6 if "kanto" in mods else 2 if "followers" in mods else 1),
         "platform": "all",
         "api": 7,
-        "version": version,
-        "revision": revision,
         "mods_git": revision_for("mods") if root == ROOT else "unknown",
         "changelog": changelog.read(),
         "reports": validate_reports(json.loads((HERE / "reports.json").read_bytes())),
@@ -165,6 +174,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         "mods": mods,
         "packages": packages,
     }
+    stamp(data)
     required = roms.validate(json.loads(roms.CONFIG.read_bytes()))
     if required:
         if engine["current"] < 4:
@@ -172,10 +182,7 @@ def build(host, public, key, mods=DEFAULT_MODS, root=ROOT, relay_port=4141):
         data["roms"] = required
         data["min_engine"] = max(4, data["min_engine"])
     if host:
-        ui = {name: path.read_bytes() for path, name in theme(public.parent)}
-        for name in ("launcher.dll", "SDL3.dll"):
-            ui["tools/ui/" + name] = (host / name).read_bytes()
-        data["windows_ui"] = package(public, ui)
+        add_windows_engine(data, host, public, engine["current"])
     files = {name: path.read_bytes() for path, name in maps(mods)}
     if "kanto" in mods:
         files.update(model_patches.package_files(root))
@@ -235,9 +242,9 @@ def android_package(public, version, debug, *, build_tools=None):
     return result
 
 
-def windows_packages(public, cache, mods):
+def windows_packages(public, cache, mods, *, bootstrap=None):
     from native import resources
-    exe = windows_tools(cache).read_bytes()
+    exe = (bootstrap or windows_tools(cache)).read_bytes()
     if not exe.startswith(b"MZ"):
         raise ValueError("Invalid Windows bootstrap")
     result = {"windows_bootstrap": package(public, {"eidos.exe": exe})}
@@ -355,8 +362,8 @@ def windows_tools(cache):
     return bootstrap
 
 
-def client_zip(host, dest, public, key, url, cache):
-    bootstrap = windows_tools(cache)
+def client_zip(host, dest, public, key, url, cache, *, bootstrap=None):
+    bootstrap = bootstrap or windows_tools(cache)
     raw = (public / "manifest.json").read_bytes()
     release = verify(raw, key.public_key())
     config = {"url": url.rstrip("/"), "key": key.public_key().public_bytes_raw().hex()}

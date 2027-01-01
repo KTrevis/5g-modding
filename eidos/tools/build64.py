@@ -29,6 +29,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -97,8 +98,8 @@ def run_module_build(args, *, on_line=None):
                  "(a struct or union must be declared whole: its shape decides how it is passed)")
 
 
-def tool_paths(fetch):
-    cmd = [sys.executable, os.path.join(ROOT, "tools", "fetch_wasm.py")]
+def tool_paths(fetch, stage):
+    cmd = [sys.executable, os.path.join(ROOT, "tools", "fetch_wasm.py"), "--stage", stage]
     if not fetch:
         cmd.append("--locate")
     p = subprocess.run(cmd, capture_output=True, text=True)
@@ -107,6 +108,12 @@ def tool_paths(fetch):
         sys.stderr.write(p.stderr)
     paths = dict(line.split("=", 1) for line in p.stdout.splitlines() if "=" in line)
     need = ("WASI_SDK_PREFIX", "WASM_OPT", "WABT_ROOT", "WASM2C")
+    if stage == "host":
+        need = need[1:]
+    elif stage == "module":
+        need = need[:1]
+    elif stage == "web":
+        need = need[:2]
     missing = [k for k in need if k not in paths]
     if missing:
         sys.exit("build64: no %s; run python tools/fetch_wasm.py (or pass --fetch)"
@@ -156,57 +163,7 @@ def sdl3_prefix(arg):
     sys.exit("build64: no SDL3 found; pass --sdl3-prefix")
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--build-dir", required=True)
-    ap.add_argument("--release", action="store_true", help="EIDOS_RELEASE=ON in stage one")
-    ap.add_argument("--aletheia-root")
-    ap.add_argument("--data-root")
-    ap.add_argument("--sdl3-prefix")
-    ap.add_argument("--cc", help="the host's C compiler for stage two")
-    ap.add_argument("--relay", default=None, help="EIDOS_DEFAULT_RELAY")
-    ap.add_argument("--host-opt", default="-O2", help="wasm-opt's level (EIDOS_HOST_OPT)")
-    ap.add_argument("--fetch", action="store_true", help="fetch the toolchain first")
-    ap.add_argument("--fast", action="store_true",
-                    help="a quick build for testing: the generated C at -O1, in "
-                         "more, smaller files, more of them at once (releases "
-                         "keep -O2)")
-    ap.add_argument("--parts", type=int, default=None,
-                    help="how many C files wasm2c writes (EIDOS_HOST_PARTS); "
-                         "smaller files need less memory each")
-    ap.add_argument("--host-jobs", type=int, default=None,
-                    help="stage two's parallel compiles: each generated file takes "
-                         "1-2 GB to compile")
-    ap.add_argument("--lua-ui", action="store_true", help="enable Lua mods with native Yoga UI")
-    ap.add_argument("--generate", action="store_true",
-                    help="stage two writes the generated C and compiles none of it")
-    ap.add_argument("--define", action="append", default=[], metavar="NAME=VALUE",
-                    help="a macro for the module's C")
-    ap.add_argument("--module-only", action="store_true", help="build the module for mobile hosts only")
-    ap.add_argument("--web", action="store_true", help="build only the browser module with embedded Lua")
-    ap.add_argument("--kanto-channel", help="embed a public channel.json for Kanto updates")
-    a = ap.parse_args()
-    if a.kanto_channel:
-        a.lua_ui = True
-    if a.web:
-        if a.lua_ui:
-            ap.error("--web embeds Lua and cannot use the native UI bridge")
-        a.module_only = True
-    # the release build: 32 files of 1-2 GB each to compile, 4 at a time;
-    # the quick one: 96 smaller files at -O1, which need much less memory
-    # each, so 8 at a time
-    parts = a.parts if a.parts is not None else (96 if a.fast else 32)
-    jobs = a.host_jobs if a.host_jobs is not None else (8 if a.fast else 4)
-
-    t = tool_paths(a.fetch)
-    sdl = None
-    if not a.module_only:
-        prefix = a.sdl3_prefix or (mac_usb_sdl() if a.fetch else None)
-        sdl = sdl3_prefix(prefix)
-    build = os.path.abspath(a.build_dir)
-    mod, host = os.path.join(build, "module"), os.path.join(build, "host")
-    gen = ["-G", "Ninja"] if shutil.which("ninja") else []
-
+def build_module(a, t, mod, gen):
     # stage one: the module
     sdk = t["WASI_SDK_PREFIX"]
     args = ["cmake", "-S", ROOT, "-B", mod] + gen + [
@@ -240,12 +197,81 @@ def main():
         args.append("-DBW_DATA_ROOT=%s" % a.data_root)
     if a.relay is not None:
         args.append("-DEIDOS_DEFAULT_RELAY=%s" % a.relay)
+    start = time.monotonic()
     run(args)
+    configured = time.monotonic()
     run_module_build(["cmake", "--build", mod, "--target", "eidos_boot"])
+    compiled = time.monotonic()
+    if summary := os.getenv("GITHUB_STEP_SUMMARY"):
+        with open(summary, "a") as out:
+            print(f"- WASM configuration: {configured - start:.1f} s", file=out)
+            print(f"- WASM compilation: {compiled - configured:.1f} s", file=out)
     # a weak function called with another type than the game's counts as
     # absent in the module, without an error
     run([sys.executable, os.path.join(ROOT, "tools", "wasm_weakcheck.py"),
          os.path.join(mod, "eidos_boot.wasm"), os.path.join(mod, "CMakeFiles")])
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--build-dir", required=True)
+    ap.add_argument("--release", action="store_true", help="EIDOS_RELEASE=ON in stage one")
+    ap.add_argument("--aletheia-root")
+    ap.add_argument("--data-root")
+    ap.add_argument("--sdl3-prefix")
+    ap.add_argument("--cc", help="the host's C compiler for stage two")
+    ap.add_argument("--relay", default=None, help="EIDOS_DEFAULT_RELAY")
+    ap.add_argument("--host-opt", default="-O2", help="wasm-opt's level (EIDOS_HOST_OPT)")
+    ap.add_argument("--fetch", action="store_true", help="fetch the toolchain first")
+    ap.add_argument("--fast", action="store_true",
+                    help="a quick build for testing: the generated C at -O1, in "
+                         "more, smaller files, more of them at once (releases "
+                         "keep -O2)")
+    ap.add_argument("--parts", type=int, default=None,
+                    help="how many C files wasm2c writes (EIDOS_HOST_PARTS); "
+                         "smaller files need less memory each")
+    ap.add_argument("--host-jobs", type=int, default=None,
+                    help="stage two's parallel compiles: each generated file takes "
+                         "1-2 GB to compile")
+    ap.add_argument("--lua-ui", action="store_true", help="enable Lua mods with native Yoga UI")
+    ap.add_argument("--generate", action="store_true",
+                    help="stage two writes the generated C and compiles none of it")
+    ap.add_argument("--define", action="append", default=[], metavar="NAME=VALUE",
+                    help="a macro for the module's C")
+    ap.add_argument("--host-only", action="store_true", help="use the existing native module in the build directory")
+    ap.add_argument("--module-only", action="store_true", help="build the module for mobile hosts only")
+    ap.add_argument("--web", action="store_true", help="build only the browser module with embedded Lua")
+    ap.add_argument("--kanto-channel", help="embed a public channel.json for Kanto updates")
+    a = ap.parse_args()
+    if a.kanto_channel:
+        a.lua_ui = True
+    if a.web:
+        if a.lua_ui:
+            ap.error("--web embeds Lua and cannot use the native UI bridge")
+        a.module_only = True
+    # the release build: 32 files of 1-2 GB each to compile, 4 at a time;
+    # the quick one: 96 smaller files at -O1, which need much less memory
+    # each, so 8 at a time
+    parts = a.parts if a.parts is not None else (96 if a.fast else 32)
+    jobs = a.host_jobs if a.host_jobs is not None else (8 if a.fast else 4)
+
+    if a.host_only and (a.module_only or a.define):
+        ap.error("--host-only requires a prebuilt native module and no module flags")
+    stage = "host" if a.host_only else "web" if a.web else "module" if a.module_only else "all"
+    t = tool_paths(a.fetch, stage)
+    sdl = None
+    if not a.module_only:
+        prefix = a.sdl3_prefix or (mac_usb_sdl() if a.fetch else None)
+        sdl = sdl3_prefix(prefix)
+    build = os.path.abspath(a.build_dir)
+    mod, host = os.path.join(build, "module"), os.path.join(build, "host")
+    gen = ["-G", "Ninja"] if shutil.which("ninja") else []
+
+    if a.host_only:
+        if not os.path.isfile(os.path.join(mod, "eidos_boot.wasm")):
+            ap.error("--host-only requires module/eidos_boot.wasm")
+    else:
+        build_module(a, t, mod, gen)
 
     if a.module_only:
         return 0

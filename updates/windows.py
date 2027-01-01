@@ -56,8 +56,9 @@ def engine(cache, build):
     cxx = wrapper(host / "c++", compiler, "c++", *target)
     ar = wrapper(host / "ar", compiler, "ar")
     ranlib = wrapper(host / "ranlib", compiler, "ranlib")
-    tools = subprocess.check_output([sys.executable, EIDOS / "tools/fetch_wasm.py", "--locate"], text=True)
+    tools = subprocess.check_output([sys.executable, EIDOS / "tools/fetch_wasm.py", "--stage", "host"], text=True)
     paths = dict(line.split("=", 1) for line in tools.splitlines() if "=" in line)
+    subprocess.run([sys.executable, EIDOS / "tools/fetch_sdl.py", "--flavor", "mingw"], check=True)
     sdl = subprocess.check_output(
         [sys.executable, EIDOS / "tools/fetch_sdl.py", "--locate", "mingw", "--arch", "x64"], text=True
     ).strip()

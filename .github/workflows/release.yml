@@ -5,6 +5,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: kanto-production
@@ -18,6 +19,10 @@ env:
   KANTO_DEPLOY_HOME: ${{ github.workspace }}/build-release
   KANTO_INPUTS: ${{ github.workspace }}/build-release/inputs
   CMAKE_BUILD_PARALLEL_LEVEL: 3
+  CCACHE_DIR: ${{ github.workspace }}/build-release/ccache
+  EIDOS_ALCACHE_DIR: ${{ github.workspace }}/build-release/ccache/parser
+  CCACHE_MAXSIZE: 180M
+  CCACHE_COMPILERCHECK: content
 
 jobs:
   guard:
@@ -48,20 +53,61 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/kanto
         with:
+          stage: baseline
           config: ${{ secrets.KANTO_CONFIG }}
           key: ${{ secrets.KANTO_INPUTS_KEY }}
       - run: python updates/ci_release.py baseline
         env:
           KANTO_SIGNING_KEY: ${{ secrets.KANTO_SIGNING_KEY }}
+      - run: python updates/ci_artifacts.py pack baseline
+        env:
+          KANTO_BUILD_KEY: ${{ secrets.KANTO_BUILD_KEY }}
       - uses: actions/upload-artifact@v4
         with:
           name: baseline
-          path: build-release/stage
+          path: build-release/baseline.bin
+          compression-level: 0
           if-no-files-found: error
           retention-days: 2
 
+  module:
+    needs: guard
+    runs-on: ubuntu-24.04
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/kanto
+        with:
+          stage: module
+          config: ${{ secrets.KANTO_CONFIG }}
+          key: ${{ secrets.KANTO_INPUTS_KEY }}
+      - uses: ./.github/actions/compiler-cache
+        with:
+          scope: module
+          key: ${{ secrets.KANTO_BUILD_KEY }}
+          token: ${{ github.token }}
+      - run: python updates/ci_release.py module
+      - run: python updates/ci_artifacts.py pack module
+        env:
+          KANTO_BUILD_KEY: ${{ secrets.KANTO_BUILD_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-module
+          path: build-release/module.bin
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+      - uses: ./.github/actions/compiler-cache
+        continue-on-error: true
+        with:
+          scope: module
+          key: ${{ secrets.KANTO_BUILD_KEY }}
+          save: 'true'
+
   native:
-    needs: baseline
+    needs: [baseline, module]
     environment: production
     strategy:
       fail-fast: false
@@ -74,12 +120,20 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/kanto
         with:
+          stage: ${{ matrix.platform }}
           config: ${{ secrets.KANTO_CONFIG }}
-          key: ${{ secrets.KANTO_INPUTS_KEY }}
+          key: ${{ matrix.platform == 'windows' && secrets.KANTO_INPUTS_KEY || '' }}
       - uses: actions/download-artifact@v4
         with:
           name: baseline
-          path: build-release/build
+          path: build-release
+      - uses: actions/download-artifact@v4
+        with:
+          name: shared-module
+          path: build-release
+      - run: python updates/ci_artifacts.py unpack
+        env:
+          KANTO_BUILD_KEY: ${{ secrets.KANTO_BUILD_KEY }}
       - if: matrix.platform == 'macos'
         run: brew install libusb sdl3
       - if: matrix.platform == 'ios'
@@ -94,19 +148,32 @@ jobs:
       - if: matrix.platform == 'windows'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends binutils-mingw-w64-x86-64
+          sudo apt-get install -y --no-install-recommends binutils-mingw-w64-x86-64 ccache
           command -v x86_64-w64-mingw32-dlltool
           rustup target add x86_64-pc-windows-gnu
+      - uses: ./.github/actions/compiler-cache
+        with:
+          scope: ${{ matrix.platform }}
+          key: ${{ secrets.KANTO_BUILD_KEY }}
+          token: ${{ github.token }}
       - run: python updates/ci_release.py "${{ matrix.platform }}"
         env:
           KANTO_SIGNING_KEY: ${{ matrix.platform == 'windows' && secrets.KANTO_SIGNING_KEY || '' }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/build-release/build/cargo
           KANTO_ANDROID_KEYSTORE: ${{ matrix.platform == 'android' && secrets.KANTO_ANDROID_KEYSTORE || '' }}
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.platform }}
           path: build-release/stage
+          compression-level: 0
           if-no-files-found: error
           retention-days: 2
+      - uses: ./.github/actions/compiler-cache
+        continue-on-error: true
+        with:
+          scope: ${{ matrix.platform }}
+          key: ${{ secrets.KANTO_BUILD_KEY }}
+          save: 'true'
 
   web:
     needs: guard
@@ -118,6 +185,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/kanto
         with:
+          stage: web
           config: ${{ secrets.KANTO_CONFIG }}
           key: ${{ secrets.KANTO_INPUTS_KEY }}
       - uses: actions/setup-node@v4
@@ -135,7 +203,13 @@ jobs:
         run: |
           npm ci
           npm run test:public
-          npm run build:beta
+      - uses: ./.github/actions/compiler-cache
+        with:
+          scope: web
+          key: ${{ secrets.KANTO_BUILD_KEY }}
+          token: ${{ github.token }}
+      - working-directory: wiki
+        run: npm run build:beta
         env:
           K5_DOWNLOAD_URL: https://github.com/KTrevis/5g-modding/releases/download/${{ github.ref_name }}
       - uses: actions/upload-artifact@v4
@@ -144,6 +218,12 @@ jobs:
           path: wiki/dist-beta
           if-no-files-found: error
           retention-days: 2
+      - uses: ./.github/actions/compiler-cache
+        continue-on-error: true
+        with:
+          scope: web
+          key: ${{ secrets.KANTO_BUILD_KEY }}
+          save: 'true'
 
   publish:
     needs: [tests, baseline, native, web]

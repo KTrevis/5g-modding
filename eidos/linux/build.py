@@ -46,6 +46,11 @@ def container(a, argv):
     os.makedirs(build, exist_ok=True)
     mounts = [(os.path.dirname(ROOT), "ro"), (os.path.dirname(os.path.abspath(a.module)), "ro"), (build, "rw")]
     env = {"CARGO_TARGET_DIR": os.path.join(build, "cargo")}
+    if os.getenv("GITHUB_ACTIONS") and os.getenv("CCACHE_DIR"):
+        mounts.append((os.path.abspath(os.environ["CCACHE_DIR"]), "rw"))
+        env.update(CCACHE_DIR=os.path.abspath(os.environ["CCACHE_DIR"]), CCACHE_MAXSIZE="180M",
+                   CCACHE_COMPILERCHECK="content", CMAKE_C_COMPILER_LAUNCHER="ccache",
+                   CMAKE_CXX_COMPILER_LAUNCHER="ccache")
     if a.kanto_channel:
         # the updater's embedded ROM recipe and signed mods (host/kanto.cmake)
         bundle = os.path.abspath(os.environ["KANTO_BUNDLE"])
@@ -92,7 +97,7 @@ def main():
                  "--cmake-arg=-DSDL_TESTS=OFF", "--cmake-arg=-DSDL_TEST_LIBRARY=OFF",
                  "--cmake-arg=-DSDL_HIDAPI_LIBUSB=ON", "--cmake-arg=-DSDL_EXAMPLES=OFF"))
     sdl = subprocess.check_output(locate, text=True).strip()
-    out = subprocess.check_output(tool("fetch_wasm.py"), text=True)
+    out = subprocess.check_output(tool("fetch_wasm.py", "--stage", "host"), text=True)
     t = dict(line.split("=", 1) for line in out.splitlines() if "=" in line)
     host = os.path.join(build, "host")
     run(["cmake", "-S", os.path.join(ROOT, "host"), "-B", host, "-G", "Ninja",
@@ -105,6 +110,9 @@ def main():
          "-DSDL3_PREFIX=" + sdl])
     run(["cmake", "--build", host, "--parallel", str(a.jobs), "--target", "eidos"])
 
+    if os.getenv("CCACHE_DIR"):
+        run(["ccache", "--cleanup"])
+        run(["ccache", "--show-stats"])
     if a.kanto_channel:
         sys.path.insert(0, os.path.join(ROOT, "..", "updates"))
         from client_config import verify_client

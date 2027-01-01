@@ -4,8 +4,11 @@ inputs:
   config:
     required: true
     description: Channel, public reporting settings and pinned SSH host
-  key:
+  stage:
     required: true
+    description: baseline, module, web or a native platform
+  key:
+    required: false
     description: Read-only forced-command SSH key
 runs:
   using: composite
@@ -20,7 +23,9 @@ runs:
       env:
         KANTO_CONFIG: ${{ inputs.config }}
         KANTO_SSH_KEY: ${{ inputs.key }}
-    - shell: bash
+        KANTO_NEEDS_INPUTS: ${{ inputs.key != '' }}
+    - if: inputs.stage == 'baseline' || inputs.stage == 'web'
+      shell: bash
       run: |
         rustup target add wasm32-unknown-unknown
-        python eidos/tools/fetch_wasm.py
+        python eidos/tools/fetch_wasm.py --stage module

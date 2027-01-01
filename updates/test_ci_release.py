@@ -1,4 +1,5 @@
 """Exercise the same restricted SSH protocol with a disposable local public directory."""
+import base64
 import hashlib
 import io
 import os
@@ -12,6 +13,9 @@ import unittest
 from unittest.mock import Mock, patch
 import zipfile
 
+from cryptography.exceptions import InvalidTag
+
+import ci_artifacts
 import ci_inputs
 import ci_release
 import release
@@ -52,6 +56,93 @@ class HostedRelease(unittest.TestCase):
             self.assertEqual(output.call_args.args[0][0], self.root / "build-tools/35.0.0/apksigner")
             with self.assertRaisesRegex(ValueError, "Install Android SDK"):
                 release.android_package(None, 1, False, build_tools="34.0.0")
+
+    @patch.dict(os.environ, GITHUB_REPOSITORY="owner/game", GITHUB_RUN_ID="42", GITHUB_SHA="tested",
+                KANTO_BUILD_KEY=base64.b64encode(bytes(32)).decode())
+    def test_module_is_bound_to_run_and_revision(self):
+        path = self.root / "build/eidos/module/eidos_boot.wasm"
+        path.parent.mkdir(parents=True)
+        wasm = bytes.fromhex("0061736d01000000") + b"fixture"
+        path.write_bytes(wasm)
+        ci_artifacts.intermediate(self.root, "module", restore=False)
+        path.unlink()
+        for name in ("GITHUB_RUN_ID", "GITHUB_SHA", "GITHUB_REPOSITORY"):
+            with patch.dict(os.environ, {name: "other"}), self.assertRaises(InvalidTag):
+                ci_artifacts.intermediate(self.root, "module", restore=True)
+        self.assertFalse(path.exists())
+        ci_artifacts.intermediate(self.root, "module", restore=True)
+        self.assertEqual(path.read_bytes(), wasm)
+        bundle = self.root / "build/onboarding.zip"
+        with zipfile.ZipFile(bundle, "w") as archive:
+            archive.writestr("manifest.json", b"fixture")
+        before = bundle.read_bytes()
+        ci_artifacts.intermediate(self.root, "baseline", restore=False)
+        bundle.unlink()
+        ci_artifacts.intermediate(self.root, "baseline", restore=True)
+        self.assertEqual(bundle.read_bytes(), before)
+
+    @patch.dict(os.environ, GITHUB_REPOSITORY="owner/game", GITHUB_RUN_ID="42", KANTO_BUILD_KEY=base64.b64encode(bytes(32)).decode())
+    def test_compiler_cache_excludes_configuration_and_rejects_tampering(self):
+        src, dest, blob = self.root / "src", self.root / "dest", self.root / "objects.bin"
+        (src / "a/b").mkdir(parents=True)
+        result = "a/b/" + "a" * 38
+        manifest = "a/b/" + "v" * 29 + "M"
+        parser = "parser/parse-ovlink-scan-ovlink.py.pickle"
+        (src / "parser").mkdir()
+        (src / result).write_bytes(b"object")
+        (src / manifest).write_bytes(b"manifest")
+        (src / parser).write_bytes(b"parse result")
+        (src / "parser/local.pickle").touch()
+        (src / "ccache.conf").write_bytes(b"private")
+        ci_artifacts.save_cache(src, blob, "web")
+        for scope, run in [("windows", "42"), ("web", "41")]:
+            with self.assertRaises(InvalidTag):
+                ci_artifacts.restore_cache(dest, blob, scope, run)
+        ci_artifacts.restore_cache(dest, blob, "web", "42")
+        for name in (result, manifest, parser):
+            self.assertEqual((dest / name).read_bytes(), (src / name).read_bytes())
+        self.assertFalse((dest / "parser/local.pickle").exists())
+        self.assertFalse((dest / "ccache.conf").exists())
+        blob.write_bytes(blob.read_bytes()[:-1])
+        with self.assertRaises(InvalidTag):
+            ci_artifacts.restore_cache(dest, blob, "web", "42")
+
+    def test_shared_module_skips_stage_one_for_every_native_target(self):
+        import native
+        module = self.root / "eidos/module/eidos_boot.wasm"
+        module.parent.mkdir(parents=True)
+        with patch.object(sys, "platform", "darwin"), patch("subprocess.run") as run:
+            with self.assertRaisesRegex(ValueError, "Missing shared"):
+                native.clients({"windows"}, "channel", self.root, prebuilt=True)
+            module.touch()
+            native.clients({"windows", "linux", "macos", "ios", "android"}, "channel", self.root, prebuilt=True)
+            commands = [c.args[0] for c in run.call_args_list]
+            self.assertEqual(len(commands), 4)
+            self.assertIn("--host-only", commands[0])
+            for args in commands[1:]:
+                self.assertEqual(args[args.index("--module") + 1], module)
+            native.build64("channel", self.root)
+            self.assertIn("--module-only", run.call_args.args[0])
+
+    def test_windows_reuses_authenticated_content(self):
+        data = release.build(None, self.server, self.key, ["navdex"])
+        bundle = self.root / "onboarding.zip"
+        digest = data["packages"]["navdex"]["sha256"]
+        for damaged in (False, True):
+            with zipfile.ZipFile(bundle, "w") as archive:
+                archive.write(self.server / "manifest.json", "manifest.json")
+                for path in self.server.glob("*.zip"):
+                    archive.writestr(path.name, b"bad" if damaged else path.read_bytes())
+            with patch.dict(os.environ, GITHUB_SHA="wrong"), self.assertRaisesRegex(ValueError, "revision"):
+                ci_release.windows_baseline(bundle, self.public, self.key)
+            with patch.dict(os.environ, GITHUB_SHA=data["mods_git"]):
+                if damaged:
+                    with self.assertRaisesRegex(ValueError, "Damaged"):
+                        ci_release.windows_baseline(bundle, self.public, self.key)
+                else:
+                    restored = ci_release.windows_baseline(bundle, self.public, self.key)
+                    self.assertEqual(restored, data)
+                    self.assertEqual(hashlib.sha256((self.public / (digest + ".zip")).read_bytes()).hexdigest(), digest)
 
     def test_roundtrip(self):
         release.build(None, self.server, self.key, ["navdex"])

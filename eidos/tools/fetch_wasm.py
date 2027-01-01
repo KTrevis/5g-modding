@@ -212,6 +212,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--cache")
     ap.add_argument("--locate", action="store_true")
+    ap.add_argument("--stage", choices=("all", "module", "host", "web"), default="all",
+                    help="Fetch only the tools used by this build stage")
     ap.add_argument("--print-sha", metavar="FILE")
     a = ap.parse_args()
     if a.print_sha:
@@ -222,15 +224,22 @@ def main():
     if not a.locate:
         if key not in WASI_SDK_PKGS:
             sys.exit("fetch_wasm: no prebuilt wasi-sdk and binaryen for %s" % key)
-        unpack(cache, download(cache, "wasi-sdk", WASI_SDK_PKGS[key]), "wasi-sdk-%s" % WASI_SDK)
-        unpack(cache, download(cache, "binaryen", BINARYEN_PKGS[key]), "binaryen-%s" % BINARYEN)
-        src = unpack(cache, download(cache, "wabt", WABT_SRC), "wabt-%s" % WABT)
-        build_wasm2c(cache, src)
+        if a.stage != "host":
+            unpack(cache, download(cache, "wasi-sdk", WASI_SDK_PKGS[key]), "wasi-sdk-%s" % WASI_SDK)
+        if a.stage != "module":
+            unpack(cache, download(cache, "binaryen", BINARYEN_PKGS[key]), "binaryen-%s" % BINARYEN)
+        if a.stage in ("host", "all"):
+            src = unpack(cache, download(cache, "wabt", WABT_SRC), "wabt-%s" % WABT)
+            build_wasm2c(cache, src)
     found = locate(cache, key)
     for k in ("WASI_SDK_PREFIX", "WASM_OPT", "WABT_ROOT", "WASM2C"):
         if k in found:
             print("%s=%s" % (k, found[k].replace("\\", "/")))
-    return 0 if len(found) == 4 else 1
+    required = {"module": {"WASI_SDK_PREFIX"}, "web": {"WASI_SDK_PREFIX", "WASM_OPT"},
+                "host": {"WASM_OPT", "WABT_ROOT", "WASM2C"}}
+    if a.stage == "all":
+        return 0 if len(found) == 4 else 1
+    return 0 if required[a.stage] <= found.keys() else 1
 
 
 if __name__ == "__main__":

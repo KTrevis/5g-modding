@@ -1,0 +1,64 @@
+name: Reuse compiler objects
+description: Restore or save authenticated ccache objects across release tags.
+inputs:
+  scope:
+    required: true
+    description: Build platform or WASM variant
+  key:
+    required: true
+    description: Production build artifact key
+  token:
+    required: false
+    description: Read-only Actions token
+  save:
+    default: 'false'
+    description: Save objects after a successful build
+runs:
+  using: composite
+  steps:
+    - if: inputs.save != 'true'
+      shell: bash
+      env:
+        SCOPE: ${{ inputs.scope }}
+      run: |
+        if [[ "$SCOPE" == linux ]]; then
+          mkdir -p "$CCACHE_DIR"
+          exit 0
+        fi
+        if ! command -v ccache >/dev/null; then
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            brew install ccache || exit 0
+          else
+            sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ccache || exit 0
+          fi
+        fi
+        echo "CMAKE_C_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+        echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+    - if: inputs.save != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        KANTO_BUILD_KEY: ${{ inputs.key }}
+        SCOPE: ${{ inputs.scope }}
+      run: |
+        if ! python updates/ci_artifacts.py restore "$SCOPE"; then
+          echo "::notice::Compiler cache unavailable. Building from source."
+        fi
+    - if: inputs.save == 'true'
+      shell: bash
+      env:
+        KANTO_BUILD_KEY: ${{ inputs.key }}
+        SCOPE: ${{ inputs.scope }}
+      run: |
+        if command -v ccache >/dev/null; then
+          ccache --cleanup
+          ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
+        fi
+        python updates/ci_artifacts.py save "$SCOPE"
+    - if: inputs.save == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: ccache-${{ inputs.scope }}
+        path: build-release/objects.bin
+        retention-days: 7
+        compression-level: 0

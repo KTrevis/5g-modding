@@ -36,7 +36,7 @@ def last_line(script, *args):
 
 
 def wasm_tools():
-    out = subprocess.check_output([sys.executable, os.path.join(ROOT, "tools", "fetch_wasm.py")], text=True)
+    out = subprocess.check_output([sys.executable, os.path.join(ROOT, "tools", "fetch_wasm.py"), "--stage", "host"], text=True)
     return dict(l.split("=", 1) for l in out.splitlines() if "=" in l)
 
 
