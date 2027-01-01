@@ -704,9 +704,6 @@ typedef struct Gl3dBackdrop {
     unsigned idle;              /* ... frames since a backdrop was last asked for */
     const void *up_scene;       /* a scene on its way up (backdrop_upload), or NULL */
     unsigned up_gen, up_tex;    /* ... its generation; its pictures done   */
-#ifdef EIDOS_WEB
-    size_t vbo_bytes;
-#endif
     size_t up_vbytes;           /* the vertices sent so far */
     int up_verts;               /* ... its vertices are up                 */
 } Gl3dBackdrop;
@@ -1341,17 +1338,8 @@ static int backdrop_upload(EidosGl *g, const BmapScene *sc, unsigned gen, unsign
             }
         }
 #else
-        int chunked = budget_ns != 0;
-        int allocate = g_bd.up_vbytes == 0;
-#ifdef EIDOS_WEB
-        /* Reuse storage between encounters. If the scene becomes visible
-         * during a warm upload, send only the remaining chunks. */
-        chunked = 1;
-        allocate = g_bd.vbo_bytes != vbytes;
-        g_bd.vbo_bytes = vbytes;
-#endif
-        if (chunked) {
-            if (allocate) {
+        if (budget_ns != 0) {
+            if (g_bd.up_vbytes == 0) {
                 g->glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)vbytes, NULL, GL_STATIC_DRAW);
             }
             do {
@@ -1359,7 +1347,7 @@ static int backdrop_upload(EidosGl *g, const BmapScene *sc, unsigned gen, unsign
 
                 g->glBufferSubData(GL_ARRAY_BUFFER, (GLintptr)g_bd.up_vbytes, (GLsizeiptr)n, (const char *)sc->v + g_bd.up_vbytes);
                 g_bd.up_vbytes += n;
-            } while (g_bd.up_vbytes < vbytes && (budget_ns == 0 || bw_clock_ns() - t0 < budget_ns));
+            } while (g_bd.up_vbytes < vbytes && bw_clock_ns() - t0 < budget_ns);
             if (g_bd.up_vbytes < vbytes) {
                 return 0;               /* (more of them in the next call) */
             }
