@@ -203,6 +203,44 @@ class HostedRelease(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "different content"):
                     upload()
 
+    def test_latest_switch_requires_unchanged_complete_upload(self):
+        script = runpy.run_path(str(SCRIPTS / "upload"))
+        latest = script["latest"]
+        files = [dict(name=name, digest="sha256:" + "a" * 64, state="uploaded", size=42)
+                 for name in ci_release.NAMES + ["SHA256SUMS"]]
+        old = dict(id=1, tag_name="v1.0.0", published_at="2027-01-01", assets=files,
+                   draft=False, prerelease=False)
+        new = dict(old, id=2, tag_name="v1.0.1", published_at="2027-01-02", assets=[])
+        current = new
+
+        def api(path, *args):
+            nonlocal current
+            if path == "releases/latest":
+                return current
+            if path == "releases?per_page=100":
+                return [new, dict(old, id=3, prerelease=True), old]
+            item = {"releases/1": old, "releases/2": new}[path]
+            if args:
+                self.assertEqual(args, ("-X", "PATCH", "-f", "make_latest=true"))
+                current = item
+            return item
+
+        with patch.dict(latest.__globals__, api=api):
+            latest(new)
+            self.assertIs(current, old)
+            expected = script["fingerprint"](old)
+            for items in ([], files[:-1], files[1:], [dict(files[0], digest="changed"), *files[1:]]):
+                new["assets"] = items
+                with self.assertRaisesRegex(ValueError, "differ"):
+                    latest(new, expected)
+                self.assertIs(current, old)
+            new["assets"] = files
+            latest(new, expected)
+            latest(new, expected)
+            self.assertIs(current, new)
+            with self.assertRaisesRegex(ValueError, "newer"):
+                latest(old, expected)
+
     def test_assemble_all_targets(self):
         import json
         for name in ["eidos.exe", "SDL3.dll", "launcher.dll"]:

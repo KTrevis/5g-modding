@@ -68,12 +68,17 @@ five-page history with `python3 updates/changelog.py`. Check [engine.json](engin
 and the [mod list](mods.txt) before tagging.
 
 Publish a stable GitHub Release from main with a numeric tag such as `v1.2.3`.
+Use `gh release create "$tag" --target "$sha" --latest=false --notes-file "$notes"`
+or clear **Set as the latest release** in GitHub. Otherwise the new release can
+briefly take over download URLs before the guard restores the previous version.
 Only the release workflow calls the offline checks. Pushes and pull requests
 do not start tests. All checks and builds must pass before uploads begin.
 Drafts and prereleases do not deploy. The release page is visible while builds
 run. The workflow verifies installer digests on GitHub, uploads signed update
-packages over SSH, checks the live manifest, then deploys the validated site to
-Cloudflare Pages. The wiki uses the specific release tag. The existing launcher
+packages over SSH and checks the live manifest. The promotion job compares the
+five installers and `SHA256SUMS` with the verified upload before marking the
+release as Latest. Pages then deploys the wiki with permanent GitHub
+`releases/latest/download/` links. The existing launcher
 continues to fetch signed hash-addressed packages from the VPS without redirects.
 Legacy installer URLs redirect to GitHub Releases.
 
@@ -102,6 +107,7 @@ embed version metadata or the signed offline content.
 
 ## Recovery
 
+If promotion alone failed, retry the promotion job and its dependents.
 Re-run failed jobs while their two-day artifacts still exist. Identical GitHub
 assets are reused. A different asset requires a new tag. If the manifest check
 fails after upload, inspect the published version with

@@ -8,12 +8,54 @@ import subprocess
 import sys
 
 
+INSTALLERS = ("windows.zip", "macos.zip", "linux.AppImage", "android.apk", "ios.ipa")
+
+
+def api(path, *args):
+    repo = os.environ["GITHUB_REPOSITORY"]
+    return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}", *args]))
+
+
 def assets():
-    path = f"repos/{os.environ['GITHUB_REPOSITORY']}/releases/tags/{os.environ['GITHUB_REF_NAME']}"
-    data = json.loads(subprocess.check_output(["gh", "api", path]))
+    data = api("releases/tags/" + os.environ["GITHUB_REF_NAME"])
     if data["draft"] or data["prerelease"]:
         raise ValueError("Expected a published stable release")
     return {entry["name"]: entry["digest"] for entry in data["assets"]}
+
+
+def fingerprint(data):
+    files = {a["name"]: a["digest"] for a in data["assets"] if a["state"] == "uploaded" and a["size"] > 0}
+    names = (*INSTALLERS, "SHA256SUMS")
+    if data["draft"] or data["prerelease"] or not all(files.get(name) for name in names):
+        return None
+    return digest_set({name: files[name] for name in names})
+
+
+def digest_set(files):
+    return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
+
+
+def latest(event, expected=None):
+    """Keep downloads available during a build. Never promote a stale retry."""
+    target = api(f"releases/{event['id']}")
+    if target["tag_name"] != event["tag_name"] or target["draft"] or target["prerelease"]:
+        raise ValueError("Release changed since publication")
+    current = api("releases/latest")
+    if current["id"] != target["id"] and current["published_at"] >= target["published_at"]:
+        raise ValueError("A newer release is already latest")
+    if expected is None:
+        # The UI can mark the empty release latest before Actions starts.
+        if current["id"] != target["id"] or fingerprint(current):
+            return
+        candidates = [r for r in api("releases?per_page=100")
+                      if r["published_at"] and r["published_at"] < target["published_at"] and fingerprint(r)]
+        target = max(candidates, key=lambda r: r["published_at"])
+    elif not expected or fingerprint(target) != expected:
+        raise ValueError("Release assets differ from the verified upload")
+    if current["id"] != target["id"]:
+        api(f"releases/{target['id']}", "-X", "PATCH", "-f", "make_latest=true")
+    if api("releases/latest")["id"] != target["id"]:
+        raise ValueError("GitHub did not switch the latest release")
 
 
 def first_release(digests):
@@ -54,7 +96,7 @@ def first_release(digests):
 
 
 def upload(first=False):
-    files = [Path(name) for name in ("windows.zip", "macos.zip", "linux.AppImage", "android.apk", "ios.ipa")]
+    files = [Path(name) for name in INSTALLERS]
     checksums = Path("SHA256SUMS")
     digests = {f.name: hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
     checksums.write_text("".join(f"{digest}  {name}\n" for name, digest in digests.items()))
@@ -74,7 +116,15 @@ def upload(first=False):
     for name, digest in digests.items():
         if published.get(name) != "sha256:" + digest:
             raise ValueError(f"GitHub digest mismatch: {name}")
+    return digest_set({name: published[name] for name in digests})
 
 
 if __name__ == "__main__":
-    upload(first=sys.argv[1:] == ["first"])
+    if sys.argv[1:] in (["hold"], ["promote"]):
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())["release"]
+        latest(event, os.environ["VERIFIED_UPLOAD"] if sys.argv[1] == "promote" else None)
+    else:
+        verified = upload(first=sys.argv[1:] == ["first"])
+        if verified and os.getenv("GITHUB_OUTPUT"):
+            with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                print(f"verified={verified}", file=out)

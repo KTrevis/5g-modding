@@ -14,7 +14,14 @@ for (const entry of await readdir(root, { recursive: true, withFileTypes: true }
   assert.ok(!entry.isSymbolicLink() && !/\.(nds|sav|followers|appimage)$/i.test(entry.name), entry.name);
 }
 assert.match(String(await read('index.html')), /href="\/download\/"/);
-assert.match(String(await read('download/index.html')), /href="\/play\/"/);
+const downloads = String(await read('download/index.html'));
+assert.ok(downloads.includes('href="/play/"'));
+if (!process.env.K5_DOWNLOAD_URL) {
+  const base = 'https://github.com/KTrevis/5g-modding/releases/latest/download';
+  for (const name of ['windows.zip', 'macos.zip', 'linux.AppImage', 'android.apk', 'ios.ipa']) {
+    assert.ok(downloads.includes(`href="${base}/${name}"`), `Missing permanent download link for ${name}`);
+  }
+}
 assert.match(String(await read('play/index.html')), /src="\/play\/player.js"/);
 const [index, ids, mods, version, mounts] = await json('play/files.json');
 const recipe = await json('play/import/manifest.json');
