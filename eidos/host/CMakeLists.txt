@@ -219,8 +219,10 @@ if(ANDROID)
     # at start.  Calls to the program's own functions bind inside it; the
     # names stay in the symbol table for crash reports.
     target_link_options(eidos PRIVATE -Wl,-Bsymbolic-functions)
-    # plain char is unsigned on Android's ARM ABIs; sdk/types.h wants the
-    # DS's signed one for the port's own sources compiled here
+endif()
+if(ANDROID OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$"))
+    # Both targets default to unsigned char. The DS SDK requires signed char.
+    set(_signed_char_required ON)
     target_compile_options(eidos PRIVATE -fsigned-char)
 endif()
 # Each fiber has its own native stack, so wasm2c's stack-depth count (one
@@ -373,8 +375,8 @@ if(EIDOS_LUA_BRIDGE)
     add_subdirectory(${_root}/engine/lua_ui lua_ui)
     if(IOS)
         target_compile_definitions(sdk_lua54 PRIVATE LUA_USE_IOS)
-    elseif(ANDROID)
-        # Match the DS SDK's signed plain char on ARM targets.
+    endif()
+    if(_signed_char_required)
         target_compile_options(lua_ui PUBLIC -fsigned-char)
     endif()
     if(UNIX AND NOT IOS AND NOT ANDROID AND NOT SWITCH)

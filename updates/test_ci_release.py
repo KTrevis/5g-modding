@@ -151,11 +151,13 @@ class HostedRelease(unittest.TestCase):
                    maps={"files": ["mods/kanto/a/0/2/4/676"]})
         old = dict(new, mods=["kanto"], packages=dict(new["packages"], engine={"engine_version": 6}),
                    android=True, windows_bootstrap=True, windows_assets=True, windows_ui=True,
-                   desktop={"linux-x86_64": {}, "macos-arm64": {}})
+                   desktop={"linux-x86_64": {}, "linux-aarch64": {}, "macos-arm64": {}})
         allowed = ["mods/kanto/tests/firered/collect.lua", "updates/mods.txt", "mods/navdex/eidos_mod.json", "mods/navdex/main.lua",
                    "mods/navdex/a/0/2/4/676", "mods/kanto/main.lua", "wiki/src/content/docs/navdex.md"]
         with patch.object(ci_release.native, "resources", return_value=[]):
             self.assertIsNone(ci_release.rebuild_reason(old, new, allowed))
+            legacy = dict(old, desktop={"linux-x86_64": {}, "macos-arm64": {}})
+            self.assertTrue(ci_release.rebuild_reason(legacy, new, allowed))
             for path in ["eidos/main.c", "updates/core/src/lib.rs", "updates/engine.json",
                          "mods/kanto/profile-defaults.ini", "mods/navdex/a/0/2/4/677", "unknown"]:
                 self.assertTrue(ci_release.rebuild_reason(old, new, allowed + [path]), path)
@@ -324,8 +326,11 @@ class HostedRelease(unittest.TestCase):
             return item
 
         with patch.dict(latest.__globals__, api=api):
+            old["assets"] = [f for f in files if f["name"] != "linux-aarch64.AppImage"]
+            self.assertIsNone(script["fingerprint"](old))
             latest(new)
             self.assertIs(current, old)
+            old["assets"] = files
             expected = script["fingerprint"](old)
             for items in ([], files[:-1], files[1:], [dict(files[0], digest="changed"), *files[1:]]):
                 new["assets"] = items
@@ -339,6 +344,27 @@ class HostedRelease(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "newer"):
                 latest(old, expected)
 
+    @patch.dict(os.environ, GITHUB_RUN_NUMBER="500")
+    @patch("native.clients")
+    def test_linux_installers_match_the_signed_targets(self, clients):
+        import json
+        with zipfile.ZipFile(self.root / "onboarding.zip", "w") as bundle:
+            bundle.writestr("manifest.json", json.dumps({"release": {"revision": 42}}))
+        with patch.multiple(ci_release, OUT=self.root, FILES=self.root, STAGE=self.root, PUBLIC=self.public):
+            for platform, arch, machine in [("linux", "x86_64", 62), ("linux-aarch64", "aarch64", 183)]:
+                app = self.root / platform / f"Kanto-Linux-{arch}.AppImage"
+                app.parent.mkdir()
+                image = b"\x7fELF\x02\x01\x01\0AI\x02" + bytes(7) + machine.to_bytes(2, "little")
+                app.write_bytes(image)
+                ci_release.package(platform, dict(host="test.invalid", dsn="", offset=0))
+                self.assertEqual(clients.call_args.args[0], {platform})
+                self.assertEqual((self.root / (platform + ".AppImage")).read_bytes(), image)
+                metadata = json.loads((self.root / (platform + ".json")).read_bytes())
+                pkg = metadata["linux-" + arch]
+                self.assertEqual(pkg["revision"], 42)
+                with zipfile.ZipFile(self.public / (pkg["sha256"] + ".zip")) as archive:
+                    self.assertEqual(archive.read("Kanto.AppImage"), image)
+
     def test_assemble_all_targets(self):
         import json
         for name in ["eidos.exe", "SDL3.dll", "launcher.dll"]:
@@ -351,6 +377,7 @@ class HostedRelease(unittest.TestCase):
         (self.root / "android.json").write_text(json.dumps(android))
         for kind, target, files in [
             ("linux", "linux-x86_64", ["Kanto.AppImage"]),
+            ("linux-aarch64", "linux-aarch64", ["Kanto.AppImage"]),
             ("macos", "macos-arm64", ["Eidos.app/Contents/MacOS/eidos", "Eidos.app/Contents/Info.plist"]),
         ]:
             pkg = release.package(self.public, {name: b"fixture" for name in files})
@@ -361,7 +388,7 @@ class HostedRelease(unittest.TestCase):
             ci_release.assemble(self.key, True)
             signed = release.verify((self.public / "manifest.json").read_bytes(), self.key.public_key())
             self.assertEqual(signed["android"], android)
-            self.assertEqual(set(signed["desktop"]), {"macos-arm64", "linux-x86_64"})
+            self.assertEqual(set(signed["desktop"]), {"macos-arm64", "linux-x86_64", "linux-aarch64"})
             (self.public / (android["sha256"] + ".zip")).write_bytes(b"invalid")
             with self.assertRaisesRegex(ValueError, "Damaged"):
                 ci_release.assemble(self.key, True)

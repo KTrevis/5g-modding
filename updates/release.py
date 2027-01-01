@@ -13,12 +13,12 @@ import time
 import zipfile
 from pathlib import Path
 
-from client_config import deploy_home, glitchtip_dsn, verify_client
+from client_config import deploy_home, glitchtip_dsn, verify_client, verify_linux_elf
 from manifest import STATE, encode, validate_reports, verify
 import changelog
 import generators
 import roms
-from native import DEFAULT_MODS, imported_files, maps, mod_catalog, theme, validate_mods
+from native import DEFAULT_MODS, LINUX_ARCH, imported_files, maps, mod_catalog, theme, validate_mods
 import model_patches
 
 HERE = Path(__file__).resolve().parent
@@ -292,11 +292,11 @@ def desktop_package(public, platform, path, revision):
                 raise ValueError(f"Unexpected symlink in Mac app: {file}")
             if file.is_file():
                 files["Eidos.app/" + file.relative_to(path).as_posix()] = file.read_bytes()
-    elif platform == "linux":
+    elif platform in LINUX_ARCH:
         image = path.read_bytes()
-        if image[:5] != b"\x7fELF\x02" or image[8:11] != b"AI\x02" or image[18:20] != b">\0":
-            raise ValueError("Expected a Linux x86_64 AppImage")
-        target = "linux-x86_64"
+        arch = LINUX_ARCH[platform]
+        verify_linux_elf(image, arch, appimage=True)
+        target = "linux-" + arch
         files = {"Kanto.AppImage": image}
     else:
         raise ValueError(f"Unsupported desktop target: {platform}")

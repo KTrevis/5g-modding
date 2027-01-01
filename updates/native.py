@@ -12,6 +12,7 @@ from client_config import deploy_home, glitchtip_dsn, verify_client
 
 ROOT = Path(__file__).resolve().parents[1]
 EIDOS = ROOT / "eidos"
+LINUX_ARCH = {"linux": "x86_64", "linux-aarch64": "aarch64"}
 DEFAULT_MODS = (ROOT / "updates/mods.txt").read_text().split()
 
 
@@ -130,18 +131,20 @@ def clients(platforms, channel, out, *, mobile_build=None, android_version=None,
     if not prebuilt or "macos" in platforms:
         build64(channel, out, host="macos" in platforms, prebuilt=prebuilt)
     env = client_env(out)
-    for platform in ("linux", "android", "ios"):
+    for platform in (*LINUX_ARCH, "android", "ios"):
         if platform not in platforms:
             continue
         args = [
             sys.executable,
-            EIDOS / platform / "build.py",
+            EIDOS / ("linux" if platform in LINUX_ARCH else platform) / "build.py",
             "--module",
             base / "module/eidos_boot.wasm",
             "--build-dir",
             out / platform,
             *common,
         ]
+        if platform in LINUX_ARCH:
+            args += ["--arch", LINUX_ARCH[platform]]
         if os.getenv("GITHUB_ACTIONS"):
             args += ["--jobs", "3"]
         if platform == "android" and os.environ.get("ANDROID_NDK_HOME"):

@@ -84,12 +84,12 @@ def verify(raw, key, *, previous=False, legacy=False):
             raise ValueError("Invalid native Windows launcher")
     for target, app in data.get("desktop", {}).items():
         paths = app["files"]
-        if (target not in ("macos-arm64", "macos-x86_64", "linux-x86_64")
+        if (target not in ("macos-arm64", "macos-x86_64", "linux-x86_64", "linux-aarch64")
                 or not 0 < app["revision"] <= data["revision"]
                 or not 0 < app["size"] <= MAX_PACKAGE or not re.fullmatch("[a-f0-9]{64}", app["sha256"])
                 or len(set(p.lower() for p in paths)) != len(paths)):
             raise ValueError("Invalid desktop release")
-        if target == "linux-x86_64":
+        if target.startswith("linux-"):
             if paths != ["Kanto.AppImage"]:
                 raise ValueError("Invalid AppImage path")
         elif (not {"Eidos.app/Contents/MacOS/eidos", "Eidos.app/Contents/Info.plist"}.issubset(paths)

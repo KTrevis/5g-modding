@@ -8,6 +8,7 @@ One source tree, two ways to build it ([architecture.md](architecture.md),
 | Windows (x64) | 64-bit (wasm2c) | OpenGL; native: Direct3D 12 | `host/` | zip, launcher |
 | macOS (Apple silicon) | 64-bit | OpenGL; native: Metal | `host/`, `install/picker_mac.m` | zip, launcher |
 | Linux (x86-64) | 64-bit | OpenGL; native: Vulkan | `host/` | AppImage, launcher |
+| Linux (ARM64) | 64-bit | OpenGL; native: Vulkan | `host/` | Kanto AppImage |
 | Android 8 and up | 64-bit | OpenGL ES; native: Vulkan | `android/`, `host/pick_mobile.c` | APK |
 | iOS 15 and up | 64-bit | Metal | `ios/`, `host/*_ios.m`, `host/ios_view.m` | IPA, unsigned |
 | Nintendo Switch | 64-bit | OpenGL ES (devkitPro has SDL2 only) | `host/switch/` | zip for the SD card |

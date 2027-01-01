@@ -8,7 +8,7 @@ import subprocess
 import sys
 
 
-INSTALLERS = ("windows.zip", "macos.zip", "linux.AppImage", "android.apk", "ios.ipa")
+INSTALLERS = ("windows.zip", "macos.zip", "linux.AppImage", "linux-aarch64.AppImage", "android.apk", "ios.ipa")
 
 
 def api(path, *args):
@@ -23,9 +23,11 @@ def assets():
     return {entry["name"]: entry["digest"] for entry in data["assets"]}
 
 
-def fingerprint(data):
+def fingerprint(data, *, legacy=False):
     files = {a["name"]: a["digest"] for a in data["assets"] if a["state"] == "uploaded" and a["size"] > 0}
     names = (*INSTALLERS, "SHA256SUMS")
+    if legacy and "linux-aarch64.AppImage" not in files:
+        names = tuple(name for name in names if name != "linux-aarch64.AppImage")
     if data["draft"] or data["prerelease"] or not all(files.get(name) for name in names):
         return None
     return digest_set({name: files[name] for name in names})
@@ -48,7 +50,7 @@ def latest(event, expected=None):
         if current["id"] != target["id"] or fingerprint(current):
             return
         candidates = [r for r in api("releases?per_page=100")
-                      if r["published_at"] and r["published_at"] < target["published_at"] and fingerprint(r)]
+                      if r["published_at"] and r["published_at"] < target["published_at"] and fingerprint(r, legacy=True)]
         target = max(candidates, key=lambda r: r["published_at"])
     elif not expected or fingerprint(target) != expected:
         raise ValueError("Release assets differ from the verified upload")

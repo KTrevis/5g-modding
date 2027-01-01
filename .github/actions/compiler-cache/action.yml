@@ -21,7 +21,7 @@ runs:
       env:
         SCOPE: ${{ inputs.scope }}
       run: |
-        if [[ "$SCOPE" == linux ]]; then
+        if [[ "$SCOPE" == linux || "$SCOPE" == linux-aarch64 ]]; then
           mkdir -p "$CCACHE_DIR"
           exit 0
         fi

@@ -76,7 +76,7 @@ do not start tests. All checks and builds must pass before uploads begin.
 Drafts and prereleases do not deploy. The release page is visible while builds
 run. The workflow verifies installer digests on GitHub, uploads signed update
 packages over SSH and checks the live manifest. The promotion job compares the
-five installers and `SHA256SUMS` with the verified upload before marking the
+six installers and `SHA256SUMS` with the verified upload before marking the
 release as Latest. Pages then deploys the wiki with permanent GitHub
 `releases/latest/download/` links. The existing launcher
 continues to fetch signed hash-addressed packages from the VPS without redirects.
@@ -84,6 +84,12 @@ Legacy installer URLs redirect to GitHub Releases.
 
 Run `./scripts/release/deploy relay` separately to change the multiplayer service.
 Use `./scripts/release/deploy --help` for local builds and manual recovery.
+
+### Linux builds
+
+Run `./scripts/release/deploy build --platform linux --platform linux-aarch64` to build both AppImages from one WASM module. Docker needs native execution or emulation for each requested architecture. CI uses separate x86_64 and ARM64 runners and caches. Both builds require glibc 2.35 or later.
+
+The signed desktop entries are `linux-x86_64` and `linux-aarch64`. Each contains one `Kanto.AppImage`. The public downloads are `linux.AppImage` and `linux-aarch64.AppImage`, respectively. A missing ARM64 entry forces a full build. On each architecture, check the runtime and extracted `usr/bin/eidos` with `file`, then verify launch, cartridge import, graphics, sound, input and a signed update on a test channel.
 
 ## Build reuse
 
@@ -93,7 +99,7 @@ for one tag, put `[force_full_rebuild]` in the release description before
 publication. The repository or production variable `FORCE_FULL_REBUILD=true`
 forces full builds until cleared.
 
-- **Content** skips the shared native module and all five platform builds.
+- **Content** skips the shared native module and all six native builds.
   The workflow authenticates the signed content bundle, checks the previous
   Latest installers and checksums against GitHub digests, and copies them to
   the new release. The updater keeps the existing native packages. New offline

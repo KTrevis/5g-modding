@@ -69,6 +69,15 @@ def record_android_build(home, package, debug):
     draft.replace(file)
 
 
+def verify_linux_elf(header, arch, *, appimage=False):
+    """Check the little-endian ELF64 machine before packaging or signing."""
+    machine = {"x86_64": 62, "aarch64": 183}[arch]
+    if (header[:6] != b"\x7fELF\x02\x01" or header[18:20] != machine.to_bytes(2, "little")
+            or (appimage and header[8:11] != b"AI\x02")):
+        kind = "AppImage" if appimage else "executable"
+        raise ValueError(f"Expected a Linux {arch} {kind}")
+
+
 def verify_client(binary, platform, dsn=None):
     """Catch the wrong build variant or an outdated native dependency before packaging."""
     if platform != "windows-game":

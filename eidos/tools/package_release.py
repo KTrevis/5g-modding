@@ -18,7 +18,7 @@ What each platform makes (names are fixed; the launcher downloads by them):
            eidos (the build's eidos_boot), libSDL3 beside it with the load
            path rewritten to @executable_path, LICENSE, LEGAL.md,
            README.txt.  Unsigned.
-  linux    eidos-standalone-<version>-linux-x86_64.AppImage
+  linux    eidos-standalone-<version>-linux-<arch>.AppImage
            An AppDir (eidos, desktop file, icon, AppRun) turned into an
            AppImage by linuxdeploy (--linuxdeploy PATH), which also bundles
            the shared libraries.  Without --linuxdeploy the AppDir is left in
@@ -336,7 +336,7 @@ def package_linux(args, scratch):
         if os.path.isfile(lib):
             shutil.copy2(lib, os.path.join(appdir, "usr/lib"))
     check_tree(appdir)
-    out = os.path.join(args.out, "eidos-standalone-%s-linux-x86_64.AppImage" % args.version)
+    out = os.path.join(args.out, "eidos-standalone-%s-linux-%s.AppImage" % (args.version, os.uname().machine))
     if not args.linuxdeploy:
         print("package_release: AppDir written to %s; pass --linuxdeploy PATH "
               "to make the AppImage" % appdir)
