@@ -93,7 +93,7 @@ if __name__ == "__main__":
     if action == "pack":
         intermediate(home, sys.argv[2], restore=False)
     elif action == "unpack":
-        for kind in ("baseline", "module"):
+        for kind in sys.argv[2:] or ("baseline", "module"):
             intermediate(home, kind, restore=True)
     elif action == "restore":
         previous_cache(Path(os.environ["CCACHE_DIR"]), sys.argv[2])

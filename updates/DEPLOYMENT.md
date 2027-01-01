@@ -87,10 +87,26 @@ Use `./scripts/release/deploy --help` for local builds and manual recovery.
 
 ## Build reuse
 
-The module job builds the native WASM once, in parallel with the signed offline
-content and the web build. Each native job authenticates the module and offline
-bundle for its run and commit. Windows verifies the offline signature, commit and package hashes
-before adding the engine. The browser builds its own module with embedded Lua.
+The baseline job compares the tag with the commit in the signed production
+manifest. Its summary gives the release mode and reason. To force a full build
+for one tag, put `[force_full_rebuild]` in the release description before
+publication. The repository or production variable `FORCE_FULL_REBUILD=true`
+forces full builds until cleared.
+
+- **Content** skips the shared native module and all five platform builds.
+  The workflow authenticates the signed content bundle, checks the previous
+  Latest installers and checksums against GitHub digests, and copies them to
+  the new release. The updater keeps the existing native packages. New offline
+  installations still contain the last full build until they connect.
+  Publication stops if the production manifest changed since planning.
+- **Full** builds the shared native WASM once and authenticates it and the
+  offline bundle in each native job. Engine changes, incompatible packages,
+  missing commit history and unclassified paths select this mode.
+
+Both modes run tests and rebuild the browser client and wiki. The content path
+accepts files listed in signed mod and map packages. The Kanto map archive
+also carries the original NavDex item artwork, record and text additions
+because installed clients only accept scripts and metadata in the NavDex package.
 
 The compiler cache contains ccache results and manifests. The module and web
 jobs also keep source parses keyed by parser code and input text. Each platform
@@ -102,8 +118,8 @@ summaries for timings and hit rates. Compare runs on the same runner type.
 
 Keep `KANTO_BUILD_KEY` stable during a run. Rotate it between releases to
 invalidate stored artifacts. Retry failed jobs in the original run to reuse
-successful jobs. Always rebuild installers for a new revision because they
-embed version metadata or the signed offline content.
+successful jobs. Force a full build when the download must include the new
+content for offline play.
 
 ## Recovery
 

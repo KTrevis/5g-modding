@@ -144,6 +144,104 @@ class HostedRelease(unittest.TestCase):
                     self.assertEqual(restored, data)
                     self.assertEqual(hashlib.sha256((self.public / (digest + ".zip")).read_bytes()).hexdigest(), digest)
 
+    def test_content_policy(self):
+        new = dict(mods=["kanto", "navdex"], min_engine=6,
+                   packages={"kanto": {"files": ["mods/kanto/main.lua"]},
+                             "navdex": {"files": ["mods/navdex/eidos_mod.json", "mods/navdex/main.lua"]}},
+                   maps={"files": ["mods/kanto/a/0/2/4/676"]})
+        old = dict(new, mods=["kanto"], packages=dict(new["packages"], engine={"engine_version": 6}),
+                   android=True, windows_bootstrap=True, windows_assets=True, windows_ui=True,
+                   desktop={"linux-x86_64": {}, "macos-arm64": {}})
+        allowed = ["mods/kanto/tests/firered/collect.lua", "updates/mods.txt", "mods/navdex/eidos_mod.json", "mods/navdex/main.lua",
+                   "mods/navdex/a/0/2/4/676", "mods/kanto/main.lua", "wiki/src/content/docs/navdex.md"]
+        with patch.object(ci_release.native, "resources", return_value=[]):
+            self.assertIsNone(ci_release.rebuild_reason(old, new, allowed))
+            for path in ["eidos/main.c", "updates/core/src/lib.rs", "updates/engine.json",
+                         "mods/kanto/profile-defaults.ini", "mods/navdex/a/0/2/4/677", "unknown"]:
+                self.assertTrue(ci_release.rebuild_reason(old, new, allowed + [path]), path)
+            self.assertTrue(ci_release.rebuild_reason(old, dict(new, min_engine=7), allowed))
+            self.assertTrue(ci_release.rebuild_reason(dict(old, desktop={}), new, allowed))
+        with patch.object(ci_release.native, "resources", return_value=[(None, "mods/navdex/profile-defaults.ini")]):
+            self.assertTrue(ci_release.rebuild_reason(old, new, allowed))
+
+    def test_plan_uses_signed_production_revision(self):
+        event = self.root / "event.json"
+        event.write_text('{"release":{"body":null}}')
+        old = release.build(None, self.server, self.key, ["navdex"])
+        old["mods_git"] = "a" * 40
+        release.write_manifest(self.server, self.key, old)
+        new = dict(old, mods_git="b" * 40)
+        config = {"channel": {"url": self.server.as_uri()}}
+        with patch.dict(os.environ, GITHUB_EVENT_PATH=str(event), FORCE_FULL_REBUILD="", GITHUB_SHA=new["mods_git"]), \
+                patch("subprocess.run") as ancestor, patch("subprocess.check_output", return_value=b"mods/navdex/main.lua\0"), \
+                patch.object(ci_release, "rebuild_reason", return_value=None) as policy:
+            mode, _, digest = ci_release.plan(config, new, self.key)
+            self.assertEqual(mode, "content")
+            self.assertEqual(digest, hashlib.sha256((self.server / "manifest.json").read_bytes()).hexdigest())
+            self.assertIn(old["mods_git"], ancestor.call_args.args[0])
+            policy.assert_called_once_with(old, new, ["mods/navdex/main.lua"])
+            ancestor.side_effect = subprocess.CalledProcessError(1, "git")
+            self.assertEqual(ci_release.plan(config, new, self.key)[0], "full")
+
+    def test_manual_override_and_missing_baseline(self):
+        event = self.root / "event.json"
+        config = {"channel": {"url": "https://example.invalid"}}
+        with patch.dict(os.environ, GITHUB_EVENT_PATH=str(event), FORCE_FULL_REBUILD=""), \
+                patch.object(ci_release, "urlopen", side_effect=OSError) as request:
+            event.write_text('{"release":{"body":"[force_full_rebuild]"}}')
+            self.assertEqual(ci_release.plan(config, {}, self.key)[0], "full")
+            request.assert_not_called()
+            event.write_text('{"release":{"body":null}}')
+            self.assertEqual(ci_release.plan(config, {}, self.key)[0], "full")
+            request.assert_called_once()
+
+    def test_navdex_resources(self):
+        files = {}
+        for bank in (53, 54, 279, 280):
+            name = f"mods/kanto/a/0/0/2/{bank}.msg"
+            files[name] = (release.ROOT / name).read_bytes()
+        original = files.copy()
+        release.add_navdex(files, release.ROOT)
+        for name, prefix in original.items():
+            self.assertEqual(files[name], prefix + (release.ROOT / name.replace("/kanto/", "/navdex/")).read_bytes())
+        for member in ("2/4/676", "2/5/1011", "2/5/1012"):
+            self.assertEqual(files["mods/kanto/a/0/" + member],
+                             (release.ROOT / "mods/navdex/a/0" / member).read_bytes())
+        with self.assertRaisesRegex(ValueError, "Conflicting"):
+            release.add_navdex(files, release.ROOT)
+
+    def test_content_assembly_and_stale_plan(self):
+        data = release.build(None, self.server, self.key, ["navdex"])
+        with zipfile.ZipFile(self.root / "onboarding.zip", "w") as archive:
+            for path in self.server.iterdir():
+                archive.write(path, path.name)
+        with patch.dict(os.environ, GITHUB_SHA=data["mods_git"]), \
+                patch.multiple(ci_release, PUBLIC=self.public, OUT=self.root):
+            ci_release.assemble(self.key, False)
+        self.assertEqual(release.verify((self.public / "manifest.json").read_bytes(), self.key.public_key()), data)
+        publish = runpy.run_path(str(SCRIPTS / "deploy"))["publish"]
+        with self.assertRaisesRegex(ValueError, "Production changed"):
+            publish(self.remote, self.public, data, self.key, None, Mock(), restricted=True,
+                    expected_manifest="0" * 64)
+
+    def test_reuse_checks_downloaded_installers(self):
+        import contextlib
+        reuse = runpy.run_path(str(SCRIPTS / "upload"))["reuse"]
+        files = ci_release.NAMES + ["SHA256SUMS"]
+        assets = [dict(name=name, digest="sha256:" + hashlib.sha256(name.encode()).hexdigest(),
+                       state="uploaded", size=len(name)) for name in files]
+        previous = dict(tag_name="v1.0", assets=assets, draft=False, prerelease=False)
+        with contextlib.chdir(self.root), patch.dict(reuse.__globals__, api=lambda _: previous), \
+                patch("subprocess.run"):
+            folder = Path("build-release/stage/installers")
+            folder.mkdir(parents=True)
+            for name in files:
+                (folder / name).write_bytes(name.encode())
+            reuse()
+            (folder / "ios.ipa").write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "differ"):
+                reuse()
+
     def test_roundtrip(self):
         release.build(None, self.server, self.key, ["navdex"])
         data = release.build(None, self.public, self.key, ["navdex"])

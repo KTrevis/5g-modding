@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import shutil
 import subprocess
@@ -98,9 +99,78 @@ def windows_baseline(bundle, public, key):
     return data
 
 
+def rebuild_reason(old, new, paths):
+    """Only reuse clients for changes delivered by the signed content channel."""
+    if (old.get("packages", {}).get("engine", {}).get("engine_version") != new["min_engine"]
+            or not all(old.get(k) for k in ("android", "windows_bootstrap", "windows_ui", "windows_assets"))
+            or not {"linux-x86_64", "macos-arm64"} <= old.get("desktop", {}).keys()):
+        return "missing or incompatible native packages"
+    for field in ("api", "format", "roms", "min_engine"):
+        if old.get(field) != new.get(field):
+            return "changed " + field
+    # The offline installer also carries files outside signed mod and map packages.
+    if not set(old["mods"]).issubset(new["mods"]):
+        return "removed mod"
+    changed = set(new["mods"]) - set(old["mods"])
+    if changed and any(name.split("/")[1] in changed
+                       for _, name in native.resources(new["mods"])):
+        return "new installer resources"
+    shipped = set()
+    for data in (old, new):
+        for name in data["mods"]:
+            shipped.update(data["packages"][name]["files"])
+        shipped.update(data.get("maps", {}).get("files", []))
+    tooling = {".github/workflows/release.yml", "scripts/release/upload", "scripts/release/deploy",
+               "updates/ci_release.py", "updates/ci_artifacts.py", "updates/release.py", "updates/mods.txt",
+               "updates/changelog.json", "updates/reports.json"}
+    for path in paths:
+        if (path in tooling or path.startswith("wiki/") or path.endswith(".md")
+                or re.fullmatch(r"mods/[^/]+/tests?/.+\.lua", path)
+                or re.fullmatch(r"updates/test_\w+\.py", path)):
+            continue
+        if path in shipped and (not path.endswith("/eidos_mod.json") or path.split("/")[1] in changed):
+            continue
+        if path.endswith(".delta") and path.startswith(("assets/heartgold/map-patches/",
+                                                       "assets/heartgold/asset-patches/")):
+            continue
+        if path.startswith("mods/navdex/a/") and path.replace("/navdex/", "/kanto/") in shipped:
+            continue
+        return "unclassified change outside content packages"
+    return None
+
+
+def plan(config, data, key):
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+    if ("[force_full_rebuild]" in (event["release"].get("body") or "")
+            or os.getenv("FORCE_FULL_REBUILD", "").lower() == "true"):
+        return "full", "manual override", ""
+    try:
+        with urlopen(config["channel"]["url"] + "/manifest.json", timeout=30) as response:
+            raw = response.read(2 << 20)
+        old = verify(raw, key.public_key())
+        base = old["mods_git"]
+        if not re.fullmatch("[0-9a-f]{40}", base) or data["mods_git"] != os.environ["GITHUB_SHA"]:
+            return "full", "unknown revision", ""
+        subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"], cwd=ROOT, check=True)
+        diff = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD"],
+                                       cwd=ROOT)
+        reason = rebuild_reason(old, data, os.fsdecode(diff).split("\0")[:-1])
+    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError):
+        return "full", "production baseline unavailable", ""
+    if reason:
+        return "full", reason, ""
+    return "content", "compatible changes since " + base, hashlib.sha256(raw).hexdigest()
+
+
 def baseline(config):
     key = signing_key(config)
     data = release.build(None, PUBLIC, key, relay_port=config["relay_port"])
+    mode, reason, digest = plan(config, data, key)
+    print(f"Release mode: {mode} ({reason})")
+    with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+        print(f"mode={mode}\nprevious={digest}", file=out)
+    with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+        print(f"**{mode}** — {reason}", file=out)
     native.bundle(CHANNEL, OUT, PUBLIC, data)
 
 
@@ -168,6 +238,9 @@ def package(platform, config):
 
 
 def assemble(key, full):
+    if not full:
+        data = windows_baseline(OUT / "onboarding.zip", PUBLIC, key)
+        release.write_manifest(PUBLIC, key, data)
     data = verify((PUBLIC / "manifest.json").read_bytes(), key.public_key())
     if data["mods_git"] != os.environ["GITHUB_SHA"]:
         raise ValueError("Unexpected game revision")
@@ -197,7 +270,8 @@ def publish(config):
     data = verify((PUBLIC / "manifest.json").read_bytes(), key.public_key())
     deploy = runpy.run_path(str(ROOT / "scripts/release/deploy"))
     with remote(config) as ssh:
-        deploy["publish"](ssh, PUBLIC, data, key, None, Console(), restricted=True)
+        deploy["publish"](ssh, PUBLIC, data, key, None, Console(), restricted=True,
+                          expected_manifest=os.environ.get("EXPECTED_MANIFEST") or None)
     with urlopen(config["channel"]["url"] + "/manifest.json", timeout=30) as response:
         if response.read(2 << 20) != (PUBLIC / "manifest.json").read_bytes():
             raise ValueError("The public manifest differs from the signed release")

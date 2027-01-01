@@ -190,7 +190,7 @@ mv "$stage/manifest.json" public/manifest.json
     return raw
 
 
-def publish(remote, public, release, key, listen, console, *, restricted=False):
+def publish(remote, public, release, key, listen, console, *, restricted=False, expected_manifest=None):
     import hashlib
 
     from manifest import verify
@@ -203,6 +203,8 @@ def publish(remote, public, release, key, listen, console, *, restricted=False):
             'manifest' if restricted else 'if test -f "$HOME/.kanto-updates/public/manifest.json"; then cat "$HOME/.kanto-updates/public/manifest.json"; fi'
         ]
     )
+    if expected_manifest and hashlib.sha256(previous).hexdigest() != expected_manifest:
+        raise ValueError("Production changed after content planning. Restart the release.")
     expected = "none"
     if previous:
         old = verify(previous, key.public_key(), previous=True)
