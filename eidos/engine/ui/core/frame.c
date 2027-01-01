@@ -324,7 +324,10 @@ static void set_safe(const EidosUiFrame *in)
     g_ui_ctx.bar_top = -1;
 }
 
-#ifdef EIDOS_LUA_UI
+/* The browser embeds Lua without Yoga or the console. These game screens
+ * only use the engine's canvas, input and game data. */
+#if defined(EIDOS_LUA_UI) || defined(EIDOS_WEB)
+#define EIDOS_LUA_CANVAS
 #include "lua/game.h"
 
 /* Renewed by a running script every frame. A stopped quest or a failed
@@ -887,7 +890,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
     view->mode = EIDOS_VIEW_FALLBACK;
     view->world_screen = screen_with_3d();
     view->zoom = 1.0f;
-#ifdef EIDOS_LUA_UI
+#ifdef EIDOS_LUA_CANVAS
     if (dex_page.species && bw_input_frame_number() - dex_page.frame <= 1) {
         view->mode = EIDOS_VIEW_WORLD;
         ui_dex_registration(&g_ui_ctx, view, in, dex_page.species, 0, 0, dex_page.open, 31, 1, 1);
@@ -1041,10 +1044,8 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             fflush(stderr);
         }
         view->menu_active = 0;
-#ifdef EIDOS_LUA_UI
+#ifdef EIDOS_LUA_CANVAS
         if (!strcmp(r->name, "field")) draw_field_light(&g_ui_ctx);
-#endif
-#ifdef EIDOS_LUA_UI
         /* A mod's window owns the pointer: the scene under it sees none. */
         int *const pointer[] = {&g_ui_mx, &g_ui_my, &g_ui_down, &g_ui_pressed, &g_ui_released, &g_ui_wheel, &g_ui_right};
         int held[7], covered = field_panel_live() && field_panel.take == BW_KEY_GAME;
@@ -1054,16 +1055,18 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
         }
 #endif
         r->run(&g_ui_ctx, view, &f);
-#ifdef EIDOS_LUA_UI
+#ifdef EIDOS_LUA_CANVAS
         for (int n = 0; covered && n < 7; n++) *pointer[n] = held[n];
 #endif
         view->menu_active = bw_mod_normal_speed &&
             (bw_mod_normal_speed(r->name) || (view->menu_active && bw_mod_normal_speed("@choice")));
-#ifdef EIDOS_LUA_UI
+#ifdef EIDOS_LUA_CANVAS
         if (view->mode == EIDOS_VIEW_WORLD) {
             draw_field_overlay(&g_ui_ctx);
             draw_field_panel(&g_ui_ctx, view);
         }
+#endif
+#ifdef EIDOS_LUA_UI
         lua_ui_draw_mods(&g_ui_ctx);
 #endif
         ui_try_overlay(&g_ui_ctx);

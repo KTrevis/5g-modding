@@ -3,7 +3,7 @@
 cmake_policy(SET CMP0079 NEW)
 set(EIDOS_LUA ON CACHE BOOL "" FORCE)
 function(web_lua)
-    target_compile_definitions(eidos_platform PRIVATE EIDOS_WEB=1)
+    target_compile_definitions(eidos_platform PUBLIC EIDOS_WEB=1)
     target_sources(eidos_boot PRIVATE web/presenter.c web/save.c)
     target_link_options(eidos_boot PRIVATE
         "-Wl,--wrap=bw_mod_savedata_save_start" "-Wl,--wrap=bw_mod_savedata_save_done"
