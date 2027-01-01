@@ -126,6 +126,25 @@ class BlackContent(unittest.TestCase):
                 else:
                     self.fail("Review new table: " + where)
 
+    def test_regional_pc(self):
+        bank = list(members(BLACK / "a/0/0/3"))[314]
+        self.assertEqual(struct.unpack_from("<H", bank, 2)[0], 41)
+        # Match the complete commands relative to each field script entry.
+        # Only the PC may have these signatures at the hooked offsets.
+        signatures = {0xa2: (175, 3, 0xffff, 3), 0x5b6: (52, 38, 2), 0x5bc: (28, 10382)}
+        hits = {offset: [] for offset in signatures}
+        for member, script in enumerate(members(BLACK / "a/0/5/7")):
+            for pos in range(0, len(script) - 3, 4):
+                if script[pos:pos+2] == b"\x13\xfd":
+                    break
+                entry = pos + 4 + struct.unpack_from("<I", script, pos)[0]
+                for offset, words in signatures.items():
+                    start = entry + offset - 0x1e
+                    if script[start:start+2*len(words)] == struct.pack("<" + "H"*len(words), *words):
+                        hits[offset].append((member, entry))
+        for offset, matches in hits.items():
+            self.assertEqual(matches, [(868, 0x1e)], hex(offset))
+
     def test_lua_and_manifests(self):
         # Review new data hooks. Lua has no arbitrary VFS writer. This scan
         # covers direct registrations, not the semantics of arbitrary programs.
@@ -157,7 +176,13 @@ class BlackContent(unittest.TestCase):
                 continue
             key = path.relative_to(MODS).as_posix()
             src = re.sub(r"--[^\n]*", "", path.read_text())
-            self.assertNotRegex(src, r"\bMod\.OnScript\s*\(", key)
+            if key == "regions/pc.lua":
+                # These field commands use temporary operands or skip the native evaluation.
+                hooks = re.findall(r'\bMod\.OnScript\s*\(\s*"field"\s*,\s*(\d+)\s*,', src)
+                self.assertCountEqual(hooks, ["175", "52", "28"])
+                self.assertEqual(len(re.findall(r"\bMod\.OnScript\s*\(", src)), 3)
+            else:
+                self.assertNotRegex(src, r"\bMod\.OnScript\s*\(", key)
             for call in re.findall(r"\.(\w+)\s*\(", src):
                 if call in writes:
                     self.assertIn(key, writes[call], f"{key}: {call}")
@@ -183,6 +208,12 @@ class BlackContent(unittest.TestCase):
                 table, name = declaration.split()
                 if table == "field_camera" and file.parent.name == "cinematics":
                     continue  # Intentional camera settings
+                if table == "unsellable_items" and file.parent.name == "quality-of-life":
+                    rows = [line.partition("#")[0].strip() for line in (file.parent / name).read_text().splitlines()]
+                    self.assertEqual([row for row in rows if row], ["677 = 1"])
+                    self.assertGreaterEqual(677, len(list(members(BLACK / "a/0/2/4"))))
+                    self.assertTrue((file.parent / "a/0/2/4/677").is_file())
+                    continue
                 self.assertEqual(file.parent.name, "kanto", file)
                 self.assertIn(table, {"kanto_centers", "map_markers", "kanto_rods", "kanto_weights", "kanto_shortcuts",
                                       "extra_tm", "trade_items", "encounter_grace", "field_margins"})

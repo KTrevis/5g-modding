@@ -19,13 +19,15 @@ return function(profiles, regions)
     end
 
     Mod.OnScript("field", 175, function(cmd)
-        if cmd.pc ~= 0xa2 - 0x1e or cmd:GetU16(0) ~= 3 then return end
+        if cmd.pc ~= 0xa2 - 0x1e or cmd.nargs ~= 6 or cmd:GetU16(0) ~= 3
+            or cmd:GetU16(2) ~= 0xffff or cmd:GetU16(4) ~= 3 then return end
         local profile = current()
         if profile then cmd:SetU16(0, profile.start) end
     end)
 
     Mod.OnScript("field", 52, function(cmd)
-        if cmd.pc ~= 0x5b6 - 0x1e or cmd:GetU16(0) ~= 38 then return end
+        if cmd.pc ~= 0x5b6 - 0x1e or cmd.nargs ~= 4
+            or cmd:GetU16(0) ~= 38 or cmd:GetU16(2) ~= 2 then return end
         local profile = current()
         if not profile then return end
         local count = 0
@@ -43,7 +45,7 @@ return function(profiles, regions)
     -- The preceding message already contains the regional evaluation.
     -- Return to the PC menu without starting the cartridge's evaluation.
     Mod.OnScript("field", 28, function(cmd)
-        if cmd.pc == 0x5bc - 0x1e and cmd:GetU16(0) == 10382 and cmd.nargs == 2 then
+        if cmd.pc == 0x5bc - 0x1e and cmd.nargs == 2 and cmd:GetU16(0) == 10382 then
             return current() ~= nil
         end
     end)

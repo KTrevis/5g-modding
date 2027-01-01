@@ -19,9 +19,15 @@ assert(not pcall(install, profiles, {regions[1]}))
 assert(not pcall(install, profiles, {regions[1], {id="islands", dex="wrong"}}))
 install(profiles, regions)
 
-local function command(op, offset, arg, replaced)
-    local cmd = {pc=offset-0x1e, nargs=op == 28 and 2 or 4}
-    function cmd:GetU16(pos) assert(pos == 0) return arg end
+local function command(op, offset, arg, replaced, second)
+    local cmd = {pc=offset-0x1e, nargs=op == 175 and 6 or op == 28 and 2 or 4}
+    function cmd:GetU16(pos)
+        assert(pos < self.nargs)
+        if pos == 0 then return arg end
+        if pos == 2 then return second or (op == 175 and 0xffff or 2) end
+        assert(pos == 4)
+        return 3
+    end
     function cmd:SetU16(pos, value) assert(pos == 0) arg = value end
     assert((hooks[op](cmd) == true) == (replaced == true))
     return arg
@@ -33,6 +39,8 @@ local function check(storage, report, regional)
     command(28, 0x5bc, 10382, regional)
     assert(command(52, 0x5b6, 26) == 26) -- Player's mailbox
     assert(command(52, 0x72, 38) == 38)
+    assert(command(175, 0xa2, 3, false, 0) == 3)
+    assert(command(52, 0x5b6, 38, false, 1) == 38)
     command(28, 0x5bc, 10381)
 end
 local kanto, islands = profiles.kanto.start, profiles.islands.start

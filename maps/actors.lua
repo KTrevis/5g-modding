@@ -11,6 +11,7 @@ local Q = stub{
     map = function(zone) return stub{zone = zone, npc = function() return stub() end} end,
 }
 Mod = stub{GetString = require("mods.kanto.tests.support.strings"), Game = stub{Move = stub(), DisableSeasons = function() return true end}}
+dofile("mods/kanto/tests/support/tables.lua")
 package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.scenario-kit.scene"] = stub()
 package.loaded["mods.actors.patrol"] = Mod.Game
