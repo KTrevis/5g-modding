@@ -417,7 +417,7 @@ static int changed_row(const BmapSpot *r)
            || memcmp(r->trainer_own, d.trainer_own, sizeof d.trainer_own) != 0
            || memcmp(r->trainer_ally, d.trainer_ally, sizeof d.trainer_ally) != 0
            || r->trainer_size != d.trainer_size || r->trainer_own_size != d.trainer_own_size
-           || r->trainer_ally_size != d.trainer_ally_size
+           || r->trainer_ally_size != d.trainer_ally_size || r->extend != d.extend
            || r->pick_angle != d.pick_angle;
 }
 
@@ -760,6 +760,7 @@ static void ensure_base(const BmapPlaceSpec *sp)
     scene_drop(&A.placed, &A.have_placed);
     scene_drop(&A.prep, &A.have_prep);
     scene_drop(&A.base, &A.have_base);
+    bmap_set_extend(r->extend);
     if (bmap_build(&A.base, r->zone, sp->px, sp->pz, A.season, k_hours[A.hour], 0) != 0) {
         say("Could not build zone %u", r->zone);
         return;
@@ -5520,6 +5521,7 @@ static int floors_report(void)
                 bmap_free(&base);
                 have = 0;
             }
+            bmap_set_extend(r->extend);
             if (bmap_build(&base, r->zone, x, z, 0, 12, 0) != 0) {
                 continue;
             }

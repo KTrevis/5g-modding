@@ -74,6 +74,7 @@ typedef struct BmapPlaceSpec {
     int has_ally;           /* a battle beside an ally (its trainer at slot 12) */
     float trainer_ally[3];  /* the ally's sprite moved, and ...                 */
     float trainer_ally_size; /* ... its height                                  */
+    int extend;             /* a small room made larger (BmapSpot.extend)       */
     int no_back;            /* the battle never looks south, toward where the
                                field camera stands: the side of the map the
                                field never shows (backs of buildings, missing

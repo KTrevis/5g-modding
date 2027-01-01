@@ -316,12 +316,14 @@ int main(int argc, char **argv)
      * second view deleted stays deleted */
     BW_REQUIRE("delete the second view", bmap_spots_view_delete(waiter, 1) == 0);
     BW_CHECK_EQ("two views", bmap_spots_view_count(waiter), 2);
+    bmap_spots_get(waiter)->extend = 1;
     BW_REQUIRE("save again", bmap_spots_save() == 0);
     bmap_spots_set_user_path(path);
     waiter = row_of("T7.7");
     r = bmap_spots_get(waiter);
     BW_CHECK_EQ("read back: two views", bmap_spots_view_count(waiter), 2);
     BW_CHECK_EQ("read back: first view", (long)r->sx, 100);
+    BW_CHECK_EQ("read back: a small room made larger", r->extend, 1);
     BW_CHECK_EQ("read back: camera zoom", (long)(r->cam.zoom * 100.0f), 125);
     BW_CHECK_EQ("read back: foe trainer", (long)(r->trainer_foe[0] * 10.0f), 15);
     r = bmap_spots_get(bmap_spots_view_at(waiter, 1));

@@ -72,6 +72,8 @@ typedef struct BmapSpot {
                                built-in table                                  */
     float trainer_ally[3];  /* the ally's sprite moved: right, up, back        */
     float trainer_ally_size; /* the ally's height (1 the base)                  */
+    int extend;             /* 1: a room too small for a battle is made larger for
+                               it (map/extend.c); the spot is in the larger room */
     int auto_near;          /* A, on Auto and checked: the row was checked with
                                the search by the player (bmap_place.h, by_player)
                                and keeps it; the table writes its mode as
