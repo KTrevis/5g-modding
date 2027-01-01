@@ -611,6 +611,9 @@ struct Room {
     binoculars: Vec<[usize; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     tomb: Option<Tomb>,
+    // Center column of the north passage and first row of the west passage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gate_openings: Option<[usize; 2]>,
     // Collision only. Keep the continuous floor under the gym maze.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     invisible_walls: Vec<[usize; 2]>,
@@ -1082,6 +1085,7 @@ impl Plan {
                     .into_iter()
                     .chain(self.props.iter().any(|p| self.framed_door(p)).then_some(mesh::DOOR_FRAME))
                     .chain(r.carpet.as_deref())
+                    .chain(r.gate_openings.iter().flat_map(|_| mesh::GATE_FRAME))
                     .chain(r.decor.iter().flat_map(|_| mesh::BOOKS))
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
                     .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
@@ -1135,6 +1139,16 @@ impl Plan {
             }
         }
         let [x, z, w, h] = r.bounds;
+        if let Some([north, west]) = r.gate_openings {
+            let pad = |at, kind| self.warps.iter().any(|w| w.at == at && w.kind == kind);
+            if w < 3 || h < 3 || north <= x || north >= x + w - 1 || west <= z || west >= z + h - 1
+                || !pad([north, z], events::Kind::PadUp)
+                || !pad([x, west], events::Kind::PadLeft)
+                || !pad([x, west + 1], events::Kind::PadLeft)
+            {
+                return Err("Gate openings must align with the north and west pads".into());
+            }
+        }
         let invalid_rug = match (r.rug, &r.carpet) {
             (None, None) => r.tiled_carpet || r.full_carpet,
             (Some([a, b, c, d]), Some(_)) => {

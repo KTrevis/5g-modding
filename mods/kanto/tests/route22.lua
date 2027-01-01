@@ -71,7 +71,7 @@ Mod = {
         OnZoneEnter = function(id, fn) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
         BadgeHas = function(i) assert(i == 0) return badge end,
-        SetTileBlocked = function(x,z,v) assert(x == 8 and z == 7) blocked = v return true end,
+        SetTileBlocked = function(x,z,v) assert(x == 8 and z == 4) blocked = v return true end,
         PartyCount = function() return 1 end,
         Whiteout = function()
             whiteouts = whiteouts + 1

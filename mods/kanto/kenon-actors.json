@@ -195,7 +195,7 @@
   "746": {"slots": 1, "cells": {"16,9": "seafoamBird"}},
   "747": {"slots": 6, "cells": {"106,395": "foamTrainer13", "96,401": "foamTrainer15", "103,398": "foamTrainer17", "88,394": "foamTrainer18", "86,402": "foamTrainer19", "74,396": "foamTrainer20"}},
   "748": {"slots": 1, "cells": {"19,176": "route22-rival"}},
-  "749": {"slots": 2, "cells": {"7,8": "route22-officer", "3,8": "silver-guard"}},
+  "749": {"slots": 2, "cells": {"7,5": "route22-officer", "3,8": "silver-guard"}},
   "750": {"slots": 7, "cells": {"16,183": "route23-1", "9,174": "route23-2", "15,157": "route23-3", "16,146": "route23-4", "10,128": "route23-5", "15,95": "route23-6", "7,69": "route23-7"}},
   "751": {"slots": 5, "cells": {"5,6": "victoryItem1", "25,17": "victoryItem2", "8,19": "victoryPlate1", "8,20": "victoryPlate1", "13,16": "victoryTrainer1", "17,7": "victoryTrainer2"}},
   "752": {"slots": 12, "cells": {"26,12": "victory-double-edge", "12,24": "victoryItem3", "5,6": "victoryItem4", "20,10": "victoryItem5", "27,24": "victoryItem6", "8,20": "victoryPlate2", "8,21": "victoryPlate2", "22,15": "victoryPlate4", "22,16": "victoryPlate4", "11,18": "victoryTrainer3", "6,11": "victoryTrainer4", "13,5": "victoryTrainer5", "27,9": "victoryTrainer6", "23,23": "victoryTrainer7"}},
