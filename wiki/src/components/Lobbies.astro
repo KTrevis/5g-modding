@@ -1,0 +1,62 @@
+---
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import sharp from 'sharp';
+import { lobbyMap } from '../../scripts/lobby-map.mjs';
+
+const locations = lobbyMap(resolve('..'));
+const pixels = readFileSync('../mods/kanto/kanto.rgba');
+const map = await sharp(pixels, { raw: { width: 256, height: 168, channels: 4 } }).png().toBuffer();
+---
+<section aria-labelledby="lobby-heading" id="lobbies" data-locations={JSON.stringify(locations)}>
+  <div class="title">
+    <h2 id="lobby-heading">Live multiplayer</h2>
+    <span id="lobby-count"></span>
+  </div>
+  <div class="columns labels"><span>Lobby ID</span><span>Players</span><span>Uptime</span></div>
+  <div id="lobby-rows"></div>
+  <div id="lobby-message" role="status">Connecting…</div>
+  <div id="lobby-detail" hidden>
+    <div class="region">
+      <img width="256" height="168" alt="Kanto region" src={'data:image/png;base64,' + map.toString('base64')} />
+      <div id="lobby-pins"></div>
+    </div>
+    <ul id="lobby-players"></ul>
+  </div>
+</section>
+<script>
+  import '../lobbies';
+</script>
+<style is:global>
+  #lobbies { margin-top: 28px; }
+  #lobbies .title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #lobbies h2 { margin: 0; line-height: 1; }
+  #lobbies .columns { display: grid; grid-template-columns: 1fr 1.5fr 1.5fr; gap: 6px; text-align: center; }
+  #lobbies .labels, #lobby-count, #lobby-message { color: var(--muted); font-size: 19px; }
+  #lobbies .labels { margin: 16px 0 4px; }
+  #lobby-message { padding: 18px; text-align: center; background: var(--dot), #25282d; }
+  #lobby-rows button { width: 100%; margin-top: 6px; }
+  #lobby-rows button span { background: var(--dot), #25282d; clip-path: var(--cut); padding: 10px 0; border-top: 1px solid #44484e; }
+  #lobby-rows button:hover span, #lobby-rows button[aria-expanded=true] span { background-color: #244459; border-color: var(--blue); }
+  #lobby-rows button span:first-child { color: var(--blue); }
+  #lobby-rows button span:last-child { position: relative; }
+  #lobby-rows button span:last-child::after { content: ''; position: absolute; right: 12px; top: 40%; width: 7px; height: 7px; border: solid var(--blue); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  #lobby-rows button[aria-expanded=true] span:last-child::after { transform: rotate(225deg); top: 46%; }
+  #lobby-detail:not([hidden]) { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; padding: 14px; background: #25282d; margin: 4px 0 14px; }
+  #lobbies .region { position: relative; align-self: start; }
+  #lobbies img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  #lobby-players { padding: 0; margin: 0; list-style: none; min-width: 0; }
+  #lobby-players li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 10px; padding: 8px 0; overflow-wrap: anywhere; }
+  #lobby-players li + li { border-top: 1px solid #44484e; }
+  #lobby-players small { color: var(--muted); grid-column: 2; font-size: 18px; }
+  #lobbies .pin { display: grid; place-items: center; width: 24px; height: 24px; background: #14222e; color: white; border: 2px solid var(--blue); border-radius: 50%; font-size: 18px; line-height: 1; grid-row: span 2; }
+  #lobby-pins .pin { position: absolute; transform: translate(-50%,-50%); box-shadow: 0 1px 3px #000b; }
+  #lobby-pins .pin:hover, #lobby-pins .pin.active { z-index: 1; background: var(--blue); color: #14222e; border-color: white; }
+  @media(max-width: 680px) {
+    #lobby-detail:not([hidden]) { grid-template-columns: 1fr; gap: 6px; padding: 8px; }
+    #lobbies .columns { gap: 3px; font-size: 18px; }
+    #lobby-rows button span:last-child { padding-right: 14px; }
+    #lobby-rows button span:last-child::after { right: 7px; }
+    #lobbies .pin { width: 20px; height: 20px; font-size: 16px; }
+  }
+</style>

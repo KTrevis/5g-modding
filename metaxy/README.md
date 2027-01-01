@@ -10,8 +10,8 @@ It does not authenticate the executable or require a particular mod.
 
 Players connect out to the relay, so nobody has to open ports or use a VPN.
 The host opens a session and gets a short code; the others join with it.
-The relay forwards messages between the players and keeps nothing. It holds
-no game code and no game data.
+The relay forwards messages between players. When the dashboard is enabled,
+it also keeps each connected player's last reported zone in memory.
 
 metaxy also runs world sessions: eidos-only arkhipelagos (randomizer) games
 that it makes, keeps on disk and routes. See "World sessions" below.
@@ -283,7 +283,15 @@ The wiki serves an unlisted page at `/dashboard/` for the live count (refreshed 
 the peak since UTC midnight, the all-time peak and the last 24 hours.
 `GET /stats` returns `online`, `peak_today` and `peak_all_time`.
 `GET /stats/history` returns pairs of Unix seconds and concurrent sessions.
-The relay samples every five minutes and at startup and shutdown. It saves
+`GET /stats/lobbies` lists active hosted sessions, shared air rooms and
+worlds. Each row has a public numeric `id`, `uptime` in seconds and connected
+`players` with their displayed `name` and last reported `zone` (null when
+unknown). World uptime starts with the first connection after an empty period.
+Enabling this listener makes names and zones public, including private
+sessions. Join codes, tokens, IP addresses and tile coordinates are excluded.
+The relay keeps no lobby history.
+
+The relay samples aggregate counts every five minutes and at startup and shutdown. It saves
 only aggregates. An abrupt stop can lose the last five minutes of records.
 Without a stats file the records last until restart. HTTP is off by default.
 The relay serves JSON only. CORS allows the wiki origin `https://k5-wiki.pages.dev`.
