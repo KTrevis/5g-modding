@@ -1,21 +1,20 @@
 local G = Mod.Game
+local chain = require("mods.ui-kit.chain")
 local species, count
 local pending, rolled, searched, active
-local notice, remaining
+local broken, remaining
+local size = {width=640, top=0}
 
 local function reset()
     species, count = nil, 0
     pending, rolled, searched, active = nil, nil, nil, nil
-    notice, remaining = nil, 0
+    broken, remaining = nil, 0
+    Mod.Publish("chain.state", "0 0")
     Mod.Publish("chain.result", nil)
 end
 reset()
 Mod.On("game.new", reset)
 Mod.On("save.load", reset)
-
-local function multiplier()
-    return 1 << math.min(4, count // 10)
-end
 
 Mod.On("encounter.wild", function(e)
     pending = nil
@@ -36,7 +35,7 @@ Mod.On("mon.create", function(e)
     if not searched and pending ~= e.species then return end
     rolled = e.species
     if rolled ~= species or count < 10 or e.shiny_mode ~= G.SHINY_ROLL or e.shiny ~= 0 then return end
-    local odds = 8192 // multiplier()
+    local odds = chain.base(count)
     if e.shiny_odds == 0 or odds < e.shiny_odds then e.shiny_odds = odds end
 end)
 
@@ -54,27 +53,35 @@ Mod.On("battle.end", function(e)
     if e.outcome == G.OUTCOME_WIN or e.outcome == G.OUTCOME_CAUGHT then
         count = species == target and count + 1 or 1
         species = target
-        notice = ("Chain %d  /  Shiny x%d"):format(count, multiplier())
+        broken, remaining = nil, 0
     else
         if not species then return end
+        broken, remaining = species, fromSearch and 0 or 150
         species, count = nil, 0
-        notice = "Chain broken"
+        if fromSearch then Mod.Publish("chain.result", "broken") end
     end
-    if fromSearch then
-        Mod.Publish("chain.result", notice)
-    else
-        remaining = 150
-    end
+    Mod.Publish("chain.state", (species or 0) .. " " .. count)
 end)
 
 Mod.OnFrame(function()
     -- A refused native encounter returns to the field without a battle.
     pending, rolled = nil, nil
-    if remaining == 0 or not G.FieldReady() then return end
-    -- FieldPanel has one shared surface. Yield it when the player opens NavDex.
-    if #Mod.Published("navdex.panel") > 0 then remaining = 0 return end
+    if active or (not species and remaining == 0) or not G.FieldReady() then return end
+    if #Mod.Published("navdex.panel") > 0 then return end
+    -- A scene such as the VS Seeker can own the same field panel.
+    if not Mod.SceneLock(true) then return end
+    Mod.SceneLock(false)
+    local x, y = size.width - 155, math.max(size.top + 4, 23)
     local p = G.FieldPanel()
-    p:box(8, 24, 200, 28, 0x0c1018, 0x145468, 7, 240)
-    p:text(18, 30, notice, 0x00d5c5, {width=180})
-    if p:show(true) then remaining = remaining - 1 end
+    p:box(x, y, 147, 42, 0x222327, 0x57575a, 7, 245)
+    p:fill(x + 8, y + 2, 136, 1, broken and 0xff8d82 or count >= 40 and 0xffcc39 or 0x47e6d3)
+    p:box(x + 5, y + 5, 34, 32, 0x313135, 0x101114, 3)
+    p:pokemon(x + 6, y + 5, species or broken, 0)
+    if broken then
+        p:text(x + 47, y + 13, "Chain broken", 0xff8d82)
+        remaining = remaining - 1
+    else
+        chain.row(p, x + 47, y + 7, 89, count, chain.odds(count, chain.charm()))
+    end
+    size = p:show(true) or size
 end)

@@ -2,6 +2,7 @@
 local G = Mod.Game
 local levels = require("levels")
 local view = {}
+local tracker = Mod.HasLibrary("ui-kit") and require("mods.ui-kit.chain")
 
 local WHITE, LIGHT, GREY, CYAN, YELLOW, RED = 0xffffff, 0xd5d5d5, 0x9c9c9c, 0x00d5c5, 0xffde31, 0xff7882
 local FRAME, FRAME_EDGE, ROW, BODY, EDGE = 0x080e1a, 0x145468, 0x181818, 0x101010, 0x393939
@@ -225,10 +226,11 @@ end
 
 -- hunt: the rolled Pokémon, or a result with a title and a line of text.
 function view.banner(p, size, hunt, fled)
-    local w, h = 212, 70
+    local chain = not fled and hunt.chain
+    local w, h = chain and 202 or 212, chain and 79 or 70
     local x, y = size.width - w - 8, math.max(size.top + 4, 24)
     p:box(x, y, w, h, 0x0c1018, FRAME_EDGE, 7, 240)
-    p:fill(x + 7, y + 2, w - 10, 1, fled and RED or CYAN)
+    p:fill(x + 7, y + 2, w - 10, 1, fled and RED or chain and chain.count >= 40 and YELLOW or CYAN)
     p:box(x + 6, y + 7, 38, 36, 0x08293e, 0x145a6e, 4)
     p:pokemon(x + 9, y + 8, hunt.species, hunt.form, fled and OUTLINE or nil)
     p:text(x + 50, y + 5, G.SeenSpeciesName(hunt.species) or "", WHITE, {width=100})
@@ -244,6 +246,10 @@ function view.banner(p, size, hunt, fled)
         {width=hunt.search >= 20 and 110 or w - 58})
     if hunt.search >= 20 then
         for i = 1, 3 do star(p, x + w - 42 + (i-1)*11, y + 27, i <= hunt.stars) end
+    end
+    if tracker and chain then
+        tracker.row(p, x + 11, y + 49, 179, chain.count, chain.odds)
+        return
     end
     p:text(x + 8, y + 49, "Search level " .. hunt.search, CYAN, {shadow=CYAN_SHADE})
     p:text(x + w - 8, y + 49, "Don't run!", LIGHT, {align="right"})
@@ -272,14 +278,18 @@ function view.spot(p, size, x, y, tick)
 end
 
 function view.result(p, size, hunt, level, reward, chain)
-    local w, h = 212, (reward and 46 or 28) + (chain and 18 or 0)
+    local w, h = 212, (reward and 46 or 28) + (chain == "broken" and 18 or chain and 28 or 0)
     local x, y = size.width - w - 8, math.max(size.top + 4, 24)
     p:box(x, y, w, h, 0x0c1018, FRAME_EDGE, 7, 240)
     p:fill(x + 7, y + 2, w - 10, 1, CYAN)
     p:text(x + 10, y + 6, (G.SeenSpeciesName(hunt.species) or "") .. ": Search level " .. level, WHITE, {width=170})
     p:text(x + w - 10, y + 6, "+1", CYAN, {align="right"})
     if reward then p:text(x + 10, y + 24, reward.unlocked, YELLOW) end
-    if chain then p:text(x + 10, y + h - 22, chain, CYAN, {width=w - 20}) end
+    if chain == "broken" then
+        p:text(x + 10, y + h - 22, "Chain broken", RED)
+    elseif tracker and chain then
+        tracker.row(p, x + 10, y + h - 32, w - 20, chain.count, chain.odds)
+    end
 end
 
 function view.note(p, size, text)

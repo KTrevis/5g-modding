@@ -29,3 +29,7 @@ require("mods.adventure.repel")(function(same, name)
     return same and L("repel.again", name) or L("repel.instead", name)
 end)
 Mod.Game.SetMoveReminder(true)
+
+-- Only advertise a charm when the campaign registers one with Eidos.
+local charm = Mod.ReadTable("shiny_charm")
+if charm and charm[0] and Mod.Publish then Mod.Publish("shiny.charm", tostring(charm[0])) end

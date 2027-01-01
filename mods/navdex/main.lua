@@ -3,6 +3,7 @@ local levels = require("levels")
 local encounters = require("encounters")
 local rolls = require("rolls")
 local view = require("view")
+local tracker = Mod.HasLibrary("ui-kit") and require("mods.ui-kit.chain")
 
 local ITEM = 676
 Mod.Publish("navdex.item", tostring(ITEM))
@@ -27,7 +28,6 @@ local locked, loaded, moving = false, false, false
 
 local function unlock()
     if locked then
-        Mod.Publish("navdex.panel", nil)
         Mod.SceneLock(false)
         locked = false
     end
@@ -85,7 +85,6 @@ end)
 local function open(last)
     if not loaded or not Mod.SceneLock(true) then return end
     locked = true
-    Mod.Publish("navdex.panel", "1")
     ui = {area=encounters.read(), tab=1, cursor=1, scroll=0}
     -- Never expose unseen species through cells, totals or cursor positions.
     for _, tab in ipairs(ui.area.tabs) do
@@ -113,6 +112,7 @@ local function start(tab, entry)
     if not x then x, z, sound = G.StartWildSpot(tab.terrain, 1, 12) end
     if not x then return NO_SPOT[tab.terrain] end
     hunt = rolls.create(entry, encounters.level(entry))
+    if tracker then hunt.chain = tracker.search(hunt.species, hunt.search) end
     hunt.method, hunt.owner, hunt.entry, hunt.tab = tab.id, tab.owner, entry, tab
     spot = {x=x, z=z, zone=G.Zone(), sound=sound}
     G.PlayCry(entry.species)
@@ -289,8 +289,11 @@ function handlers.battle()
     timer = timer + 1
     if gained then
         if G.FieldReady() then
-            for _, packet in ipairs(Mod.Published("chain.result")) do
-                if packet.source == "shiny-chain" and #packet.data <= 32 then gained.chain = packet.data end
+            if tracker then
+                gained.chain = tracker.search(hunt.species, gained.level)
+                for _, packet in ipairs(Mod.Published("chain.result")) do
+                    if packet.source == "shiny-chain" and packet.data == "broken" then gained.chain = "broken" end
+                end
             end
             mode, timer = "result", 0
         end
@@ -310,12 +313,22 @@ function handlers.result()
     show(function(p) view.result(p, size, hunt, gained.level, gained.reward, gained.chain) end, true)
 end
 
-Mod.OnFrame(function()
+local function update()
     if not loaded then return end
     if mode and handlers[mode] then return handlers[mode]() end
     if wanted then
         if G.FieldReady() then wanted = false open(hunt) end
     elseif ready >= 0 then receive() end
+end
+
+-- Keep the passive HUD off the shared panel through hunts, retries and results.
+local panelActive = false
+Mod.OnFrame(function()
+    update()
+    if panelActive ~= (mode ~= nil) then
+        panelActive = mode ~= nil
+        Mod.Publish("navdex.panel", panelActive and "1" or nil)
+    end
 end)
 
 if not loaded then restore(false) end
