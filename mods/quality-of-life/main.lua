@@ -11,7 +11,7 @@ if Mod.Settings.masuda ~= false then
     end)
 end
 
-if Mod.Settings.partyExp ~= false then
+if Mod.Settings.partyExp then
     Mod.On("battle.exp", function(event)
         event.share = math.max(event.share, 50)
     end)

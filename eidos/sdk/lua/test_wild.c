@@ -629,8 +629,8 @@ static void egg_rolls(void)
     BwEventPayload reward = {0};
     reward.battle_exp.scale = 100;
     bw_mod_event_fire(BW_EVENT_BATTLE_EXP, &reward);
-    CHECK(reward.battle_exp.share == 50 && reward.battle_exp.scale == 100);
-    CHECK(!bw_mod_menu_option_set(0, 5, 0));
+    CHECK(reward.battle_exp.share == 0 && reward.battle_exp.scale == 100);
+    CHECK(!bw_mod_menu_option_set(0, 5, 1));
     bw_mod_loader_stop_all();
     bw_mod_menu_start_explicit();
     CHECK(!bw_mod_menu_feature_enabled(TEST_QOL, "betterShinies"));
@@ -639,7 +639,10 @@ static void egg_rolls(void)
     reward = (BwEventPayload){0};
     reward.battle_exp.scale = 100;
     bw_mod_event_fire(BW_EVENT_BATTLE_EXP, &reward);
-    CHECK(reward.battle_exp.share == 0 && reward.battle_exp.scale == 100);
+    CHECK(reward.battle_exp.share == 50 && reward.battle_exp.scale == 100);
+    reward.battle_exp.share = 75;
+    bw_mod_event_fire(BW_EVENT_BATTLE_EXP, &reward);
+    CHECK(reward.battle_exp.share == 75);
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
     CHECK(bw_mod_normal_speed("bag"));

@@ -1,6 +1,6 @@
 # Quality of Life
 
-Open **Settings → QoL** from the title screen. All switches except Infinite Rare Candy start on. Restart the game to apply changes.
+Open **Settings → QoL** from the title screen. Infinite Rare Candy and Party Exp. Share start off. All other switches start on. Restart the game to apply changes.
 
 - **Masuda Ditto** gives up to five extra shiny rolls when either parent is a Ditto from another Trainer. Different languages still grant the usual bonus when this switch is off. The bonuses never stack.
 - **Better Shinies** applies [350 custom shiny palettes](../better-shinies/README.md) to battles and matching followers. On by default. Restart after changing it. It does not affect shiny odds.
