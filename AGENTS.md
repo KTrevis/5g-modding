@@ -3,6 +3,10 @@
 - Write new repository text in English, including documentation, comments, interface text, release notes, and Git commit subjects and bodies. Keep chat replies in the user's language.
 - Preserve proper names, original game data and intentional localization resources.
 
+# Git workflow
+
+- Merge completed work into `dev`. Target `dev` for pull requests.
+
 # Black's original content
 
 - Never overwrite any content of Black: text, dialogue, trainers, parties, pictures, items, maps, scripts, sounds or tables. The original must stay intact while a mod is active. Add a new slot after the game's own and point the mod to it. If the engine has no room, extend the engine.
