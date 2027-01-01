@@ -203,13 +203,13 @@ typedef struct BtlvEffVmParticleResHeader {
     u16 soundHandle;    /* 0x08: copied to BtlvEffVmWork.soundHandles */
 } BtlvEffVmParticleResHeader;
 
-/* Task record of the palette fade (0x10 bytes, allocated by BTLV_EFFVM_StartFade). */
-typedef struct BtlvEffVmFadeJob {
+/* Task record of the BGM volume ramp (0x10 bytes, allocated by BTLV_EFFVM_StartBgmVolumeTweenTask, run by BTLV_EFFVM_BgmVolumeTweenTaskMain). */
+typedef struct BtlvEffVmBgmVolumeTweenJob {
     BtlvEffVmFlags *flags; /* flags word of the work area */
-    int current; /* fx32 brightness, steps toward target */
-    int target; /* fx32 brightness at the end */
+    int current; /* fx32 volume, steps toward target */
+    int target; /* fx32 volume at the end */
     int step; /* fx32 step per frame */
-} BtlvEffVmFadeJob;
+} BtlvEffVmBgmVolumeTweenJob;
 
 /* Task record that waits for the cry voices to end before the second fade (4 bytes). */
 typedef struct BtlvEffVmFadeWaitJob {
@@ -242,11 +242,12 @@ typedef struct BtlvEffVmWindowWipeJob {
     int keepWindow; /* 0 = window display is switched off again at the end */
 } BtlvEffVmWindowWipeJob;
 
-/* Task record that clears slots from a mask, two slots apart (0xC bytes). */
+/* Task record of BTLV_EFFVM_MultiPokeTaskMain (0xC bytes): once a sprite of one side is
+ * not busy, sets its animation stop mode and shadow vanish flag to 0. No slot is cleared. */
 typedef struct BtlvEffVmSlotSweepJob {
     BtlvEffVmWork *work;
     int side; /* 0 = even slots, else odd slots */
-    int doneMask; /* slots already handled */
+    int doneMask; /* sprites already handled */
 } BtlvEffVmSlotSweepJob;
 
 /* Task record that starts the particle load handlers after the picture is drawn (12 bytes). */

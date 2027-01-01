@@ -79,7 +79,9 @@ def first_release(digests):
         if api("git/matching-refs/tags/" + tag):
             raise ValueError("The first release tag already exists")
         notes = ("Download the installer for your platform below. "
-                 "See https://k5-wiki.pages.dev/download/ for setup and signing instructions.")
+                 "See https://k5-wiki.pages.dev/download/ for setup and signing instructions.\n\n"
+                 f"[Source code and build scripts for this release](https://github.com/{repo}/archive/{sha}.zip) "
+                 "(modified Eidos engine under GPLv3).")
         subprocess.run(["gh", "release", "create", tag, "--draft", "--target", sha,
                         "--title", "Kanto v1.0.0", "--notes", notes, *digests], check=True)
         draft, = api("releases")

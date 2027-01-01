@@ -38,7 +38,7 @@
  *   sSodateyaParentIvIds     0x021DA918  data  ov021  a4
  *   MYSTATUS_GetId  0x02008530  thumb
  *   POKE_TOOL_IsShinyOtIdPersonality  0x02017ED8  thumb
- *   POKE_PERSONAL_LoadDataDirect  0x0201ADD0  thumb
+ *   POKE_PERSONAL_LoadLevelUpMoves  0x0201ADD0  thumb
  *   ARC_TOOL_LoadMember  0x02048F60  arm
  *   GFL_HEAP_Free  0x020307B0  arm
  *   sSodateyaEggMoveSlotIds     0x021DA908  data  ov021  a4
@@ -416,7 +416,7 @@ void SODATEYA_WithdrawPokemon(SodateyaWork *work, u32 slot, void *party)
 }
 
 /*
- * Returns the Pokemon's held item to the bag when it fits.
+ * Registers the species in the Pokedex as caught if it is not yet.
  */
 void SODATEYA_RegisterCaughtIfNew(SodateyaWork *work, void *mon)
 {
@@ -471,7 +471,7 @@ int SODATEYA_AddStep(SodateyaWork *work)
 }
 
 /*
- * Sets event flag 0x4139 when the party is not full.
+ * Sets the script work value 0x4139 (a u16, not a flag) to 1 when the party is not full.
  */
 void SODATEYA_SetEggFlag(void *fieldMap)
 {
@@ -483,7 +483,7 @@ void SODATEYA_SetEggFlag(void *fieldMap)
 }
 
 /*
- * Clears event flag 0x4139 (EXACT*: unlabelled follower).
+ * Sets the script work value 0x4139 back to 0 (EXACT*: unlabelled follower).
  */
 void SODATEYA_ClearEggFlag(void *fieldMap)
 {
@@ -601,7 +601,7 @@ void SODATEYA_GrantExp(void *mon, u32 gain)
     POKE_TOOL_RecalcParam(mon);
     i = 0;
     newLevel = POKE_TOOL_GetPartyValue(mon, 0x9e, 0);
-    POKE_PERSONAL_LoadDataDirect((u16)species, (u16)form, learnset);
+    POKE_PERSONAL_LoadLevelUpMoves((u16)species, (u16)form, learnset);
     goto test;
 body:
     entryE = entryA;
@@ -624,7 +624,8 @@ test:
 }
 
 /*
- * Teaches a move: into the first empty move slot, else asks to replace one.
+ * Teaches a move: into the first empty move slot; with four moves the new one
+ * is pushed in as the last and the first is lost (POKE_TOOL_PushMove).
  */
 void SODATEYA_LearnMove(void *mon, u32 move)
 {
@@ -718,7 +719,7 @@ int SODATEYA_CalcCompatibility(struct PokemonParam *monA, struct PokemonParam *m
 }
 
 /*
- * Breeding score: 70 for the same species and the same trainer, 20 for
+ * Breeding score: 70 for the same species and different trainers, 20 for
  * different species and the same trainer, 50 otherwise.
  */
 int SODATEYA_CalcCompatibilityScore(struct PokemonParam *monA, struct PokemonParam *monB)
@@ -745,7 +746,8 @@ int SODATEYA_CalcCompatibilityScore(struct PokemonParam *monA, struct PokemonPar
 }
 
 /*
- * Step counter: every 16 steps rolls for an egg against compatibility.
+ * Step counter: every 17th step rolls for an egg against compatibility (the
+ * count grows by 16 a step and the roll needs the old count above 0xFF).
  */
 int SODATEYA_UpdateStepCounter(SodateyaWork *work)
 {
@@ -774,7 +776,8 @@ void SODATEYA_CreateEggMon(SodateyaWork *work, struct PokemonParam *eggMon)
 }
 
 /*
- * Runs a field-map accessor chain on the party after a Pokemon was left in the day care.
+ * Drops the recorded Chatot cry when no Chatot is left in the party
+ * (PERAPVOICE_ClearIfNoChatot), after a Pokemon was left in the day care.
  */
 void SODATEYA_SyncPartyAfterDeposit(struct FieldMap *fieldMap, void *party)
 {
@@ -825,8 +828,8 @@ void SODATEYA_BuildEgg(u16 heapId, struct MyStatus *myStatus, u32 metPlace, stru
 }
 
 /*
- * Puts the father first: parents[0] ends up male (or the non-Ditto),
- * parents[1] female. The result of the second gender read of each pair is unused.
+ * Puts the father first: swaps when parents[0] is female, then again when
+ * parents[1] is male.  A Ditto that is first stays first when the second is female. The result of the second gender read of each pair is unused.
  */
 void SODATEYA_SortParentsByGender(struct PokemonParam **parents)
 {
@@ -1285,7 +1288,7 @@ void SODATEYA_AddLevelUpMoves(DayCareEgg *egg)
     int isEnd;
     u32 entryLevel, eggLevel, move;
 
-    POKE_PERSONAL_LoadDataDirect((u16)egg->species, (u16)egg->form, learnset);
+    POKE_PERSONAL_LoadLevelUpMoves((u16)egg->species, (u16)egg->form, learnset);
     i = 0;
     goto test;
 body:
@@ -1354,7 +1357,7 @@ void SODATEYA_AddSharedMoves(struct PokemonParam **parents, DayCareEgg *egg)
     u32 move;
     u32 value;
 
-    POKE_PERSONAL_LoadDataDirect((u16)egg->species, (u16)egg->form, learnset);
+    POKE_PERSONAL_LoadLevelUpMoves((u16)egg->species, (u16)egg->form, learnset);
     i = 0;
     goto test;
 body:

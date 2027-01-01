@@ -3,6 +3,8 @@
  */
 
 #include "boot.h"
+#include "check_mod.h"
+#include "vita_step.h"
 
 u64         g_boot_shots[BOOT_MAX_SHOTS];
 int         g_boot_shot_count;
@@ -121,7 +123,8 @@ static void usage(void)
                     "[--input SCRIPT] [--fullscreen|--borderless|--windowed] "
                     "[--resolution N|auto] [--pixel-scale N|auto] "
                     "[--layout vertical|horizontal|one] [--two-screens] [--swap-screens] "
-                    "[--gap N] [--volume N] [--mod FOLDER] [--mod-log FILE] [--standalone]\n");
+                    "[--gap N] [--volume N] [--speech on|off] [--mod FOLDER] [--mod-log FILE] [--standalone]\n"
+                    "       eidos_boot --check-mod PATH [--json] [--data-root PATH]...\n");
     fputs(bw_setup_usage(), stderr);
 }
 
@@ -159,19 +162,30 @@ int main(int argc, char **argv)
 #if defined(__vita__)
     argv = boot_vita_args(&argc);
 #endif
+    if (boot_check_mod(argc, argv, &i)) {
+        return i;                   /* --check-mod: no game starts */
+    }
 
     {
         /* The DS address space at its own addresses (docs/boot.md,
          * "Identity mapping"), before anything else maps memory. */
         int status = 0;
+
+        VITA_STEP("DS memory");
         if (bw_ds_identity_prepare(&status)) {
             return status;
         }
     }
     bw_plat_crash_install();
+    VITA_STEP("folders");
     boot_crash_folder(0);           /* (the user folder until the profile is known) */
     bw_plat_sampler_start();
     bw_plat_crash_code_resolver(boot_resolve_code);
+#if defined(__vita__)
+    if (!boot_vita_kubridge_ok()) {
+        return 1;
+    }
+#endif
     /* the launcher's arguments first: they say where the settings are */
     for (i = 1; i < argc; i++) {
         (void)boot_launcher_arg(argc, argv, &i, 1);
@@ -186,6 +200,10 @@ int main(int argc, char **argv)
         fprintf(stderr, "eidos: %s\n", r == 0 ? "The saves are in order already." : note);
         return r < 0 ? 1 : 0;
     }
+    if (boot_hand_over(boot_game_of_start(argc, argv, g_boot_standalone), 0)) {
+        return 0;                   /* the other pair's game: its module starts (pairs.c) */
+    }
+    VITA_STEP("profile");
     boot_profile_first(argc, argv);
     boot_last_layout_find(argc, argv);      /* (the profile's settings, before a preview's copy of them) */
     boot_preview_setup();
@@ -198,6 +216,7 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    VITA_STEP("settings");
     eidos_settings_load();      /* settings.ini; the flags below override it */
     boot_crash_folder(1);       /* a crash's report: beside settings.ini */
     for (i = 1; i < argc; i++) {
@@ -336,6 +355,20 @@ int main(int argc, char **argv)
     if (window && !frames_given) {
         frames = ~0ull; /* a window runs until it is closed */
     }
+    {
+        /* from the other module, with the title menu's VERSION flag: that
+         * game, whatever the program was started with, at its title menu */
+        int menu = 0;
+        const int given = boot_given_game(&menu);
+
+        if (given != BW_GAME_UNKNOWN && menu) {
+            memset(&setup, 0, sizeof setup);
+            setup.game = (BwGame)given;
+            data_root = "";
+            g_boot_run_next = BOOT_RUN_MENU;
+            g_boot_run_quick = 1;
+        }
+    }
     if (setup.data_root != NULL) {
         data_root = setup.data_root;
     }
@@ -355,9 +388,11 @@ int main(int argc, char **argv)
 
         setup.data_root = data_root[0] != '\0' ? data_root : NULL;
         /* a hidden run (EIDOS_WINDOW_HIDDEN: a test) never shows the setup
-         * window either: it says what is missing, as --no-window does */
-        setup.no_window = !window || getenv("EIDOS_WINDOW_HIDDEN") != NULL;
+         * window either: it says what is missing, as --no-window does (but
+         * for the test of that window itself) */
+        setup.no_window = !window || (getenv("EIDOS_WINDOW_HIDDEN") != NULL && getenv("EIDOS_SETUP_KEYS") == NULL);
         setup.follow_last = g_boot_profiles;     /* a standalone game: the game played last */
+        VITA_STEP("is the game data there");
         if (!eidos_firstrun(&setup, setup_data, sizeof setup_data, &status)) {
             return status;
         }
@@ -375,10 +410,13 @@ int main(int argc, char **argv)
 
             bw_setup_split(setup_data, ex, sizeof ex, dd, sizeof dd);
             game = bw_setup_game_of(ex, code);
+            if (boot_hand_over(game, 0)) {
+                return 0;           /* (the first-run window took the other pair's ROM) */
+            }
             boot_profile_use(game);
             boot_game_note(game);
             fprintf(stderr, "eidos: Pokemon %s (%s) from %s; saves in %s%s\n",
-                    game != BW_GAME_UNKNOWN ? bw_setup_game_title((BwGame)game) : "Black or White",
+                    game != BW_GAME_UNKNOWN ? bw_setup_game_title((BwGame)game) : "of an unknown version",
                     code[0] != '\0' ? code : "no header", ex, bw_save_dir(),
                     g_boot_standalone ? "; standalone" : "");
         }
@@ -387,5 +425,6 @@ int main(int argc, char **argv)
         bw_set_data_root(data_root);
     }
 
+    VITA_STEP("game");
     return boot_run_game((u64)frames, window, (unsigned)watchdog);
 }

@@ -95,7 +95,7 @@
  *   FIELD_MSGBG_IsPrintQueFinished  0x0219049C  thumb  ov021
  *   FIELD_MSGBG_DrawMenuFuncFrame  0x02190B1C  thumb  ov021
  *   FIELD_MSGBG_MenuFuncMain  0x021909E4  thumb  ov021
- *   GFL_NET_ConnectMacAddressChild  0x0203D000  arm
+ *   GFL_NET_ConnectMacAddressWithoutScan  0x0203D000  arm
  *   COMM_ENTRY_MENU_PrintMessage  0x021CE9E4  thumb  ov021
  *   GFL_NET_GetScanResult  0x0203CF10  arm
  *   STRBUF_GetEosChar  0x02045A98  arm
@@ -1989,7 +1989,7 @@ int COMM_ENTRY_PollParentList(CommEntryMenu *menu)
     default:
         if (list->slots[choice].used == 1) {
             list->selected = &list->slots[choice];
-            GFL_NET_ConnectMacAddressChild(list->selected->mac);
+            GFL_NET_ConnectMacAddressWithoutScan(list->selected->mac);
             WORDSET_SetSlotMyStatus(menu->wordSet, 0, list->selected);
             COMM_ENTRY_MENU_PrintMessage(menu, COMM_ENTRY_MSG_LEAVE_REFUSED);
             list->waitFrames = 0;
@@ -2189,7 +2189,7 @@ void COMM_ENTRY_RecvJoinRequest(u32 netId, u32 size, CommEntryJoinRequest *reque
     COMM_ENTRY_MENU_AddMember(menu, netId, request, request->isChild, request->mac);
 }
 
-/* Sends MyStatus to every machine (netMode 1) or to the parent; returns the send result when not netMode 1. */
+/* Sends MyStatus and the MAC address as a join request to every machine (netMode 1) or to the parent; returns the send result. */
 u32 COMM_ENTRY_SendJoinRequest(const void *myStatus, u32 isChild, u32 netMode)
 {
     CommEntryJoinRequest packet;
@@ -2313,7 +2313,7 @@ void COMM_ENTRY_RecvRoster(u32 netId, u32 size, const CommEntryRoster *roster, C
     COMM_ENTRY_MENU_SetNameBuffer(menu, roster);
 }
 
-/* Sends the roster to every machine (netMode 1) or to the parent. */
+/* Sends the roster to the machines in the `recipients` mask, through the all-machines handle in netMode 1, else the current handle. */
 u32 COMM_ENTRY_SendRoster(const CommEntryRoster *roster, u32 recipients, int netMode)
 {
     GFLNetHandle *handle;

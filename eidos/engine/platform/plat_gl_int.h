@@ -67,6 +67,7 @@
     X(PFNGLDELETEBUFFERSPROC, glDeleteBuffers) \
     X(PFNGLVERTEXATTRIBPOINTERPROC, glVertexAttribPointer) \
     X(PFNGLENABLEVERTEXATTRIBARRAYPROC, glEnableVertexAttribArray) \
+    X(PFNGLDISABLEVERTEXATTRIBARRAYPROC, glDisableVertexAttribArray) \
     X(PFNGLMAPBUFFERPROC, glMapBuffer) \
     X(PFNGLUNMAPBUFFERPROC, glUnmapBuffer) \
     X(PFNGLBLENDFUNCSEPARATEPROC, glBlendFuncSeparate)
@@ -90,6 +91,7 @@ typedef struct GlFb {
     GLuint pid;                   /* R8UI: 0x80 | polygon ID of an opaque pixel,
                                      else the clear plane's ID (edge marking) */
     GLuint post_fbo, color2;      /* the edge-marking pass writes here      */
+    GLuint next_fbo, next_post;   /* same targets with the two colours reversed */
     GLuint sign;                  /* R8, with a look: how much of the pixel is a sign (look.h LOOK_SIGN).  A battle's
                                      (hdr 2) is RGBA16F: the light its water and glowing textures add, linear, or,
                                      where a Pokemon or a trainer is, red: its texels a pixel */
@@ -156,6 +158,7 @@ struct EidosGl {
           u_toon, u_highlight, u_toontab, u_front, u_back, u_wbuf, u_pass, u_zover, u_zref, u_sfog,
           u_id;
     GLint u_cap, u_captex, u_capoff, u_capmap, u_capsx;
+    GLint u_sunmap, u_shade, u_lit, u_unit, u_edge, u_mapx, u_mapz, u_faint, u_painted;       /* the sun's shadows (plat_sun.h): only in the programs that draw them */
     /* the wide picture of the field for an effect made from a capture of
      * the screen (eidos_gl_wide_take, plat_gl.c) */
     GLuint wide_tex, wide_fbo;
@@ -184,6 +187,8 @@ struct EidosGl {
                                       texture is not uploaded again          */
     unsigned tex_serial;           /* snapshot whose textures are uploaded   */
     int tex_serial_valid;
+    unsigned fb0_serial;           /* snapshot already rendered into fb[0]   */
+    int fb0_valid, fb0_w, fb0_h, fb0_edge, fb0_look;
     float *vtx;
     size_t cap_vtx;
 };

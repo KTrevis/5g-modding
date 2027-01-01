@@ -80,8 +80,8 @@
  *   NNS_G2dSetMCAnimationSpeed  0x02064B68  arm
  *   g_ClactAnimResetFuncs  0x020A7F48  data
  *   NNS_G2dRestartCellAnimation  0x020643A4  arm
- *   NNS_G2dSetCellAnimationParam  0x02063000  arm
- *   NNS_G2dSetCellAnimationParamTagged  0x02063018  arm
+ *   NNS_G2dSetAnimCtrlCallBackFunctor  0x02063000  arm
+ *   NNS_G2dSetAnimCtrlCallBackFunctorAtAnimFrame  0x02063018  arm
  *   VMAN_Create  0x02034558  arm
  *   VMAN_Delete  0x020345DC  arm
  *   MI_UncompressLZ8  0x020834C0  arm
@@ -1299,14 +1299,15 @@ void CLACT_ReleasePalette(u32 idx)
 }
 
 /*
- * Flush both halves of one slot of the 0x18-byte-stride table at +0x110 of
- * the singleton behind 0x02146A74 into the destination the caller supplies.
- * Each half is guarded by NNSi_G2dIsVramHandleSetEx, fetched with NNSi_G2dGetVramHandleEx and
- * written through GX_LoadOBJPltt (selector 1) or GXS_LoadOBJPltt (selector 2),
- * with DC_FlushRange invalidating the destination first.
+ * Upload the caller's palette data into OBJ palette memory for palette
+ * slot `idx` (the 0x18-byte-stride table at +0x110 of the singleton behind
+ * 0x02146A74).  For each engine the slot has a VRAM handle for
+ * (NNSi_G2dIsVramHandleSetEx), the handle gives the offset
+ * (NNSi_G2dGetVramHandleEx) and the data goes through GX_LoadOBJPltt (main)
+ * or GXS_LoadOBJPltt (sub), with DC_FlushRange on the source data first.
  *
- * `count` is in 32-byte units; zero means "use the length the destination
- * already records at +8" instead.  The shift happens unconditionally and is
+ * `count` is in 32-byte units; zero means "use the size the palette data
+ * records at +8" instead.  The shift happens unconditionally and is
  * overwritten by the predicated `ldreq`, so the guard has to be written as
  * a plain `if` after the shift, not as a ternary around it.
  *
@@ -2237,8 +2238,9 @@ u32 CLACT_GetActorPaletteOffset(struct ClactActor *actor)
 }
 
 /*
- * Install a transform into the object at +0x40: query the two axis slots
- * through the predicate at 0x0206380C, then copy all five words in.
+ * Copy a palette proxy into the actor at +0x40: ask whether the proxy has a
+ * VRAM handle for each engine (NNSi_G2dIsVramHandleSetEx, 1 main and 2 sub),
+ * then copy all five words in.
  *
  * 0x0206380C is a pure reader (`return m->mgr[axis + 2] != -1;`, 28 bytes,
  * no store), so the source pointer is genuinely `const` here.  Both call
@@ -3295,8 +3297,8 @@ u32 CLACT_EntryOam(struct OamManager *oam_manager, GXOamAttr *src_entry, u32 mod
 }
 
 /*
- * Forward one command at the manager itself: the manager is the command
- * block, its u16 at +0xf0 is the id and the word at +0xf4 the payload.
+ * Add an OAM attribute entry to the main engine's OAM manager
+ * (CLACT_EntryOam with the main palette base and the palette mode).
  */
 u32 CLACT_EntryOamMain(GXOamAttr *entry, u32 mode)
 {
@@ -3304,8 +3306,7 @@ u32 CLACT_EntryOamMain(GXOamAttr *entry, u32 mode)
 }
 
 /*
- * Same forward as CLACT_EntryOamMain, but aimed at the sub-command block at
- * +0x20 of the manager, whose id and payload sit at +0xf2 / +0xf4.
+ * Same as CLACT_EntryOamMain for the sub engine's OAM manager.
  */
 u32 CLACT_EntryOamSub(GXOamAttr *entry, u32 mode)
 {
@@ -4011,9 +4012,9 @@ void CLACT_UnlinkActor(struct Unit *unit, struct ClactActor *actor)
 }
 
 /*
- * Walk the circular list backwards from `head` and return the payload of
- * the first node whose key sorts strictly above `key`; if the walk comes
- * all the way round, the head's own payload is the answer.
+ * Walk the circular list forwards from `head` (cur = cur->next) and return
+ * the actor before the first one whose draw priority is strictly above
+ * `priority`; if the walk comes all the way round, head->prev is the answer.
  *
  * The list is circular, so the test is at the bottom and the loop is a
  * `do`/`while`: a `while` would have added an entry test the original does
@@ -4021,8 +4022,8 @@ void CLACT_UnlinkActor(struct Unit *unit, struct ClactActor *actor)
  * hit arm is two predicated instructions, `ldrhi` and `pophi`, so it never
  * reaches the shared tail.
  *
- * Its mirror image CLACT_FindActorAfter walks the same list forwards, returns the
- * node instead of the payload and inverts the condition.
+ * Its mirror image CLACT_FindActorAfter walks the same list backwards and
+ * inverts the condition.
  *
  * Verified with:
  *   python tools/match.py one --src src/matched/CLACT_FindActorBefore.c \
@@ -4043,14 +4044,14 @@ void *CLACT_FindActorBefore(struct ClactActor *head, u32 priority)
 }
 
 /*
- * The forward half of the pair that opens this packet: walk the circular
- * list through its `next` links and return the first node whose key does
- * not sort above `key`, falling back on the head's `prev` when the walk
+ * The backward half of the pair that opens this packet: walk the circular
+ * list through its `prev` links and return the first actor whose draw
+ * priority is not above `priority`, falling back on head->next when the walk
  * comes all the way round.
  *
- * Where CLACT_FindActorBefore returns a payload, this one returns the node itself,
- * which is the whole difference between `ldrhi r0, [r4, #4]` there and
- * `movls r0, r4` here.  The polarity is the other way round too: `ls`, the
+ * Where CLACT_FindActorBefore returns the actor before the hit (cur->prev),
+ * this one returns the hit itself, which is the whole difference between
+ * `ldrhi r0, [r4, #4]` there and `movls r0, r4` here.  The polarity is the other way round too: `ls`, the
  * complement of the sibling's `hi`.
  *
  * The two are separate translation units in the image, not one: each gets
@@ -4386,8 +4387,9 @@ void CLACT_ApplyActorResources(struct ClactActor *actor, const struct ActorReq *
 }
 
 /*
- * Measure entry `id`, writing the two halfwords of the answer through
- * `out`.  The sentinel id 0xFFFF means "nothing", and zeroes both.
+ * Write the position of surface `surface_idx` (CLACT_GetSurfacePos) through
+ * `out` as two halfwords.  The sentinel 0xFFFF means "no surface", and
+ * zeroes both.
  *
  * 0xFFFF costs a pool word because it is not an ARM rotated immediate
  * (docs/idioms/out-of-range-immediate-subtract-costs-a-pool-word.md is the
@@ -5229,7 +5231,7 @@ u16 CLACT_GetVramCellBankCount(struct AnimCtl *anim_ctl)
 /*
  * Apply one animation command record to the handle behind the cell actor's
  * +0x68 sub-object.  The opcode is the u16 at +0 of the record; 0 and 2 both
- * call NNS_G2dSetCellAnimationParam with a different mode, 1 calls NNS_G2dSetCellAnimationParamTagged with the
+ * call NNS_G2dSetAnimCtrlCallBackFunctor with a different mode, 1 calls NNS_G2dSetAnimCtrlCallBackFunctorAtAnimFrame with the
  * record's own u16 at +2 as its last argument.
  *
  * Three cases dense from zero, yet no halfword table: the compiler emits a
@@ -5256,13 +5258,13 @@ void CLACT_ApplyAnimCommand(struct AnimCtl *anim_ctl, const struct ClactAnimComm
 
     switch (cmd->op) {
     case 0:
-        NNS_G2dSetCellAnimationParam(anim_ctrl, 1, cmd->param, cmd->func);
+        NNS_G2dSetAnimCtrlCallBackFunctor(anim_ctrl, 1, cmd->param, cmd->func);
         break;
     case 2:
-        NNS_G2dSetCellAnimationParam(anim_ctrl, 3, cmd->param, cmd->func);
+        NNS_G2dSetAnimCtrlCallBackFunctor(anim_ctrl, 3, cmd->param, cmd->func);
         break;
     case 1:
-        NNS_G2dSetCellAnimationParamTagged(anim_ctrl, cmd->param, cmd->func, cmd->tag);
+        NNS_G2dSetAnimCtrlCallBackFunctorAtAnimFrame(anim_ctrl, cmd->param, cmd->func, cmd->tag);
         break;
     }
 }
@@ -5281,7 +5283,7 @@ void CLACT_ApplyAnimCommand(struct AnimCtl *anim_ctl, const struct ClactAnimComm
  */
 void CLACT_ResetAnimCommand(struct AnimCtl *anim_ctl)
 {
-    NNS_G2dSetCellAnimationParam((struct CellAnim *)(CLACT_GetAnimCtrl(anim_ctl)), 0, 0, 0);
+    NNS_G2dSetAnimCtrlCallBackFunctor(CLACT_GetAnimCtrl(anim_ctl), 0, 0, 0);
 }
 
 /*
@@ -5621,17 +5623,18 @@ void *CLACT_AllocPaletteTable(u32 heapId, u32 count)
 }
 
 /*
- * Reconfigure one 0x18-byte entry of the holder's table: trim the surface
- * (the +0x08 byte count / +0x0c data word pair, a palette-shaped record) by
- * `head` 32-byte blocks from the front and to `tail` blocks, clamp it to the
+ * Upload the palette of one 0x18-byte entry of the holder's table: cut the
+ * palette data (the +0x08 byte count / +0x0c data word pair) by `first_color`
+ * 32-byte palettes (16 colours each) from the front and to `color_count`
+ * palettes, clamp it to the
  * layer limit, re-upload for one or both engines, then store the surviving
  * byte count into the entry's bits 0..30.  Sole caller: CLACT_RegisterPaletteEx.
  *
  * The C body is docs/notes/CLACT_TransferPaletteData.c.txt's (476 against 480 there),
  * closed in wave 10 by two levers:
- *  - THE MATERIALISED `lsl r0, r3, #5`.  The head block's offset is a named
- *    64-BIT local, `unsigned long long ofs = head * 32;`, used by the add and
- *    the sub, while the compare keeps the plain `head * 32` (which is why the
+ *  - THE MATERIALISED `lsl r0, r3, #5`.  The first palette's offset is a named
+ *    64-BIT local, `unsigned long long ofs = first_color * 32;`, used by the add and
+ *    the sub, while the compare keeps the plain `first_color * 32` (which is why the
  *    image re-folds `cmp r1, r3, lsl #5` beside the live r0).  A 32-bit local
  *    of any type (u32, int, long, pointer, enum) is copy-propagated and folded
  *    into both consumers (476 bytes); a u16/s16 local materialises the value
@@ -5775,8 +5778,8 @@ void CLACT_FreePaletteTable(void *pltts)
 }
 
 /*
- * Allocate the 0x14-byte entry pool and mark every entry free.  The
- * allocation size is `count * sizeof(struct TransferEntry)`, and the `mvn`-free
+ * Allocate the table of cell and animation slots and mark every slot free.
+ * The allocation size is `count * sizeof(struct CellSlot)`, and the `mvn`-free
  * `mov r2, r4` is the alignment argument sharing the zero the loop counter
  * was just materialised into, so `i` must be spelled before the call, not
  * only in the `for` header.

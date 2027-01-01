@@ -17,7 +17,7 @@
  *   BMP_WIN_Create  0x020450F0  arm
  *   BMP_WIN_GetBmp  0x02045770  arm
  *   BMP_Clear  0x02043B5C  arm
- *   BG_SYS_Init  0x02040C14  arm
+ *   BG_SYS_FillTiles  0x02040C14  arm
  *   BMP_MENUWORK_LoadCharAndPltt  0x0201F5BC  thumb
  *   ARC_UTIL_UploadPaletteFromArchiveWhole  0x02049B40  arm
  *   BG_SYS_MarkTileDirty  0x02041B6C  arm
@@ -101,7 +101,7 @@
  *   VIEWER_ACTOR_DeleteObjects  0x021C7658  thumb
  *   VIEWER_ACTOR_SaveBadgeTimers  0x021C81C0  thumb
  *   PROCSYS_FreeProcWork  0x020315D4  arm
- *   GFL_HEAP_GetHeapHeadChecked  0x0203084C  arm
+ *   GFL_HEAP_IsHeapValidChecked  0x0203084C  arm
  *   GFL_HEAP_DeleteChecked  0x020306F0  arm
  *   BG_SYS_ChangeScrollImmediate  0x02040618  arm
  *   CLACT_VBlankSystem  0x0204A648  arm
@@ -316,7 +316,7 @@ void VIEWER_TEXT_Init(ViewerWork *p)
         p->bg[i] = (void *)BMP_WIN_Create(tbl[i][0], tbl[i][1], tbl[i][2], tbl[i][3], tbl[i][4], tbl[i][5], 1);
         BMP_Clear(BMP_WIN_GetBmp(p->bg[i]), 0);
     }
-    BG_SYS_Init(7, 0, 1, 0);
+    BG_SYS_FillTiles(7, 0, 1, 0);
     BMP_MENUWORK_LoadCharAndPltt(4, 0x31, 0xD, p->charVariant, p->heap);
     ARC_UTIL_UploadPaletteFromArchiveWhole(0x17, 5, 4, 0x1C0, 0x20, p->heap);
     BG_SYS_MarkTileDirty(7);
@@ -710,8 +710,8 @@ void VIEWER_TEXT_PrintStringClipped(ViewerWork *p, void *win, int x, int ofs, in
     WORDSET_SetSlotNumber(p->wordSet, 0, p->info->year2 + 2000, 4, mode, PM_LANG_HALF_WIDTH_DIGITS);
     VIEWER_SET_MONTH(p->wordSet, 1, p->info->month2, mode);
     WORDSET_SetSlotNumber(p->wordSet, 2, p->info->day2, 2, mode, PM_LANG_HALF_WIDTH_DIGITS);
-    WORDSET_SetSlotNumber(p->wordSet, 3, p->info->row2Value, 2, PM_LANG_JA(2, mode), PM_LANG_HALF_WIDTH_DIGITS);
-    WORDSET_SetSlotNumber(p->wordSet, 4, p->info->row5Value, 2, PM_LANG_JA(2, mode), PM_LANG_HALF_WIDTH_DIGITS);
+    WORDSET_SetSlotNumber(p->wordSet, 3, p->info->row2Value, 2, PM_LANG_JA_KO(2, mode), PM_LANG_HALF_WIDTH_DIGITS);
+    WORDSET_SetSlotNumber(p->wordSet, 4, p->info->row5Value, 2, PM_LANG_JA_KO(2, mode), PM_LANG_HALF_WIDTH_DIGITS);
     WORDSET_CopyTaggedText(p->wordSet, str, p->taggedText[3]);
     w = PRINTSYS_MeasureWidestLine(str, p->font, 0);
     PRINTSYS_PrintColor(BMP_WIN_GetBmp(win), x - (w + ofs), y, str, p->font, d_021C8768[col]);
@@ -939,7 +939,7 @@ int VIEWER_TEXT_Delete(void *proc, void *seq, int c, ViewerTextWork *p)
     VIEWER_TEXT_FreeResources((ViewerTextWork *)p);
     VIEWER_ACTOR_SaveBadgeTimers(p);
     PROCSYS_FreeProcWork(proc);
-    GFL_HEAP_GetHeapHeadChecked(0x27);
+    GFL_HEAP_IsHeapValidChecked(0x27);
     GFL_HEAP_DeleteChecked(0x27);
     return 1;
 }

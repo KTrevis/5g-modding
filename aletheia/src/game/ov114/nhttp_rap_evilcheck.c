@@ -73,7 +73,7 @@ extern const char str_ja_021CE24C[];
 #include "../sdk_os.h"
 
 /*
- * Allocates and zeroes an elemSize*count byte scratch block from tag 0xb9.
+ * Allocates and zeroes an elemSize*count byte scratch block (0xb9 is the source line).
  */
 u8 *NHTTP_RAP_EvilCheckAllocArray(int elemSize, int count, int heapId)
 {
@@ -103,7 +103,7 @@ void *NHTTP_RAP_EvilCheckCryptoAlloc(unsigned long size)
     p = GFL_HEAP_Alloc(sNHTTPRapCryptoHeapId, size, 0, sNHTTPRapEvilCheckFileName, 0xe9);
     if (p == 0)
 #if LANGUAGE == LANGUAGE_JAPANESE
-        GF_PANIC_FailPrintf(sNHTTPRapEvilCheckFileName, 0xeb, str_ja_021CE24C, size, GFL_HEAP_GetHeapHead(sNHTTPRapCryptoHeapId));
+        GF_PANIC_FailPrintf(sNHTTPRapEvilCheckFileName, 0xeb, str_ja_021CE24C, size, GFL_HEAP_GetTotalFreeSizeChecked(sNHTTPRapCryptoHeapId));
 #else
         GF_PANIC_Fail(sNHTTPRapEvilCheckEmptyString, 0, sNHTTPRapEvilCheckEmptyString);
 #endif

@@ -37,6 +37,10 @@
 #include "pc_box.c"
 #include "port_test.h"
 
+/* engine/ui/core/hooked.h: no mod here, so the function itself.  (Its macros take a call: a definition below has its name
+ * in parentheses.) */
+void *bw_mod_slot_or(unsigned int region, unsigned int addr, void *fn) { (void)region; (void)addr; return fn; }
+
 /* ------------------------------------------------------------------ */
 /* Stand-ins for the game's data and functions                         */
 /* ------------------------------------------------------------------ */
@@ -110,8 +114,8 @@ u32 POKEPARTY_RemoveMember(void *party, s32 pos)
     return 1;
 }
 void POKEPARTY_SetMember(void *party, u32 pos, const void *m) { (void)party; g_party[pos] = *(const FakeMon *)m; }
-u32 POKEPARTY_Add(void *party, const void *m) { (void)party; g_party[g_party_n++] = *(const FakeMon *)m; return 1; }
-u32 POKEPARTY_SwapMembers(void *party, u32 a, u32 b, u32 heap)
+u32 (POKEPARTY_Add)(void *party, const void *m) { (void)party; g_party[g_party_n++] = *(const FakeMon *)m; return 1; }
+u32 (POKEPARTY_SwapMembers)(void *party, u32 a, u32 b, u32 heap)
 {
     FakeMon t = g_party[a];
 
@@ -136,7 +140,7 @@ static u32 value(const FakeMon *m, u32 p)
     }
 }
 u32 POKE_TOOL_GetBoxValue(void *m, u32 p, PcbArg a) { (void)a; return value(m, p); }
-u32 POKE_TOOL_GetPartyValue(void *m, u32 p, PcbArg a) { (void)a; return value(m, p); }
+u32 (POKE_TOOL_GetPartyValue)(void *m, u32 p, PcbArg a) { (void)a; return value(m, p); }
 void POKE_TOOL_SetBoxValue(void *mv, u32 p, PcbArg v)
 {
     FakeMon *m = mv;
@@ -157,16 +161,16 @@ void *POKE_TOOL_CreateFromBoxParam(void *m, u16 heap)
     *c = *(FakeMon *)m;
     return c;
 }
-u32 POKE_TOOL_ChangeForm(void *m, u32 form) { ((FakeMon *)m)->form = form; return 1; }
+u32 (POKE_TOOL_ChangeForm)(void *m, u32 form) { ((FakeMon *)m)->form = form; return 1; }
 int POKE_TOOL_ChangeBoxForm(void *m, int form) { ((FakeMon *)m)->form = (u32)form; return 1; }
 void POKE_TOOL_RecalcParam(void *m) { (void)m; }
 u32 POKE_TOOL_DecodePartyParam(void *m) { (void)m; return 0; }
 u32 POKE_TOOL_EncodePartyParam(void *m, u32 d) { (void)m; (void)d; return 0; }
 unsigned int POKE_TOOL_GetPlateTypeForwarder(unsigned int item) { return item == 298 ? 9 : 0; }
 void *ZUKAN_SAVE_GetFromGameData(void *gd) { return gd; }
-void ZUKAN_SAVE_RegisterSeen(void *z, void *m) { (void)z; (void)m; }
+void (ZUKAN_SAVE_RegisterSeen)(void *z, void *m) { (void)z; (void)m; }
 u32 FILE_UTIL_IsMailItem(u16 item) { return item >= 137 && item <= 148; }
-u32 MYITEM_SAVEDATA_AddItem(void *bag, u16 item, u16 n, u16 heap)
+u32 (MYITEM_SAVEDATA_AddItem)(void *bag, u16 item, u16 n, u16 heap)
 {
     (void)bag; (void)item; (void)n; (void)heap;
     if (g_bag_full) {
@@ -206,7 +210,7 @@ void *MISC_GetBlock(void *save) { return save; }
 void *GAME_DATA_GetSaveControl(void *gd) { return gd; }
 void *GAME_DATA_GetPerapVoiceSave(void *gd) { return gd; }
 void PERAPVOICE_ClearIfNoChatot(void *v, void *party) { (void)v; (void)party; }
-u32 BLOCK20_SAVEDATA_TestBit(const u8 *bits, int n) { (void)bits; return n == 25; }
+u32 DREAM_WORLD_SAVE_TestBit(const u8 *bits, int n) { (void)bits; return n == 25; }
 void *STRBUF_Create(u32 cap, u16 heap) { (void)heap; return calloc(1, cap * 2 + 16); }
 void STRBUF_Delete(void *s) { free(s); }
 void BOX_SAVEDATA_GetBoxName(void *bs, u32 box, void *s) { (void)bs; (void)box; (void)s; }

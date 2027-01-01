@@ -65,7 +65,7 @@
  *   gWeatherStormGustLayerScale     0x021EFD3C  data  ov026  a4
  *   GFL_USE_GetSeSlot  0x02006148  thumb
  *   GFL_USE_IsSeSlotBusy  0x02006224  thumb
- *   WEATHER_TASK_PlaySeWithVoice  0x021A2604  thumb  ov021
+ *   WEATHER_TASK_PlaySoundAtVolume  0x021A2604  thumb  ov021
  *   MI_CpuFill8 0x02082BCC arm
  *   gWeatherLightningPatternChance     0x021EFCF9  data  a1
  *   gWeatherLightningReturnFrames     0x021EFD1C  data  a1
@@ -150,7 +150,7 @@ extern u8 gWeatherLightningPatternChance[];
 extern WeatherStormDropInitFunc gWeatherStormDropInit[];
 extern WeatherStormDropUpdateFunc gWeatherStormDropUpdate[];
 extern u8 gWeatherLightningReturnFrames[];
-/* Rain: begin stage. Sets up the drop spawner, the fog fade-in and the first frame. */
+/* Rain: begin stage. Sets up the drop spawner and the fog (no fade) and saves the camera position. */
 int WEATHER_RAIN_Begin(WeatherTaskSys *task, int variant)
 {
     WeatherRainWork *work;
@@ -559,7 +559,7 @@ void WEATHER_THUNDERSTORM_SpawnParticles(WeatherTaskSys *task, s32 count, u32 he
     }
 }
 
-/* Thunderstorm: scrolls the two drop layers with the camera and advances their phase. */
+/* Thunderstorm: moves the particles with the camera and scrolls billboard layer 0. */
 void WEATHER_THUNDERSTORM_ScrollLayers(WeatherTaskSys *task, WeatherThunderstormWork *work)
 {
     s32 scrollX;
@@ -585,7 +585,7 @@ int WEATHER_STORM_Begin(WeatherTaskSys *task, int variant)
     return 1;
 }
 
-/* Storm: begin-particles stage. Loads the light archive, then starts the first calm phase
+/* Storm: begin-particles stage. Starts a light change (WEATHER_TASK_FadeLight), then the first calm phase
  * and the fog change, and ends when the spawner and the fog are done. */
 int WEATHER_STORM_BeginParticles(WeatherTaskSys *task, int variant, int heapId)
 {
@@ -1041,7 +1041,7 @@ void WEATHER_STORM_ScrollLayers(WeatherTaskSys *task, WeatherStormWork *work)
     WEATHER_TASK_SetBillboardScaleY(task, work->layerScale, 1);
 }
 
-/* Storm: plays the warning sound 24 frames before the calm phase ends. */
+/* Storm: plays the warning sound 24 frames before the calm phase or the gust phase ends. */
 void WEATHER_STORM_PlayGustWarning(WeatherTaskSys *task, WeatherStormWork *work, int variant, int seId)
 {
     if (variant != 0 && work->gustTimer == work->gustDuration - 24)
@@ -1070,7 +1070,7 @@ void WEATHER_STORM_UpdateThunder(WeatherTaskSys *task, WeatherStormWork *work, i
     }
     if (GFL_USE_IsSeSlotBusy(GFL_USE_GetSeSlot(0x71F)) == 0) {
         int pan = GFL_USE_GetRandom(0x1B) + 0x64;
-        WEATHER_TASK_PlaySeWithVoice(task, 0x71E, pan);
+        WEATHER_TASK_PlaySoundAtVolume(task, 0x71E, pan);
         WEATHER_STORM_ResetThunderTimer(work);
         return;
     }
@@ -1270,7 +1270,8 @@ void WEATHER_LIGHTNING_PickLongSequence(WeatherLightning *lightning)
     lightning->flashes[i].soundId = 0x692;
 }
 
-/* Lightning: the flash colour of the current flash (grey ramp with a blue bias). */
+/* Lightning: the flash colour of the current flash: red and green are the brightness,
+ * blue is always 8. */
 unsigned short WEATHER_LIGHTNING_GetFlashColor(WeatherLightning *lightning)
 {
     unsigned short brightness;

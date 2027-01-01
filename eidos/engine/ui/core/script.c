@@ -4,6 +4,8 @@
  */
 
 #include "core.h"
+#include "../title/light_page.h"
+#include "plat_thread.h"
 
 extern const char *ui_dex_page(void);
 extern const char *ui_shop_page(void);
@@ -18,6 +20,7 @@ extern int ui_name_ready(int length);
 extern int ov021_dev_message(void) __attribute__((weak));
 extern u32 ov021_dev_question(void) __attribute__((weak));
 extern void eidos_platform_test_finger(int id, int kind, int x, int y) __attribute__((weak));
+extern int eidos_platform_test_pad(const char *step) __attribute__((weak));
 
 extern void GFL_USE_PlaySeDefaultVolume(u32 seqNo) __attribute__((weak));
 extern u32 PM_VOICE_Play(u32 species, u32 form, u32 pan, u32 dual, u32 volumeBiasB,
@@ -60,10 +63,14 @@ static struct {
 } g_us;
 static int g_us_play;           /* a `play` step ran: the script's end does not quit */
 static int g_us_freeze;         /* a `freeze` step ran: the game's steps stop */
+static int g_us_live;           /* a `live` step ran: the file is read on as it grows */
+static long g_us_read;          /* how much of it was read */
+
+static int us_live_more(void);
 
 int eidos_ui_script_frozen(void)
 {
-    return g_us_freeze;
+    return g_us_freeze || !us_live_more();
 }
 char g_ui_us_type[128];         /* a `type` step's text for the next frame */
 
@@ -84,6 +91,46 @@ static u32 us_button(const char *s, int n)
     return 0;
 }
 
+/* A `live` script whose steps are all done: the file is asked for more whole
+ * lines, and the game stands still until there are some, so whoever writes
+ * them (a program that plays by what is said) has all the time it needs. */
+static int us_live_more(void)
+{
+    FILE *f;
+    char *more = NULL;
+    long size = 0;
+
+    if (!g_us_live || g_us.quit || g_us.waiting != 0 || g_us.pc == NULL || *g_us.pc != '\0') {
+        return 1;
+    }
+    if ((f = fopen(ui_getenv("EIDOS_UI_SCRIPT"), "rb")) != NULL) {
+        fseek(f, 0, SEEK_END);
+        size = ftell(f) - g_us_read;
+        fseek(f, g_us_read, SEEK_SET);
+        if (size > 0 && (more = (char *)calloc(1, (size_t)size + 2u)) != NULL
+            && fread(more, 1, (size_t)size, f) != (size_t)size) {
+            size = 0;
+        }
+        fclose(f);
+    }
+    while (more != NULL && size > 0 && more[size - 1] != '\n') {
+        size--;                         /* a line still being written waits */
+    }
+    if (more == NULL || size <= 0) {
+        free(more);
+#if defined(__wasm__)
+        bw_thread_sleep_ns(1000000ull);
+#endif
+        return 0;
+    }
+    more[size] = '\0';
+    g_us_read += size;
+    free(g_us.text);
+    g_us.text = more;
+    g_us.pc = more;
+    return 1;
+}
+
 /* The scene's name is `want` (its spaces as underscores; "*": any). */
 extern int bw_battle_view_ready(void) __attribute__((weak));   /* sdk/battle_view.c, eidos_boot only */
 
@@ -94,8 +141,8 @@ static int us_scene_is(const char *want)
     if (!strncmp(want, "ready_", 6)) {
         want += 6;
         a = want;
-        if (!strcmp(want, "field-menu")) return !strcmp(b, want) && ui_field_menu_ready();
         if (g_ui_fade_left || (FADE_IsActive && FADE_IsActive())) return 0;
+        if (!strcmp(want, "field-menu")) return !strcmp(b, want) && ui_field_menu_ready();
         if (!strcmp(want, "field")) return !strcmp(b, want) && bw_lua_field_ready && bw_lua_field_ready();
         /* Only blurred apps maintain the held canvas flag. */
         if (eidos_ui_holding() && strcmp(want, "*")) return 0;
@@ -108,6 +155,9 @@ static int us_scene_is(const char *want)
         return !strcmp(b, "party list") && !strcmp(ui_party_page(), want + 6);
     if (!strcmp(want, "town_selected"))
         return !strcmp(b, "townmap") && ui_town_selected();
+    if (!strcmp(want, "lighting_field")) return light_page_preview() == 0;
+    if (!strcmp(want, "lighting_battle")) return light_page_preview() == 1;
+    if (!strcmp(want, "lighting_glow")) return light_page_glow_ready();
     if (!strncmp(want, "dex_", 4))
         return !strcmp(b, "pokedex") && !strcmp(ui_dex_page(), want + 4);
     if (!strncmp(want, "name_length_", 12))
@@ -158,6 +208,10 @@ static void us_fail(const char *why)
     fprintf(stderr, "eidos: ui script: line %d: %s (scene %s, input frame %u)\n", g_us.line, why, g_ui_scene,
             (unsigned)bw_input_frame_number());
     fflush(stderr);
+    if (ui_getenv("EIDOS_UI_SCRIPT_FOLLOW") != NULL) {
+        g_us.waiting = 0;               /* the tester sees it and goes on */
+        return;
+    }
     g_us.quit = 2;
 }
 
@@ -168,6 +222,74 @@ __attribute__((export_name("dev_marker")))
 char *eidos_ui_script_marker(void)
 {
     return g_us.marker;
+}
+
+/* EIDOS_UI_SCRIPT_FOLLOW=1: at the script's end the game goes on, and whole
+ * lines added to the file meanwhile are run: a test can decide the next key
+ * by what the game has just said. */
+static void us_follow(void)
+{
+    static u32 wait;
+    const size_t had = strlen(g_us.text);
+    FILE *f;
+    long size;
+    char *more;
+
+    if (++wait % 4u != 0u || (f = fopen(ui_getenv("EIDOS_UI_SCRIPT"), "rb")) == NULL) {
+        return;
+    }
+    fseek(f, 0, SEEK_END);
+    size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    more = size > (long)had ? (char *)calloc(1, (size_t)size + 2u) : NULL;
+    if (more != NULL && fread(more, 1, (size_t)size, f) == (size_t)size) {
+        while (size > (long)had && more[size - 1] != '\n') {
+            more[--size] = '\0';                /* a line still being written */
+        }
+        free(g_us.text);
+        g_us.text = more;
+        g_us.pc = more + had;
+    } else {
+        free(more);
+    }
+    fclose(f);
+}
+
+/* POSIX's, which the Vita's newlib declares only outside strict C99 (engine/boot/boot.h) */
+int setenv(const char *name, const char *value, int overwrite);
+int unsetenv(const char *name);
+
+static void us_env(const char *name, const char *value)
+{
+#ifdef _WIN32
+    (void)_putenv_s(name, value != NULL ? value : "");      /* (empty takes it away) */
+#else
+    (void)(value != NULL ? setenv(name, value, 1) : unsetenv(name));
+#endif
+}
+
+/* `debug NAME VALUE` sets the switch EIDOS_DEBUG_NAME for the next `debug go`, which makes the switches that act
+ * once act again: another battle, party or screen in the same run.  `debug clear` empties those that one set. */
+static void us_debug(const char *name, const char *line)
+{
+    static char set[24][48];
+    static int n;
+    const char *value = strstr(line, name) + strlen(name);
+    int i;
+
+    if (strcmp(name, "clear") == 0) {
+        for (i = 0; i < n; i++) {
+            us_env(set[i], NULL);
+        }
+        n = 0;
+    } else if (strcmp(name, "go") == 0) {
+        g_ui_debug_round++;
+    } else if (n < 24) {
+        snprintf(set[n], sizeof set[n], "EIDOS_DEBUG_%.30s", name);
+        us_env(set[n], *value == ' ' ? value + 1 : value);
+        n++;
+    }
+    ui_getenv_forget();
 }
 
 static void ui_script_step(void)
@@ -187,6 +309,7 @@ static void ui_script_step(void)
         g_us.text = (char *)calloc(1, (size_t)size + 2u);
         if (g_us.text != NULL && fread(g_us.text, 1, (size_t)size, f) == (size_t)size) {
             g_us.pc = g_us.text;
+            g_us_read = size;
         }
         fclose(f);
     }
@@ -206,7 +329,7 @@ static void ui_script_step(void)
                 (unsigned)bw_input_frame_number());
     }
     for (;;) {
-        char line[160], cmd[16] = "", a1[80] = "", a2[40] = "", a3[40] = "";
+        char line[400], cmd[16] = "", a1[80] = "", a2[40] = "", a3[40] = "";
         const char *e;
         int n;
 
@@ -271,7 +394,11 @@ static void ui_script_step(void)
             g_us.waiting = 0;
         }
         if (*g_us.pc == '\0') {
-            if (!g_us_play) {
+            if (ui_getenv("EIDOS_UI_SCRIPT_FOLLOW") != NULL && !g_us_live) {
+                us_follow();
+                return;
+            }
+            if (!g_us_play && !g_us_live) {
                 g_us.quit = g_us.quit ? g_us.quit : 1;
             }
             return;
@@ -344,6 +471,16 @@ static void ui_script_step(void)
                 return;
             }
             g_us.need = 4;
+            g_us.have = 0;
+            g_us.waiting = 2;
+        } else if (strcmp(cmd, "pad") == 0) {
+            /* `pad add TYPE`, `pad down BUTTON`, `pad up BUTTON`, `pad axis AXIS VALUE`, `pad gone`: a gamepad SDL
+             * makes up, so its presses come as a real one's */
+            if (eidos_platform_test_pad == NULL || eidos_platform_test_pad(line + 4) != 0) {
+                us_fail("pad: add, down, up, axis or gone, with SDL's names");
+                return;
+            }
+            g_us.need = 2;
             g_us.have = 0;
             g_us.waiting = 2;
         } else if (strcmp(cmd, "type") == 0) {
@@ -424,14 +561,47 @@ static void ui_script_step(void)
             g_us.rec_n = 0;
         } else if (strcmp(cmd, "theme") == 0) {
             ui_theme_select(a1);
+        } else if (strcmp(cmd, "option") == 0) {
+            /* `option KEY N`: a setting by its name in settings.ini, to its N-th value */
+            int id = 0;
+
+            while (id < eidos_settings_option_count() && strcmp(eidos_settings_option(id)->key, a1) != 0) {
+                id++;
+            }
+            if (id == eidos_settings_option_count() || eidos_settings_set(id, atoi(a2)) < 0) {
+                us_fail("option: an unknown setting");
+                return;
+            }
         } else if (strcmp(cmd, "log") == 0) {
             fprintf(stderr, "eidos: ui script: %s (scene %s, input frame %u)\n", line + 4, g_ui_scene,
                     (unsigned)bw_input_frame_number());
         } else if (strcmp(cmd, "play") == 0) {
             g_us_play = 1;              /* the script's end hands the game to the player */
+        } else if (strcmp(cmd, "live") == 0) {
+            g_us_live = 1;              /* the file is read on as it grows */
         } else if (strcmp(cmd, "freeze") == 0) {
             g_us_play = 1;              /* the game stops where it is; the interface and */
             g_us_freeze = 1;            /* the window go on (the theme review app) */
+        } else if (strcmp(cmd, "warp") == 0) {
+            /* `warp ZONE X Z HEIGHT`: tiles, and map units up; the player faces up */
+            char a4[16] = "0";
+
+            (void)sscanf(line, "%*s %*s %*s %*s %15s", a4);
+            ui_debug_warp_to((u32)atoi(a1), atoi(a2), atoi(a4), atoi(a3));
+            g_us.need = 30;
+            g_us.have = 0;
+            g_us.waiting = 2;
+        } else if (strcmp(cmd, "work") == 0 || strcmp(cmd, "flag") == 0) {
+            /* `work ID VALUE`, `flag ID 0|1`: an event work or flag of the save */
+            ui_debug_event(cmd[0] == 'f', (u32)strtoul(a1, NULL, 0), (u32)strtoul(a2, NULL, 0));
+        } else if (strcmp(cmd, "gimmick") == 0) {
+            /* `gimmick ID WORD VALUE`: a word of a field gimmick's saved state (a Gym's machines) */
+            char a3g[16] = "0";
+
+            (void)sscanf(line, "%*s %*s %*s %15s", a3g);
+            ui_debug_gimmick((u32)strtoul(a1, NULL, 0), (u32)strtoul(a2, NULL, 0), (u32)strtoul(a3g, NULL, 0));
+        } else if (strcmp(cmd, "debug") == 0) {
+            us_debug(a1, line);
         } else if (strcmp(cmd, "quit") == 0) {
             g_us.quit = 1;
             return;
@@ -472,6 +642,7 @@ static void scene_without_interface(void)
     u32 i, j;
 
     g_ui_scene = "fallback";
+    ui_frame_none();
     for (i = 0; i < eidos_ui_group_count; i++) {
         const EidosUiRecipeGroup *g = &eidos_ui_groups[i];
 
@@ -516,6 +687,7 @@ void eidos_ui_game_frame(void)
         ui_debug_battle();
         ui_debug_preview();
         ui_debug_script();
+        ui_debug_shop();
         ui_debug_open();
         ui_debug_ltrade();
         ui_debug_seek(bw_input_frame_number());

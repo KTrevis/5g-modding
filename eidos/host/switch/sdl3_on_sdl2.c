@@ -14,6 +14,7 @@
  */
 
 #include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,6 +33,16 @@ static void *g_window;
 static bool fail(const char *what)
 {
     snprintf(g_error, sizeof g_error, "%s", what);
+    return false;
+}
+
+bool SDL_SetError(const char *fmt, ...)
+{
+    va_list ap;
+
+    va_start(ap, fmt);
+    vsnprintf(g_error, sizeof g_error, fmt, ap);
+    va_end(ap);
     return false;
 }
 
@@ -283,6 +294,11 @@ void SDL_UnlockMutex(SDL_Mutex *m) { if (m != NULL) sw2_unlock(m); }
 SDL_Condition *SDL_CreateCondition(void) { return (SDL_Condition *)sw2_cond(); }
 void SDL_WaitCondition(SDL_Condition *c, SDL_Mutex *m) { sw2_cond_wait(c, m); }
 void SDL_BroadcastCondition(SDL_Condition *c) { sw2_cond_broadcast(c); }
+void SDL_DestroyMutex(SDL_Mutex *m) { if (m != NULL) sw2_mutex_free(m); }
+void SDL_DestroyCondition(SDL_Condition *c) { if (c != NULL) sw2_cond_free(c); }
+void SDL_WaitThread(SDL_Thread *t, int *status) { if (t != NULL) sw2_thread_wait(t, status); }
+int SDL_GetAtomicInt(SDL_AtomicInt *a) { return __atomic_load_n(&a->value, __ATOMIC_SEQ_CST); }
+int SDL_SetAtomicInt(SDL_AtomicInt *a, int v) { return __atomic_exchange_n(&a->value, v, __ATOMIC_SEQ_CST); }
 
 /* An id is a slot number (from 1), given out the first time it is set;
  * each thread has its own row of slots.  The destructors are not run: the
@@ -330,6 +346,8 @@ SDL_Window *SDL_CreateWindow(const char *title, int w, int h, SDL_WindowFlags fl
     g_window = sw2_window_create(title, w, h);
     return (SDL_Window *)g_window;
 }
+
+bool SDL_SetWindowTitle(SDL_Window *win, const char *title) { (void)win; (void)title; return true; }
 
 void SDL_DestroyWindow(SDL_Window *win)
 {
@@ -430,6 +448,8 @@ const SDL_DisplayMode *SDL_GetCurrentDisplayMode(SDL_DisplayID id)
     mode.refresh_rate_denominator = 1;
     return &mode;
 }
+
+const SDL_DisplayMode *SDL_GetDesktopDisplayMode(SDL_DisplayID id) { return SDL_GetCurrentDisplayMode(id); }
 
 bool SDL_GetDisplayUsableBounds(SDL_DisplayID id, SDL_Rect *rect)
 {
@@ -622,6 +642,19 @@ bool SDL_PushEvent(SDL_Event *ev)
     return true;
 }
 
+/* (the one caller empties the queue from the keys to the last: host_sdl_leave) */
+void SDL_FlushEvents(Uint32 first, Uint32 last)
+{
+    (void)first;
+    (void)last;
+    if (g_event_lock != NULL) {
+        sw2_lock(g_event_lock);
+        g_pushed_n = 0;
+        sw2_unlock(g_event_lock);
+    }
+    sw2_flush();
+}
+
 void SDL_SetEventEnabled(Uint32 type, bool enabled) { (void)type; (void)enabled; }
 
 static Uint32 window_id(void) { return g_window != NULL ? 1u : 0u; }
@@ -758,6 +791,23 @@ bool SDL_WaitEventTimeout(SDL_Event *ev, Sint32 ms)
 /* Gamepads                                                            */
 /* ------------------------------------------------------------------ */
 
+SDL_JoystickID *SDL_GetJoysticks(int *count)
+{
+    enum { MAX = 16 };
+    int32_t id[MAX];
+    const int n = sw2_pads(id, MAX);
+    SDL_JoystickID *all = (SDL_JoystickID *)calloc((size_t)n + 1u, sizeof *all);
+    int i;
+
+    for (i = 0; all != NULL && i < n; i++) {
+        all[i] = (SDL_JoystickID)id[i];
+    }
+    if (count != NULL) {
+        *count = all != NULL ? n : 0;
+    }
+    return all;
+}
+
 bool SDL_IsGamepad(SDL_JoystickID id) { return sw2_pad_is_gamepad((int32_t)id) != 0; }
 SDL_Gamepad *SDL_OpenGamepad(SDL_JoystickID id) { return (SDL_Gamepad *)sw2_pad_open((int32_t)id); }
 void SDL_CloseGamepad(SDL_Gamepad *pad) { if (pad != NULL) sw2_pad_close(pad); }
@@ -765,6 +815,7 @@ SDL_JoystickID SDL_GetGamepadID(SDL_Gamepad *pad) { return (SDL_JoystickID)sw2_p
 
 /* SDL3 numbers the buttons and axes as SDL2 did (south/A is 0, and on) */
 bool SDL_GetGamepadButton(SDL_Gamepad *pad, SDL_GamepadButton b) { return sw2_pad_button(pad, (int)b) != 0; }
+bool SDL_GamepadHasAxis(SDL_Gamepad *pad, SDL_GamepadAxis a) { return pad != NULL && a >= 0 && a < SDL_GAMEPAD_AXIS_COUNT; }
 Sint16 SDL_GetGamepadAxis(SDL_Gamepad *pad, SDL_GamepadAxis a) { return (Sint16)sw2_pad_axis(pad, (int)a); }
 
 SDL_GamepadType SDL_GetGamepadTypeForID(SDL_JoystickID id)

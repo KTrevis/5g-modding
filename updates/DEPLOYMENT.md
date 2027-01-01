@@ -4,6 +4,15 @@ The [release workflow](../.github/workflows/release.yml) runs on GitHub-hosted
 Ubuntu and Apple Silicon macOS machines. Only the publisher needs this setup.
 Keep physical game images, local caches, signing keys and debugging symbols out of Git.
 
+## Engine source and notices
+
+Publish from a public tag that contains the exact Eidos and Aletheia trees,
+local patches and build scripts used for the binaries. Link the matching
+source archive next to each download, including mirrors and updates. Verify
+access without authentication and keep the sources available for as long
+as the binaries are offered. Check the notices in each installer against
+[eidos/LEGAL.md](../eidos/LEGAL.md) before publishing.
+
 ## Configure production once
 
 Use the trusted publishing Mac with its original Kanto settings, game assets,

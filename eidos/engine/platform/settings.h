@@ -64,6 +64,7 @@
 #include <stddef.h>
 
 #include "platform.h"
+#include "../world/shadow_style.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -112,7 +113,8 @@ enum {
                                        0 the DS's 59.83 Hz by the clock    */
     EIDOS_OPT_UI_THEME,             /* the one-screen interface's style
                                        (engine/ui/theme.h): 0 Kosmos (the
-                                       default), 1 Plasma, 2 Harmonia      */
+                                       default), 1 Plasma, 2 Harmonia, and
+                                       the game's own (ui_styles.h)        */
     EIDOS_OPT_WEATHER_HAZE,         /* 0 off (the default), 1 on: in a
                                        real-map battle under a weather with
                                        fog, the Pokemon and the trainers
@@ -135,13 +137,20 @@ enum {
                                        battle models (engine/ui/title/):
                                        0 not asked yet, 1 prepared, 2 skipped */
     EIDOS_OPT_RUN_MODE,             /* 0 hold B, 1 toggle running on foot */
-    EIDOS_OPT_EFFECT_COLOURS,       /* 0 off, 1 on: a battle's "super
-                                       effective" and "not very effective"
-                                       messages take a colour for the hit's
-                                       multiplier (engine/ui/battle/) */
-    EIDOS_OPT_MOVE_MATCHUPS,        /* 0 off, 1 on: the move menu shows each
-                                       move's multiplier on a foe seen before
-                                       (engine/ui/battle/effect.c)        */
+    EIDOS_OPT_SHADOWS,              /* legacy profile slot, always painted */
+    EIDOS_OPT_SHADOW_INTENSITY,     /* legacy sun strength, light or dark  */
+    EIDOS_OPT_FRAME_RATE,           /* 0 original: the field's
+                                       picture changes 30 times a second, as
+                                       on the DS; 1 display (the default): a picture for
+                                       each refresh (docs/frame-rate.md)   */
+    EIDOS_OPT_LIGHT_COLOUR,         /* how much of the hour's colour the
+                                       sprites of a battle take from the real
+                                       map: 0 full (the default), 1 half
+                                       (docs/sprite-shading.md)            */
+    EIDOS_OPT_GLOW,                 /* the light a Pokemon's own flames and
+                                       lamps throw on it in a battle: 0 off,
+                                       1 gentle, 2 stronger (the default)
+                                       (docs/sprite-shading.md)            */
 #ifdef EIDOS_PS4
     EIDOS_OPT_AA,                   /* the 3D's edge anti-aliasing: 0 auto (the
                                        default: not in a battle on the real map,
@@ -152,6 +161,19 @@ enum {
                                        (one-screen layout) */
     EIDOS_OPT_EXTRAS_EV_IV,         /* 0 off, 1 on: EV/IV pages and nature
                                        stat/delta indicators in Summary */
+    EIDOS_OPT_SPEECH,               /* 1: the game speaks through the player's
+                                       screen reader (engine/access/); 0 (the
+                                       default) not: see
+                                       eidos_settings_speech_from          */
+    EIDOS_OPT_WALK_SOUNDS,          /* with a screen reader, walls, doors and
+                                       ledges beside the player: 0 in words,
+                                       1 short tones (the default;
+                                       engine/access/nav_tone.c)           */
+    EIDOS_OPT_FOOTSTEPS,            /* with a screen reader, a sound for each step:
+                                       0 off, 1 on (the default)           */
+    EIDOS_OPT_PROGRESS,             /* with a screen reader, how a progress bar is
+                                       told: 0 speech (the default), 1 beeps
+                                       that rise, 2 both, 3 not            */
     EIDOS_OPT_TOUCH_BARS,           /* 0 normal (the default), 1 large: the top
                                        and bottom bars a little taller, easier
                                        to tap */
@@ -159,9 +181,18 @@ enum {
                                        launcher manages asks once a run
                                        whether a newer eidos is out
                                        (sdk/update_check.h)                */
-    EIDOS_OPT_LOOK,                 /* the field's light where a mod gives it a
-                                       look: 0 the game's own, 1 (the default)
-                                       the mod's (docs/look.md)            */
+    EIDOS_OPT_EFFECT_COLOURS,       /* 0 off, 1 on: a battle's "super
+                                       effective" and "not very effective"
+                                       messages take a colour for the hit's
+                                       multiplier (engine/ui/battle/) */
+    EIDOS_OPT_MOVE_MATCHUPS,        /* 0 off, 1 on: the move menu shows each
+                                       move's multiplier on a foe seen before
+                                       (engine/ui/battle/effect.c)        */
+    EIDOS_OPT_LOOK,                 /* 0 Original, 1 HD-2D (default).
+                                       See docs/look.md.                   */
+    EIDOS_OPT_DISCORD,              /* the status in Discord: 0 off, 1 on (the
+                                       default), 2 on, with the player's name
+                                       (engine/boot/discord.c)             */
     /* The game's own five options (the Game tab of the settings opened from
      * inside the game).  They are the save's, not settings.ini's: the model
      * holds no value for them, eidos_settings_get and _set go to the save's
@@ -188,7 +219,10 @@ int eidos_settings_option_is_game(int id);
  * older save: sdk/game_options.c). */
 #define EIDOS_SETTINGS_REFUSED (-2)
 
-#define EIDOS_OPTKIND_CHOICE 0   /* value indexes `choices`; all of them shown */
+/* EIDOS_OPT_DISCORD */
+#define EIDOS_DISCORD_NAME 2
+
+#define EIDOS_OPTKIND_CHOICE 0   /* value indexes `choices`; show [min, max] */
 #define EIDOS_OPTKIND_INT    1   /* value in [min, max], adjusted by `step`    */
 
 typedef struct EidosOption {
@@ -212,6 +246,16 @@ int eidos_settings_get(int id);
 int eidos_settings_set(int id, int value);
 /* Whether the player or an active preset selected an interface style. */
 int eidos_settings_style_chosen(void);
+/* The first-run chooser and Display expose the same lighting modes. */
+int eidos_settings_lighting_available(void);
+/* Who gave EIDOS_OPT_SPEECH its value: nobody yet (engine/access/speech.c then
+ * looks whether a screen reader runs), the player in the settings or their
+ * file, or the command line for this run (--speech, the launcher's switch). */
+enum { EIDOS_SPEECH_OPEN, EIDOS_SPEECH_CHOSEN, EIDOS_SPEECH_TOLD };
+int eidos_settings_speech_from(void);
+/* A screen reader runs: speech is on as long as nobody chose, and the file
+ * does not say so. */
+void eidos_settings_speech_found(void);
 /* The value as text for the screen: a choice's name or "3x", "80%". */
 const char *eidos_settings_value_text(int id, char *buf, size_t n);
 
@@ -244,11 +288,12 @@ int         eidos_settings_net_control_port(void);
 void        eidos_settings_net_set_control_port(int port);
 const char *eidos_settings_net_name(void);
 void        eidos_settings_net_set_name(const char *name);
+#define AVATAR_SETTINGS 6            /* (avatar.h's AVATAR_LOOK_BYTES) */
 /* The player's look ([avatar], engine/avatar/avatar.h): body (0 Hilbert,
- * 1 Hilda), then the hair, accent, trousers and skin choices (0: the
+ * 1 Hilda), then the hair, accent, trousers, skin and visor choices (0: the
  * game's own). */
-void        eidos_settings_avatar(int out[5]);
-void        eidos_settings_avatar_set(const int v[5]);
+void        eidos_settings_avatar(int out[AVATAR_SETTINGS]);
+void        eidos_settings_avatar_set(const int v[AVATAR_SETTINGS]);
 /* The relay sessions use: the player's own, else the build's public relay
  * (EIDOS_DEFAULT_RELAY), then the K5 relay. */
 const char *eidos_settings_net_relay_in_use(void);
@@ -346,6 +391,20 @@ typedef struct EidosButtonInfo {
     const char *label;           /* "A", "Start", "D-Pad Up"                 */
 } EidosButtonInfo;
 
+/* 1: "Speech commands" is on nothing, and the left trigger does it (eidos_platform_speech_trigger). */
+int eidos_settings_speech_trigger(void);
+/* Controllers the player set up by ear, each a mapping of SDL's kind (engine/access/
+ * pad_learn.c); "" past the last.  One more, in place of an older one of the same make. */
+#define EIDOS_CONTROLLERS 4
+const char *eidos_settings_controller(int i);
+void eidos_settings_controller_add(const char *mapping);
+/* 1: button `b` is the one that holds the speech commands, and what was
+ * pressed for it is the game's A, B or a direction, which nobody can do without. */
+int  eidos_settings_speech_takes_needed(int b, int is_key, const EidosCaptured *c);
+/* 1: button `b` is that one and Delete or Backspace was pressed for it: it is on nothing
+ * now, and the game has back what was taken from it. */
+int  eidos_settings_speech_cleared(int b, const EidosCaptured *c);
+int eidos_settings_pads(void);                      /* the gamepads plugged in                  */
 int eidos_settings_button_count(void);              /* the twelve DS buttons, then fast forward's control */
 const EidosButtonInfo *eidos_settings_button(int index);
 
@@ -366,6 +425,7 @@ int  eidos_settings_pad_custom(void);
 
 /* Bindings (keyboard and gamepad) back to the defaults, applied. */
 void eidos_settings_reset_bindings(void);
+void eidos_settings_reset_speech_binds(void);     /* "Speech commands" alone */
 
 /* ASCII names for display.  Always NUL-terminated in buf. */
 const char *eidos_scancode_name(int scancode, char *buf, size_t n);
@@ -395,11 +455,11 @@ u32  eidos_settings_host_buttons(void);
  * different file, for tests and for a launcher; NULL restores the default. */
 const char *eidos_settings_path(void);
 void eidos_settings_set_path(const char *path);
-/* A second file that every save of the settings also writes, so two places
- * keep the same settings: a standalone game's two game profiles (Pokemon
- * Black's and Pokemon White's, engine/boot/), whose player has one set
- * of settings whichever version is played.  Its folder is not made here.
- * NULL: none. */
+/* One more file that every save of the settings also writes, so all of them
+ * keep the same settings: a standalone game's game profiles (Pokemon Black's,
+ * White's, Black 2's and White 2's, engine/boot/), whose player has one set of
+ * settings whichever game is played.  Its folder is not made here.  NULL: none
+ * from here on. */
 void eidos_settings_share_with(const char *path);
 
 /* Defaults, then the file.  0 loaded, 1 no file (defaults), -1 unreadable

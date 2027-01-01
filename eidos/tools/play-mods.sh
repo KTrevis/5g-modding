@@ -41,6 +41,11 @@ fi
 # Eidos applies the active mods' defaults after resolving their load order.
 if [ -n "${SAVE:-}" ] && [ "${EIDOS_WINDOW_HIDDEN:-}" = 1 ]; then
     printf '[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n' > "$profile/settings.ini"
+    # Display-rate benchmarks can query the refresh rate before the first
+    # scripted input. Set the swap policy before the window is created.
+    if [ "${EIDOS_TEST_NO_VSYNC:-}" = 1 ]; then
+        printf '[display]\nvsync = off\n' >> "$profile/settings.ini"
+    fi
 fi
 echo "Launching Eidos…" >&2
 "$game" --window --windowed --layout one --volume 0 --profile-dir "$profile" \

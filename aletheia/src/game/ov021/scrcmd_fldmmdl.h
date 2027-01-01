@@ -22,7 +22,7 @@ int SCRCMD_FLDMMDL_GetPlayerGridPos(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_GetPlayerDir(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_AddMmdl(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_DeleteMmdl(ScriptVm *vm, ScrcmdWork *cmdWork);
-int SCRCMD_FLDMMDL_AddPartyFollowerMmdl(ScriptVm *vm, ScrcmdWork *cmdWork);
+int SCRCMD_FLDMMDL_AddNpcMmdl(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_InitMmdlGridPosition(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_GetMmdlEventFlag(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_GetMmdlParam(ScriptVm *vm, ScrcmdWork *cmdWork);
@@ -39,7 +39,7 @@ int SCRCMD_FLDMMDL_StartPlayerFormChangeAndWait(ScriptVm *vm, ScrcmdWork *cmdWor
 int SCRCMD_FLDMMDL_StartPlayerPosOffsetTween(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_StartPlayerOffsetTaskAgain(ScriptVm *vm, ScrcmdWork *cmdWork);
 Mmdl *SCRCMD_FLDMMDL_GetPlayerMmdl(ScrcmdWork *cmdWork);
-int SCRCMD_FLDMMDL_TurnPlayerToFrontEvent(ScriptVm *vm, ScrcmdWork *cmdWork);
+int SCRCMD_FLDMMDL_TurnPlayerToPosEventDir(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_GetPlayerForm(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_StartMmdlMoveToGrid(ScriptVm *vm, ScrcmdWork *cmdWork);
 int SCRCMD_FLDMMDL_CheckPlayerFormModel(ScriptVm *vm, ScrcmdWork *cmdWork);

@@ -18,7 +18,8 @@
         "height": 800,
         "minWidth": 640,
         "minHeight": 480,
-        "center": true
+        "center": true,
+        "visible": false
       }
     ],
     "security": {
@@ -45,6 +46,12 @@
   },
   "bundle": {
     "active": true,
+    "resources": {
+      "../../LICENSE": "licenses/Eidos.txt",
+      "../../LICENSE-MIT": "licenses/LICENSE-MIT",
+      "../../LEGAL.md": "licenses/LEGAL.md",
+      "../../GAMESPY-LICENSE.txt": "licenses/GAMESPY-LICENSE.txt"
+    },
     "externalBin": ["binaries/heartgold", "binaries/kenon-map"],
     "targets": [
       "nsis",

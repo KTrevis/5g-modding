@@ -27,13 +27,13 @@ static const char *module_string(u32 address)
 {
     if (!address) return "";
     const char *s = host_ptr(address, 1);
-    if (!s || !memchr(s, 0, w2c_game_memory(&g_game)->size - address)) return "";
+    if (!s || !memchr(s, 0, w2c_game_memory((w2c_game *)&g_game)->size - address)) return "";
     return s;
 }
 
 static void script_marker(const char *text)
 {
-    char *marker = host_ptr(w2c_game_dev_marker(&g_game), 80);
+    char *marker = host_ptr(w2c_game_dev_marker((w2c_game *)&g_game), 80);
     if (marker) snprintf(marker, 80, "%s", text);
 }
 
@@ -112,7 +112,7 @@ static u32 send_command(int kind, LuaPaint *cmd, const EidosUiCtx *ctx)
         cmd->clip[3] = ctx->clip.h;
     }
     memcpy(dst, cmd, sizeof *dst);
-    u32 result = w2c_game_lua_command(&g_game, kind);
+    u32 result = w2c_game_lua_command((w2c_game *)&g_game, kind);
     if (kind == LUA_MEASURE) return dst->w;
     return result;
 }
@@ -188,7 +188,7 @@ void ui_image(EidosUiCtx *c, int x, int y, const UiImage *image, int k)
         cmd.w = image->w;
         cmd.h = image->h;
         size_t bytes = (size_t)cmd.w * cmd.h * 4;
-        u32 addr = w2c_game_lua_command(&g_game, LUA_RGBA_BUFFER);
+        u32 addr = w2c_game_lua_command((w2c_game *)&g_game, LUA_RGBA_BUFFER);
         void *dst = addr ? host_ptr(addr, bytes) : NULL;
         if (!dst) return;
         memcpy(dst, image->rgba, bytes);
@@ -262,14 +262,14 @@ u32 w2c_eidos_lua_script(struct w2c_eidos *e, u32 vm, u32 addr)
 
 int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
 {
-    u32 addr = w2c_game_lua_buffer(&g_game, 0);
+    u32 addr = w2c_game_lua_buffer((w2c_game *)&g_game, 0);
     BwLuaRequest *dst = host_ptr(addr, sizeof *dst);
     if (!dst) return 0;
     *dst = *r;
     if ((id == LUA_WILD_BATTLE || id == LUA_ATTACH_BATTLE) && r->args[2]) {
         _Static_assert(sizeof(BwBattleProfile) <= LUA_STORAGE_LIMIT, "battle profile exceeds transfer buffer");
         if (!bytes || r->args[2] != sizeof(BwBattleProfile)) return 0;
-        char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), sizeof(BwBattleProfile));
+        char *buf = host_ptr(w2c_game_lua_buffer((w2c_game *)&g_game, 1), sizeof(BwBattleProfile));
         if (!buf) return 0;
         memcpy(buf, bytes, sizeof(BwBattleProfile));
     } else if (((id == LUA_PLAY_SE || id == LUA_CHANGE_MUSIC) && r->args[3]) ||
@@ -277,11 +277,11 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
         id == LUA_MAP_ROAMERS || id == LUA_MAP_REGIONS || id == LUA_DEX_REGIONS || id == LUA_SEASONLESS || id == LUA_PAUSE_VIEW || id == LUA_SHOW_REWARD || id == LUA_STORE || id == LUA_MESSAGE || id == LUA_ASK ||
         id == LUA_TEXT_INPUT || id == LUA_CHOOSE || id == LUA_TRAINER_DUEL || id == LUA_DEFINE_TRAINER || id == LUA_COPY_TRAINER) {
         u32 limit = id == LUA_PAUSE_VIEW || id == LUA_PIXEL_SCREEN ? LUA_TRANSFER_LIMIT : LUA_STORAGE_LIMIT;
-        char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), limit);
+        char *buf = host_ptr(w2c_game_lua_buffer((w2c_game *)&g_game, 1), limit);
         if (!buf || (u64)r->args[0] > limit) return 0;
         memcpy(buf, bytes, r->args[0]);
     }
-    if (!w2c_game_lua_service(&g_game, slot, id)) return 0;
+    if (!w2c_game_lua_service((w2c_game *)&g_game, slot, id)) return 0;
     dst = host_ptr(addr, sizeof *dst);
     if (!dst) return 0;
     *r = *dst;
@@ -292,7 +292,7 @@ int bw_lua_service(u32 slot, int id, BwLuaRequest *r, char *bytes)
              id == LUA_ABILITY_LABEL || id == LUA_PLACE_NAME) capacity = LUA_TEXT_CAP;
     else if (id == LUA_WILD_TABLE) capacity = WILD_TABLE_SIZE;
     if (capacity) {
-        char *buf = host_ptr(w2c_game_lua_buffer(&g_game, 1), capacity);
+        char *buf = host_ptr(w2c_game_lua_buffer((w2c_game *)&g_game, 1), capacity);
         if (!buf || (u64)r->result > capacity) return 0;
         memcpy(bytes, buf, (size_t)r->result);
     }

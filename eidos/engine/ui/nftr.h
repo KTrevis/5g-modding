@@ -15,6 +15,8 @@ typedef struct UiFontData {
     int  has_ugrave;
     u8   extra[3][64];      /* the port's own marks, made (port_marks)     */
     int  has_extra[3];
+    u8 sign[0x28 + 8][32];
+    u8 has_sign[0x28 + 8];
 } UiFontData;
 
 /* Parse `data` into f (f->data and f->size are the caller's to set). */

@@ -32,7 +32,7 @@
  *   BG_SYS_ClearGraphicsMemory 0x0204335C arm
  *   BG_SYS_SetVramBanks 0x020433E0 arm
  *   BG_SYS_SetLcdSwap 0x0204363C arm
- *   BG_SYS_ResetSubDisplay 0x0204361C arm
+ *   BG_SYS_DispOn 0x0204361C arm
  *   BG_SYS_ClearMainPlanes 0x020434CC arm
  *   GFL_USE_AddMainTask 0x020056A0 thumb
  *   IRC_COMPATIBLE_TOUCH_TEST_VramBankConfig 0x021B92D4 data ov103 a4
@@ -47,7 +47,7 @@
  *   ARC_UTIL_UploadPaletteFromHandleWhole 0x02049B68 arm
  *   ARC_UTIL_UploadBgCharFromHandle 0x02049658 arm
  *   ARC_UTIL_UploadBgPaletteFromHandle 0x020498F4 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   ARC_UTIL_RegisterObjCharFromHandle 0x02049740 arm
  *   ARC_TOOL_DeleteHandle 0x02049238 arm
  *   G2x_SetBlendAlpha_ 0x0207D63C arm
@@ -141,7 +141,7 @@
  *   BMP_WIN_GetWidth 0x02045738 arm
  *   BMP_WIN_GetHeight 0x02045740 arm
  *   PRINTSYS_MeasureWidestLine 0x0201D304 thumb
- *   PRINTSYS_CountLines 0x0201D42C thumb
+ *   PRINTSYS_MeasureTextHeight 0x0201D42C thumb
  *   PRINTSYS_PrintQueColor 0x0201C724 thumb
  *   WORDSET_SetSlotMyStatus 0x0201F02C thumb
  *   MSGDATA_AllocString 0x02045EC0 arm
@@ -648,7 +648,7 @@ void IRC_COMPATIBLE_TOUCH_TEST_InitScene(IrcTouchWork *work, u16 heapId)
     BG_SYS_ClearGraphicsMemory(0);
     BG_SYS_SetVramBanks(&IRC_COMPATIBLE_TOUCH_TEST_VramBankConfig);
     BG_SYS_SetLcdSwap(0);
-    BG_SYS_ResetSubDisplay();
+    BG_SYS_DispOn();
     BG_SYS_ClearMainPlanes();
     IRC_COMPATIBLE_TOUCH_TEST_InitSprites(&work->sprites, &IRC_COMPATIBLE_TOUCH_TEST_VramBankConfig, heapId);
     IRC_COMPATIBLE_TOUCH_TEST_InitBackgrounds(&work->bgCharRange, heapId);
@@ -721,7 +721,7 @@ void IRC_COMPATIBLE_TOUCH_TEST_InitBackgrounds(u32 *charRange, u16 heapId)
     ARC_UTIL_UploadBgPaletteFromHandle(arc, 45, 4, 0, 0, 0, heapId);
     ARC_UTIL_UploadBgPaletteFromHandle(arc, 7, 2, 0, 0, 0, heapId);
     IRC_COMPATIBLE_TOUCH_TEST_LoadGuideScreens(1, heapId);
-    BG_SYS_Init(5, 0, 1, 0);
+    BG_SYS_FillTiles(5, 0, 1, 0);
     *charRange = ARC_UTIL_RegisterObjCharFromHandle(arc, 49, 5, 0, 0, heapId);
     ARC_TOOL_DeleteHandle(arc);
     G2x_SetBlendAlpha_((u32 *)REG_BLDCNT_ADDR, 5, 12, 13, 8);
@@ -1058,7 +1058,7 @@ void IRC_COMPATIBLE_TOUCH_TEST_PrintMessageCentered(IrcWindow *win, IrcTextSyste
     x = BMP_WIN_GetWidth(win->bmpWin) * 4;
     y = BMP_WIN_GetHeight(win->bmpWin) * 4;
     x -= (u16)(PRINTSYS_MeasureWidestLine(win->strBuf, font, 0) >> 1);
-    y -= (u16)(PRINTSYS_CountLines(win->strBuf, font) >> 1);
+    y -= (u16)(PRINTSYS_MeasureTextHeight(win->strBuf, font) >> 1);
     PRINTSYS_QUE_Clear(printQueue);
     PRINTSYS_PrintQueColor(printQueue, BMP_WIN_GetBmp(win->printWin), (s16)x, (s16)y, win->strBuf, font, 0x3dc4);
     win->printPending = 1;

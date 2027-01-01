@@ -89,7 +89,7 @@
  *   BMP_WIN_TransferChars 0x02045334 arm
  *   BMP_WIN_MakeScreen 0x02045374 arm
  *   KEY_GetTrg 0x020362DC arm
- *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_MENUWORK_ClearWindowBorder 0x0201F7A8 thumb
  *   BMP_WIN_ClearScreen 0x020456F8 arm
  *   BUTTON_MAN_UpdateSlots 0x02051C88 arm
  *   BMP_WIN_GetBgLayer 0x02045730 arm
@@ -316,15 +316,14 @@ extern const char sGtsnegoMsgHeapName[];
 #define GTSNEGO_LIST_ACTOR_X 24
 #define GTSNEGO_LIST_WIN_X 7
 #define GTSNEGO_LIST_WIN_W 22
-#define GTSNEGO_TEXT_X 1
 #define GTSNEGO_SINGLE_TEXT_Y 2
 #else
 #define GTSNEGO_LIST_ACTOR_X 16
 #define GTSNEGO_LIST_WIN_X 6
 #define GTSNEGO_LIST_WIN_W 24
-#define GTSNEGO_TEXT_X 2
 #define GTSNEGO_SINGLE_TEXT_Y 0
 #endif
+#define GTSNEGO_TEXT_X PM_LANG_JA_KO(2, 1)
 
 extern const int gGtsnegoButtonYesNo[];
 extern const u16 gGtsnegoRowLabelA[],gGtsnegoRowLabelB[];
@@ -923,7 +922,7 @@ int GTSNEGO_MSG_UpdatePrintStream(struct GtsnegoMsgCtx *msgCtx)
     return 1;
 }
 
-void GTSNEGO_MSG_DeleteWindow(struct GtsnegoMsgCtx *msgCtx) { if(msgCtx->messageWindow) { BMP_MENUWORK_DrawWindowBorder(msgCtx->messageWindow,2); BMP_WIN_ClearScreen(msgCtx->messageWindow); BG_SYS_MarkTileDirty(1); BMP_WIN_Delete(msgCtx->messageWindow); msgCtx->messageWindow=0; } }
+void GTSNEGO_MSG_DeleteWindow(struct GtsnegoMsgCtx *msgCtx) { if(msgCtx->messageWindow) { BMP_MENUWORK_ClearWindowBorder(msgCtx->messageWindow,2); BMP_WIN_ClearScreen(msgCtx->messageWindow); BG_SYS_MarkTileDirty(1); BMP_WIN_Delete(msgCtx->messageWindow); msgCtx->messageWindow=0; } }
 
 void *GTSNEGO_MSG_OpenMenu(struct GtsnegoMsgCtx *msgCtx,int position)
 {
@@ -996,7 +995,7 @@ void GTSNEGO_MSG_RedrawRow(struct GtsnegoMsgCtx *msgCtx,u16 msgId,int row)
 
 void GTSNEGO_MSG_FlushRowLayer(struct GtsnegoMsgCtx *msgCtx) { BG_SYS_MarkTileDirty(6); }
 
-void GTSNEGO_MSG_ClearRows(struct GtsnegoMsgCtx *msgCtx) { int i; for(i=0;i<12;i++) { if(msgCtx->rowWindows[i]) { BG_SYS_MarkTileDirty(BMP_WIN_GetBgLayer(msgCtx->rowWindows[i])); BMP_MENUWORK_DrawWindowBorder(msgCtx->rowWindows[i],2); BMP_WIN_ClearScreen(msgCtx->rowWindows[i]); } } }
+void GTSNEGO_MSG_ClearRows(struct GtsnegoMsgCtx *msgCtx) { int i; for(i=0;i<12;i++) { if(msgCtx->rowWindows[i]) { BG_SYS_MarkTileDirty(BMP_WIN_GetBgLayer(msgCtx->rowWindows[i])); BMP_MENUWORK_ClearWindowBorder(msgCtx->rowWindows[i],2); BMP_WIN_ClearScreen(msgCtx->rowWindows[i]); } } }
 
 void GTSNEGO_MSG_CreateYesNoUi(struct GtsnegoMsgCtx *msgCtx,void (*callback)(u32, s32, void *),void *callbackWork)
 {
@@ -1363,7 +1362,7 @@ void GTSNEGO_MSG_DeleteAll(struct GtsnegoMsgCtx *msgCtx)
     int i;
 
     if (((struct GtsnegoMsgCtx *)msgCtx)->statusWindow != 0) {
-        BMP_MENUWORK_DrawWindowBorder(((struct GtsnegoMsgCtx *)msgCtx)->statusWindow, 2);
+        BMP_MENUWORK_ClearWindowBorder(((struct GtsnegoMsgCtx *)msgCtx)->statusWindow, 2);
         BMP_WIN_ClearScreen(((struct GtsnegoMsgCtx *)msgCtx)->statusWindow);
         BG_SYS_MarkTileDirty(1);
         BMP_WIN_Delete(((struct GtsnegoMsgCtx *)msgCtx)->statusWindow);

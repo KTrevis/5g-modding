@@ -30,6 +30,9 @@
  * since; the hardware does not draw one over another of the same ID), the top
  * bit marks every pixel the game drew, for the map's front pass. */
 #define STENCIL_GAME 0x80u
+/* ... for a see-through draw d: a battle's sprite that fades (the player's trainer after the throw) has no depth of its
+ * own there, and is not marked: the map's see-through parts, a glass floor behind it, were laid over it. */
+#define STENCIL_XLU(d) ((d)->zo > 0.0f ? 0u : STENCIL_GAME)
 #define STENCIL_IDS 0x7Fu
 
 /* A test switch's value, read from the environment once (the 3D passes ask
@@ -134,6 +137,8 @@ typedef struct BdView {
     unsigned long long ms;      /* the animations' clock */
 } BdView;
 
+/* EIDOS_ANIM_FRAMES=1: the map's animations run by the game's frames, `frames` of them so far, not by the clock. */
+void bd_anim_frames(unsigned long long frames);
 void bd_matrix(const G3dBackdrop *b, float r[4][4]);
 void bd_view(BdView *v, const G3dBackdrop *b, const BdPieces *p, int pass, unsigned long long ms);
 
@@ -175,6 +180,7 @@ typedef struct BdStep {
 int bd_first_pass(const BdView *v);
 int bd_last_pass(const BdView *v);
 int bd_next(const BdView *v, BdWalk *w, BdStep *s);
+int bd_streaks(const BmapScene *sc, const BmapDraw *d);     /* a river's streaks while a sprite stands in it: drawn with no depth */
 
 /* A draw of hand-made grass in the two leaf passes.  `draw` gets each range
  * of its vertices with the depth it is laid at whole, or -1: its own. */

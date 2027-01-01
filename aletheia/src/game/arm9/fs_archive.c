@@ -572,56 +572,60 @@ static inline BOOL FS_IsBusy(volatile const FSFile *file)
     return (file->stat & FS_FILE_STATUS_BUSY) ? 1 : 0;
 }
 
+/*
+ * sdk:      FSi_SendCommand
+ * Queues a command on the file's archive and runs it now when blocking.
+ * Written from the ROM listing, matched as C. The interrupt state is
+ * declared with the other locals at the top, and the blocking bit is
+ * stored after the error and next fields.
+ */
 BOOL FSi_SendCommand(FSFile *file, u32 command, BOOL blocking)
 {
-    BOOL retval = 0;
     FSArchive *arc = file->arc;
+    OSIntrMode intr;
+    BOOL first;
+    BOOL ok = 0;
 
-    if (FS_IsBusy(file)) {
+    if (FS_IsBusy(file))
         OS_Terminate();
-    }
-    if (arc == 0) {
+    if (!arc) {
         file->error = FS_RESULT_INVALID_PARAMETER;
         return 0;
     }
 
     file->error = FS_RESULT_BUSY;
-    file->stat &= ~(FS_FILE_STATUS_CMD_MASK << FS_FILE_STATUS_CMD_SHIFT);
-    file->stat |= (command << FS_FILE_STATUS_CMD_SHIFT);
-    file->stat |= FS_FILE_STATUS_BUSY;
+    file->stat = file->stat & ~(FS_FILE_STATUS_CMD_MASK << FS_FILE_STATUS_CMD_SHIFT)
+               | command << FS_FILE_STATUS_CMD_SHIFT | FS_FILE_STATUS_BUSY;
     file->next = 0;
-    if (blocking) {
+    if (blocking)
         file->stat |= FS_FILE_STATUS_BLOCKING;
-    }
 
-    {
-        BOOL owner;
-        OSIntrMode bak_psr = OS_DisableInterrupts();
-        if ((arc->flag & FS_ARCHIVE_FLAG_UNLOADING) != 0) {
-            FSi_EndCommand(file, FS_RESULT_CANCELED);
+    intr = OS_DisableInterrupts();
+    if (arc->flag & FS_ARCHIVE_FLAG_UNLOADING) {
+        FSi_EndCommand(file, FS_RESULT_CANCELED);
+    } else {
+        FSFile **tail = &arc->list;
+        while (*tail)
+            tail = &(*tail)->next;
+        *tail = file;
+    }
+    first = 0;
+    if (arc->list == file && !(arc->flag & FS_ARCHIVE_FLAG_RUNNING))
+        first = 1;
+    OS_RestoreInterrupts(intr);
+
+    if (file->error != FS_RESULT_CANCELED) {
+        FSFile *next = FSi_NextCommand(arc, first);
+        if (blocking) {
+            FSi_ExecuteSyncCommand(file);
+            ok = file->error == FS_RESULT_SUCCESS;
         } else {
-            FSFile **pp;
-            for (pp = &arc->list; *pp; pp = &(*pp)->next) {
-            }
-            *pp = file;
-        }
-        owner = (arc->list == file) && ((arc->flag & FS_ARCHIVE_FLAG_RUNNING) == 0);
-        (void)OS_RestoreInterrupts(bak_psr);
-
-        if (file->error != FS_RESULT_CANCELED) {
-            FSFile *next = FSi_NextCommand(arc, owner);
-            if (blocking) {
-                FSi_ExecuteSyncCommand(file);
-                retval = (file->error == FS_RESULT_SUCCESS);
-            } else {
-                if (next != 0) {
-                    FSi_ExecuteAsyncCommand(next);
-                }
-                retval = 1;
-            }
+            if (next)
+                FSi_ExecuteAsyncCommand(next);
+            ok = 1;
         }
     }
-    return retval;
+    return ok;
 }
 
 static inline BOOL FS_IsArchiveLoaded(volatile const FSArchive *arc)
@@ -715,31 +719,43 @@ extern char current_dir_path[260];    /* current_dir_path */
 extern const char fsi_str_slash[]; /* "/" */
 
 
-static inline BOOL FSi_IsSlash(u32 c)
+/*
+ * sdk:      FS_NormalizePath
+ *
+ * Splits a path into its archive and a clean relative path. "name:" picks an
+ * archive by name, a leading slash means the root of the current archive and
+ * anything else starts from the current directory. "." parts are dropped,
+ * ".." removes the last name, and both slash kinds become "/". Matched from
+ * the ROM listing.
+ */
+/* A path separator: forward or back slash. */
+static inline BOOL fs_IsSeparator(u8 c)
 {
-    return (c == '/') || (c == '\\');
+    return c == '/' || c == '\\';
 }
 
-static inline BOOL STD_IsSjisLeadByte(u32 c)
+/* First byte of a two-byte Shift-JIS code: 0x81-0x9F or 0xE0-0xFC. */
+static inline BOOL fs_IsSjisFirst(u8 c)
 {
-    return ((c ^ 0x20) - 0xA1) < 0x3C;
+    return (u32)((c ^ 0x20) - 0xA1) < 0x3C;
 }
 
-static inline BOOL STD_IsSjisTrailByte(int c)
+/* Second byte of a two-byte Shift-JIS code: 0x40-0xFC except 0x7F. */
+static inline BOOL fs_IsSjisSecond(char c)
 {
-    return (c != 0x7F) && ((u8)(c - 0x40) <= 0xBC);
+    return c != 0x7F && (u8)(c - 0x40) <= 0xBC;
 }
 
-static inline BOOL STD_IsSjisCharacter(const char *s)
+static inline BOOL fs_IsSjisPair(const char *s)
 {
-    return STD_IsSjisLeadByte((u8)s[0]) && STD_IsSjisTrailByte(s[1]);
+    return fs_IsSjisFirst((u8)s[0]) && fs_IsSjisSecond(s[1]);
 }
 
 FSArchive *FS_NormalizePath(const char *path, u32 *baseid, char *relpath)
 {
-    FSArchive *arc = 0;
-    int pathlen = 0;
-    BOOL stickyFailure = 0;
+    FSArchive *arc;
+    int pos = 0;
+    BOOL failed = 0;
 
     if (fsi_archive_state.current_dir_pos.arc == 0) {
         fsi_archive_state.current_dir_pos.arc = fsi_archive_state.list;
@@ -749,77 +765,80 @@ FSArchive *FS_NormalizePath(const char *path, u32 *baseid, char *relpath)
         current_dir_path[0] = '\0';
     }
 
-    if (FSi_IsSlash((u8)*path)) {
+    if (fs_IsSeparator((u8)path[0])) {
+        /* Absolute path in the current archive. */
         arc = fsi_archive_state.current_dir_pos.arc;
-        ++path;
+        path++;
         if (baseid) {
             *baseid = 0;
         }
     } else {
         int i;
-
-        for (i = 0;;) {
-            u32 c = (u8)path[i];
-
-            if ((c == '\0') || FSi_IsSlash(c)) {
+        for (i = 0;; i = i + 1 + fs_IsSjisFirst((u8)path[i])) {
+            u8 c = (u8)path[i];
+            if (c == '\0' || fs_IsSeparator(c)) {
+                /* Relative path: start from the current directory. */
                 arc = fsi_archive_state.current_dir_pos.arc;
                 if (baseid) {
                     *baseid = fsi_archive_state.current_dir_pos.own_id;
                 }
-                if (relpath && (fsi_archive_state.current_dir_pos.own_id == 0) && (current_dir_path[0] != '\0')) {
-                    pathlen += FSi_CopySafeString(relpath, 0x104, current_dir_path, 0x104, &stickyFailure);
-                    pathlen += FSi_CopySafeString(&relpath[pathlen], 0x104 - pathlen, fsi_str_slash, 1, &stickyFailure);
+                if (relpath && fsi_archive_state.current_dir_pos.own_id == 0 && current_dir_path[0] != '\0') {
+                    pos += FSi_CopySafeString(relpath, 260, current_dir_path, 260, &failed);
+                    pos += FSi_CopySafeString(relpath + pos, 260 - pos, fsi_str_slash, 1, &failed);
                 }
                 break;
-            } else if (c == ':') {
+            }
+            if (c == ':') {
+                /* "name:" picks an archive by name. */
                 arc = FS_FindArchive(path, i);
                 path += i + 1;
-                if (FSi_IsSlash((u8)*path)) {
-                    ++path;
+                if (fs_IsSeparator((u8)path[0])) {
+                    path++;
                 }
                 if (baseid) {
                     *baseid = 0;
                 }
                 break;
             }
-            i = i + 1 + STD_IsSjisLeadByte(c);
         }
     }
 
     if (relpath) {
-        int curlen = 0;
-
-        while (!stickyFailure) {
-            char c = path[curlen];
-
-            if ((c != '\0') && !FSi_IsSlash((u8)c)) {
-                curlen += STD_IsSjisCharacter(&path[curlen]) ? 2 : 1;
-            } else {
-                if (curlen == 0) {
-                } else if ((curlen == 1) && (path[0] == '.')) {
-                } else if ((curlen == 2) && (path[0] == '.') && (path[1] == '.')) {
-                    if (pathlen > 0) {
-                        --pathlen;
-                    }
-                    pathlen = FSi_DecrementSjisPositionToSlash(relpath, pathlen) + 1;
-                } else {
-                    pathlen += FSi_CopySafeString(&relpath[pathlen], 0x104 - pathlen, path, curlen, &stickyFailure);
-                    if (c != '\0') {
-                        pathlen += FSi_CopySafeString(&relpath[pathlen], 0x104 - pathlen, fsi_str_slash, 1, &stickyFailure);
-                    }
-                }
-                if (c == '\0') {
-                    break;
-                }
-                path += curlen + 1;
-                curlen = 0;
+        int len = 0;
+        while (!failed) {
+            char c = path[len];
+            if (c != '\0' && !fs_IsSeparator((u8)c)) {
+                len += fs_IsSjisPair(&path[len]) ? 2 : 1;
+                continue;
             }
+            if (len != 0 && !(len == 1 && path[0] == '.')) {
+                if (len == 2 && path[0] == '.' && path[1] == '.') {
+                    /* ".." drops the last name. */
+                    if (pos > 0) {
+                        pos--;
+                    }
+                    pos = FSi_DecrementSjisPositionToSlash(relpath, pos) + 1;
+                } else {
+                    pos += FSi_CopySafeString(relpath + pos, 260 - pos, path, len, &failed);
+                    if (c != '\0') {
+                        pos += FSi_CopySafeString(relpath + pos, 260 - pos, fsi_str_slash, 1, &failed);
+                    }
+                }
+            }
+            if (c == '\0') {
+                break;
+            }
+            path += len + 1;
+            len = 0;
         }
-        relpath[pathlen] = '\0';
-        pathlen = FSi_TrimSjisTrailingSlash(relpath);
+        relpath[pos] = '\0';
+        FSi_TrimSjisTrailingSlash(relpath);
     }
 
-    return stickyFailure ? 0 : arc;
+    if (failed) {
+        arc = 0;
+    }
+    return arc;
 }
 
 #define NULL ((void *)0)

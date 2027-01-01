@@ -25,7 +25,7 @@ class GameIncludesTest(unittest.TestCase):
             (tools / "match.py").write_text("""
 _REGION_CACHE = {}
 def load_regions(layout, extract, overlays):
-    return {"arm9", "ov119"}
+    return {"arm9", "arm9_autoload0_ITCM", "ov119"}
 def target_bytes(addr, size, region):
     if region not in _REGION_CACHE["regions"]:
         raise SystemExit(f"no region named {region!r}")
@@ -34,6 +34,7 @@ def target_bytes(addr, size, region):
             subprocess.run([sys.executable, ROOT / "eidos/tools/aletheiagen.py",
                             root, root / "extract"], check=True, stdout=subprocess.DEVNULL)
             generated = root / "build/gen"
+            self.assertTrue((generated / "itcm_01FF8328.inc").is_file())
             self.assertTrue((generated / "words_sha1_02081E6C.inc").is_file())
             self.assertTrue((generated / "h16_ov119_021E8190.inc").is_file())
             self.assertFalse((generated / "twl_0272EB9C.inc").exists())

@@ -4,6 +4,8 @@
 
 #include "field.h"
 #include "link.h"
+#include "spoken.h"
+#include "input.h"
 
 extern u32 ov021_FIELDMAP_GetHeapId(void *fieldMap) WEAK;
 
@@ -154,8 +156,13 @@ int field_dowsing_card(EidosUiCtx *c, const EidosUiFrame *in, const u8 *work)
  * a touch on its message: a click on the box is that touch.
  *
  * CGearPowerOnOffWork (ov035/c_gear_power_onoff_types.h): messageWindow
- * 0x18, menuWindow 0x1C (the note), taskMenu 0x44.
+ * 0x18, menuWindow 0x1C (the note), msgBank 0x38, taskMenu 0x44.
  */
+int field_power_want(void)
+{
+    return 0;
+}
+
 int field_power_card(EidosUiCtx *c, const FieldNow *f)
 {
     const u8 *w = f->panel;
@@ -216,7 +223,13 @@ int field_power_card(EidosUiCtx *c, const FieldNow *f)
         ui_letters(c, ui_bmpwin_bmp(note), x + 10, y - nh - 11, UI_LIGHT, 0x464850u, NULL, NULL);
     }
     if (menu != NULL) {
-        ui_taskmenu(c, menu, x + bw, y - 3, UI_CHOICE_SYSTEM);
+        /* (the game deletes the two words as soon as its menu is open: they come from its text again) */
+        char yes[24], no[24];
+        const char *const words[2] = { yes, no };
+
+        (void)ui_open_bank_text(rdp(w, 0x38), 5, yes, (int)sizeof yes, 0);
+        (void)ui_open_bank_text(rdp(w, 0x38), 6, no, (int)sizeof no, 0);
+        ui_taskmenu_labels(c, menu, x + bw, y - 3, UI_CHOICE_SYSTEM, words);
     } else {
         EidosUiRect r;
         u32 k = eidos_ui_keys_pressed();
@@ -343,6 +356,15 @@ static void union_line_text(void *fm, const u8 *e, s32 index, int slot, char *ou
             g_union_pms_busy = 0;
         }
     }
+}
+
+static UnionUiNow g_union_now;      /* the card as last drawn, for speech */
+static u32 g_union_now_at;
+
+int union_ui_now(UnionUiNow *out)
+{
+    *out = g_union_now;
+    return g_union_now_at != 0u && bw_input_frame_number() - g_union_now_at <= 2u;
 }
 
 /* Wraps s into lines of at most w pixels; returns the count. */
@@ -540,6 +562,23 @@ int field_union_card(EidosUiCtx *c, const EidosUiFrame *in, const FieldNow *f)
         } else {
             g_union_shown = 0;
             g_union_keys = 0;
+        }
+    }
+    g_union_now_at = bw_input_frame_number();
+    g_union_now.shown = g_union_shown;
+    g_union_now.keys = g_union_keys;
+    g_union_now.focus = g_union_focus;
+    g_union_now.button = ui_tr(names[g_union_focus]);
+    g_union_now.newest = (int)newest;
+    g_union_now.text[0] = '\0';
+    if (newest >= 0 && ACC_ASK(acc_on)) {
+        const u8 *e = log + 0x24 * (u32)(newest % 30);
+        char *p;
+
+        (void)ui_utf8((const u16 *)e, 8, g_union_now.name, (int)sizeof g_union_now.name, 0);
+        union_line_text(f->fm, e, newest, 0, g_union_now.text, (int)sizeof g_union_now.text);
+        for (p = g_union_now.text; *p != '\0'; p++) {
+            *p = *p == '\n' ? ' ' : *p;
         }
     }
     if (!g_union_shown) {

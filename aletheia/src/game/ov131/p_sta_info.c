@@ -69,11 +69,14 @@
  *   POKE_TOOL_IsBoxOwnedByPlayer  0x02018488  thumb  arm9
  *   WORDSET_Create  0x0201EC74  thumb  arm9
  *   PRINTSYS_CountLine  0x0201D2C8  thumb  arm9
- *   SAVE_EVENT_CheckStage  0x0202F498  thumb  arm9
+ *   SAVE_EVENT_IsEventPokemon  0x0202F498  thumb  arm9
  *   GAME_DATA_GetMyStatus  0x02012944  thumb  arm9
  */
 
 #include "../version.h"
+
+/* Red text of a female trainer's name: letter 3 shadow 4, in Korean 13 and 14. */
+#define P_STA_INFO_OT_FEMALE_COLOR PM_LANG_KO(0xc80, 0x35c0)
 
 /* Source line number passed to the work allocation. */
 /* Text and icon columns of the info page; Spanish and German print one pixel further right. */
@@ -386,7 +389,7 @@ void P_STA_INFO_DrawStats(PStatusWork *wk, PStaInfoWork *work, void *mon)
         tmpValue=POKE_TOOL_GetBoxValue(mon,0x9a,(uptr)otName);
 #endif
         if(tmpValue==0) color=0x14c0;
-        else if(tmpValue==1) color=0xc80;
+        else if(tmpValue==1) color=P_STA_INFO_OT_FEMALE_COLOR;
 #ifdef __MWERKS__
         POKE_TOOL_GetBoxValue(mon,0x8d,otName);
 #else
@@ -490,10 +493,10 @@ void P_STA_INFO_DrawMemo(PStatusWork *wk, PStaInfoWork *work, void *mon)
     personalRandom = POKE_TOOL_GetBoxValue(mon, 0, 0);
     eggPlace = POKE_TOOL_GetBoxValue(mon, 0x95, 0);
     metPlace = POKE_TOOL_GetBoxValue(mon, 0x96, 0);
-    flag0 = SAVE_EVENT_CheckStage(mon, 0);
-    flag1 = SAVE_EVENT_CheckStage(mon, 1);
-    flag2 = SAVE_EVENT_CheckStage(mon, 2);
-    flag3 = SAVE_EVENT_CheckStage(mon, 3);
+    flag0 = SAVE_EVENT_IsEventPokemon(mon, 0);
+    flag1 = SAVE_EVENT_IsEventPokemon(mon, 1);
+    flag2 = SAVE_EVENT_IsEventPokemon(mon, 2);
+    flag3 = SAVE_EVENT_IsEventPokemon(mon, 3);
     eventFlags = flag0 | flag1 | flag2 | flag3;
     isOriginalTrainer = POKE_TOOL_IsBoxOwnedByPlayer(mon, GAME_DATA_GetMyStatus(wk->param->config));
 

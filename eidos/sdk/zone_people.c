@@ -47,7 +47,7 @@ extern int   eidos_scene_tile_shown(int x, int z, int height);            /* sdk
 extern void *GAMESYSTEM_GetGameData(const void *gameSystem) WEAK;
 extern void *GAME_DATA_GetEventWork(const void *gameData) WEAK;
 extern void *GAME_DATA_GetEventData(const void *gameData) WEAK;
-extern void *GAME_DATA_GetFieldWork(const void *gameData) WEAK;
+extern void *GAME_DATA_GetMapMatrix(const void *gameData) WEAK;
 extern u32   ZONEDATA_GetEventDataId(u32 zone) WEAK;
 extern int   ov010_MAP_MATRIX_GetZoneIdByPos(const void *matrix, int x, int z) WEAK;
 extern int   ov010_MAP_MATRIX_IsInRangeByPos(const void *matrix, int x, int z) WEAK;
@@ -355,6 +355,8 @@ static void add_zone(int zone, int px, int pz, void *matrix, void *eventWork, in
 }
 
 /* stubs/ov/patch_ov021_fieldmap.c: after each step of the field. */
+extern void eidos_field_player_was(int *x, int *z) __attribute__((weak));     /* sdk/field_time.c */
+
 void eidos_zone_people_field(void *gameSystem, void *fieldMap)
 {
     enum { ZONES = 16 };
@@ -393,13 +395,16 @@ void eidos_zone_people_field(void *gameSystem, void *fieldMap)
         return;
     }
     me = ov010_FLDMMDL_SysSearchPlayer(sys);
-    matrix = g_game_data != NULL ? GAME_DATA_GetFieldWork(g_game_data) : NULL;
+    matrix = g_game_data != NULL ? GAME_DATA_GetMapMatrix(g_game_data) : NULL;
     eventWork = g_game_data != NULL ? GAME_DATA_GetEventWork(g_game_data) : NULL;
     if (me == NULL || matrix == NULL || eventWork == NULL) {
         return;
     }
     px = ov010_FLDMMDL_GetGridNowX(me);
     pz = ov010_FLDMMDL_GetGridNowZ(me);
+    if (eidos_field_player_was != NULL) {
+        eidos_field_player_was(&px, &pz);       /* (these people are the world's: they come and go with its updates) */
+    }
     zone = ov021_FIELDMAP_GetZoneId(fieldMap);
 
     /* the copies that are far away and off screen go, and the ones the story has taken away */

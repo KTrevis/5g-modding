@@ -39,7 +39,7 @@ if(TARGET eidos_platform)
     add_executable(lua_ui_preview preview.c overlay.c console.c)
     set_source_files_properties(overlay.c console.c preview.c PROPERTIES COMPILE_DEFINITIONS
         "$<$<STREQUAL:$<TARGET_PROPERTY:NAME>,lua_ui_preview>:ui_text=sample_text;ui_app_icon=sample_icon>")
-    target_include_directories(lua_ui_preview PRIVATE ../ui ../avatar ../../sdk ../../tests)
+    target_include_directories(lua_ui_preview PRIVATE ../ui ../platform ../avatar ../../sdk ../../tests)
     target_link_libraries(lua_ui_preview PRIVATE eidos eidos_sdl3 sdk_lua54 yogacore)
     file(WRITE "${fixture}/eidos_mod.txt" "name = Layout test\nlua = layout.lua\n")
     file(WRITE "${fixture}/strings.txt" "title = Layout test\n")

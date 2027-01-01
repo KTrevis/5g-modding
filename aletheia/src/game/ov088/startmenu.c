@@ -53,7 +53,7 @@
  *   GF_FONT_InitTextColor  0x0201DD60  thumb
  *   TCBL_Create  0x0203101C  arm
  *   GFL_USE_AddMainTask  0x020056A0  thumb
- *   BG_SYS_ResetSubDisplay  0x0204361C  arm
+ *   BG_SYS_DispOn  0x0204361C  arm
  *   TCBL_Main  0x020310C4  arm
  *   TCB_DeleteTask  0x02030EAC  arm
  *   TCBL_Destroy  0x02031140  arm
@@ -65,7 +65,7 @@
  *   ARC_UTIL_UploadBgPaletteFromArchive  0x0204989C  arm
  *   ARC_UTIL_UploadPaletteFromArchiveWhole  0x02049B40  arm
  *   BG_SYS_PushTile  0x020409B4  arm
- *   BG_SYS_Init  0x02040C14  arm
+ *   BG_SYS_FillTiles  0x02040C14  arm
  *   BG_SYS_SetTileEntry  0x02041300  arm
  *   BMP_WIN_Create  0x020450F0  arm
  *   BMP_WIN_GetBmp  0x02045770  arm
@@ -144,7 +144,7 @@
  *   SAVE_CONTROL_Get  0x020070A4  thumb
  *   SYSTEM_DATA_GetMyStatus  0x02008730  thumb
  *   MISC_GetBlock  0x0200C0F0  thumb
- *   BLOCK20_SAVEDATA_GetBlock  0x02009210  thumb
+ *   CGEAR_SAVE_GetBlock  0x02009210  thumb
  *   GAME_DATA_GetEventWorkFromSave  0x02012FE4  thumb
  *   gStartMenuStateTable     0x021BD63C  data  ov088  a4
  *   GAME_BEACON_RegisterClearCallback  0x020274C8  thumb
@@ -160,8 +160,8 @@
  *   ov199_id       0x000000C7  data
  *   ov016_id       0x00000010  data
  *   ov107_id       0x0000006B  data
- *   GAME_SYNC_GetBlock  0x02009448  thumb
- *   BLOCK20_SAVEDATA_GetPending  0x020092EC  thumb
+ *   DREAM_WORLD_SAVE_GetBlock  0x02009448  thumb
+ *   DREAM_WORLD_SAVE_GetPending  0x020092EC  thumb
  *   MISC_SetSlotState  0x0200C2F0  thumb
  *   GFL_NET_IsIdle  0x0203D210  arm
  *   WIPE_SYS_EndCheck  0x020221A4  thumb
@@ -251,7 +251,7 @@
  *   MSG_SPEED_GetWait  0x02012FFC  thumb
  *   PRINTSYS_PrintStream  0x0201CCE4  thumb
  *   BMP_WIN_GetBgLayer  0x02045730  arm
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb
  *   APP_KEYCURSOR_Update  0x020286C4  thumb
  *   PRINTSYS_PrintStreamGetState  0x0201CE30  thumb
  *   PRINTSYS_PrintStreamShortWait  0x0201CE5C  thumb
@@ -270,7 +270,7 @@
  *   PROCSYS_Create  0x02031324  arm
  *   GF_OVERLAY_Load  0x02034AC4  arm
  *   GF_OVERLAY_Unload  0x02034A5C  arm
- *   GFL_USE_LoadWaveArcSet  0x02005A98  thumb
+ *   GFL_USE_LoadSeqSet  0x02005A98  thumb
  *   PM_VOICE_Prepare  0x020069D4  thumb
  *   ov194_id       0x000000C2  data
  *   ov204_id       0x000000CC  data
@@ -283,7 +283,7 @@
  *   PROCSYS_Push  0x02031348  arm
  *   gIntroProcData     0x021BFD24  data  ov204  a4
  *   gNameInProcData     0x021F5580  data  ov194  a4
- *   GFL_USE_ReleaseWaveArcSet  0x02005B04  thumb
+ *   GFL_USE_ReleaseSeqSet  0x02005B04  thumb
  *   MYSTATUS_Copy  0x02008494  thumb
  *   SYSTEM_DATA_GetConfig  0x0200873C  thumb
  *   CONFIG_Copy  0x02008314  thumb
@@ -429,6 +429,8 @@ extern void SAVE_OUTSIDE_CopyPayload(struct SaveOutsideWork *p, void *ctrl);
 /* Width and left edge of a menu row in tiles; the longer Spanish and German labels need more. */
 #define STARTMENU_ROW_TILES PM_LANG_EU(0x1a, 0x1a, 0x1d, 0x1a, 0x1b)
 #define STARTMENU_ROW_TILE_X PM_LANG_EU(3, 3, 2, 3, 3)
+/* Text colors of a female player's name in the Continue box (Korean uses other palette entries). */
+#define STARTMENU_FEMALE_NAME_COLOR PM_LANG_KO(0x14C0, 0x1D00)
 
 struct SaveOutsideWork;
 struct VecFx32;
@@ -670,16 +672,17 @@ extern struct SaveControl *SAVE_CONTROL_Get(void);
 extern struct MyStatus *SYSTEM_DATA_GetMyStatus(void *sys);
 struct MiscSave;
 extern struct MiscSave *MISC_GetBlock(struct SaveControl *save);
-struct CgearSaveBlock;
-extern struct CgearSaveBlock *BLOCK20_SAVEDATA_GetBlock(void *sys);
+struct DreamWorldSave;
+struct CGearSave;
+extern struct CGearSave *CGEAR_SAVE_GetBlock(void *sys);
 extern void *GAME_DATA_GetEventWorkFromSave(struct SaveControl *save);
 extern void GAME_BEACON_RegisterClearCallback(void);
 extern void STARTMENU_ReplaceWithBattleFlagProcNoSave(void);
 extern void STARTMENU_ReplaceWithBattleFlagProcWithSave(void);
 extern void *GFL_HEAP_Alloc(u32 heapId, u32 size, int clear, const char *site, u16 tag);
-struct GameSyncData;
-extern struct GameSyncData *GAME_SYNC_GetBlock(struct SaveControl *saveControl);
-extern u8 BLOCK20_SAVEDATA_GetPending(struct CgearSaveBlock *block);
+struct DreamWorldSave;
+extern struct DreamWorldSave *DREAM_WORLD_SAVE_GetBlock(struct SaveControl *saveControl);
+extern u8 DREAM_WORLD_SAVE_GetPending(struct DreamWorldSave *block);
 extern void MISC_SetSlotState(struct MiscSave *beacon, u32 slot, u8 state);
 extern u32 GFL_NET_IsIdle(void);
 extern u32 WIPE_SYS_EndCheck(void);
@@ -731,7 +734,7 @@ extern u32 GFL_HEAP_Free(void *p);
 extern u16 *BGWINFRM_GetFrameBuffer(struct BgWinFrmWork *wk, u32 idx);
 extern signed char MSG_SPEED_GetWait(void);
 extern u8 BMP_WIN_GetBgLayer(struct BmpWin *win);
-extern void BMP_MENUWORK_DrawWindowBorder(struct BmpWin *desc, u32 commitMode);
+extern void BMP_MENUWORK_ClearWindowBorder(struct BmpWin *desc, u32 commitMode);
 struct TextPrinter;
 extern void APP_KEYCURSOR_Update(struct KeyCursor *cursor, struct TextPrinter *printStream, void *win);
 extern void WIPE_SYS_Start(void *divisionMode, u32 mainPattern, u32 subPattern, u16 color, u32 frames, u32 wait, u32 heapId);
@@ -1210,7 +1213,7 @@ void STARTMENU_CaptureInit(TitleDemoCapture *capture, int heap)
     capture->taskList = TCBL_Create(heap, heap, 4, 0x20);
     capture->vblankTask = GFL_USE_AddMainTask((void *)STARTMENU_CaptureVblankTask, capture, 5);
     BG_SYS_SetLcdSwap(0);
-    BG_SYS_ResetSubDisplay();
+    BG_SYS_DispOn();
     capture->captureEva = 12;
     capture->captureEvb = 4;
 }
@@ -1223,7 +1226,7 @@ void STARTMENU_CaptureRunTasks(TitleDemoCapture *capture, int unused)
 void STARTMENU_CaptureDelete(TitleDemoCapture *capture)
 {
     BG_SYS_SetLcdSwap(1);
-    BG_SYS_ResetSubDisplay();
+    BG_SYS_DispOn();
     TCB_DeleteTask(capture->vblankTask);
     TCBL_Destroy(capture->taskList);
     G3D_SYSTEM_Exit();
@@ -1257,7 +1260,7 @@ void STARTMENU_LogoInit(TitleDemoLogo *logo, u32 heap)
     BG_SYS_SetPlaneVisible(7, 1);
     ARC_UTIL_UploadBgPaletteFromArchive(0x1A, 3, 6, 0, 0, 1, heap);
     BG_SYS_SetPlaneVisible(6, 1);
-    BG_SYS_Init(5, 0, 1, 0);
+    BG_SYS_FillTiles(5, 0, 1, 0);
     BG_SYS_SetTileEntry(5, 0, 0, 0, 0x20, 0x20, 0x11);
     logo->textWindow = BMP_WIN_Create(5, 0, 0x13, 0x20, 2, 0xA, 0);
     logo->textBitmap = BMP_WIN_GetBmp(logo->textWindow);
@@ -1484,7 +1487,7 @@ int STARTMENU_MenuInit(struct Proc *allocator)
     work->saveData = (void *)SAVE_CONTROL_Get();
     work->playerData = (void *)SYSTEM_DATA_GetMyStatus(work->saveData);
     work->unlockData = (void *)MISC_GetBlock(work->saveData);
-    work->connectData = (void *)BLOCK20_SAVEDATA_GetBlock(work->saveData);
+    work->connectData = (void *)CGEAR_SAVE_GetBlock(work->saveData);
     work->eventWork = (void *)GAME_DATA_GetEventWorkFromSave((struct SaveControl *)work->saveData);
     return 1;
 }
@@ -1555,7 +1558,7 @@ int STARTMENU_MenuExit(struct Proc *procCtx, int unusedArg1, int unusedArg2, Sta
 int STARTMENU_StateSetup(StartMenuWork *work)
 {
     unsigned short z;
-    if (BLOCK20_SAVEDATA_GetPending((struct CgearSaveBlock *)GAME_SYNC_GetBlock((void *)work->saveData)) == 1)
+    if (DREAM_WORLD_SAVE_GetPending((struct DreamWorldSave *)DREAM_WORLD_SAVE_GetBlock((void *)work->saveData)) == 1)
         MISC_SetSlotState((struct MiscSave *)work->unlockData, 2, 2);
     z = 0;
     BG_SYS_SetMainVisiblePlanes(0);
@@ -2139,7 +2142,7 @@ void STARTMENU_CreateRowWindows(StartMenuWork *work)
         work->windows[1].textPending = 1;
     } else {
         printSys = work->printSys;
-        PRINTSYS_PrintQueColor(printSys, BMP_WIN_GetBmp(work->windows[1].window), 0, 0, work->stringBuf, work->font, 0x14C0);
+        PRINTSYS_PrintQueColor(printSys, BMP_WIN_GetBmp(work->windows[1].window), 0, 0, work->stringBuf, work->font, STARTMENU_FEMALE_NAME_COLOR);
         work->windows[1].textPending = 1;
     }
     STRBUF_Delete(msgStr);
@@ -2426,7 +2429,7 @@ void STARTMENU_SetRowActorY(StartMenuWork *work, u32 actorIndex, s16 y)
 /*
  * Lays out the up-to-eight menu rows listed at +0x120 (8 terminates),
  * stacking them by the heights in gStartMenuRowInfo and positioning the row
- * sprites.  Row order is filled in by STARTMENU_BuildRowList.c.
+ * sprites.  Row order is filled in by STARTMENU_BuildRowList.
  */
 void STARTMENU_LayoutRows(StartMenuWork *work)
 {
@@ -2735,7 +2738,7 @@ void STARTMENU_StartMessage(StartMenuWork *work, u32 msgId)
 
 void STARTMENU_HideMessageWindow(StartMenuWork *work)
 {
-    BMP_MENUWORK_DrawWindowBorder(work->windows[13].window, 1);
+    BMP_MENUWORK_ClearWindowBorder(work->windows[13].window, 1);
 }
 
 int STARTMENU_UpdateMessage(StartMenuWork *work)
@@ -2836,11 +2839,7 @@ void STARTMENU_ReplaceWithBattleFlagProcNoSave(void)
  * copy loop and reuses it for the unload); the ov204 id is spelled
  * directly and reloaded from the pool for each call.
  */
-#if LANGUAGE == LANGUAGE_JAPANESE
-#define STARTMENU_PLAYER_NAME_MAX 5
-#else
-#define STARTMENU_PLAYER_NAME_MAX 7
-#endif
+#define STARTMENU_PLAYER_NAME_MAX PM_LANG_JA_KO(7, 5)
 
 int STARTMENU_NewGameIntroInit(struct Proc *proc)
 {
@@ -2876,7 +2875,7 @@ int STARTMENU_NewGameIntroInit(struct Proc *proc)
         waveArcIds[nameInCount + i] = gIntroWaveArcIds[i];
     GF_OVERLAY_Unload((sptr)ov204_id);
 
-    work->waveArcSet = (struct WaveArcSet *)GFL_USE_LoadWaveArcSet(waveArcIds, nameInCount + introCount);
+    work->waveArcSet = (struct WaveArcSet *)GFL_USE_LoadSeqSet(waveArcIds, nameInCount + introCount);
     voiceHandle = PM_VOICE_Prepare(0x23c, 0, 0x40, 0, 0, 0, 0, 0);
     work->voiceHandle = voiceHandle;
     work->introParam.myStatus = work->myStatus;
@@ -2946,7 +2945,7 @@ int STARTMENU_NewGameIntroEnd(struct Proc *proc, int *seq, void *procWork, NewGa
     void *ov228Work;
     void *gameSystemWork;
     LocationPos pos = {0, 0, 0};
-    GFL_USE_ReleaseWaveArcSet((struct SndWaveSetHeader *)work->waveArcSet);
+    GFL_USE_ReleaseSeqSet((struct SndWaveSetHeader *)work->waveArcSet);
     SAVE_CONTROL_INTR_Delete(work->saveIntr);
     MYSTATUS_Copy(work->myStatus, SYSTEM_DATA_GetMyStatus(saveControl));
     CONFIG_Copy(work->config, SYSTEM_DATA_GetConfig(saveControl));
@@ -3317,7 +3316,7 @@ int STARTMENU_LogoScreenMain(int proc, int seq, int *variant, LogoScreenWork *wo
         BG_SYS_SetPlaneVisible(1, 1);
         BG_SYS_SetPlaneVisible(5, 1);
         BG_SYS_SetLcdSwap(1);
-        BG_SYS_ResetSubDisplay();
+        BG_SYS_DispOn();
         FADE_Start(0xc, 0x10, zero, 2);
         work->state = 2;
         break;
@@ -3361,7 +3360,7 @@ int STARTMENU_LogoScreenMain(int proc, int seq, int *variant, LogoScreenWork *wo
         BG_SYS_SetPlaneVisible(1, 1);
         BG_SYS_SetPlaneVisible(5, 1);
         BG_SYS_SetLcdSwap(1);
-        BG_SYS_ResetSubDisplay();
+        BG_SYS_DispOn();
         FADE_Start(3, 0x10, 0, 2);
         work->state = 8;
         break;

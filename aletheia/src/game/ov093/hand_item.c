@@ -205,7 +205,7 @@
  *   gPowerBandHandlers 0x021F15B4 data a4
  *   gPowerAnkletHandlers 0x021F15C4 data a4
  *   gSmokeBallHandlers     0x021F15FC  data   ov093  a4
- *   BTL_SERVER_FLOW_TryFinishMainCounter  0x021C8408  thumb  ov093
+ *   BTL_SERVER_FLOW_TrySetDoubleMoney  0x021C8408  thumb  ov093
  *   gAmuletCoinHandlers     0x021F161C  data   ov093  a4
  *   gGriseousOrbHandlers     0x021F1534  data   ov093  a4
  *   gIcyRockHandlers     0x021F145C  data   ov093  a4
@@ -497,7 +497,8 @@ void HAND_ITEM_DisablePokeFactors(struct BtlPokeParam *poke) { BTL_EVENT_Disable
 void HAND_ITEM_EnablePokeFactors(struct BtlPokeParam *poke) { if(!BTL_EVENT_EnablePokeFactors(BTL_POKEPARAM_GetPokeId(poke),BTL_EVENT_TYPE_ITEM)) HAND_ITEM_AddHeldItemFactor(poke); }
 
 /*
- * An item chance succeeds when the percent roll passes or the battle rule says so.
+ * An item chance succeeds when the percent roll passes.  The second test,
+ * BTL_SERVER_FLOW_QueryMainFlag(flow, 2), always answers 0 (BTL_MAIN_ReturnZero).
  * interface: 021C82B8 forwards r1=2 unchanged to 021B911C; r0 is consumed
  * after the call at 021DCFEA, requiring a result despite its legacy void extern.
  */
@@ -506,7 +507,7 @@ int HAND_ITEM_RollChance(struct BtlServerFlow *flow, unsigned int percent) { if(
 /*
  * Parameter of the item behind an event factor.
  * 021DCFF8  pass-through: second callee takes the first one's result
- * Leaf with no calls and no pool; 6 instructions, 16 bytes: push {r4, lr}; adds r4, r1, #0; bl BTL_EVENT_GetFactorKey; adds r1, r4, #0; bl BTL_CALC_GetItemParam; pop {r4, pc}.
+ * No pool; 6 instructions, 16 bytes: push {r4, lr}; adds r4, r1, #0; bl BTL_EVENT_GetFactorKey; adds r1, r4, #0; bl BTL_CALC_GetItemParam; pop {r4, pc}.
  */
 int HAND_ITEM_GetParam(struct BtlEventFactor *factor, int paramIndex)
 {
@@ -2436,7 +2437,7 @@ int *HAND_ITEM_GetBabiriBerryHandlers(int *handlerCount)
 #define STR_ID_ITEM_ACTED_QUICK 0x401   /* Custap Berry and Quick Claw */
 
 /*
- * Leaf with no calls and no pool; 9 instructions, 20 bytes: push {r4, lr}; sub sp, #8; movs r4, #8; str r4, [sp]; movs r4, #0; str r4, [sp, #4]; bl HAND_ITEM_WeakenHitOfType; add sp, #8; pop {r4, pc}.
+ * No pool; 9 instructions, 20 bytes: push {r4, lr}; sub sp, #8; movs r4, #8; str r4, [sp]; movs r4, #0; str r4, [sp, #4]; bl HAND_ITEM_WeakenHitOfType; add sp, #8; pop {r4, pc}.
  */
 /* Babiri Berry: halves a Steel hit that is super effective. */
 void HAND_ITEM_BabiriBerryWeakenSteelHit(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId, int *work)
@@ -2452,7 +2453,7 @@ int *HAND_ITEM_GetChilanBerryHandlers(int *handlerCount)
 }
 
 /*
- * Leaf with no calls and no pool; 9 instructions, 20 bytes: push {r4, lr}; sub sp, #8; movs r4, #0; str r4, [sp]; movs r4, #1; str r4, [sp, #4]; bl HAND_ITEM_WeakenHitOfType; add sp, #8; pop {r4, pc}.
+ * No pool; 9 instructions, 20 bytes: push {r4, lr}; sub sp, #8; movs r4, #0; str r4, [sp]; movs r4, #1; str r4, [sp, #4]; bl HAND_ITEM_WeakenHitOfType; add sp, #8; pop {r4, pc}.
  */
 /* Chilan Berry: halves a Normal hit, super effective or not. */
 void HAND_ITEM_ChilanBerryWeakenNormalHit(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId, int *work)
@@ -2618,7 +2619,7 @@ void HAND_ITEM_MicleBerryCheckOwnerHp(struct BtlEventFactor *factor, struct BtlS
 /* Micle Berry, after-action event: check unless the turn phase is 6. */
 void HAND_ITEM_MicleBerryCheckAfterAction(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId, int *work)
 {
-    if (BTL_EVENT_GetVar(BTL_EVAR_TURN_PHASE) != 6) HAND_ITEM_MicleBerryCheckOwnerHp(factor, flow, pokeId, work);
+    if (BTL_EVENT_GetVar(BTL_EVAR_ACTION_KIND) != 6) HAND_ITEM_MicleBerryCheckOwnerHp(factor, flow, pokeId, work);
 }
 
 /* Micle Berry: eat when HP is at or below the item fraction. */
@@ -2669,7 +2670,7 @@ int *HAND_ITEM_GetRowapBerryHandlers(int *handlerCount)
 }
 
 /*
- * Leaf with no calls and no pool; 7 instructions, 16 bytes: push {r3, r4, lr}; sub sp, #4; movs r4, #2; str r4, [sp]; bl HAND_ITEM_RememberAttackerOfCategory; add sp, #4; pop {r3, r4, pc}.
+ * No pool; 7 instructions, 16 bytes: push {r3, r4, lr}; sub sp, #4; movs r4, #2; str r4, [sp]; bl HAND_ITEM_RememberAttackerOfCategory; add sp, #4; pop {r3, r4, pc}.
  */
 /* Rowap Berry, hit event: remembers the attacker of a special hit. */
 void HAND_ITEM_RowapBerryRememberSpecialAttacker(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId, int *work) { HAND_ITEM_RememberAttackerOfCategory(factor, flow, pokeId, work, BTL_MOVE_CATEGORY_SPECIAL); }
@@ -2689,7 +2690,7 @@ void HAND_ITEM_RememberAttackerOfCategory(struct BtlEventFactor *factor, struct 
         BTL_EVENT_KeepFactorRunning(factor);
         *work = BTL_EVENT_GetVar(BTL_EVAR_ATTACKER_ID) + 1;
         record = BTL_SERVER_FLOW_AllocCmdRecord(flow, HANDEX_KIND_USE_ITEM, pokeId);
-        record->useFlags |= HANDEX_USE_ITEM_KEEP_ITEM;
+        record->useFlags |= HANDEX_USE_ITEM_ALLOW_FAINTED;
         BTL_SERVER_FLOW_CommitCmdRecord(flow, record);
     }
 }
@@ -2740,7 +2741,7 @@ void HAND_ITEM_WhiteHerbCheckLoweredStats(struct BtlEventFactor *factor, struct 
  * interface: original restores r3 from r7 before calling 021DE228.
  */
 /* White Herb, after-action event: check unless the turn phase is 6. */
-void HAND_ITEM_WhiteHerbCheckAfterAction(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId, int work) { if (BTL_EVENT_GetVar(BTL_EVAR_TURN_PHASE) != 6) HAND_ITEM_WhiteHerbCheckLoweredStats(factor, flow, pokeId, work); }
+void HAND_ITEM_WhiteHerbCheckAfterAction(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId, int work) { if (BTL_EVENT_GetVar(BTL_EVAR_ACTION_KIND) != 6) HAND_ITEM_WhiteHerbCheckLoweredStats(factor, flow, pokeId, work); }
 
 /*
  * extent: two-byte alignment padding at 021DE29E.
@@ -2863,7 +2864,7 @@ int *HAND_ITEM_GetLaggingTailHandlers(int *handlerCount)
 
 /* 021DE4A0  shape F1: gate on BTL_EVENT_GetVar(2) */
 /*
- * Leaf with no calls and no pool; 10 instructions, 24 bytes: push {r4, lr}; movs r0, #2; adds r4, r2, #0; bl BTL_EVENT_GetVar; cmp r4, r0; bne loc_021DE4B6; movs r0, #0x11; movs r1, #0; bl BTL_EVENT_OverwriteVar; pop {r4, pc}.
+ * No pool; 10 instructions, 24 bytes: push {r4, lr}; movs r0, #2; adds r4, r2, #0; bl BTL_EVENT_GetVar; cmp r4, r0; bne loc_021DE4B6; movs r0, #0x11; movs r1, #0; bl BTL_EVENT_OverwriteVar; pop {r4, pc}.
  */
 /* Lagging Tail, action order event: the holder moves last. */
 void HAND_ITEM_LaggingTailMoveLast(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId)
@@ -3617,13 +3618,13 @@ void *HAND_ITEM_GetStickyBarbHandlers(int *count)
 void HAND_ITEM_StickyBarb_Transfer(struct BtlEventFactor *factor, void *flow, int pokeId)
 {
     u8 attackerId;
-    HandExStealItem *cmd;
+    HandExSwapHeldItems *cmd;
 
     if (pokeId == BTL_EVENT_GetVar(BTL_EVAR_DEFENDER_ID) && BTL_EVENT_GetVar(BTL_EVAR_HIT_SUBSTITUTE_FLAG) == 0) {
         if (WAZA_TOOL_GetFlag(BTL_EVENT_GetVar(BTL_EVAR_MOVE_ID), BTL_MOVE_FLAG_CONTACT) != 0) {
             attackerId = BTL_EVENT_GetVar(BTL_EVAR_ATTACKER_ID);
             if (BTL_POKEPARAM_GetItem(BTL_SERVER_FLOW_GetPokeParam(flow, attackerId)) == 0) {
-                cmd = (HandExStealItem *)BTL_SERVER_FLOW_AllocCmdRecord(flow, 0x24, pokeId);
+                cmd = (HandExSwapHeldItems *)BTL_SERVER_FLOW_AllocCmdRecord(flow, 0x24, pokeId);
                 cmd->pokeId = attackerId;
                 BTL_SERVER_FLOW_CommitCmdRecord(flow, cmd);
             }
@@ -3811,7 +3812,7 @@ int *HAND_ITEM_GetSmokeBallHandlers(int *count)
     return gSmokeBallHandlers;
 }
 
-/* Smoke Ball: guaranteed escape; forwards to the shared escape check (the second handler of the item is in the next file). */
+/* Smoke Ball: guaranteed escape; forwards to the shared escape check (both handlers of the item are in this file). */
 void HAND_ITEM_SmokeBall_AllowEscape(struct BtlEventFactor *factor, void *flow, int pokeId, void *work)
 {
     HAND_COMMON_EventSetFlagIfAttacker(factor, flow, (s32)pokeId, work);
@@ -3843,7 +3844,7 @@ const BtlEventHandler *HAND_ITEM_GetAmuletCoinHandlers(int *handlerCount)
 void HAND_ITEM_AmuletCoinFlagDoublePrizeOnEnter(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId)
 {
     if (pokeId == BTL_EVENT_GetVar(BTL_EVAR_POKE_ID))
-        BTL_SERVER_FLOW_TryFinishMainCounter(flow, pokeId);
+        BTL_SERVER_FLOW_TrySetDoubleMoney(flow, pokeId);
 }
 
 /*
@@ -3852,7 +3853,7 @@ void HAND_ITEM_AmuletCoinFlagDoublePrizeOnEnter(struct BtlEventFactor *factor, s
  */
 void HAND_ITEM_AmuletCoinFlagDoublePrizeOnEnterDone(struct BtlEventFactor *factor, struct BtlServerFlow *flow, int pokeId)
 {
-    BTL_SERVER_FLOW_TryFinishMainCounter(flow, pokeId);
+    BTL_SERVER_FLOW_TrySetDoubleMoney(flow, pokeId);
 }
 
 const BtlEventHandler *HAND_ITEM_GetGriseousOrbHandlers(int *handlerCount)

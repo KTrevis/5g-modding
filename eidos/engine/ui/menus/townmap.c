@@ -4,6 +4,8 @@
 
 #include "menus.h"
 #include "../regions.h"
+#include "../theme_pages.h"
+#include "townmap_page.h"
 
 /* ------------------------------------------------------------------ */
 /* The town map and Fly                                                */
@@ -98,9 +100,21 @@ static const u8 *townmap_picture(const TownMapWork *w)
     return g_tm_px;
 }
 
+/* The map (three quarters of the DS screen) and the town's text beside it, a
+ * whole line of the game's upper screen, need 480 columns: with fewer the
+ * text's right end was cut off. */
+static int townmap_fits(EidosUiCtx *c)
+{
+    return c->canvas->w >= 480;
+}
+
 static int townmap_match(void)
 {
-    return app_work(TM_OVERLAY) != NULL;
+    if (app_work(TM_OVERLAY) == NULL) {
+        return 0;
+    }
+    eidos_ui_want_fit(townmap_fits);
+    return 1;
 }
 
 
@@ -175,9 +189,13 @@ static void townmap_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     if (w == NULL) {
         return;
     }
+    if (UI_THEME_PAGE(townmap)) {
+        townmap_page(c, in, (const u8 *)w);
+        return;
+    }
     args = w->args;
-    pick = args == NULL || args->mode != 1;      /* a town is picked (Fly); the Town Map item only shows */
-    info = win_bmp_of(w->selection.box.win);
+    pick = args == NULL || rd32(args, 0) != 1;      /* a town is picked (Fly); the Town Map item only shows */
+    info = win_bmp_of(rdp(w, 0xB0));
     ui_letters(NULL, info, 0, 0, 0, 0, &iw, &ih);
     left_h = maph + 4 + 4 + 24;
     right_h = ih + 16;

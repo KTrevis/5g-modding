@@ -1,7 +1,7 @@
 /*
  * file:     gsync_menu.c
  * unit:     yes
- * function: GSYNC_MENU_SetStateFunc, GSYNC_MENU_ChangeState, GSYNC_MENU_InitBgLayers, GSYNC_MENU_RestartTimeIcon, GSYNC_MENU_AddPaletteEntries, GSYNC_MENU_StateStartFadeOut, GSYNC_MENU_StateWaitMenuSelect, GSYNC_MENU_StateOpenYesNoAfterMessage, GSYNC_MENU_OnButtonAnimEnd, GSYNC_MENU_NoOp, GSYNC_MENU_CreateButtonWindows, GSYNC_MENU_DeleteButtonWindows, GSYNC_MENU_RunButtonCallback, GSYNC_MENU_CreateActors, GSYNC_MENU_LoadResources, GSYNC_MENU_StateSetupButtons, GSYNC_MENU_FreeResources, GSYNC_MENU_StateWaitFadeOut, GSYNC_MENU_StateWaitTouchAfterMessage, GSYNC_MENU_StatePlayButtonAnim, GSYNC_MENU_OnButtonPressed, GSYNC_MENU_SetCursorAnimIfChanged, GSYNC_MENU_UpdateCursorAnimFromKeys, GSYNC_MENU_StateButtonsActive, GSYNC_MENU_FadePaletteSlot, GSYNC_MENU_SetPaletteFade, GSYNC_MENU_OpenYesNoMenu, GSYNC_MENU_HideMessage, GSYNC_MENU_DeleteMessageWindow, GSYNC_MENU_UpdateMessageStream, GSYNC_MENU_PrintMessage, GSYNC_MENU_PrintMessageNoStream, GSYNC_MENU_StatePrintConfirmMessage, GSYNC_MENU_StateSaveFinish, GSYNC_MENU_StateSaveStart, GSYNC_MENU_StateConfirmSelect, GSYNC_MENU_StateOpenConfirmMenu, GSYNC_MENU_VBlank, GSYNC_MENU_ProcInit, GSYNC_MENU_ProcMain, GSYNC_MENU_ProcExit
+ * function: GSYNC_MENU_SetStateFunc, GSYNC_MENU_ChangeState, GSYNC_MENU_InitBgLayers, GSYNC_MENU_RestartTimeIcon, GSYNC_MENU_AddPaletteEntries, GSYNC_MENU_StateStartFadeOut, GSYNC_MENU_StateWaitMenuSelect, GSYNC_MENU_StateOpenYesNoAfterMessage, GSYNC_MENU_OnButtonAnimEnd, GSYNC_MENU_NoOp, GSYNC_MENU_CreateButtonWindows, GSYNC_MENU_DeleteButtonWindows, GSYNC_MENU_RunButtonCallback, GSYNC_MENU_CreateActors, GSYNC_MENU_LoadResources, GSYNC_MENU_StateSetupButtons, GSYNC_MENU_FreeResources, GSYNC_MENU_StateWaitFadeOut, GSYNC_MENU_StateWaitTouchAfterMessage, GSYNC_MENU_StatePlayButtonAnim, GSYNC_MENU_OnButtonPressed, GSYNC_MENU_SetCursorAnimIfChanged, GSYNC_MENU_UpdateWirelessAnim, GSYNC_MENU_StateButtonsActive, GSYNC_MENU_FadePaletteSlot, GSYNC_MENU_SetPaletteFade, GSYNC_MENU_OpenYesNoMenu, GSYNC_MENU_HideMessage, GSYNC_MENU_DeleteMessageWindow, GSYNC_MENU_UpdateMessageStream, GSYNC_MENU_PrintMessage, GSYNC_MENU_PrintStreamMessage, GSYNC_MENU_StatePrintConfirmMessage, GSYNC_MENU_StateSaveFinish, GSYNC_MENU_StateSaveStart, GSYNC_MENU_StateConfirmSelect, GSYNC_MENU_StateOpenConfirmMenu, GSYNC_MENU_VBlank, GSYNC_MENU_ProcInit, GSYNC_MENU_ProcMain, GSYNC_MENU_ProcExit
  * address:  0x021D4240
  * region:   ov123
  * compiler: dsi/1.1p1
@@ -23,7 +23,7 @@
  *   BG_SYS_PushTile 0x020409B4 arm
  *   BG_SYS_SetPriority 0x0204047C arm
  *   BG_SYS_SetPlaneVisible 0x02040588 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   BG_SYS_SetTileEntry 0x02041300 arm
  *   TIME_ICON_Delete 0x0202F038 thumb
  *   TIME_ICON_CreateNode 0x0202EE8C thumb
@@ -36,14 +36,14 @@
  *   MSGDATA_ReadString 0x02045CAC arm
  *   GF_FONT_SetDefaultTextColor  0x0201DD68  thumb
  *   BMP_WIN_ClearScreen  0x020456F8  arm
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb
  *   ARC_UTIL_UploadPaletteFromArchiveWhole  0x02049B40  arm
  *   BMP_WIN_Create  0x020450F0  arm
  *   BMP_WIN_GetBmp  0x02045770  arm
  *   BMP_Clear  0x02043B5C  arm
  *   GF_FONT_SetTextColor  0x0201DD78  thumb
  *   PRINTSYS_MeasureWidestLine  0x0201D304  thumb
- *   PRINTSYS_CountLines  0x0201D42C  thumb
+ *   PRINTSYS_MeasureTextHeight  0x0201D42C  thumb
  *   PRINTSYS_Print  0x0201C7A4  thumb
  *   BMP_WIN_TransferChars  0x02045334  arm
  *   BMP_WIN_MakeScreen  0x02045374  arm
@@ -436,7 +436,7 @@ void GSYNC_MENU_StateWaitTouchAfterMessage(GsyncMenuWork *work);
 void GSYNC_MENU_StatePlayButtonAnim(GsyncMenuWork *work);
 int GSYNC_MENU_OnButtonPressed(int button, GsyncMenuWork *work);
 void GSYNC_MENU_SetCursorAnimIfChanged(GsyncMenuWork *work, int animSeq);
-void GSYNC_MENU_UpdateCursorAnimFromKeys(GsyncMenuWork *work);
+void GSYNC_MENU_UpdateWirelessAnim(GsyncMenuWork *work);
 void GSYNC_MENU_StateButtonsActive(GsyncMenuWork *work);
 void GSYNC_MENU_FadePaletteSlot(GsyncMenuWork *work, int palSlot, int rowCount);
 void GSYNC_MENU_SetPaletteFade(GsyncMenuWork *work, int enable);
@@ -445,7 +445,7 @@ void GSYNC_MENU_HideMessage(GsyncMenuWork *work);
 void GSYNC_MENU_DeleteMessageWindow(GsyncMenuWork *work);
 int GSYNC_MENU_UpdateMessageStream(GsyncMenuWork *work);
 void GSYNC_MENU_PrintMessage(GsyncMenuWork *work, int lineCount, int stream);
-void GSYNC_MENU_PrintMessageNoStream(GsyncMenuWork *work);
+void GSYNC_MENU_PrintStreamMessage(GsyncMenuWork *work);
 void GSYNC_MENU_StatePrintConfirmMessage(GsyncMenuWork *work);
 void GSYNC_MENU_StateSaveFinish(GsyncMenuWork *work);
 void GSYNC_MENU_StateSaveStart(GsyncMenuWork *work);
@@ -505,7 +505,7 @@ void GSYNC_MENU_InitBgLayers(GsyncMenuWork *work)
     BG_SYS_PushTile(4);
     bgTemplates[2] = d_021DA6D0;
     BG_SYS_InitBgLayer(5, &bgTemplates[2], 0);
-    BG_SYS_Init(5, 0, 1, 0);
+    BG_SYS_FillTiles(5, 0, 1, 0);
     BG_SYS_SetTileEntry(5, 0, 0, 0, 32, 32, 17);
     BG_SYS_PushTile(5);
     BG_SYS_SetPlaneVisible(5, 1);
@@ -611,7 +611,7 @@ void GSYNC_MENU_OnButtonAnimEnd(void *param, u32 frame)
             GSYNC_MENU_ChangeState(work, GSYNC_MENU_StateWaitTouchAfterMessage, PM_SRC_LINE(0x1df, 0x1dc));
         } else {
             MSGDATA_ReadString(work->msgBank, 7, work->msgBuf);
-            GSYNC_MENU_PrintMessageNoStream(work);
+            GSYNC_MENU_PrintStreamMessage(work);
             GSYNC_MENU_SetPaletteFade(work, 1);
             GSYNC_MENU_ChangeState(work, GSYNC_MENU_StateOpenYesNoAfterMessage, PM_SRC_LINE(0x1e6, 0x1e3));
         }
@@ -648,7 +648,7 @@ void GSYNC_MENU_CreateButtonWindows(int count, u32 *messageIds, GsyncMenuWork *w
     for (buttonIndex = 0; buttonIndex < 4; buttonIndex++) {
         if (work->buttonWins[buttonIndex] != 0) {
             BMP_WIN_ClearScreen(work->buttonWins[buttonIndex]);
-            BMP_MENUWORK_DrawWindowBorder(work->buttonWins[buttonIndex], 2);
+            BMP_MENUWORK_ClearWindowBorder(work->buttonWins[buttonIndex], 2);
             BMP_WIN_Delete(work->buttonWins[buttonIndex]);
         }
         work->buttonWins[buttonIndex] = 0;
@@ -668,7 +668,7 @@ void GSYNC_MENU_CreateButtonWindows(int count, u32 *messageIds, GsyncMenuWork *w
         else
             textX = 0;
         if (centerY != 0)
-            textY = centerY[defIndex] - PRINTSYS_CountLines(work->msgBuf, work->font) / 2;
+            textY = centerY[defIndex] - PRINTSYS_MeasureTextHeight(work->msgBuf, work->font) / 2;
         else
             textY = 0;
         PRINTSYS_Print(BMP_WIN_GetBmp(work->buttonWins[defIndex]), (short)textX, (short)textY, work->msgBuf, work->font);
@@ -692,7 +692,7 @@ void GSYNC_MENU_DeleteButtonWindows(GsyncMenuWork *work)
         if (work->buttonWins[buttonIndex]) {
             BMP_WIN_ClearScreen(work->buttonWins[buttonIndex]);
             BG_SYS_MarkTileDirty(5);
-            BMP_MENUWORK_DrawWindowBorder(work->buttonWins[buttonIndex], 2);
+            BMP_MENUWORK_ClearWindowBorder(work->buttonWins[buttonIndex], 2);
             BMP_WIN_Delete(work->buttonWins[buttonIndex]);
         }
         work->buttonWins[buttonIndex] = 0;
@@ -823,7 +823,7 @@ void GSYNC_MENU_StateWaitTouchAfterMessage(GsyncMenuWork *work)
 {
     if (GSYNC_MENU_UpdateMessageStream(work) != 0 && TOUCHPANEL_GetTrg() != 0) {
         GSYNC_MENU_DeleteMessageWindow(work);
-        work->keyPrev = 0;
+        work->wirelessPrev = 0;
         GFL_USE_PlaySeDefaultVolume(0x73b);
         GSYNC_MENU_SetPaletteFade(work, 0);
         GSYNC_MENU_ChangeState(work, GSYNC_MENU_StateSetupButtons, PM_SRC_LINE(0x360, 0x354));
@@ -879,15 +879,15 @@ void GSYNC_MENU_SetCursorAnimIfChanged(GsyncMenuWork *work, int animSeq)
     }
 }
 
-/* Picks the first cursor sprite animation from the direction keys held. */
-void GSYNC_MENU_UpdateCursorAnimFromKeys(GsyncMenuWork *work)
+/* Picks the wireless sprite animation from the status bits of WIH_DWC_PollStatus(0). */
+void GSYNC_MENU_UpdateWirelessAnim(GsyncMenuWork *work)
 {
-    u32 keys = work->keyNow;
-    if (keys != work->keyPrev) {
-        if (keys & GSYNC_KEY_UP) GSYNC_MENU_SetCursorAnimIfChanged(work, 0x18);
-        else if (keys & GSYNC_KEY_DOWN) GSYNC_MENU_SetCursorAnimIfChanged(work, 0x16);
-        else if (keys & GSYNC_KEY_R) GSYNC_MENU_SetCursorAnimIfChanged(work, 0x15);
-        else if (keys & GSYNC_KEY_L) GSYNC_MENU_SetCursorAnimIfChanged(work, 0x15);
+    u32 status = work->wirelessNow;
+    if (status != work->wirelessPrev) {
+        if (status & GSYNC_WIRELESS_KNOWN_GAME) GSYNC_MENU_SetCursorAnimIfChanged(work, 0x18);
+        else if (status & GSYNC_WIRELESS_TAGGED_GAME) GSYNC_MENU_SetCursorAnimIfChanged(work, 0x16);
+        else if (status & GSYNC_WIRELESS_OPEN_NETWORK) GSYNC_MENU_SetCursorAnimIfChanged(work, 0x15);
+        else if (status & GSYNC_WIRELESS_SECURED_NETWORK) GSYNC_MENU_SetCursorAnimIfChanged(work, 0x15);
         else GSYNC_MENU_SetCursorAnimIfChanged(work, 0xe);
     }
 }
@@ -899,7 +899,7 @@ void GSYNC_MENU_StateButtonsActive(GsyncMenuWork *work)
 {
     if (WIPE_SYS_EndCheck() != 0)
         BUTTON_MAN_UpdateSlots(work->buttonMan);
-    GSYNC_MENU_UpdateCursorAnimFromKeys(work);
+    GSYNC_MENU_UpdateWirelessAnim(work);
 }
 
 /*
@@ -970,7 +970,7 @@ void GSYNC_MENU_HideMessage(GsyncMenuWork *work)
         TIME_ICON_Delete((struct TimeIcon *)work->timeIcon);
         work->timeIcon = 0;
     }
-    BMP_MENUWORK_DrawWindowBorder(work->msgWin, 2);
+    BMP_MENUWORK_ClearWindowBorder(work->msgWin, 2);
     BMP_WIN_ClearScreen(work->msgWin);
     BG_SYS_MarkTileDirty(5);
 }
@@ -1030,7 +1030,7 @@ void GSYNC_MENU_PrintMessage(GsyncMenuWork *work, int lineCount, int stream)
     BG_SYS_MarkTileDirty(5);
 }
 
-void GSYNC_MENU_PrintMessageNoStream(GsyncMenuWork *work)
+void GSYNC_MENU_PrintStreamMessage(GsyncMenuWork *work)
 {
     GSYNC_MENU_PrintMessage(work, 4, 1);
 }
@@ -1041,7 +1041,7 @@ void GSYNC_MENU_StatePrintConfirmMessage(GsyncMenuWork *work)
     GSYNC_MENU_SetPaletteFade(work, 1);
     BG_SYS_ClearLayerEx(5, 0);
     MSGDATA_ReadString(work->msgBank, 3, work->msgBuf);
-    GSYNC_MENU_PrintMessageNoStream(work);
+    GSYNC_MENU_PrintStreamMessage(work);
     GSYNC_MENU_ChangeState(work, GSYNC_MENU_StateOpenConfirmMenu, PM_SRC_LINE(0x4d0, 0x4c4));
 }
 
@@ -1069,7 +1069,7 @@ void GSYNC_MENU_StateConfirmSelect(GsyncMenuWork *work)
         if (!APP_TASKMENU_GetCursorPos(work->taskMenu)) {
             if (SAVE_CONTROL_WouldOverwriteSave(GAME_DATA_GetSaveControl(work->gameData))) {
                 MSGDATA_ReadString(work->msgBank, 46, work->msgBuf);
-                GSYNC_MENU_PrintMessageNoStream(work);
+                GSYNC_MENU_PrintStreamMessage(work);
                 GSYNC_MENU_ChangeState(work, GSYNC_MENU_StateWaitTouchAfterMessage, PM_SRC_LINE(0x50d, 0x501));
             } else {
                 MSGDATA_ReadString(work->msgBank, 6, work->msgBuf);
@@ -1175,8 +1175,8 @@ int GSYNC_MENU_ProcMain(int unused0, int unused1, int unused2, GsyncMenuWork *wo
     }
     if (work->taskMenu) APP_TASKMENU_UpdateMenu(work->taskMenu);
     if (GFL_NET_GetRunState()) {
-        work->keyPrev = work->keyNow;
-        work->keyNow = WIH_DWC_PollStatus(0);
+        work->wirelessPrev = work->wirelessNow;
+        work->wirelessNow = WIH_DWC_PollStatus(0);
     }
     TCBL_Main(work->tcbl);
     PRINTSYS_QUE_Main(work->printQue);

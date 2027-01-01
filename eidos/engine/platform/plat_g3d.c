@@ -3,6 +3,8 @@
  */
 #include "plat_g3d.h"
 
+#include "../world/sunk/sunk.h"
+
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -334,6 +336,13 @@ void bd_matrix(const G3dBackdrop *b, float r[4][4])
     r[3][3] = -ef;
 }
 
+static unsigned long long g_anim_frames;        /* (bd_anim_frames; 0: by the clock) */
+
+void bd_anim_frames(unsigned long long frames)
+{
+    g_anim_frames = frames;
+}
+
 void bd_view(BdView *v, const G3dBackdrop *b, const BdPieces *p, int pass, unsigned long long ms)
 {
     unsigned i;
@@ -342,7 +351,10 @@ void bd_view(BdView *v, const G3dBackdrop *b, const BdPieces *p, int pass, unsig
     v->b = b;
     v->sc = (const BmapScene *)b->scene;
     v->p = p;
-    v->ms = gpu_env(GPU_ENV_ANIM_HOLD) != NULL ? 0u : ms;
+    if (g_anim_frames != 0u) {
+        ms = (g_anim_frames * 1000u + 59u) / 60u;       /* (rounded up, so that a step of the animations is two frames) */
+    }
+    v->ms = gpu_env(GPU_ENV_ANIM_HOLD) != NULL ? 0u : b->still_ms != 0u ? b->still_ms : ms;
     bd_matrix(b, v->r);
     for (i = 0; i < 3; i++) {
         v->fwd[i] = b->target[i] - b->eye[i];
@@ -500,13 +512,21 @@ int bd_last_pass(const BdView *v)
     return v->leaf_fix ? 0 : 1;
 }
 
+/* The streaks of a river (its picture kawa_nose) hang 8 units over the water on the map: the field's high camera does
+ * not show it, a low one saw them cross the body of what swims there.  With a sprite in the water they are a part of
+ * the water: drawn after the solid map without a depth of their own, and never laid over a sprite again. */
+int bd_streaks(const BmapScene *sc, const BmapDraw *d)
+{
+    return d->tex >= 0 && (unsigned)d->tex < sc->nt && sunk_in_water() && strncmp(sc->t[d->tex].name, "kawa_nose", 9) == 0;
+}
+
 int bd_next(const BdView *v, BdWalk *w, BdStep *s)
 {
     static const float same[6] = { 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
     const BmapScene *sc = v->sc;
     const BdPieces *p = v->p;
     const int sorted = w->pass == 1 && p->n_piece > 0 && p->ok;
-    const unsigned n = sorted ? p->n_piece : sc->nd;
+    const unsigned n = sorted ? p->n_piece : w->pass == 0 && sunk_in_water() ? 2u * sc->nd : sc->nd;
 
     while (w->i < n) {
         const unsigned i = w->i;
@@ -531,9 +551,13 @@ int bd_next(const BdView *v, BdWalk *w, BdStep *s)
             d = &sc->d[di];
         } else {
             w->i = i + 1u;
-            d = &sc->d[i];
+            di = i % sc->nd;
+            d = &sc->d[di];
             s->first = d->first;
             s->count = d->count;
+        }
+        if (bd_streaks(sc, d) ? v->front != 0 || i < sc->nd : !sorted && i >= sc->nd) {
+            continue;                   /* (the second round of the solid pass: the streaks alone) */
         }
         /* the surf mount while the Pokemon surfed on is out itself */
         if ((d->mount && bmap_mount_hidden()) || (v->skip_leafy && d->leafy) || (v->leaf_back && !d->leafy)) {
@@ -563,12 +587,18 @@ int bd_next(const BdView *v, BdWalk *w, BdStep *s)
         s->sorted = indexed;
         s->cull = d->cull == 0 ? 0 : d->cull == 1 ? 1 : 2;
         s->tex = d->tex >= 0 && (unsigned)d->tex < sc->nt ? d->tex : -1;
+        if (d->patanim != 0 && d->patanim <= sc->npat && sc->pat[d->patanim - 1].frames > 0) {
+            const BmapPatAnim *pa = &sc->pat[d->patanim - 1];
+            const int t = pa->tex[(unsigned)(v->ms * pa->rate / 1000u) % pa->frames];
+
+            s->tex = t >= 0 && (unsigned)t < sc->nt ? t : s->tex;
+        }
         s->uv = same;
         if (d->uvanim != 0 && d->uvanim <= sc->nuva && sc->uva[d->uvanim - 1].frames > 0) {
-            /* the field plays its animations a frame a field frame (60 a second) */
+            /* the field moves its animations a frame each time it runs (30 a second) */
             const BmapUvAnim *ua = &sc->uva[d->uvanim - 1];
 
-            s->uv = ua->m + (size_t)((unsigned)(v->ms * 60u / 1000u) % ua->frames) * 6u;
+            s->uv = ua->m + (size_t)((unsigned)(v->ms * 30u / 1000u) % ua->frames) * 6u;
         }
         s->billboard = d->billboard == 3 ? 0 : d->billboard;    /* (3: placed as one, never turned) */
         /* a moving object rises and falls as its animation does in the field (30 frames a second) */

@@ -1,7 +1,7 @@
 /*
  * file:     wih_dwc.c
  * unit:     yes
- * function: WIH_DWC_PollSystem, WIH_DWC_Create, WIH_DWC_Delete, WIH_DWC_PauseTimers, WIH_DWC_ResumeTimers, WIH_DWC_AddBeacon, WIH_DWC_TickTimers, WIH_DWC_IsSsidInFilterList, WIH_DWC_IsOpenTaggedBeacon, WIH_DWC_IsPrivacyBeacon, WIH_DWC_PollStatus, WIH_DWC_CreateFilterBuffer, WIH_DWC_ResetFilterState, WIH_DWC_FindSlotByKey, WIH_DWC_GetAlertLevel, WIH_DWC_RequestAlertLevel, WIH_DWC_Dummy
+ * function: WIH_DWC_PollSystem, WIH_DWC_Create, WIH_DWC_Delete, WIH_DWC_PauseTimers, WIH_DWC_ResumeTimers, WIH_DWC_AddBeacon, WIH_DWC_TickTimers, WIH_DWC_IsSsidInFilterList, WIH_DWC_IsOpenUntaggedBeacon, WIH_DWC_IsPrivacyBeacon, WIH_DWC_PollStatus, WIH_DWC_CreateFilterBuffer, WIH_DWC_ResetFilterState, WIH_DWC_FindSlotByKey, WIH_DWC_GetAlertLevel, WIH_DWC_RequestAlertLevel, WIH_DWC_Dummy
  * address:  0x0201034C
  * region:   arm9
  * compiler: dsi/1.1p1
@@ -132,7 +132,7 @@ void WIH_DWC_ResumeTimers(void);
 void WIH_DWC_AddBeacon(void *beacon, void *userArg, u16 linkLevel);
 void WIH_DWC_TickTimers(void);
 int WIH_DWC_IsSsidInFilterList(WMBssDesc *beacon);
-int WIH_DWC_IsOpenTaggedBeacon(const WMBssDesc *beacon);
+int WIH_DWC_IsOpenUntaggedBeacon(const WMBssDesc *beacon);
 u32 WIH_DWC_IsPrivacyBeacon(const WMBssDesc *beacon);
 u32 WIH_DWC_PollStatus(void *searchKey);
 void WIH_DWC_CreateFilterBuffer(u32 heapId);
@@ -466,10 +466,10 @@ int WIH_DWC_IsSsidInFilterList(WMBssDesc *beacon)
  * means equal.
  *
  * Verified with:
- *   python tools/match.py one --src src/matched/WIH_DWC_IsOpenTaggedBeacon.c \
- *       --func WIH_DWC_IsOpenTaggedBeacon --addr 0x0201054C --cc 1.1p1 --thumb
+ *   python tools/match.py one --src src/matched/WIH_DWC_IsOpenUntaggedBeacon.c \
+ *       --func WIH_DWC_IsOpenUntaggedBeacon --addr 0x0201054C --cc 1.1p1 --thumb
  */
-int WIH_DWC_IsOpenTaggedBeacon(const WMBssDesc *beacon)
+int WIH_DWC_IsOpenUntaggedBeacon(const WMBssDesc *beacon)
 {
     if (beacon->ssidLength == 8) {
         if (GF_STANDARD_CompareBytes((u8 *)sWihBeaconSsidTag, (u8 *)beacon->ssid, 8) != 0) {
@@ -576,7 +576,7 @@ u32 WIH_DWC_PollStatus(void *searchKey)
         beacon = &gWihDwc.context->beacon[beaconIndex];
         if (WIH_DWC_IsSsidInFilterList(beacon)) {
             gWihDwc.context->knownGameTimer = 600;
-        } else if (WIH_DWC_IsOpenTaggedBeacon(beacon)) {
+        } else if (WIH_DWC_IsOpenUntaggedBeacon(beacon)) {
             gWihDwc.context->taggedGameTimer = 600;
         } else if (DWC_ParseWMBssDesc(gWihDwc.context->matchWork, beacon, &ssidInfo)) {
             switch (ssidInfo.aptype) {
@@ -686,7 +686,8 @@ void WIH_DWC_ResetFilterState(void)
 }
 
 /*
- * wih_dwc.c: find the first of 16 slots whose ov014 state is 0x20 and whose
+ * wih_dwc.c: find the first of 16 slots whose beacon kind
+ * (NET_WHPIPE_GetEntryBeaconKind) is 0x20 and whose
  * GFL_NET_GetScanResult record COMM_PLAYER_SUPPORT_FindPeerRecord accepts against (key, own MAC address);
  * -1 when none, or when GFL_NET_GetRunState reports the layer inactive.  The guard
  * is a wrapping `if` (it branches forward over the whole body to the shared
@@ -704,7 +705,8 @@ void WIH_DWC_ResetFilterState(void)
  *           The MATCH is also starred: the listing extent runs to 0x02010888
  *           over three unlabelled leaves, filed as src/matched/unit_02010848.c.
  *
- * wih_dwc.c: find the first of 16 slots whose ov014 state is 0x20 and whose
+ * wih_dwc.c: find the first of 16 slots whose beacon kind
+ * (NET_WHPIPE_GetEntryBeaconKind) is 0x20 and whose
  * GFL_NET_GetScanResult record COMM_PLAYER_SUPPORT_FindPeerRecord accepts against (key, own MAC address);
  * -1 when none, or when GFL_NET_GetRunState reports the layer inactive.  The
  * closing lever over docs/notes/pkt_020107CC.c.txt was the wrapping `if`

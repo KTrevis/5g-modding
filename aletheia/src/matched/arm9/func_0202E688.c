@@ -1,5 +1,5 @@
 /*
- * function: SCREENTEX_SetupCamera
+ * function: SCREENTEX_Draw
  * address:  0x0202E688
  * packet:   pkt_0202E688
  * region:   arm9
@@ -12,7 +12,7 @@
  * symbols:
  *   SCREENTEX_CameraTarget        0x020A02B8  data
  *   SCREENTEX_CameraPosition        0x020A02C4  data
- *   SCREENTEX_CameraBlockTemplate        0x020A0300  data
+ *   SCREENTEX_ObjStatusTemplate        0x020A0300  data
  *   FX_SinCosTable_   0x020A1B38  data
  *   SCREENTEX_RotationSinCos        0x020A2B38  data
  *   SCREENTEX_ProjectionMatrix        0x02148B54  data
@@ -46,8 +46,8 @@
  * pool words is carried by sole-ref/self now.
  *
  * Verified with:
- *   python tools/match.py one --src src/matched/SCREENTEX_SetupCamera.c \
- *       --func SCREENTEX_SetupCamera --addr 0x0202E688 --cc 1.1p1 --thumb
+ *   python tools/match.py one --src src/matched/SCREENTEX_Draw.c \
+ *       --func SCREENTEX_Draw --addr 0x0202E688 --cc 1.1p1 --thumb
  */
 
 #include "../include/G_Glb.h"
@@ -71,7 +71,7 @@ typedef struct {
 
 extern VecFx32 SCREENTEX_CameraPosition;
 extern VecFx32 SCREENTEX_CameraTarget;
-extern Blk      SCREENTEX_CameraBlockTemplate;
+extern Blk      SCREENTEX_ObjStatusTemplate;
 extern const s16 FX_SinCosTable_[];
 
 static inline s16 FX_SinIdx(int idx)
@@ -105,12 +105,12 @@ extern void MTX_LookAt(const VecFx32 *cam, const VecFx32 *tgt,
                        const VecFx32 *up, void *mtx);
 extern void MTX_RotX33_(void *mtx, s32 sinv, s32 cosv);
 
-void SCREENTEX_SetupCamera(u32 a0)
+void SCREENTEX_Draw(u32 a0)
 {
     VecFx32 cam = SCREENTEX_CameraPosition;
     VecFx32 up = { 0, 0, 0 };
     VecFx32 tgt = SCREENTEX_CameraTarget;
-    Blk buf = SCREENTEX_CameraBlockTemplate;
+    Blk buf = SCREENTEX_ObjStatusTemplate;
 
     MTX_Perspective(FX_SinIdx(0xE38), FX_CosIdx(0xE38), 0x1555, 0x1000,
                     0x400000, SCREENTEX_ProjectionMatrix);

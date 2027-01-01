@@ -1,7 +1,7 @@
 /*
  * file:     gfl_heap_wrap.c
  * unit:     yes
- * function: GFL_HEAP_DeleteChecked, GFL_HEAP_Alloc, GFL_HEAP_Free, GFL_HEAP_InitAllocatorChecked, GFL_HEAP_CheckAllocator, GFL_HEAP_GetHeapHead, GFL_HEAP_GetHeapHeadChecked, GFL_HEAP_StampAllocSite, GFL_HEAP_ReadAllocSiteName, GFL_HEAP_ReportOutOfMemory, GFL_HEAP_AuditAlloc, GFL_HEAP_AuditFree, GFL_HEAP_NotifyAlloc, GFL_HEAP_NotifyFree, GFL_HEAP_DumpIfLive, GFL_HEAP_WalkBlocksCallback, GFL_HEAP_DumpReport, GFL_HEAP_InitSystemHeapChecked, GFL_HEAP_AllocSystemChecked, GFL_HEAP_FreeSystemChecked
+ * function: GFL_HEAP_DeleteChecked, GFL_HEAP_Alloc, GFL_HEAP_Free, GFL_HEAP_InitAllocatorChecked, GFL_HEAP_ResizeMemoryChecked, GFL_HEAP_GetTotalFreeSizeChecked, GFL_HEAP_IsHeapValidChecked, GFL_HEAP_StampAllocSite, GFL_HEAP_ReadAllocSiteName, GFL_HEAP_ReportOutOfMemory, GFL_HEAP_AuditAlloc, GFL_HEAP_AuditFree, GFL_HEAP_NotifyAlloc, GFL_HEAP_NotifyFree, GFL_HEAP_DumpIfLive, GFL_HEAP_WalkBlocksCallback, GFL_HEAP_DumpReport, GFL_HEAP_InitSystemHeapChecked, GFL_HEAP_AllocSystemChecked, GFL_HEAP_FreeSystemChecked
  * address:  0x020306F0
  * region:   arm9
  * compiler: dsi/1.1p1
@@ -107,11 +107,11 @@ u32 GFL_HEAP_Free(void *block);
 
 void GFL_HEAP_InitAllocatorChecked(void *block, u32 heapId, s32 newSize);
 
-void GFL_HEAP_CheckAllocator(void *block, u32 size);
+void GFL_HEAP_ResizeMemoryChecked(void *block, u32 size);
 
-u32 GFL_HEAP_GetHeapHead(u32 heapId);
+u32 GFL_HEAP_GetTotalFreeSizeChecked(u32 heapId);
 
-u32 GFL_HEAP_GetHeapHeadChecked(u32 heapId);
+u32 GFL_HEAP_IsHeapValidChecked(u32 heapId);
 
 void GFL_HEAP_StampAllocSite(void *payload, const char *site, u16 tag);
 
@@ -151,7 +151,7 @@ extern const char kSystemAllocName[];
  * Heap teardown: run the pre-destroy hook, then destroy.  On failure ask
  * GFL_HEAP_GetLastError for the current error policy and terminate under policies 1
  * and 2, the same policy read the rest of the heap layer does (see
- * src/matched/GFL_HEAP_GetHeapHeadChecked.c, which spells the complementary
+ * src/matched/GFL_HEAP_IsHeapValidChecked.c, which spells the complementary
  * `!= 1 && != 2 && == 3` shape).
  *
  * The two arms each carry their own `bl OS_Terminate` and their own
@@ -316,12 +316,13 @@ void GFL_HEAP_InitAllocatorChecked(void *block, u32 heapId, s32 newSize)
  * 0x02060CD0 -> 0x020302A4 -> this function: one EXACT entry for
  * 0x02060CD0 promotes all three.
  *
- * A heap-state assertion, guarded on the result of GFL_HEAP_ResizeMemory and then
- * dispatched on the heap-layer state word returned by GFL_HEAP_GetLastError.
+ * Resize a heap block and stop the game on a heap error: when
+ * GFL_HEAP_ResizeMemory(block, size) fails, dispatch on GFL_HEAP_GetLastError and
+ * call OS_Terminate for errors 1 to 3.
  *
- *   void GFL_HEAP_CheckAllocator(void *p, u32 size)
+ *   void GFL_HEAP_ResizeMemoryChecked(void *block, u32 size)
  *
- * Neither call takes an argument. The dispatch is the ARM form of the
+ * GFL_HEAP_GetLastError takes no argument. The dispatch is the ARM form of the
  * dense switch: `cmp r0, #5` then `addls pc, pc, r0, lsl #2`, so the table
  * runs from case 0 to case 5 inclusive and the fall-through past the
  * `addls` is the default. Every case body here is one instruction, so the
@@ -337,10 +338,10 @@ void GFL_HEAP_InitAllocatorChecked(void *block, u32 heapId, s32 newSize)
  * stripped down to the same call.
  *
  * Verified with:
- *   python tools/match.py one --src src/pending/GFL_HEAP_CheckAllocator.c \
- *       --func GFL_HEAP_CheckAllocator --addr 0x020307E0 --cc 1.1p1 --arm
+ *   python tools/match.py one --src src/pending/GFL_HEAP_ResizeMemoryChecked.c \
+ *       --func GFL_HEAP_ResizeMemoryChecked --addr 0x020307E0 --cc 1.1p1 --arm
  */
-void GFL_HEAP_CheckAllocator(void *block, u32 size)
+void GFL_HEAP_ResizeMemoryChecked(void *block, u32 size)
 {
     if (GFL_HEAP_ResizeMemory(block, size) != 0) {
         return;
@@ -368,7 +369,7 @@ void GFL_HEAP_CheckAllocator(void *block, u32 size)
  * Asserting wrapper around GFL_HEAP_GetTotalFreeSize: forwards its single argument,
  * terminates if the result is NULL, and hands the result back either way.
  *
- *   void *GFL_HEAP_GetHeapHead(u32 heapId)
+ *   void *GFL_HEAP_GetTotalFreeSizeChecked(u32 heapId)
  *
  * The `movs r4, r0` that both saves and tests the result is the tell that
  * the value is bound to a local before being compared, not compared as a
@@ -376,10 +377,10 @@ void GFL_HEAP_CheckAllocator(void *block, u32 size)
  * is what spends r4.
  *
  * Verified with:
- *   python tools/match.py one --src src/matched/GFL_HEAP_GetHeapHead.c \
- *       --func GFL_HEAP_GetHeapHead --addr 0x02030830 --cc 1.1p1 --arm
+ *   python tools/match.py one --src src/matched/GFL_HEAP_GetTotalFreeSizeChecked.c \
+ *       --func GFL_HEAP_GetTotalFreeSizeChecked --addr 0x02030830 --cc 1.1p1 --arm
  */
-u32 GFL_HEAP_GetHeapHead(u32 heapId)
+u32 GFL_HEAP_GetTotalFreeSizeChecked(u32 heapId)
 {
     u32 heapHead;
 
@@ -396,10 +397,10 @@ u32 GFL_HEAP_GetHeapHead(u32 heapId)
  * the image is this call, so no `label` witness exists. It closed when
  * src/matched/GFL_HEAP_IsHeapValid.c landed EXACT, which makes the site `matched`.
  *
- * Asserting wrapper around GFL_HEAP_IsHeapValid, the same shape as GFL_HEAP_GetHeapHead
+ * Asserting wrapper around GFL_HEAP_IsHeapValid, the same shape as GFL_HEAP_GetTotalFreeSizeChecked
  * but with the assertion itself gated on the heap-layer state word.
  *
- *   void *GFL_HEAP_GetHeapHeadChecked(u32 heapId)
+ *   void *GFL_HEAP_IsHeapValidChecked(u32 heapId)
  *
  * The guard is one three-term conjunction, and the way it splits across
  * the instructions is what pins that reading: `cmp r0, #1` / `cmpne r0,
@@ -411,10 +412,10 @@ u32 GFL_HEAP_GetHeapHead(u32 heapId)
  * evidence that the original spelled three named state constants.
  *
  * Verified with:
- *   python tools/match.py one --src src/matched/GFL_HEAP_GetHeapHeadChecked.c \
- *       --func GFL_HEAP_GetHeapHeadChecked --addr 0x0203084C --cc 1.1p1 --arm
+ *   python tools/match.py one --src src/matched/GFL_HEAP_IsHeapValidChecked.c \
+ *       --func GFL_HEAP_IsHeapValidChecked --addr 0x0203084C --cc 1.1p1 --arm
  */
-u32 GFL_HEAP_GetHeapHeadChecked(u32 heapId)
+u32 GFL_HEAP_IsHeapValidChecked(u32 heapId)
 {
     u32 heapHead;
     u32 errorPolicy;
@@ -804,11 +805,12 @@ void GFL_HEAP_WalkBlocksCallback(void *block, void * heapArg, int userParam)
 }
 
 /*
- * Tears the object down and then runs GFL_HEAP_WalkBlocksCallback over every block in the
- * allocator list: the five per-object teardown calls, the global
- * "shutting down" flag set through MSL_C_LIB_SetTwlFlag(1), then NNSi_FndWalkHeapBlocks with
- * the callback and the context the teardown returned, and the flag cleared
- * again with MSL_C_LIB_SetTwlFlag(0).  The callback is passed a zero context, which
+ * Reports the blocks of heap `heapId`; nothing is torn down.  The four size
+ * and count queries (GFL_HEAP_GetHeapSize, GetTotalFreeSize,
+ * GetAllocatableSize, GetAllocCountById) feed a debug print compiled out of
+ * the retail build, so their results are dropped.  Then MSL_C_LIB_SetTwlFlag(1),
+ * NNSi_FndWalkHeapBlocks with GFL_HEAP_WalkBlocksCallback over the heap's
+ * handle, and MSL_C_LIB_SetTwlFlag(0).  The callback is passed a zero context, which
  * is why the constant is materialised once in r4 and copied to r2 rather
  * than emitted twice.
  *

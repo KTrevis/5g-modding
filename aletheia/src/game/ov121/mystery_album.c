@@ -39,7 +39,7 @@
  *   KEY_GetTrg 0x020362DC arm
  *   KEY_GetRepeat 0x0203633C arm
  *   MIi_CpuClear32 0x02082A7C arm
- *   GFL_HEAP_GetHeapHeadChecked 0x0203084C arm
+ *   GFL_HEAP_IsHeapValidChecked 0x0203084C arm
  *   BG_SYS_ChangeScrollImmediate 0x02040618 arm
  *   MYSTERY_ALBUM_RequestSetup 0x021DE0AC thumb ov121
  *   d_021DFBB0 0x021DFBB0 data a4
@@ -56,7 +56,7 @@
  *   ARC_UTIL_UploadBgCharFromHandle 0x02049658 arm
  *   ARC_UTIL_UploadBgPaletteFromHandle 0x020498F4 arm
  *   ARC_TOOL_DeleteHandle 0x02049238 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   BMP_MENUWORK_LoadCharAndPltt 0x0201F5BC thumb
  *   POKE_TOOL_GetIconPaletteArcId 0x0201BC3C thumb
  *   CLACT_RegisterPaletteCompressed 0x0204ACEC arm
@@ -205,7 +205,7 @@
  *   MYSTERY_UTIL_SetTaskHandler 0x021DA8B0 thumb ov121
  *   MYSTERY_UTIL_MarkTaskDone 0x021DA8B8 thumb ov121
  *   PRINTSYS_MeasureWidestLine  0x0201D304  thumb  arm9
- *   PRINTSYS_CountLines  0x0201D42C  thumb  arm9
+ *   PRINTSYS_MeasureTextHeight  0x0201D42C  thumb  arm9
  *   _u32_div_f                   0x0209C2B0  arm
  */
 #include "mystery_net_types.h"
@@ -358,8 +358,8 @@ typedef struct MysteryAlbumSlotWork {
     unsigned char pad24[0x60];  /* 0x24 palette arrays (MysteryAlbumUi palFade/palBlack/palImage) */
     unsigned int isMainScreen;  /* 0x84 create kind below 4; MysteryAlbumUi.isMainScreen */
     unsigned int paletteBank;   /* 0x88 input w[5]; MysteryAlbumUi.paletteBank */
-    unsigned int idleAnimId;    /* 0x8C input w[0] & 3; MysteryAlbumUi.idleAnimId */
-    unsigned int introAnimId;   /* 0x90 input w[1] & 3; MysteryAlbumUi.introAnimId */
+    unsigned int frontPriority;    /* 0x8C input w[0] & 3; MysteryAlbumUi.frontPriority */
+    unsigned int backPriority;   /* 0x90 input w[1] & 3; MysteryAlbumUi.backPriority */
     unsigned short frontPlane;  /* 0x94 input w[0]; MysteryAlbumUi.frontPlane */
     unsigned short backPlane;   /* 0x96 input w[1]; MysteryAlbumUi.backPlane */
     unsigned int screenId;      /* 0x98 0 or 1; MysteryAlbumUi.screenId */
@@ -814,7 +814,7 @@ MysteryAlbumWork *MYSTERY_ALBUM_Create(const MysteryAlbumCreateInput *src,u16 he
                 out->slots[j]=MYSTERY_ALBUM_CreateAlbumView((MysteryAlbumCard *)MYSTERY_ALBUM_GetEntryCard(&out->items[j]),out->menuWork,src->gameData,heap);
         }
         MYSTERY_ALBUM_RequestSetup(out->slots[0],0);
-        GFL_HEAP_GetHeapHeadChecked(29);
+        GFL_HEAP_IsHeapValidChecked(29);
     }
     BG_SYS_ChangeScrollImmediate(3,3,0);
     BG_SYS_ChangeScrollImmediate(7,3,0);
@@ -983,8 +983,8 @@ void MYSTERY_ALBUM_Setup(MysteryAlbumWork *p, u16 heap)
     ARC_UTIL_UploadPaletteFromHandleWhole(arc, 5, 0, 480, 32, heap);
     ARC_UTIL_UploadPaletteFromHandleWhole(arc, 5, 4, 480, 32, heap);
     ARC_TOOL_DeleteHandle(arc);
-    BG_SYS_Init(1, 0, 1, 0);
-    BG_SYS_Init(2, 0, 1, 0);
+    BG_SYS_FillTiles(1, 0, 1, 0);
+    BG_SYS_FillTiles(2, 0, 1, 0);
     BMP_MENUWORK_LoadCharAndPltt(0, 1, 13, 0, heap);
     arc = ARC_TOOL_CreateHandle(7, heap);
     p->bgPaletteHandle = CLACT_RegisterPaletteCompressed(arc, POKE_TOOL_GetIconPaletteArcId(), 0, 384, heap);
@@ -1451,7 +1451,7 @@ void MYSTERY_ALBUM_SetupEntry(MysteryAlbumEntry *out,const MysteryAlbumCard *src
         WORDSET_CopyTaggedText(p->wordSet,text,other);
         x=40;
         x-=(s16)(PRINTSYS_MeasureWidestLine(text,p->font,0)/2);
-        y=8-(s16)(PRINTSYS_CountLines(text,p->font)/2);
+        y=8-(s16)(PRINTSYS_MeasureTextHeight(text,p->font)/2);
         PRINTSYS_Print(out->bmp,x,y,text,p->font);
         STRBUF_Delete(text);
         STRBUF_Delete(other);
@@ -2113,8 +2113,8 @@ void *MYSTERY_ALBUM_CreateSlotWork(const MysteryAlbumDesc *p,u16 heap)
     ARC_TOOL_DeleteHandle(arc2);
     MI_CpuFill8(&second,0,8);
     second.x=184;second.y=112;second.bg_priority=p->frontPlane&3;
-    ((MysteryAlbumSlotWork *)out)->idleAnimId=second.bg_priority;
-    ((MysteryAlbumSlotWork *)out)->introAnimId=p->backPlane&3;
+    ((MysteryAlbumSlotWork *)out)->frontPriority=second.bg_priority;
+    ((MysteryAlbumSlotWork *)out)->backPriority=p->backPlane&3;
     ((MysteryAlbumSlotWork *)out)->actorB=CLACT_CreateActor(p->clactUnit,((MysteryAlbumSlotWork *)out)->pokeCharacter,((MysteryAlbumSlotWork *)out)->pokePalette,((MysteryAlbumSlotWork *)out)->pokeCellAnim,&second,((MysteryAlbumSlotWork *)out)->screenId,heap);
     CLACT_SetActorAffineMode(((MysteryAlbumSlotWork *)out)->actorB,2);
     CLACT_SetActorObjMode(((MysteryAlbumSlotWork *)out)->actorB,1);
@@ -2363,7 +2363,7 @@ struct MysteryAlbumView *MYSTERY_ALBUM_CreateAlbumView(MysteryAlbumCard *card, M
                 month = (u8)(w >> 8);
                 day = w;
                 loc = r->isEgg ? r->eggLocation : r->metLocation;
-                SAVE_EVENT_WriteWithDate((struct SaveData *)POKE_TOOL_CastToBoxParam(mon), loc, year - 2000, month, day);
+                SAVE_EVENT_WriteWithDate(POKE_TOOL_CastToBoxParam(mon), loc, year - 2000, month, day);
             }
             POKE_TOOL_RecalcParam(mon);
             res = 0;
@@ -2456,7 +2456,7 @@ void MYSTERY_ALBUM_StepIntro(MysteryAlbum *album)
     else { setBlend=MYSTERY_ALBUM_SetBlendSub; fadeLayer=30; }
     switch(album->introPhase) {
     case 1:
-        CLACT_SetActorBgPriority(ui->cursorActor,ui->introAnimId);
+        CLACT_SetActorBgPriority(ui->cursorActor,ui->backPriority);
         album->introPhase=2;
         break;
     case 2:
@@ -2504,7 +2504,7 @@ void MYSTERY_ALBUM_StepIntro(MysteryAlbum *album)
         break;
     case 7: album->introPhase=8; break;
     case 8:
-        CLACT_SetActorBgPriority(ui->cursorActor,ui->idleAnimId);
+        CLACT_SetActorBgPriority(ui->cursorActor,ui->frontPriority);
         album->introPhase=0;
         break;
     }
@@ -2677,7 +2677,7 @@ void MYSTERY_ALBUM_ResetIntro(MysteryAlbum *album)
     if (MYSTERY_ALBUM_GetEntryKind(album)==1) {
         album->introPhase=0;
         album->introTick=0;
-        CLACT_SetActorBgPriority(album->ui->cursorActor,album->ui->idleAnimId);
+        CLACT_SetActorBgPriority(album->ui->cursorActor,album->ui->frontPriority);
         if (album->ui->isMainScreen) {
             paletteRam=(char *)(CLACT_GetPaletteVramAddress(album->ui->paletteHandle,album->ui->screenId)+HW_OBJ_PLTT);
             setBlend=MYSTERY_ALBUM_SetBlendMain;

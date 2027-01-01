@@ -8,10 +8,15 @@
  * lang:     c99
  * isa:      arm
  * status:   EXACT
- * notes:    CARDi_backup_cache_page_buf is a 256-byte static in card_backup.o .bss with
- *            sh_addralign 32; declaring that alignment settles the r4-r7 colouring.
+ * notes:    Splits a backup stream request into page-buffer, sector or
+ *            subsector chunks and runs one card request per chunk, with a
+ *            verify request after each verify write and a cancel check.
+ *            Matched from the ROM listing. The page buffer is declared
+ *            32-byte aligned, which settles the r4-r7 colouring; both failed
+ *            requests leave the loop with break, which gives the popeq then
+ *            branch shape after the verify request.
  *
- * sdk:      CARDi_RequestStreamCommandCore (libcard.TWL.HYB.a card_backup.o, static)
+ * sdk:      CARDi_RequestStreamCommandCore
  *
  * symbols:
  *   OSi_ReferSymbol  0x02004EB0  arm
@@ -111,7 +116,7 @@ typedef struct CARDiCommon
 #define CARD_REQUEST_MODE_SEND_VERIFY   2
 #define CARD_REQUEST_MODE_SPECIAL       3
 
-#define CARD_STAT_CANCEL                0x40
+#define CARD_FLAG_CANCEL_ASKED          0x40
 #define CARD_RESULT_CANCELED            7
 
 extern const char cardi_backup_assert[22];
@@ -128,43 +133,49 @@ extern BOOL CARDi_Request(CARDiCommon *p, int req_type, int retry_count);
 
 void CARDi_RequestStreamCommandCore(CARDiCommon *p)
 {
-    int req_type = p->req_type;
-    int req_mode = p->req_mode;
-    int retry_count = p->req_retry;
-    u32 size = sizeof(CARDi_backup_cache_page_buf);
+    const int req = p->req_type;
+    const int mode = p->req_mode;
+    const int retry = p->req_retry;
+    u32 chunk = sizeof(CARDi_backup_cache_page_buf);
 
     OSi_ReferSymbol(cardi_backup_assert);
-    if (req_type == CARD_REQ_ERASE_SECTOR_BACKUP)
+    if (req == CARD_REQ_ERASE_SECTOR_BACKUP)
     {
-        size = CARD_GetBackupSectorSize();
+        chunk = CARD_GetBackupSectorSize();
     }
-    else if (req_type == CARD_REQ_ERASE_SUBSECTOR_BACKUP)
+    else if (req == CARD_REQ_ERASE_SUBSECTOR_BACKUP)
     {
-        size = cardi_common.cmd->spec.subsect_size;
+        chunk = cardi_common.cmd->spec.subsect_size;
     }
 
     do
     {
-        const u32 len = (size < p->len) ? size : p->len;
+        u32 n = p->len;
 
-        p->cmd->len = len;
-        if ((p->flag & CARD_STAT_CANCEL) != 0)
+        if (chunk < n)
         {
-            p->flag &= ~CARD_STAT_CANCEL;
-            p->cmd->result = CARD_RESULT_CANCELED;
-            break;
+            n = chunk;
         }
-        switch (req_mode)
+        p->cmd->len = n;
+
+        if (p->flag & CARD_FLAG_CANCEL_ASKED)
+        {
+            p->flag &= ~CARD_FLAG_CANCEL_ASKED;
+            p->cmd->result = CARD_RESULT_CANCELED;
+            return;
+        }
+
+        switch (mode)
         {
         case CARD_REQUEST_MODE_RECV:
-            DC_InvalidateRange(CARDi_backup_cache_page_buf, len);
+            DC_InvalidateRange(CARDi_backup_cache_page_buf, n);
             p->cmd->src = p->src;
             p->cmd->dst = (u32)CARDi_backup_cache_page_buf;
             break;
         case CARD_REQUEST_MODE_SEND:
         case CARD_REQUEST_MODE_SEND_VERIFY:
-            MI_CpuCopy8((const void *)p->src, CARDi_backup_cache_page_buf, len);
-            DC_FlushRange(CARDi_backup_cache_page_buf, len);
+            MI_CpuCopy8((const void *)p->src, CARDi_backup_cache_page_buf, n);
+            DC_FlushRange(CARDi_backup_cache_page_buf, n);
             DC_WaitWriteBufferEmpty();
             p->cmd->src = (u32)CARDi_backup_cache_page_buf;
             p->cmd->dst = p->dst;
@@ -174,23 +185,25 @@ void CARDi_RequestStreamCommandCore(CARDiCommon *p)
             p->cmd->dst = p->dst;
             break;
         }
-        if (!CARDi_Request(p, req_type, retry_count))
+
+        if (!CARDi_Request(p, req, retry))
         {
             break;
         }
-        if (req_mode == CARD_REQUEST_MODE_SEND_VERIFY)
+        if (mode == CARD_REQUEST_MODE_SEND_VERIFY)
         {
             if (!CARDi_Request(p, CARD_REQ_VERIFY_BACKUP, 1))
             {
                 break;
             }
         }
-        else if (req_mode == CARD_REQUEST_MODE_RECV)
+        else if (mode == CARD_REQUEST_MODE_RECV)
         {
-            MI_CpuCopy8(CARDi_backup_cache_page_buf, (void *)p->dst, len);
+            MI_CpuCopy8(CARDi_backup_cache_page_buf, (void *)p->dst, n);
         }
-        p->src += len;
-        p->dst += len;
-        p->len -= len;
-    } while (p->len > 0);
+
+        p->src += n;
+        p->dst += n;
+        p->len -= n;
+    } while (p->len != 0);
 }

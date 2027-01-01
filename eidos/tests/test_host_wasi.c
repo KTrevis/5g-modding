@@ -2,9 +2,12 @@
 #include "host.h"
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-w2c_game g_game;
+HostInst g_game;
+int g_host_moving;
+void host_leave(void) { abort(); }
 struct w2c_wasi__snapshot__preview1 g_wasi;
 struct w2c_eidos g_eidos;
 
@@ -28,8 +31,8 @@ int main(int argc, char **argv)
     unsigned i;
 
     assert(argc == 2);
-    g_game.memory.data = memory;
-    g_game.memory.size = sizeof memory;
+    g_game.w2c_memory.data = memory;
+    g_game.w2c_memory.size = sizeof memory;
     host_wasi_init();
     memcpy(memory + 128, argv[1], strlen(argv[1]));
     assert(w2c_wasi__snapshot__preview1_path_open(&g_wasi, 3, 1,

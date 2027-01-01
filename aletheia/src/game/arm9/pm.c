@@ -53,7 +53,7 @@
  *   g_0215301C     0x0215301C  data  a4
  *   PMi_InsertList 0x0208C6FC  arm
  *   g_02153004     0x02153004  data  a4
- *   PMi_PostSleepCallbackList      0x0215301C  data
+ *   PMi_PreSleepCallbackList      0x0215301C  data
  *   g_02153020                     0x02153020  data
  */
 #define reg_OS_IME (*(vu16 *)REG_IME_ADDR)
@@ -156,7 +156,7 @@ extern PMGenCallbackInfo *g_02732FAC;
 extern u32 g_02153020[4];
 extern int g_0215301C[];
 extern int g_02153004[];
-extern struct PMiGenCallbackInfo *PMi_PostSleepCallbackList;
+extern struct PMiGenCallbackInfo *PMi_PreSleepCallbackList;
 
 void PMi_WaitBusy(void)
 {
@@ -881,30 +881,34 @@ void PMi_InsertList(PMGenCallbackInfo **listp, PMGenCallbackInfo *info, int prio
 }
 
 /*
- * sdk:      PMi_DeleteList (libspi.TWL.HYB.a pm.o)
+ * sdk:      PMi_DeleteList
+ *
+ * Unlinks one callback entry from a power callback list with interrupts
+ * off. Written from the ROM listing.
  */
 void PMi_DeleteList(PMGenCallbackInfo **listp, PMGenCallbackInfo *info)
 {
-    PMGenCallbackInfo *pre;
-    PMGenCallbackInfo *p;
-    unsigned long intr;
+    OSIntrMode intr;
+    PMGenCallbackInfo *cur;
+    PMGenCallbackInfo *prev;
 
-    if (!listp) {
+    if (listp == 0) {
         return;
     }
     intr = OS_DisableInterrupts();
-    pre = p = *listp;
-    while (p) {
-        if (p == info) {
-            if (p == pre) {
-                *listp = p->next;
+    cur = *listp;
+    prev = cur;
+    while (cur != 0) {
+        if (cur == info) {
+            if (cur == prev) {
+                *listp = cur->next;
             } else {
-                pre->next = p->next;
+                prev->next = cur->next;
             }
             break;
         }
-        pre = p;
-        p = p->next;
+        prev = cur;
+        cur = cur->next;
     }
     OS_RestoreInterrupts(intr);
 }
@@ -921,7 +925,7 @@ void PMi_ExecuteList(PMGenCallbackInfo *listp)
 }
 
 /*
- * note:     spi/ARM9/pm.o PM_PrependPostSleepCallback.
+ * note:     spi/ARM9/pm.o PM_PrependPreSleepCallback.
  */
 void PM_PrependPreSleepCallback(void *info)
 {
@@ -929,9 +933,9 @@ void PM_PrependPreSleepCallback(void *info)
 }
 
 /*
- * note:     spi/ARM9/pm.o PM_AppendPostSleepCallback.  Pool word is 0x02153004
- *           (distinct from PM_PrependPostSleepCallback's 0x0215301C); libmatch
- *           may have swapped the two list names.
+ * note:     spi/ARM9/pm.o PM_AppendPostSleepCallback.  Pool word is 0x02153004,
+ *           postSleepCallbackList (run after sleep), not the pre-sleep list at
+ *           0x0215301C that PM_PrependPreSleepCallback uses.
  */
 void PM_AppendPostSleepCallback(void *info)
 {
@@ -939,11 +943,11 @@ void PM_AppendPostSleepCallback(void *info)
 }
 
 /*
- * sdk:      PMi_InsertPostSleepCallbackEx (libspi.TWL.HYB.a pm.o)
+ * sdk:      PMi_InsertPreSleepCallbackEx (libspi.TWL.HYB.a pm.o)
  */
 void PMi_InsertPreSleepCallbackEx(struct PMiGenCallbackInfo *info, int priority)
 {
-    PMi_InsertList(&PMi_PostSleepCallbackList, info, priority, 0);
+    PMi_InsertList(&PMi_PreSleepCallbackList, info, priority, 0);
 }
 
 void PM_DeletePreSleepCallback(PMGenCallbackInfo *info)

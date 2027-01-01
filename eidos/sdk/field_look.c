@@ -435,6 +435,31 @@ static int glow_add(G3dLook *k, const TexRule *r)
     return (int)k->n_glows++;
 }
 
+/* The same camera-facing normal for the field and the lighting preview. */
+static float surface_normal(float n[3], float v[4][3], u32 count, const float eye[3], const float mid[3])
+{
+    float a[3], b[3], area, facing = 0.0f;
+    int j;
+
+    for (j = 0; j < 3; j++) {
+        /* A quad's diagonals also work when two corners coincide. */
+        a[j] = v[2][j] - v[0][j];
+        b[j] = v[count - 1][j] - v[1][j];
+    }
+    cross(a, b, n);
+    area = 0.5f * sqrtf(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+    norm(n);
+    for (j = 0; j < 3; j++) {
+        facing += n[j] * (eye[j] - mid[j]);
+    }
+    if (facing < 0.0f) {
+        for (j = 0; j < 3; j++) {
+            n[j] = -n[j];
+        }
+    }
+    return area;
+}
+
 static void polygons(G3dSnapshot *s, const EidosFieldCam *cam, u32 now)
 {
     G3dLook *k = &s->look;
@@ -459,7 +484,7 @@ static void polygons(G3dSnapshot *s, const EidosFieldCam *cam, u32 now)
         const G3dPoly *p = &s->polys[i];
         LookPoly *o = &L.polys[i];
         const u32 c = p->count;
-        float v[4][3], a[3], b[3], mid[3] = { 0.0f, 0.0f, 0.0f }, l, facing = 0.0f, wlo, whi;
+        float v[4][3], mid[3] = { 0.0f, 0.0f, 0.0f }, l, wlo, whi;
         s32 rule;
         int code = 0;
 
@@ -494,22 +519,7 @@ static void polygons(G3dSnapshot *s, const EidosFieldCam *cam, u32 now)
             L.spheres[i][3] = d > L.spheres[i][3] ? d : L.spheres[i][3];
         }
         L.spheres[i][3] = sqrtf(L.spheres[i][3]);
-        for (j = 0; j < 3; j++) {
-            /* (a quad's diagonals: right when two corners are one, too) */
-            a[j] = v[2][j] - v[0][j];
-            b[j] = (c == 4u ? v[3][j] : v[2][j]) - v[1][j];
-        }
-        cross(a, b, o->n);
-        l = 0.5f * sqrtf(o->n[0] * o->n[0] + o->n[1] * o->n[1] + o->n[2] * o->n[2]);
-        norm(o->n);
-        for (j = 0; j < 3; j++) {
-            facing += o->n[j] * (k->eye[j] - mid[j]);
-        }
-        if (facing < 0.0f) {
-            for (j = 0; j < 3; j++) {
-                o->n[j] = -o->n[j];
-            }
-        }
+        l = surface_normal(o->n, v, c, k->eye, mid);
         /* a picture that always faces the camera has all its corners at one depth */
         if (c == 4u && whi - wlo < 0.5f * 4096.0f && fabsf(v[2][0] - v[0][0]) < SPRITE_MAX &&
             fabsf(v[2][1] - v[0][1]) > 4.0f) {
@@ -681,17 +691,16 @@ static void battle_lamps(const G3dLook *k, const BmapScene *sc, u32 now)
 /* A battle on the real map has the light of the place it is fought in.  Its map is another mesh, scaled and turned
  * under the battle's camera: that camera is given in the field's own coordinates, so the sun's patches, the lamps the
  * field found and the mist lie where they do there.  The renderer lights the finished picture from its depth. */
-static void battle(G3dSnapshot *s, u32 now)
+static int battle_camera(G3dSnapshot *s, s32 kx, s32 ky)
 {
     G3dLook *k = &s->look;
     const G3dBackdrop *b = &s->backdrop;
     const BmapScene *sc = (const BmapScene *)b->scene;
     float up[3], at[3];
-    s32 kx, ky;
     u32 i, j;
 
     if (sc == NULL || sc->place_k <= 0.0f || b->fovy_sin <= 0.0f || b->aspect <= 0.0f) {
-        return;
+        return 0;
     }
     {
         /* place.c place_vertices, the other way */
@@ -725,9 +734,23 @@ static void battle(G3dSnapshot *s, u32 now)
     cross(k->fwd, up, k->right);
     norm(k->right);
     cross(k->right, k->fwd, k->up);
-    g3d_hw_view_scale(&kx, &ky);
     k->py = b->fovy_cos / b->fovy_sin * (float)ky / 4096.0f;
     k->px = b->fovy_cos / b->fovy_sin / b->aspect * (float)kx / 4096.0f;
+    return 1;
+}
+
+static void battle(G3dSnapshot *s, u32 now)
+{
+    G3dLook *k = &s->look;
+    const G3dBackdrop *b = &s->backdrop;
+    const BmapScene *sc = (const BmapScene *)b->scene;
+    s32 kx, ky;
+    u32 i;
+
+    g3d_hw_view_scale(&kx, &ky);
+    if (!battle_camera(s, kx, ky)) {
+        return;
+    }
     k->time = (float)(now % 360000u) / 60.0f;
     memcpy(k->light, L.light, sizeof k->light);
     params(&k->p, now);
@@ -762,6 +785,90 @@ static void battle(G3dSnapshot *s, u32 now)
         l->halo = 0.0f;
     }
     k->battle = 1;
+}
+
+/* The title can run before any campaign has supplied a look. Use fixed
+ * samples with the preview's moving sun. The picture thread owns
+ * the snapshot and its surfaces and never changes the live map's lights. */
+void eidos_look_picture(G3dSnapshot *s, LookPoly *surfaces, float hour)
+{
+    static const LookParams daylight = {
+        .sunDir = { -0.516f, 0.719f, -0.465f }, .sunColor = { 0.95f, 0.78f, 0.53f },
+        .shadow = { 0.88f }, .shadowSoft = { 2.2f }, .relief = { 0.55f },
+        .skyColor = { 0.35f, 0.43f, 0.62f }, .groundColor = { 0.29f, 0.25f, 0.15f }, .tint = { 0.7f },
+        .cookie = { 0.42f }, .cookieSize = { 300.0f }, .cookieSpeed = { 0.05f },
+        .fogColor = { 0.48f, 0.65f, 0.9f }, .fogDensity = { 0.012f },
+        .shafts = { 0.05f }, .rim = { 0.5f }, .bloom = { 0.5f }, .bloomThreshold = { 0.8f },
+        .focusBlur = { 13.0f }, .focusNear = { 3.5f }, .focusFar = { 5.0f }, .occlusion = { 0.9f },
+        .exposure = { 1.08f }, .contrast = { 1.1f }, .saturation = { 1.12f },
+        .gain = { 1.03f, 1.0f, 0.96f }, .lift = { 0.0f, 0.006f, 0.02f }, .vignette = { 0.3f }, .water = { 1.0f }
+    };
+    G3dLook *k = &s->look;
+    u32 i, j;
+
+    k->p = daylight;
+    k->time = hour;
+    k->light[0] = k->light[1] = k->light[2] = 1.0f;
+    if (s->backdrop.valid) {
+        if (!battle_camera(s, 4096, 4096)) {
+            return;
+        }
+        k->battle = 1;
+        if (hour >= 20.0f) {
+            /* The Glow sample uses the outdoor night colours and bloom. */
+            k->p.sunColor[0] = 0.43f;
+            k->p.sunColor[1] = 0.53f;
+            k->p.sunColor[2] = 0.8f;
+            k->p.skyColor[0] = 0.24f;
+            k->p.skyColor[1] = 0.30f;
+            k->p.groundColor[0] = 0.07f;
+            k->p.groundColor[1] = 0.09f;
+            k->p.groundColor[2] = 0.20f;
+            k->p.tint[0] = 0.2f;
+            k->p.bloom[0] = 0.9f;
+            k->p.bloomThreshold[0] = 0.7f;
+            k->p.shafts[0] = 0.03f;
+        }
+        if (s->sun.valid) {
+            for (i = 0; i < 3; i++) {
+                k->p.sunDir[i] = 0.0f;
+                for (j = 0; j < 3; j++) {
+                    k->p.sunDir[i] += k->to_map[i][j] * s->sun.dir[j];
+                }
+            }
+        }
+    } else {
+        /* The beach preview has nearly white sand. Keep the texture visible
+         * throughout the sweep without changing the campaign's exposure. */
+        k->p.exposure[0] = 0.77f;
+        k->p.bloom[0] = 0.18f;
+        k->p.bloomThreshold[0] = 1.1f;
+        k->p.shafts[0] = 0.012f;
+        if (s->sun.valid) {
+            memcpy(k->p.sunDir, s->sun.dir, sizeof k->p.sunDir);
+        }
+        if (!k->on && surfaces != NULL) {
+            for (i = 0; i < s->n_polys; i++) {
+                const G3dPoly *p = &s->polys[i];
+                float v[4][3];
+
+                if (p->count < 3 || p->count > 4) {
+                    continue;
+                }
+                for (j = 0; j < p->count; j++) {
+                    place(k, &s->verts[s->idx[p->first + j]], v[j]);
+                }
+                (void)surface_normal(surfaces[i].n, v, p->count, k->eye, v[0]);
+                if ((p->tag & G3D_TAG_KIND) == G3D_TAG_BOARD) {
+                    surfaces[i].code = LOOK_SPRITE;
+                }
+            }
+            k->polys = surfaces;
+            k->on = 1;
+        }
+    }
+    norm(k->p.sunDir);
+    s->sun.valid = 0;   /* HD-2D draws its own shadows. */
 }
 
 /* hw3d.h g3d_hw_set_look_hook */

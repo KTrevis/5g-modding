@@ -21,7 +21,7 @@
  *   FS_FindArchive                   0x02077EB8  arm
  *   FS_OpenFileDirect                0x02078964  arm
  *   MI_CpuCopy8                      0x02082D44  arm
- *   CARDi_GetRomCacheBuffer            0x020773D0  arm
+ *   CARDi_GetOwnSignature            0x020773D0  arm
  *   MBi_InitCache                    0x021F636C  arm
  *   MBi_AttachCacheBuffer            0x021F6380  arm
  *   FS_GetFileImageTop               0x0207A7BC  arm
@@ -226,7 +226,7 @@ int MB_ReadSegment(FSFile *file, void *buf, u32 len)
 
         if (rest >= 0x88) {
             if (is_own_binary) {
-                MI_CpuCopy8(CARDi_GetRomCacheBuffer(), dst, 0x88);
+                MI_CpuCopy8(CARDi_GetOwnSignature(), dst, 0x88);
             } else {
                 FS_SeekFile(file, bak_pos + own_size, 0);
                 FS_ReadFile(file, dst, 0x88);
@@ -471,51 +471,53 @@ void MBi_MakeDownloadFileInfo(MbDownloadFileInfoHeader *mbdlFileInfop, const voi
     MI_CpuCopy8((const char *)buf + 0x160, (char *)mbdlFileInfop + 0x3c, 0x88);
 }
 
+/*
+ * sdk:      MBi_SetSegmentInfo
+ *
+ * Fills one segment record from the ROM header and stops the system on a
+ * range the child cannot load. Decompiled from the ROM listing.
+ */
 void MBi_SetSegmentInfo(const RomHeader *hdr, SegType *list, MbSegmentInfo *seg, u32 *child_recv)
 {
-    const RomRegion *romRegp;
-
     switch (*list) {
     case SEG_A:
-        romRegp = &hdr->main;
-        if (romRegp->ram_address >= 0x2000000 && romRegp->ram_address < 0x22C0000
-            && (romRegp->ram_address + romRegp->size) <= 0x22C0000) {
-            seg->size = romRegp->size;
-            seg->load_addr = romRegp->ram_address;
-            seg->recv_addr = seg->load_addr;
+        if (hdr->main.ram_address >= 0x02000000 && hdr->main.ram_address < 0x022C0000 &&
+            hdr->main.ram_address + hdr->main.size <= 0x022C0000) {
+            seg->size = hdr->main.size;
+            seg->recv_addr = seg->load_addr = hdr->main.ram_address;
             seg->target = 0;
         } else {
             OS_Terminate();
         }
         break;
     case SEG_B: {
-        int reload_flag;
-        int error_flag;
-        u32 load_last_addr;
-
-        reload_flag = error_flag = 0;
-        romRegp = &hdr->sub;
-        load_last_addr = romRegp->ram_address + romRegp->size;
-        if (romRegp->ram_address >= 0x2000000 && romRegp->ram_address < 0x23FE800) {
-            if (load_last_addr <= 0x2300000) {
-            } else if (load_last_addr < 0x23FE800 && romRegp->size <= 0x40000) {
-                reload_flag = 1;
+        int reload;
+        int bad;
+        u32 end;
+        reload = bad = 0;
+        end = hdr->sub.ram_address + hdr->sub.size;
+        if (hdr->sub.ram_address >= 0x02000000 && hdr->sub.ram_address < 0x023FE800) {
+            if (end <= 0x02300000) {
+            } else if (end < 0x023FE800 && hdr->sub.size <= 0x40000) {
+                reload = 1;
             } else {
-                error_flag = 1;
+                bad = 1;
             }
-        } else if (romRegp->ram_address >= 0x3040000 && romRegp->ram_address < 0x3057000) {
-            if (load_last_addr <= 0x3057000)
-                reload_flag = 1;
-            else
-                error_flag = 1;
+        } else if (hdr->sub.ram_address >= 0x03040000 && hdr->sub.ram_address < 0x03057000) {
+            if (end <= 0x03057000) {
+                reload = 1;
+            } else {
+                bad = 1;
+            }
         } else {
-            error_flag = 1;
+            bad = 1;
         }
-        if (error_flag == 1)
+        if (bad == 1) {
             OS_Terminate();
-        seg->size = romRegp->size;
-        seg->load_addr = romRegp->ram_address;
-        if (!reload_flag) {
+        }
+        seg->size = hdr->sub.size;
+        seg->load_addr = hdr->sub.ram_address;
+        if (!reload) {
             seg->recv_addr = seg->load_addr;
         } else {
             seg->recv_addr = *child_recv;
@@ -526,53 +528,45 @@ void MBi_SetSegmentInfo(const RomHeader *hdr, SegType *list, MbSegmentInfo *seg,
     }
     case SEG_C:
         seg->size = 0x160;
-        seg->load_addr = 0x27FFE00;
-        seg->recv_addr = seg->load_addr;
+        seg->recv_addr = seg->load_addr = 0x027FFE00;
         seg->target = 0;
         break;
     }
 }
 
+/*
+ * sdk:      MBi_MakeBlockInfoTable
+ *
+ * Fills the block table of a download file: segment start offsets, the
+ * first block of each segment and the total block count. Decompiled from
+ * the ROM listing.
+ */
 BOOL MBi_MakeBlockInfoTable(MB_BlockInfoTable *table, MbDownloadFileInfoHeader *mdfi)
 {
-    u16 *seg_headB = table->seg_head_blockno;
-    u32 *seg_src = table->seg_src_offset;
+    u16 *head = table->seg_head_blockno;
     u8 i;
-    u32 src_ofs = 0;
+    u32 offset = 0;
 
-    if (!mdfi)
+    if (mdfi == 0)
         return 0;
 
-    for (i = 0; i < MB_DL_SEGMENT_NUM; ++i)
-    {
-        MbSegmentInfo *si = MBi_GetSegmentInfo(mdfi, i);
-        seg_src[i] = src_ofs;
-        src_ofs += si->size;
+    for (i = 0; i < MB_DL_SEGMENT_NUM; i++) {
+        table->seg_src_offset[i] = offset;
+        offset += MBi_GetSegmentInfo(mdfi, i)->size;
     }
 
-    seg_headB[0] = 0;
+    head[0] = 0;
+    for (i = 0; i < MB_DL_SEGMENT_NUM; i++) {
+        MbSegmentInfo *seg = MBi_GetSegmentInfo(mdfi, i);
+        u16 next = head[i] + (u16)((seg->size + MBC_BLOCK_SIZE_MAX - 1) / MBC_BLOCK_SIZE_MAX);
 
-    for (i = 0; i < MB_DL_SEGMENT_NUM; ++i)
-    {
-        MbSegmentInfo *si = MBi_GetSegmentInfo(mdfi, i);
-        u16 next_block_head =
-            (u16)(seg_headB[i] + (u16)((si->size + MBC_BLOCK_SIZE_MAX - 1) / MBC_BLOCK_SIZE_MAX));
-
-        if (!IsAbleToLoad(i, si->load_addr, si->size))
-        {
+        if (!IsAbleToLoad(i, seg->load_addr, seg->size))
             return 0;
-        }
-
         if (i < MB_DL_SEGMENT_NUM - 1)
-        {
-            seg_headB[i + 1] = next_block_head;
-        }
+            head[i + 1] = next;
         else
-        {
-            table->block_num = next_block_head;
-        }
+            table->block_num = next;
     }
-
     return 1;
 }
 

@@ -1,8 +1,18 @@
 # The look of the field
 
-A mod can light the 3D field: a sun with cast shadows, lamps, glowing textures, mist, light shafts, depth of
-field, bloom and colours. The game's own polygons, textures and baked light stay what they are. The player
-chooses between them in the settings: **Display > Lighting**, *Original* or *HD-2D* (the default).
+Choose **Original** or **HD-2D** at first launch or under **Display > Lighting**.
+Original keeps the game's baked lighting and painted shadows. HD-2D is the default.
+It lets a mod add cast shadows, lamps, glowing textures, mist, light shafts, depth of
+field, bloom and colours. Both modes keep the ground shadows under battle sprites.
+Changing lighting leaves the frame rate and VSync settings alone.
+
+The profile keeps its existing `look = original` or `look = hd-2d` value.
+The old `shadows = sharp` and `shadows = soft` settings cannot start a second shadow pass.
+
+On supported outdoor battle sprites, **Glow** lights the Pokémon carrying a flame
+or lamp. It is most visible at night. The [sprite data](sprite-shading.md) covers
+Unova species. Bloom depends on the brightness of the image and the campaign's
+`bloom` and `bloomThreshold` values. Glow adds no light source to the ground.
 
 Kanto's looks are in `mods/kanto/systems/field/ambiances.lua`. The Lua library is `mods/visual-effects/look.lua`, described
 in [its README](../../mods/visual-effects/README.md).
@@ -40,17 +50,24 @@ in [its README](../../mods/visual-effects/README.md).
 
 ## Size and speed
 
-The opaque polygons are drawn twice: first their depth alone (`eidos_look_depth`), then lit, so that only what is
-seen is lit. In a cave this is most of the work saved, and the picture is the same to the pixel. The air and the
-depth of field are worked out at a quarter of the window's size.
+The renderer draws depth before lighting opaque polygons. Consecutive solid surfaces
+can share a depth draw even when they have different textures. Cut-outs such as
+leaves still use the original alpha test. HD-2D has its own shadow map and skips
+the field's extra preparation for the other shadow renderer.
 
 On desktop, the field renders at 0.75, 1, 1.25, 1.5 or 2 times the window dimensions.
-It starts at 1. The aim is 90 frames a second with the pacing off (`EIDOS_NOWAIT=1 EIDOS_FPS=1`), so 60 keeps
-a margin. Measure that way: a paced GPU slows its clock and its times mean little.
-`eidos_look_time` measures the GPU's time and the time between frames. When frames come late with a busy GPU,
-or the GPU takes over 12.5 ms, twice in a row, the size goes one step down until the game restarts. Under
-4.5 ms it goes back up, never to a size found slow. `EIDOS_LOOK_LOG=1` prints them, `EIDOS_LOOK_SIZE` keeps a
-size.
+It starts at 1, or 2 for a small window of at most 1.1 million pixels. The
+budget tracks the selected frame rate, from 16.67 ms at 60 Hz to 8.33 ms at
+120 Hz. The GPU timer covers only the 3D pass. The renderer also checks the
+interval between frames. Above 60 Hz it tries 1.25 when native drawing
+uses less than 55% of the budget and the frame interval is within 10% of
+the target. It reduces supersampling first. The 0.75 fallback still uses
+the original 60 Hz thresholds. The UI keeps its full resolution.
+
+The renderer ignores late measurements from other sizes and resets its
+decisions after a resize or rate change. `EIDOS_LOOK_LOG=1` prints the timings
+and current size. `EIDOS_LOOK_SIZE` pins a size for comparisons. On macOS
+the desktop host enables multithreaded OpenGL when the driver supports it.
 
 Battles are measured apart and have a size of their own. The first one starts no higher than the field's.
 A battle drawn smaller takes one sample a pixel. In fast forward at 2x to 4x, a slow picture is caught up by
@@ -87,3 +104,73 @@ Run with `EIDOS_LOOK_DUMP=<folder>` and visit a place that has a look, or start 
 `look.texture`.
 
 `EIDOS_LOOK=0` leaves the look out for the run, whatever the setting says.
+
+## Test HD-2D lighting
+
+CTest's `test_look` checks the Lua/C parameter layout and shader macro collisions.
+It does not run the GPU. For a desktop smoke test, prepare the local game assets
+and demo save and run this from the repository root.
+
+```sh
+uv run eidos/tests/test_look_render.py
+```
+
+The test uses nine hidden, single-screen sessions. The first checks the initial
+chooser, both Pokémon's shadows, Glow on Litwick and the saved choice.
+The other sessions set the same `look` option, check `LookShown()`, the in-game
+clock and the shader log. They compare Original and HD-2D in a city, a forest,
+a house, on the piers and in Oak's lab at
+noon and at 23:00. It checks the colour of both Pokédex lids, the light on
+the lab window frame and the change in outdoor light at night. Two sessions load
+the Pallet Town battle environment directly from the demo save. The command
+camera sees a glowing window after dark, even if the field has never used
+HD-2D. This checks the renderer without starting a fight. Two forest sessions
+verify that the legacy Soft override skips the classic shadow pass and that
+the explicit Sharp test override still activates it.
+
+## Measure performance in Kanto
+
+Prepare the local game assets and the zone 391 demo save. Run one benchmark at
+a time. Each process uses a disposable profile with the same campaign, clock,
+route and single-screen window. The player walks in Pallet Town. The other
+stops sample the lab, Saffron City, Viridian Forest and the water on Route 12.
+
+```sh
+python3 eidos/tests/bench_kanto.py --rate display --output display.json
+python3 eidos/tests/bench_kanto.py --rate display --look original --output original.json
+python3 eidos/tests/bench_kanto.py --rate display --look original --shadows sharp --output sharp-shadows.json
+python3 eidos/tests/bench_kanto.py --rate 120 --uncapped --output throughput.json
+python3 eidos/tests/bench_kanto.py --game /path/to/eidos --rate 60 --scale 100 --uncapped
+```
+
+The default is `--look hd-2d`. Use `--look original` to disable HD-2D. The
+benchmark waits for `Mod.Game.LookShown()` to match and checks it on every
+sampled tick. Original lighting defaults to the game's painted shadows.
+Soft shadows are intentionally disabled because of their cost on large maps.
+The diagnostic override `--shadows sharp` measures dynamic outdoor shadows
+with original lighting. It is only available to tests.
+The benchmark leaves the player's settings intact.
+
+By default the window is 1024 × 576 points. On a 2× display this gives a
+2048 × 1152 framebuffer. `--scale` controls the HD-2D pass. `--resolution`
+controls the DS 3D scale. The full-screen world follows the window.
+
+Use the first command for paced presentation intervals. Use `--uncapped`
+to measure available throughput. It removes waiting and disables VSync in
+the temporary profile before startup. Use `--no-vsync` alone to keep the
+game clock paced. To compare throughput with 0.3.0, use `--rate 60 --uncapped`
+on both builds. For HD-2D, also set `--scale 100` on both. For original
+lighting, use `--look original` on both. Use `--shadows original` to pin the
+shadow style on older 0.3.1 builds that defaulted to Soft.
+The 0.3.0 field has one presentation per tick.
+At 120 Hz, 0.3.1 requests two and can skip a late picture. Simulation ticks,
+the displayed frame rate and uncapped throughput therefore differ.
+
+The host records intervals between returns from window swaps. A driver may
+queue frames, so these numbers measure the application's output, not the
+physical panel. Use `--engine-profile phases.json` for the engine's per-tick
+timings in JSON and CSV, including startup and travel between stops.
+The benchmark discards the first quarter of each stop and reports frames per
+elapsed second and the 95th percentile of the remaining intervals. Older hosts
+without `EIDOS_FPS=trace` only support a throughput estimate from complete
+groups of 120 presentations.

@@ -37,7 +37,7 @@
  *   GFL_USE_CancelChangeAndPlayBgm 0x02005D90 thumb
  *   BG_SYS_ClearGraphicsMemory 0x0204335C arm
  *   BG_SYS_SetLcdSwap 0x0204363C arm
- *   BG_SYS_ResetSubDisplay 0x0204361C arm
+ *   BG_SYS_DispOn 0x0204361C arm
  *   BG_SYS_SetVramBanks 0x020433E0 arm
  *   GFL_USE_AddMainTask 0x020056A0 thumb
  *   IRC_COMPATIBLE_MENU_VramBankConfig 0x021B8B2C data a4
@@ -63,7 +63,7 @@
  *   BMP_WIN_GetWidth 0x02045738 arm
  *   BMP_WIN_GetHeight 0x02045740 arm
  *   PRINTSYS_MeasureWidestLine 0x0201D304 thumb
- *   PRINTSYS_CountLines 0x0201D42C thumb
+ *   PRINTSYS_MeasureTextHeight 0x0201D42C thumb
  *   PRINTSYS_QUE_Clear 0x0201C6EC thumb
  *   PRINTSYS_PrintQueColor 0x0201C724 thumb
  *   IRC_APPBAR_GetResult 0x021B7250 thumb ov101
@@ -151,7 +151,7 @@
  *   WORDSET_CreateDefault  0x0201EC64  thumb  arm9
  *   BG_SYS_Create  0x0203F8F4  arm  arm9
  *   BG_SYS_InitBgLayer  0x0203FCA0  arm  arm9
- *   BG_SYS_Init  0x02040C14  arm  arm9
+ *   BG_SYS_FillTiles  0x02040C14  arm  arm9
  *   GF_FONT_InitTextColor  0x0201DD60  thumb  arm9
  *   BG_SYS_SetGraphicsMode  0x0203FC28  arm  arm9
  *   BG_SYS_FreeSlot  0x020414AC  arm  arm9
@@ -533,7 +533,7 @@ void IRC_COMPATIBLE_MENU_InitDisplay(IrcMenuWork *work, u16 heapId)
     REG_DB_DISPCNT &= ~0xe000;
     BG_SYS_ClearGraphicsMemory(0);
     BG_SYS_SetLcdSwap(0);
-    BG_SYS_ResetSubDisplay();
+    BG_SYS_DispOn();
     BG_SYS_SetVramBanks((struct DispVram *)IRC_COMPATIBLE_MENU_VramBankConfig);
     IRC_COMPATIBLE_MENU_InitSprites(&work->sprites, IRC_COMPATIBLE_MENU_VramBankConfig, heapId);
     work->vblankTask = GFL_USE_AddMainTask(IRC_COMPATIBLE_MENU_VBlankTask, work, 0);
@@ -586,7 +586,7 @@ void IRC_COMPATIBLE_MENU_InitBackgrounds(IrcBgSetup *bg, u16 heapId)
     ARC_UTIL_UploadBgPaletteFromHandle(arc, 4, 6, 0, 0, 0, heapId);
     ARC_UTIL_UploadBgPaletteFromHandle(arc, 44, 4, 0, 0, 0, heapId);
     ARC_UTIL_UploadBgPaletteFromHandle(arc, 43, 2, 0, 0, 0, heapId);
-    BG_SYS_Init(5, 0, 1, 0);
+    BG_SYS_FillTiles(5, 0, 1, 0);
     bg->charRange = ARC_UTIL_RegisterObjCharFromHandle(arc, 49, 5, 0, 0, heapId);
     ARC_TOOL_DeleteHandle(arc);
     bg->vblankTask = GFL_USE_AddMainTask(IRC_COMPATIBLE_MENU_BackgroundVBlank, bg, 0);
@@ -790,7 +790,7 @@ void IRC_COMPATIBLE_MENU_PrintMessageCentered(IrcWindow *win, IrcTextSystem *tex
     x = BMP_WIN_GetWidth(win->bmpWin) * 4;
     y = BMP_WIN_GetHeight(win->bmpWin) * 4;
     x -= (u16)(PRINTSYS_MeasureWidestLine(win->strBuf, font, 0) >> 1);
-    y -= (u16)(PRINTSYS_CountLines(win->strBuf, font) >> 1);
+    y -= (u16)(PRINTSYS_MeasureTextHeight(win->strBuf, font) >> 1);
     PRINTSYS_QUE_Clear(printQueue);
     PRINTSYS_PrintQueColor(printQueue, BMP_WIN_GetBmp(win->printWin), (s16)x, (s16)y, win->strBuf, font, 0x3dc1);
     win->printPending = 1;
@@ -1006,7 +1006,7 @@ void IRC_COMPATIBLE_MENU_InitButtons(IrcButtons *buttons, int bgLayer, const Irc
         label = MSGDATA_AllocString(IRC_COMPATIBLE_MENU_TextGetMsgData(text), rows[i].msgId);
         GF_FONT_SetTextColor(15, 14, 4);
         width = PRINTSYS_MeasureWidestLine(label, IRC_COMPATIBLE_MENU_TextGetFont(text), 0);
-        height = PRINTSYS_CountLines(label, IRC_COMPATIBLE_MENU_TextGetFont(text));
+        height = PRINTSYS_MeasureTextHeight(label, IRC_COMPATIBLE_MENU_TextGetFont(text));
         bmp = BMP_WIN_GetBmp(buttons->windows[i]);
         PRINTSYS_Print(bmp, (s16)((row->width - 8) * 4 - (width >> 1)), (row->height - 2) * 4 - (height >> 1), label, IRC_COMPATIBLE_MENU_TextGetFont(text));
         STRBUF_Delete(label);

@@ -1,7 +1,7 @@
 /*
  * file:     msl_crt.c
  * unit:     yes
- * function: MSL_C_LIB_EmptyStub, MSL_C_LIB_TwlCall1, MSL_C_LIB_TwlCall3, MSL_C_LIB_TwlCall2, MSL_C_LIB_TwlCall5, MSL_C_LIB_SetTwlFlag, MSL_C_LIB_LockRegisterDestructor, nan, MSL_C_LIB_AllocAllFromHeap, MSL_C_LIB_FreeToHeap, MSL_C_LIB_PrependResourceSet, MSL_C_LIB_AllocFromHeap, CRT_Free, MSL_C_LIB_ReallocResource, MSL_C_LIB_Calloc, MSL_C_LIB_FlushAllGated, MSL_C_LIB_FlushAll, abs, MSL_C_LIB_NopBufferHookA, MSL_C_LIB_NopBufferHookB
+ * function: MSL_C_LIB_EmptyStub, MSL_C_LIB_TwlCall1, MSL_C_LIB_TwlCall3, MSL_C_LIB_TwlCall2, MSL_C_LIB_TwlCall5, MSL_C_LIB_SetTwlFlag, MSL_C_LIB_LockRegisterDestructor, nan, MSL_C_LIB_AllocAllFromHeap, MSL_C_LIB_FreeToHeap, MSL_C_LIB_GetHeapBlockSize, MSL_C_LIB_AllocFromHeap, CRT_Free, MSL_C_LIB_ReallocResource, MSL_C_LIB_Calloc, MSL_C_LIB_FlushAllGated, MSL_C_LIB_FlushAll, abs, MSL_C_LIB_NopBufferHookA, MSL_C_LIB_NopBufferHookB
  * address:  0x020911D4
  * region:   arm9
  * compiler: dsi/1.2
@@ -24,7 +24,7 @@
  *   OS_TryLockMutex  0x020860D0  arm
  *   OS_UnlockMutex  0x02086078  arm
  *   MSL_CONSOLE_IO_RegisterDestructor  0x0209D728  arm
- *   gMslRefToken  0x02150FEC  data
+ *   OSi_ThreadInfo  0x02150FEC  data
  *   g_02153B8C  0x02153B8C  data
  *   g_02153BB0  0x02153BB0  data
  *   gMslMutexTable  0x02153BD4  data
@@ -82,7 +82,7 @@ void *MSL_C_LIB_AllocAllFromHeap(u32 size);
 
 void MSL_C_LIB_FreeToHeap(void *ptr);
 
-u32 MSL_C_LIB_PrependResourceSet(void *resSet);
+u32 MSL_C_LIB_GetHeapBlockSize(void *resSet);
 
 void *MSL_C_LIB_AllocFromHeap(u32 size);
 
@@ -109,7 +109,7 @@ void MSL_C_LIB_NopBufferHookB(void *a, void *b);
 
 extern u8 gMslTwlFlag;
 
-extern struct MslRefBlock gMslRefToken;
+extern OSThreadInfo OSi_ThreadInfo;
 
 extern u32 g_02153B8C;
 
@@ -226,7 +226,7 @@ void MSL_C_LIB_SetTwlFlag(int x)
  *     +0010 OS_TryLockMutex [label x20]   +0070 OS_LockMutex [label x25]
  *     +0090 MSL_CONSOLE_IO_RegisterDestructor [UNRESOLVED - no witness outside this range]
  *     +00B0 OS_UnlockMutex [label x25]
- *     +00BC gMslMutexTable [literal x15]    +00C0 gMslRefToken [literal x60]
+ *     +00BC gMslMutexTable [literal x15]    +00C0 OSi_ThreadInfo [literal x60]
  *     +00C4 g_02153B8C [literal x15]    +00C8 g_02153BB0 [literal x15]
  *   every concrete byte right, no wildcard byte is inside a branch opcode.
  */
@@ -235,13 +235,13 @@ u32 MSL_C_LIB_LockRegisterDestructor(u32 arg)
     u32 r;
 
     if (OS_TryLockMutex((struct OSMutex *)gMslMutexTable) == 0) {
-        g_02153B8C = gMslRefToken.refs[0x1b];
+        g_02153B8C = OSi_ThreadInfo.current->id;
         g_02153BB0 = 1;
-    } else if (g_02153B8C == gMslRefToken.refs[0x1b]) {
+    } else if (g_02153B8C == OSi_ThreadInfo.current->id) {
         g_02153BB0 = g_02153BB0 + 1;
     } else {
         OS_LockMutex((struct OSMutex *)gMslMutexTable);
-        g_02153B8C = gMslRefToken.refs[0x1b];
+        g_02153B8C = OSi_ThreadInfo.current->id;
         g_02153BB0 = 1;
     }
     r = MSL_CONSOLE_IO_RegisterDestructor(arg);
@@ -267,9 +267,10 @@ void MSL_C_LIB_FreeToHeap(void *ptr)
 }
 
 /*
- * note:     env_system.o ENV_PrependResourceSet; target named OS_ReferentSize by libmatch.
+ * The usable size of a block from the default heap: OS_ReferentSize on
+ * heap 0, which reads the block header in front of the pointer.
  */
-u32 MSL_C_LIB_PrependResourceSet(void *resSet)
+u32 MSL_C_LIB_GetHeapBlockSize(void *resSet)
 {
     return OS_ReferentSize(0, resSet);
 }
@@ -289,7 +290,7 @@ void CRT_Free(void *ptr)
 }
 
 /*
- *           callees CRT_Free and MSL_C_LIB_PrependResourceSet have no witness
+ *           callees CRT_Free and MSL_C_LIB_GetHeapBlockSize have no witness
  *           outside 020913FC..0209146C (the only branches to them are
  *           the three sites inside this file), so those call sites stay
  *           wildcarded.  No C change is possible; the file becomes
@@ -307,7 +308,7 @@ void *MSL_C_LIB_ReallocResource(void *resSet, u32 size)
         CRT_Free(resSet);
         return 0;
     }
-    n = MSL_C_LIB_PrependResourceSet(resSet);
+    n = MSL_C_LIB_GetHeapBlockSize(resSet);
     p = MSL_C_LIB_AllocFromHeap(size);
     if (p != 0) {
         if (n >= size)

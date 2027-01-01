@@ -37,6 +37,19 @@ def nm_syms(elf):
     return res
 
 
+def header_addrs(rg, names):
+    """{name: Black address} from the `symbols:` blocks of the region's source files."""
+    import re
+    d, res = os.path.join(ROOT, "src", "game", rg), {}
+    for f in sorted(os.listdir(d)):
+        if f.endswith(".c"):
+            head = open(os.path.join(d, f), encoding="latin1").read().split("*/", 1)[0]
+            for m in re.finditer(r"^ \*\s+(\w+)\s+0x([0-9A-Fa-f]{8})\s+data\b(?!.*\b(?:ja|ko)\s*$)", head, re.M):
+                if m.group(1) in names:
+                    res.setdefault(m.group(1), int(m.group(2), 16))
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("overlay", help="overlay number, or arm9 for the static module")
@@ -67,6 +80,8 @@ def main():
     objs = sorted((syms[nm], sz, int(ba, 16)) for ba, sz, sec, _f, nm in dl["plan"]
                   if nm in syms and int(ba, 16) < 0xA0000000 and sec != ".bss")
     starts = [x[0] for x in objs]
+    # the names the source gives to a place inside an object: (our address, Black address)
+    named = sorted((syms[n], b) for n, b in header_addrs(rg, set(dl.get("aliases", {})) & set(syms)).items())
     tail0 = min(starts) if starts else end
     fix_p = os.path.join(targets.build_dir(t), "jafix_%s.json" % rg)
     try:
@@ -85,6 +100,9 @@ def main():
         sa, sz, ba = objs[k]
         if not (sa <= w_o < sa + max(sz, 1)):
             continue
+        q = bisect.bisect_right(named, (w_o, 1 << 32)) - 1
+        if q >= 0 and named[q][0] > sa:
+            sa, ba = named[q]       # Black's address of the name: the object itself can sit elsewhere in Black
         fix[ba + (w_o - sa)] = w_t
         found += 1
     with open(fix_p, "w", newline="\n") as fh:

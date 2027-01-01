@@ -8,8 +8,9 @@
   tested against them (`tests/test_gpu3d.c` draws the same polygons both ways).
 - The presenter (`engine/platform/plat_gl.c`) is the GPU part. It uploads each
   screen as a texture and scales it to the window with one OpenGL 3.3 core
-  shader. SDL's own renderer is the fallback when OpenGL 3.3 is not available
-  (also used by the dummy video driver in the headless tests, or with
+  shader. When OpenGL 3.3 is not available (Windows without a graphics driver
+  only has its own OpenGL 1.1), the SDL3 GPU backend is tried, then SDL's own
+  renderer (also used by the dummy video driver in the headless tests, or with
   `EIDOS_RENDERER=sdl`).
 - The 3D engine runs on the GPU too (`engine/platform/plat_gl3d.c`). Every
   SWAP_BUFFERS also copies what the CPU rasteriser was given (polygons, decoded
@@ -83,6 +84,21 @@ committed `shaders_gen.h`.  Differences from the OpenGL renderer are listed in
 copy the shaders write, clip z moved from GL's -w..w to 0..w, top-down
 frames, and the 2x anti-aliasing everywhere.
 
+A driver reset takes the graphics device away.  The SDL3 backend looks for that
+at every command buffer and before every push of uniforms (`alive` in
+`plat_sdlgpu.c`), sends nothing more, and after that frame's present it makes
+itself again on the same window (`op_recover`).  SDL 3.4 can keep parts of a
+lost Direct3D 12 device, and Direct3D gives no new one while they are held:
+then Vulkan draws the rest of the session, with the same shaders (against
+Direct3D, 139 pixels of a 1920x1080 battle picture differ by rounding, none in
+the field and on the title).  The platform layer sends both
+screens, the interface and the panel once more.  A picture kept on the GPU
+(a held screen during a fade, the display capture) is gone and can be black for
+some frames.  When the device does not come back in ten tries, or is lost six
+times within a minute, a message says so and the game stops as when its window
+is closed.  A small gap is left: a reset between a look at the device and
+SDL's own use of it right after.  The OpenGL backend does not notice a lost context.
+
 Not in the SDL3 backend yet: the GPU 2D compositor (`docs/gpu-2d.md`; the CPU
 composes the 2D), and a tool's window (the spot editor draws with OpenGL).
 
@@ -121,4 +137,49 @@ Direct3D 12 and Metal, and is what eidos's native backend is written on (see
   GPU backend gives it by reading its own 1x render back.
 - Every backend is tested against the software output at 1x on fixed scenes with
   a stated tolerance.
-- No backend may change the OS display mode (fullscreen is desktop fullscreen).
+- No backend may change the OS display mode (fullscreen keeps the desktop's).
+
+## Not done yet
+
+Fog, the rear-plane bitmap, shadow polygons and
+`DISP_1DOT_DEPTH` on the GPU path (those frames fall back to the CPU
+rasteriser); quads with non-planar vertex colours differ slightly from the
+software edge interpolation; the alpha-blend of the 3D layer with BLDALPHA is
+approximated by the 3D layer's own alpha; scenes with both a capture and a
+visible 3D layer read the frame back synchronously.
+
+## Prior art (checked 2026-10-04) and what it means for eidos
+
+- **RT64** (Zelda64Recomp, N64Recomp): the resolution choices are the original
+  resolution, twice the original, and "Auto" (the display's resolution), with
+  optional 2x or 4x downsampling (render larger, shrink) and MSAA up to 8x; the
+  maintainers note that downsampling together with Auto is demanding. Its
+  README says it upscales framebuffer effects by raising "the resolution of all
+  framebuffers and any associated region copies by a scaling factor". For
+  eidos: an "Auto" internal resolution that follows the window, plus a separate
+  quality option (downsampling, MSAA), is the established shape; and the DS
+  display capture (a framebuffer copy the game reads back) is exactly the case
+  RT64 handles by scaling the copied region too. Doing the same needs the
+  capture destination kept as a high-resolution shadow while the game does not
+  touch it from the CPU; scenes that capture every frame (the title and logo
+  scenes) are limited to DS resolution until that exists.
+- **melonDS**: a classic OpenGL renderer that needs OpenGL 3.1 and upscales the
+  3D, and a compute-shader renderer (OpenGL 4.3) that reproduces the DS
+  rasteriser more closely. The two-tier split (simple and compatible, exact and
+  modern) is the same as this document's software-reference plus GPU backends.
+- **Pixel-art filtering**: "sharp bilinear" (a nearest-neighbour scale to a whole
+  multiple, then linear for the rest; or the equivalent one-pixel blend at the
+  seam) keeps pixels crisp at any window size and is soft only below about 2x.
+  eidos uses the one-pixel-seam form in the presenter shader
+  (`engine/platform/plat_gl.c`) and has a test that reads the window back.
+- **Windows scaling**: SDL2 apps were not DPI aware by default, so Windows
+  stretches the finished window bitmap (blur) on a display set to 125 or 150
+  percent. SDL's `SDL_WINDOWS_DPI_SCALING` hint makes the process DPI aware and
+  measures windows in DPI-scaled points while the GL drawable is in real pixels
+  (`SDL_GL_GetDrawableSize`, which the presenter already uses). Set in
+  `eidos_platform_init`.
+- **Frame pacing**: emulators that run a fixed-rate system on a display with a
+  different refresh rate either lock the swap to the display and correct audio
+  with small resampling changes (dynamic rate control), or pace in software as
+  eidos does (the DS rate is 59.8261 Hz). eidos presents with a swap interval of
+  0, which can tear; a vsync option with audio rate control is a later item.

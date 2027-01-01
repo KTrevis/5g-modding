@@ -33,7 +33,7 @@
  *   SAVE_EVENT_WriteMode  0x0202F1B4  thumb
  *   POKE_PERSONAL_IsFixedGender  0x0201AF6C  thumb
  *   POKE_CRYPTO_Checksum  0x02019A9C  thumb
- *   POKE_PERSONAL_LoadDataDirect  0x0201ADD0  thumb
+ *   POKE_PERSONAL_LoadLevelUpMoves  0x0201ADD0  thumb
  *   gLevelUpMoveBuf      0x02146330  data
  *   WAZA_TOOL_GetParam  0x0201BD28  thumb
  *   WAZA_TOOL_GetMaxPP  0x0201C158  thumb
@@ -104,7 +104,7 @@ struct RotomFormMoves {
 
 #include "poke_personal_types.h"
 
-/* Cache of the last personal data record fetched (poke_regulation.c). */
+/* Cache of the last personal data record fetched (gPersonalCache, used only here). */
 struct PersonalCache {
     u16 form;
     u16 species;
@@ -462,8 +462,9 @@ struct PokemonParam *POKE_TOOL_CreateEx(u16 species, u16 level, u64 otId, u32 iv
  * (id 0x9E) and OT id (id 0x07) -- all three through the block-lock getter
  * POKE_TOOL_GetBoxValue, and species and level truncated to u16 at the assignment,
  * which is what the two `lsls #0x10 / lsrs #0x10` pairs at +0x18 and +0x26
- * are -- builds a fresh record with POKE_TOOL_Create(species, level, otId, 0,
- * heap), releases the lock, copies the WHOLE 0x88-word record over the fresh
+ * are -- builds a fresh record with POKE_TOOL_Create(species, level, otId,
+ * heap) (otId is a u64, so its high word 0 is the fourth register), releases
+ * the lock, copies the whole 0x88-byte box part over the fresh
  * one, then zeroes the three party-area ids the clone must not inherit
  * (0x9D, 0xA0 current HP, 0xA1 max HP), attaches a fresh mail block and
  * recomputes the stats.
@@ -536,11 +537,11 @@ struct PokemonParam *POKE_TOOL_CreateFromBoxParam(struct PokemonParam *src, u16 
  * The two clears of the 0xDC byte record src/matched/unit_02017D30.c and
  * src/matched/unit_02018D10.c work on: POKE_TOOL_ClearPartyParam wipes the whole of it and
  * re-masks both areas, POKE_TOOL_ClearBoxParam wipes only the first 0x88 bytes and
- * re-masks the 0x80 byte one.  The masking calls are what say the record's
- * seed word and checksum halfword survive a clear in the caller's copy: the
- * value handed to POKE_CRYPTO_XorBlock is read back out of the object *after*
- * MIi_CpuClearFast has zeroed it, so both areas are masked with zero and the
- * call is the identity.
+ * re-masks the 0x80 byte one.  The seed handed to POKE_CRYPTO_XorBlock is
+ * read back out of the object *after* MIi_CpuClearFast has zeroed it, so both
+ * areas are masked from seed 0.  That is not the identity: the first random
+ * halfword from seed 0 is 0, but the ones after it are not, so a cleared
+ * record holds the zero seed's mask from its second halfword on.
  *
  * The range stops at 0x0201756C.  That function and its twin at 0x02017600
  * are five argument entry points to eight argument workers, passing
@@ -712,7 +713,7 @@ void POKE_TOOL_ChangeSpecies(struct PokemonParam *pp, u32 species)
  * lock, reads the current species (id 5) and does nothing at all when it
  * already matches.  Otherwise it touches id 0x6F for its side effect, reads
  * the "nickname is not the default" bit (id 0x75), writes the new species,
- * refreshes the two derived type fields through POKE_TOOL_UpdateAbilityForSpecies and
+ * refreshes the ability and the gender through POKE_TOOL_UpdateAbilityForSpecies and
  * POKE_TOOL_UpdateGenderForSpecies, and -- only when the nickname was still the default -- also
  * renders the new species' name into the shared buffer at 0x021462F0 and
  * stores it back as id 0x74.  Then it releases the lock.
@@ -973,15 +974,15 @@ u32 POKE_TOOL_HatchBoxEgg(struct BoxPokemon *box, PokeToolArg trainer, u32 locat
     POKE_TOOL_SetBoxValue(box, POKE_TOOL_PARAM_FRIENDSHIP, 0x78);
     MSGDATA_ReadUnits((struct MsgBank *)gSpeciesNameBank, species, gNameBuf, 0x20);
     POKE_TOOL_SetBoxValue(box, POKE_TOOL_PARAM_NICKNAME, (uptr)gNameBuf);
-    SAVE_EVENT_WriteMode((struct SaveData *)box, 2, (const struct MyStatus *)trainer, location, arg);
+    SAVE_EVENT_WriteMode(box, 2, (const struct MyStatus *)trainer, location, arg);
     return POKE_TOOL_EncodeBoxParam(box, didDecode);
 }
 
 /*
- * Three "rows" of a dialog/UI record: for each row index below 3, read the
- * three fields at +0x37/+0x3B/+0x3F and write the copies back at
- * +0x36/+0x3A/+0x3E (the field before each), then clear the three
- * single-byte fields at 0x39/0x3D/0x41.
+ * Removes the move in `slot` and moves the later ones up: for each slot
+ * below 3, the move, PP and PP Ups of the next slot (fields 0x37/0x3B/0x3F)
+ * are copied into this one (0x36/0x3A/0x3E), then the fourth move, its PP
+ * and PP Ups (0x39/0x3D/0x41) are cleared.
  *
  * The loop counter is the function's own second parameter -- there is no
  * initialiser, the entry test is `cmp r4, #3 / bhs` straight off the
@@ -1345,7 +1346,7 @@ u32 POKE_TOOL_SetBoxDefaultMoves(struct BoxPokemon *box)
     species = POKE_TOOL_GetBoxValue(box, POKE_TOOL_PARAM_SPECIES, 0);
     form = POKE_TOOL_GetBoxValue(box, POKE_TOOL_PARAM_FORM, 0);
     level = POKE_TOOL_CalcBoxLevel(box);
-    POKE_PERSONAL_LoadDataDirect(species, (u16)form, gLevelUpMoveBuf);
+    POKE_PERSONAL_LoadLevelUpMoves(species, (u16)form, gLevelUpMoveBuf);
 
     for (i = 0; i < 4; i++) {
         POKE_TOOL_SetBoxValue(box, POKE_TOOL_PARAM_MOVE1 + i, 0);
@@ -1435,14 +1436,14 @@ void POKE_TOOL_PushMove(struct PokemonParam *pp, u16 move)
     POKE_TOOL_PushBoxMove(&pp->box, move);
 }
 
-/* Three parallel 4-entry channel tables.  They are three separate locals, NOT
+/* Three parallel 4-entry tables: the moves, their PP and their PP Ups.  They are three separate locals, NOT
  * one 16-byte struct: as a struct mwcc folds the member offset into the store
  * (`add r1, sp, #8 / adds r1, r1, r2 / strh r0, [r1, #8]`, three instructions
  * per element) where three arrays let it hoist `add r7, sp, #0x10` out of the
  * loop and emit `lsls r1, r4, #1 / strh r0, [r7, r1]`.  Declaration order
- * a, b, c (later declarator at the lower stack address) is what puts them at
+ * moves, pps, ppUps (later declarator at the lower stack address) is what puts them at
  * sp+0x10 / sp+0xc / sp+8.  The fourth entry of each table is filled from a
- * different source: a[3] the parameter, b[3] a lookup, c[3] zero. */
+ * different source: moves[3] the parameter, pps[3] a lookup, ppUps[3] zero. */
 /*
  * EXACT*: the listing extent runs 10 bytes past the body to 0x02018196
  * because the follower there is unlabelled -- 0x02018196 is two bytes of
@@ -1678,7 +1679,7 @@ void POKE_TOOL_ReplaceBoxMoveSlot(struct BoxPokemon *box, u16 move, u8 slot)
 }
 
 /*
- * Level-up learnset scan: load the species/form learnset (POKE_PERSONAL_LoadDataDirect) into
+ * Level-up learnset scan: load the species/form learnset (POKE_PERSONAL_LoadLevelUpMoves) into
  * a 0x68-byte heap block (poke_tool.c line 0x644), then walk it from *idx
  * until the {0xFFFF, 0xFFFF} terminator.  For an entry at the record's
  * level, try to teach it (POKE_TOOL_AddMove): 0xFFFF (no free slot) answers the
@@ -1688,7 +1689,7 @@ void POKE_TOOL_ReplaceBoxMoveSlot(struct BoxPokemon *box, u16 move, u8 slot)
  * Load-bearing, found by hand after the permuter's hill (800, --types) and
  * the r12 lane's register swap:
  *   - `species` is u16 (truncated at the assignment) but `form` is u32 and
- *     the (u16) lands at the POKE_PERSONAL_LoadDataDirect call; `level` is u8.
+ *     the (u16) lands at the POKE_PERSONAL_LoadLevelUpMoves call; `level` is u8.
  *   - FIVE 4-byte struct copies live in the frame, in this declaration
  *     order (later declaration at the lower address): e, d, f, t, cur.
  *     They are by-value copies of the entry (e for the level test, d for the
@@ -1717,7 +1718,7 @@ u16 POKE_TOOL_LearnLevelUpMove(struct PokemonParam *pp, u32 *tableIndex, u32 hea
     species = POKE_TOOL_GetPartyValue(pp, POKE_TOOL_PARAM_SPECIES, 0);
     form = POKE_TOOL_GetPartyValue(pp, POKE_TOOL_PARAM_FORM, 0);
     level = POKE_TOOL_GetPartyValue(pp, POKE_TOOL_PARAM_LEVEL, 0);
-    POKE_PERSONAL_LoadDataDirect(species, (u16)form, table);
+    POKE_PERSONAL_LoadLevelUpMoves(species, (u16)form, table);
 
     while (cur = table[*tableIndex], endCheck = cur, !POKE_TOOL_IsLevelUpMoveEnd(&endCheck)) {
         levelEntry = cur;
@@ -2258,7 +2259,7 @@ u32 POKE_TOOL_GetHiddenPowerPower(struct PokemonParam *pp)
 /*
  * Eight byte tail-call thunk to POKE_TOOL_CheckBoxTmCompat
  * (docs/idioms/tail-call-is-a-pool-word-and-bx.md). Filed as the relocation
- * witness for ov021 SCRCMD_POKEMON_FLD_GetMonTypeForTm (wave A1).
+ * witness for ov021 SCRCMD_POKEMON_FLD_GetMonHiddenPowerType (wave A1).
  */
 u32 POKE_TOOL_CheckTmCompat(struct PokemonParam *pp, int tmIndex)
 {
@@ -3508,7 +3509,7 @@ extern u16 sub_0209E280_Map[];
 /*
  * The three primitives the whole save record in this region is protected
  * with.  POKE_CRYPTO_NextRandom is one step of the linear congruential generator
- * `s = s * 0x41C64E6D + 0x6073` returning the middle halfword of the new
+ * `s = s * 0x41C64E6D + 0x6073` returning the upper halfword of the new
  * state, POKE_CRYPTO_XorBlock XOR masks a byte range with that stream halfword by
  * halfword, and POKE_CRYPTO_Checksum is the plain halfword sum used as the checksum.
  *

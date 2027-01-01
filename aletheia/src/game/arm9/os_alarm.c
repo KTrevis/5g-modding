@@ -118,48 +118,51 @@ void OS_CreateAlarm(OSAlarm *alarm)
     alarm->tag = 0;
 }
 
+/*
+ * sdk:      OSi_InsertAlarm
+ * Puts the alarm into the queue sorted by fire time. A periodic alarm fires
+ * at the first period step after now. The head alarm sets the timer.
+ */
 void OSi_InsertAlarm(OSAlarm *alarm, OSTick fire)
 {
-    OSAlarm *prev;
-    OSAlarm *next;
+    OSAlarm *p;
+    OSAlarm *last;
 
-    if (alarm->period > 0) {
-        OSTick tick = OS_GetTick();
+    if (alarm->period) {
+        OSTick now = OS_GetTick();
 
         fire = alarm->start;
-        if (alarm->start < tick) {
-            fire += alarm->period * ((tick - alarm->start) / alarm->period + 1);
+        if (fire < now) {
+            fire += ((now - fire) / alarm->period + 1) * alarm->period;
         }
     }
 
     alarm->fire = fire;
 
-    for (next = g_02151340.OSi_AlarmQueue.head; next; next = next->next) {
-        if ((s64)(fire - next->fire) >= 0) {
-            continue;
+    for (p = g_02151340.OSi_AlarmQueue.head; p; p = p->next) {
+        if ((s64)(fire - p->fire) < 0) {
+            alarm->prev = p->prev;
+            p->prev = alarm;
+            alarm->next = p;
+            if (alarm->prev) {
+                alarm->prev->next = alarm;
+            } else {
+                g_02151340.OSi_AlarmQueue.head = alarm;
+                OSi_SetTimer(alarm);
+            }
+            return;
         }
-
-        alarm->prev = next->prev;
-        next->prev = alarm;
-        alarm->next = next;
-        prev = alarm->prev;
-        if (prev) {
-            prev->next = alarm;
-        } else {
-            g_02151340.OSi_AlarmQueue.head = alarm;
-            OSi_SetTimer(alarm);
-        }
-        return;
     }
 
     alarm->next = 0;
-    prev = g_02151340.OSi_AlarmQueue.tail;
+    last = g_02151340.OSi_AlarmQueue.tail;
     g_02151340.OSi_AlarmQueue.tail = alarm;
-    alarm->prev = prev;
-    if (prev) {
-        prev->next = alarm;
+    alarm->prev = last;
+    if (last) {
+        last->next = alarm;
     } else {
-        g_02151340.OSi_AlarmQueue.head = g_02151340.OSi_AlarmQueue.tail = alarm;
+        g_02151340.OSi_AlarmQueue.tail = alarm;
+        g_02151340.OSi_AlarmQueue.head = alarm;
         OSi_SetTimer(alarm);
     }
 }

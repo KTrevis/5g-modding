@@ -9,11 +9,18 @@
  * isa:      arm
  * status:   EXACT
  *
- * TwlSDK libfs fs_archive.o (.comment stamp 4.0.0.1024, dsi/1.1p1).
- * Queues a command on the archive of a file handle (or ends it as cancelled
- * while the archive is unloading), lets FSi_NextCommand start the archive
- * when this handle is first in line, then runs it synchronously when
- * blocking, else starts the next command asynchronously.
+ * sdk:      FSi_SendCommand
+ * Marks a file handle busy with a new command (plus the blocking bit when
+ * asked) and appends it to its archive's list, or ends it as cancelled
+ * while the archive is unloading. FSi_NextCommand starts the archive when
+ * this handle is now first and the archive is idle. A blocking call runs
+ * the command and returns whether it succeeded. Otherwise the next command
+ * starts asynchronously and the call returns 1.
+ *
+ * Written from the ROM listing. The interrupt state is declared at the top
+ * with the other locals. Declared inside the critical block it took the
+ * register of the "first" flag. The error and next stores sit around the
+ * status store so the blocking OR is stored last, as in the image.
  *
  * symbols:
  *   OS_DisableInterrupts         0x02087988  arm
@@ -225,52 +232,49 @@ static inline BOOL FS_IsBusy(volatile const FSFile *file)
 
 BOOL FSi_SendCommand(FSFile *file, u32 command, BOOL blocking)
 {
-    BOOL retval = 0;
     FSArchive *arc = file->arc;
+    OSIntrMode intr;
+    BOOL first;
+    BOOL ok = 0;
 
-    if (FS_IsBusy(file)) {
+    if (FS_IsBusy(file))
         OS_Terminate();
-    }
-    if (arc == 0) {
+    if (!arc) {
         file->error = FS_RESULT_INVALID_PARAMETER;
         return 0;
     }
 
     file->error = FS_RESULT_BUSY;
-    file->stat &= ~(FS_FILE_STATUS_CMD_MASK << FS_FILE_STATUS_CMD_SHIFT);
-    file->stat |= (command << FS_FILE_STATUS_CMD_SHIFT);
-    file->stat |= FS_FILE_STATUS_BUSY;
+    file->stat = file->stat & ~(FS_FILE_STATUS_CMD_MASK << FS_FILE_STATUS_CMD_SHIFT)
+               | command << FS_FILE_STATUS_CMD_SHIFT | FS_FILE_STATUS_BUSY;
     file->next = 0;
-    if (blocking) {
+    if (blocking)
         file->stat |= FS_FILE_STATUS_BLOCKING;
-    }
 
-    {
-        BOOL owner;
-        OSIntrMode bak_psr = OS_DisableInterrupts();
-        if ((arc->flag & FS_ARCHIVE_FLAG_UNLOADING) != 0) {
-            FSi_EndCommand(file, FS_RESULT_CANCELED);
+    intr = OS_DisableInterrupts();
+    if (arc->flag & FS_ARCHIVE_FLAG_UNLOADING) {
+        FSi_EndCommand(file, FS_RESULT_CANCELED);
+    } else {
+        FSFile **tail = &arc->list;
+        while (*tail)
+            tail = &(*tail)->next;
+        *tail = file;
+    }
+    first = 0;
+    if (arc->list == file && !(arc->flag & FS_ARCHIVE_FLAG_RUNNING))
+        first = 1;
+    OS_RestoreInterrupts(intr);
+
+    if (file->error != FS_RESULT_CANCELED) {
+        FSFile *next = FSi_NextCommand(arc, first);
+        if (blocking) {
+            FSi_ExecuteSyncCommand(file);
+            ok = file->error == FS_RESULT_SUCCESS;
         } else {
-            FSFile **pp;
-            for (pp = &arc->list; *pp; pp = &(*pp)->next) {
-            }
-            *pp = file;
-        }
-        owner = (arc->list == file) && ((arc->flag & FS_ARCHIVE_FLAG_RUNNING) == 0);
-        (void)OS_RestoreInterrupts(bak_psr);
-
-        if (file->error != FS_RESULT_CANCELED) {
-            FSFile *next = FSi_NextCommand(arc, owner);
-            if (blocking) {
-                FSi_ExecuteSyncCommand(file);
-                retval = (file->error == FS_RESULT_SUCCESS);
-            } else {
-                if (next != 0) {
-                    FSi_ExecuteAsyncCommand(next);
-                }
-                retval = 1;
-            }
+            if (next)
+                FSi_ExecuteAsyncCommand(next);
+            ok = 1;
         }
     }
-    return retval;
+    return ok;
 }
