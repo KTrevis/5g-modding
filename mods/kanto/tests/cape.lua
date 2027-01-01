@@ -1,5 +1,6 @@
 -- From the repository root, run lua mods/kanto/tests/cape.lua
 package.path = "mods/kanto/?.lua;" .. package.path
+local channelClosed
 local hooks, entries, state, actors, bag = {}, {}, {}, {}, {}
 local zone, saved, pos, facing, messages = 458, "", {}, 0, {}
 local tick, interact, battle, ask, answer, choices, failPod
@@ -57,6 +58,11 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
+        SetTileBlocked = function(x, z, closed)
+            assert(zone == 458 and x == 171 and z == 64)
+            channelClosed = closed
+            return true
+        end,
         Move = {left = move(-1,0), right = move(1,0), up = move(0,-1), down = move(0,1),
             sequence = function(steps) return steps end},
         Zone = function() return zone end, FieldReady = yes,
@@ -122,7 +128,9 @@ end, {playerIdle = yes, dexPage = function(id, t)
     return t == 16 and 1 or 0
 end})
 local Q = require("mods.scenario-kit.quest")
-Q.state {fields = require("campaign.fields.cape_fields")}
+local fields = require("campaign.fields.cape_fields")
+fields.beatCeruleanRival = "boolean"
+Q.state {fields = fields}
 require("zones.cerulean.cape")
 Q.register()
 local function finish()
@@ -166,6 +174,26 @@ local function pc(dir)
     finish()
 end
 
+enter(458)
+assert(channelClosed)
+state.beatCeruleanRival, state.gotNugget = true, true
+for i = 1, 5 do
+    reload()
+    assert(channelClosed)
+    state["beatRoute24Trainer" .. i] = true
+end
+reload()
+assert(channelClosed == false)
+state.beatCeruleanRival = nil
+reload()
+assert(channelClosed)
+state.beatCeruleanRival, state.gotNugget = true, nil
+reload()
+assert(channelClosed)
+state.billStage = "returned"
+reload()
+assert(channelClosed == false)
+emit("game.new")
 enter(468)
 step(166, 54)
 assert(#starts == 0)

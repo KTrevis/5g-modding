@@ -1,12 +1,18 @@
 -- Run from the repository root with lua mods/kanto/tests/sevii_ember.lua.
 package.path = "mods/kanto/?.lua;" .. package.path
-local entries={}
+local entries, pier = {}, {}
 local s, maps, specs, actors, tiles, steps = {}, {}, {}, {}, {}, {}
 local moving, full, win, answer, strong, bag, party, hooks = true, false, false, 1, true, {}, {}, {}
 local heading, count, cry, trainers = {}, 0, nil, {}
 local G = {
     PlayCry=function(id) cry = id end, PlaySound=function() end, FocusCamera=function() end, FollowPlayer=function() end,
-    GetParty=function() return party end, SetTileBlocked=function() return true end,
+    GetParty=function() return party end, SetTileBlocked=function(x,z,closed)
+        if z==49 then
+            assert(x==17 or x==19)
+            pier[x]=closed
+        end
+        return true
+    end,
     GetPlayer=function() return {name="Test"} end,
 }
 Mod = {Game=G, On=function(key, fn) hooks[key]=fn end}
@@ -112,11 +118,15 @@ assert(bag[670]==1)
 assert(s.seviiNetwork==2 and not specs["ember-ruby"].when())
 s.seviiNetwork,s.seviiRivalSix=3,true
 assert(not specs["ember-rival"].when())
+assert(entries[813]() and pier[17]==false and pier[19]==false)
 s.seviiRivalSix=nil
+assert(entries[813]() and pier[17] and pier[19])
 spawn("ember-rival")
 position(18,42)
 steps[813](heading)
 assert(s.seviiRivalFour and not actors["ember-rival"])
+assert(pier[17]==false and pier[19]==false)
+assert(entries[813]() and not pier[17] and not pier[19])
 full=true
 talk("icefallMachine")
 assert(not s.icefallMachine)

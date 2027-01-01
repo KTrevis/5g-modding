@@ -136,7 +136,12 @@ end
 actors.place {id = "tower-rival", zone = UPPER, x = 19, z = 9, dir = 0, sprite = 12548,
     when = function() return not state.beatTowerRival end, talk = challenge}
 Q.map(UPPER):onStep(function(e)
-    if state.beatTowerRival or not (e.x == 20 and e.z == 9 or e.x == 19 and e.z == 10) then return end
+    -- The north aisle opens two rows above Blue.
+    local east = e.x == 20 and e.z >= 7 and e.z <= 9
+    if state.beatTowerRival or not (east or e.x == 19 and e.z == 10) then return end
     local rival = Patrol.GetNPC("tower-rival")
-    if rival then Q.run("tower-rival", function() challenge(rival) end) end
+    if rival then Q.run("tower-rival", function()
+        if e.z < 9 then Q.player:walkTo(20, 9) end
+        challenge(rival)
+    end) end
 end)
