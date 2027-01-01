@@ -578,7 +578,8 @@ static void egg_rolls(void)
     remove("mods/quality-of-life/settings.ini");
     CHECK(!bw_add_mod_root(TEST_QOL));
     bw_mod_menu_start();
-    CHECK(bw_mod_menu_option_count(0) == 5);
+    CHECK(bw_mod_menu_option_count(0) == 6);
+    CHECK(!strcmp(bw_mod_menu_option_key(0, 5), "lua.partyExp"));
     /* This fixture has no Black sprite archive. Disable the palette module
      * and ensure the Lua rewards and menu controls remain available. */
     CHECK(!strcmp(bw_mod_menu_option_key(0, 4), "betterShinies"));
@@ -623,6 +624,11 @@ static void egg_rolls(void)
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
     CHECK(bw_mod_normal_speed("bag"));
     CHECK(bw_lua_eval(0, "assert(Mod.Settings.masuda and Mod.Settings.infiniteCandy == false)"));
+    BwEventPayload reward = {0};
+    reward.battle_exp.scale = 100;
+    bw_mod_event_fire(BW_EVENT_BATTLE_EXP, &reward);
+    CHECK(reward.battle_exp.share == 50 && reward.battle_exp.scale == 100);
+    CHECK(!bw_mod_menu_option_set(0, 5, 0));
     CHECK(!bw_mod_menu_option_set(0, 0, 0));
     CHECK(!bw_mod_menu_option_set(0, 1, 1));
     bw_mod_loader_stop_all();
@@ -630,6 +636,10 @@ static void egg_rolls(void)
     CHECK(!bw_mod_menu_feature_enabled(TEST_QOL, "betterShinies"));
     CHECK(bw_mod_loader_load_all() == 1);
     CHECK(bw_lua_eval(0, "assert(Mod.Settings.masuda == false and Mod.Settings.infiniteCandy)"));
+    reward = (BwEventPayload){0};
+    reward.battle_exp.scale = 100;
+    bw_mod_event_fire(BW_EVENT_BATTLE_EXP, &reward);
+    CHECK(reward.battle_exp.share == 0 && reward.battle_exp.scale == 100);
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
     CHECK(bw_mod_normal_speed("bag"));
