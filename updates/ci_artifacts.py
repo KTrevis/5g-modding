@@ -41,6 +41,33 @@ def intermediate(home, kind, *, restore):
         artifact.write_bytes(transfer(path.read_bytes(), purpose))
 
 
+def reuse_module(home, kind, base):
+    """Reuse a completed release at exactly the signed baseline commit."""
+    if not re.fullmatch("[0-9a-f]{40}", base):
+        raise ValueError("Invalid production commit")
+    endpoint = ("repos/{owner}/{repo}/actions/workflows/release.yml/runs"
+                f"?event=release&status=success&head_sha={base}&per_page=1")
+    run = subprocess.check_output(["gh", "api", endpoint, "--jq", ".workflow_runs[0].id // empty"],
+                                  text=True, timeout=20).strip()
+    if not run.isdigit():
+        raise ValueError("No matching successful release")
+    with tempfile.TemporaryDirectory() as tmp:
+        name = "shared-module" if kind == "module" else "site"
+        subprocess.run(["gh", "run", "download", run, "--name", name, "--dir", tmp],
+                       check=True, timeout=120)
+        if kind == "module":
+            raw = transfer((Path(tmp) / "module.bin").read_bytes(), f"module/{run}/{base}", decrypt=True)
+            dest = home / "build/eidos/module/eidos_boot.wasm"
+        else:
+            raw = (Path(tmp) / "play/game.wasm").read_bytes()
+            dest = Path("build-web/game.wasm")
+        if not raw.startswith(bytes.fromhex("0061736d01000000")):
+            raise ValueError("Invalid WASM artifact")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(raw)
+    print(f"Reused {kind} WASM from release run {run}")
+
+
 def cache_entry(name, scope):
     # ParseCache keys each result by parser code and source text. The other
     # alcache files depend on checkout timestamps and must stay local.
@@ -90,7 +117,9 @@ def previous_cache(folder, scope):
 if __name__ == "__main__":
     home = Path(os.environ["KANTO_DEPLOY_HOME"])
     action = sys.argv[1]
-    if action == "pack":
+    if action == "reuse" and sys.argv[2] in ("web", "module"):
+        reuse_module(home, sys.argv[2], os.environ["BASE_SHA"])
+    elif action == "pack":
         intermediate(home, sys.argv[2], restore=False)
     elif action == "unpack":
         for kind in sys.argv[2:] or ("baseline", "module"):

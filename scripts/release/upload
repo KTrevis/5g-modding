@@ -97,19 +97,22 @@ def first_release(digests):
         raise ValueError("Unexpected first release tag target")
 
 
-def reuse():
+def reuse(names=INSTALLERS, base=None):
     """Copy the last complete release without rebuilding or trusting local files."""
     previous = api("releases/latest")
-    expected = fingerprint(previous)
-    if not expected:
+    if not fingerprint(previous):
         raise ValueError("Missing complete previous release")
+    if base and api("commits/" + previous["tag_name"])["sha"] != base:
+        raise ValueError("Latest installers do not match the production commit")
     folder = Path("build-release/stage/installers")
     folder.mkdir(parents=True, exist_ok=True)
-    names = (*INSTALLERS, "SHA256SUMS")
+    if not names or not set(names) <= set(INSTALLERS):
+        raise ValueError("Invalid installer selection")
+    digests = {a["name"]: a["digest"] for a in previous["assets"]}
     patterns = [arg for name in names for arg in ("--pattern", name)]
     subprocess.run(["gh", "release", "download", previous["tag_name"], "--dir", folder, *patterns], check=True)
     files = {name: "sha256:" + hashlib.sha256((folder / name).read_bytes()).hexdigest() for name in names}
-    if digest_set(files) != expected:
+    if any(files[name] != digests[name] for name in names):
         raise ValueError("Downloaded installers differ from the previous release")
 
 
@@ -139,7 +142,7 @@ def upload(first=False):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["reuse"]:
-        reuse()
+        reuse(json.loads(os.environ["REUSE_INSTALLERS"]), os.environ["BASE_SHA"])
     elif sys.argv[1:] in (["hold"], ["promote"]):
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())["release"]
         latest(event, os.environ["VERIFIED_UPLOAD"] if sys.argv[1] == "promote" else None)
