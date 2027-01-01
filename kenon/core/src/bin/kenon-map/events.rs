@@ -368,7 +368,14 @@ pub fn encode(p: &Plan, [origin_x, origin_z]: [usize; 2]) -> Result<Vec<u8>> {
             0,
             (x + origin_x) * 16 + 8,
             if p.ground.is_some() {
-                (p.level(x, z) * 16.).round() as usize
+                // A pad at the foot of stairs triggers from the last tread.
+                // The blocked tile beyond it can have a different elevation.
+                let height = if w.kind == Kind::PadDown && z > 0 && p.rows[z - 1][x].terrain() == Stairs {
+                    p.level(x, z - 1)
+                } else {
+                    p.level(x, z)
+                };
+                (height * 16.).round() as usize
             } else if !p.north_flights.is_empty() || p.hgss_interior() {
                 p.tile_height(x, z) * 16
             } else if p
@@ -440,6 +447,17 @@ mod tests {
 
     fn pallet_plans() -> BTreeMap<usize, Plan> {
         read_plans(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../maps/plans")).unwrap()
+    }
+
+    #[test]
+    fn ember_summit_exit_matches_the_last_step() {
+        let mut plan = pallet_plans().remove(&874).unwrap();
+        let blocked = plan.validate().unwrap();
+        plan.ground = relief::solve(&plan, &blocked).unwrap();
+        let events = encode(&plan, [0, 0]).unwrap();
+        let height = u16::from_le_bytes([events[18], events[19]]);
+        assert_eq!(height, (plan.level(15, 25) * 16.).round() as u16);
+        assert_eq!(height, 4);
     }
 
     #[test]
