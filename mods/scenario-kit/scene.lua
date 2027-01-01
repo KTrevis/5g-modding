@@ -91,7 +91,10 @@ end
 
 function S.ready(label, interactive, keepControl)
     S.running()
-    while not G.FieldReady() do S.pause(label, nil, interactive, false, keepControl) end
+    while not G.FieldReady() do
+        if scene.battleActive then S.pause("battle", nil, true)
+        else S.pause(label, nil, interactive, false, keepControl) end
+    end
     S.hold()
     scene.label = nil
 end
@@ -146,7 +149,7 @@ local function resume()
     local current = scene
     -- A raw coroutine.yield also retains field control. Apply the default
     -- before resuming so scripted walking can override it for this tick.
-    if not current.interactive then S.hold() end
+    if not current.interactive and not current.battleActive then S.hold() end
     current.interactive = false
     local ok, err = coroutine.resume(current.thread)
     if current ~= scene then coroutine.close(current.thread) return end

@@ -148,6 +148,26 @@ assert(not ok and err:find("battle%-kit"))
 
 -- The same scheduler also supports Battle Kit directly, without quests.
 combat = require("mods.battle-kit.orchestrate")(S)
+-- A wild encounter can take the field between confirmation and return
+-- from the Repel prompt. Only native event boundaries are simulated.
+Mod.Game.Ask = function() ready = false return 17 end
+local confirmed
+assert(S.run("repel", function() confirmed = D.ask("Use another Repel?") end))
+frame()
+emit("confirm.done", {ticket=17, answer=1})
+frame()
+emit("battle.start", {wild=1})
+before = held
+for _ = 1, 1801 do frame() end
+assert(held == before and not confirmed and S.active() == "repel")
+emit("battle.end", {wild=1, outcome=2})
+frame()
+assert(not confirmed)
+ready = true
+frame()
+assert(confirmed == 1)
+released()
+
 Mod.Game.StartTrainerDuel = function() ready = false return true end
 local outcome
 assert(S.run("duel", function() outcome = combat.trainer(1, "Trainer") end))
