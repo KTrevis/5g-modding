@@ -268,8 +268,10 @@ class DeploymentTests(unittest.TestCase):
         for name in ("eidos.exe", "SDL3.dll", "launcher.dll"):
             self.write("host/" + name, b"MZ" + name.encode())
         def package(public, platform, path, revision):
-            if platform == "linux":
-                return "linux-x86_64", dict(release.package(public, {"Kanto.AppImage": b"linux"}), revision=revision)
+            if platform in ("linux", "linux-aarch64"):
+                target = "linux-x86_64" if platform == "linux" else platform
+                pkg = release.package(public, {"Kanto.AppImage": target.encode()})
+                return target, dict(pkg, revision=revision)
             files = {"Eidos.app/Contents/MacOS/eidos": b"mac", "Eidos.app/Contents/Info.plist": b"info"}
             return "macos-arm64", dict(release.package(public, files), revision=revision)
         publish = Mock()
@@ -289,14 +291,14 @@ class DeploymentTests(unittest.TestCase):
             patch("release.desktop_package", side_effect=package), patch("rich.console.Console.print"),
         ):
             main()
-        self.assertEqual(clients.call_args.args[0], {"windows", "linux", "macos", "android"})
+        self.assertEqual(clients.call_args.args[0], {"windows", "linux", "linux-aarch64", "macos", "android"})
         self.assertEqual(clients.call_args.kwargs, {"mobile_build": 302, "android_debug": True})
         baseline = bundle.call_args.args[-1]
         data = publish.call_args.args[2]
         self.assertIn("windows_ui", data)
         self.assertEqual(data["android"]["version"], 302)
         self.assertEqual(data["windows_bootstrap"]["files"], ["eidos.exe"])
-        self.assertEqual(set(data["desktop"]), {"macos-arm64", "linux-x86_64"})
+        self.assertEqual(set(data["desktop"]), {"macos-arm64", "linux-x86_64", "linux-aarch64"})
         for app in data["desktop"].values():
             self.assertEqual(app["revision"], baseline["revision"])
             self.assertLess(app["revision"], data["revision"])
@@ -388,9 +390,17 @@ class DeploymentTests(unittest.TestCase):
         image.write_bytes(b"bad")
         with self.assertRaises(ValueError):
             release.desktop_package(self.public, "linux", image, data["revision"])
-        image.write_bytes(b"\x7fELF\x02" + bytes(3) + b"AI\x02" + bytes(7) + b">\0")
+        image.write_bytes(b"\x7fELF\x02\x01" + bytes(2) + b"AI\x02" + bytes(7) + b">\0")
         target, app = release.desktop_package(self.public, "linux", image, data["revision"])
-        data["desktop"] = {target: app}
+        self.assertEqual(target, "linux-x86_64")
+        with self.assertRaises(ValueError):
+            release.desktop_package(self.public, "linux-aarch64", image, data["revision"])
+        image.write_bytes(image.read_bytes()[:18] + b"\xb7\0")
+        with self.assertRaises(ValueError):
+            release.desktop_package(self.public, "linux", image, data["revision"])
+        arm, other = release.desktop_package(self.public, "linux-aarch64", image, data["revision"])
+        self.assertEqual(arm, "linux-aarch64")
+        data["desktop"] = {target: app, arm: other}
         release.write_manifest(self.public, self.key, data)
         previous = (self.public / "manifest.json").read_bytes()
         new = release.build(None, self.public, self.key, ["navdex"])
@@ -400,6 +410,7 @@ class DeploymentTests(unittest.TestCase):
             shared = client.verify(tar.extractfile("manifest.json").read(), self.key.public_key())
             self.assertEqual(shared["desktop"], data["desktop"])
             self.assertIn(app["sha256"] + ".zip", tar.getnames())
+            self.assertIn(other["sha256"] + ".zip", tar.getnames())
         app["files"] = ["../Kanto.AppImage"]
         with self.assertRaises(ValueError):
             release.write_manifest(self.public, self.key, data)

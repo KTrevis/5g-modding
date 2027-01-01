@@ -484,7 +484,7 @@ def main():
     parser.add_argument(
         "--platform",
         action="append",
-        choices=["all", "windows", "macos", "linux", "android", "ios"],
+        choices=["all", "windows", "macos", "linux", "linux-aarch64", "android", "ios"],
         help="build a local client or publish a native application with game (repeatable)",
     )
     parser.add_argument("--mobile-build", type=int, help="mobile version code, higher than the installed build")
@@ -568,11 +568,11 @@ def run_deployment(parser, args, legacy):
     local = args.action == "build"
     if args.windows_engine and args.action != "game":
         parser.error("--windows-engine is for Game. Use build --platform windows for a local client.")
-    if args.platform and not local and (relay or set(args.platform) - {"windows", "linux", "macos", "android", "all"}):
+    if args.platform and not local and (relay or set(args.platform) - {"windows", "linux", "linux-aarch64", "macos", "android", "all"}):
         parser.error("Game supports Windows, macOS, Linux and Android.")
     platforms = set(args.platform or [])
     if "all" in platforms:
-        platforms = {"windows", "macos", "linux", "android"}
+        platforms = {"windows", "macos", "linux", "linux-aarch64", "android"}
         if local:
             platforms.add("ios")
     if args.mobile_build is not None and (
@@ -641,7 +641,7 @@ def run_deployment(parser, args, legacy):
                 pointer="-",
                 style=style,
             ).unsafe_ask()
-            choices = ["Windows", "macOS", "Linux", "Android"]
+            choices = ["Windows", "macOS", "Linux", "Linux-aarch64", "Android"]
             if local:
                 choices += ["iOS"]
             platforms = set(
@@ -725,7 +725,7 @@ def run_deployment(parser, args, legacy):
             check_channel(HOME / "channel.json")
             os.environ["KANTO_GLITCHTIP_DSN"] = glitchtip_dsn(HOME)
         if platforms:
-            from native import build_directory, clients, bundle, rom_tables
+            from native import LINUX_ARCH, build_directory, clients, bundle, rom_tables
 
             out = build_directory(HOME)
 
@@ -749,9 +749,10 @@ def run_deployment(parser, args, legacy):
 
                 desktop["macos"] = mac_app(out / "eidos/host")
                 console.print("[green]✓[/]  macOS app", desktop["macos"])
-            if "linux" in platforms:
-                desktop["linux"] = out / "linux/Kanto-Linux-x86_64.AppImage"
-                console.print("[green]✓[/]  Linux AppImage", desktop["linux"])
+            for name, arch in LINUX_ARCH.items():
+                if name in platforms:
+                    desktop[name] = out / name / f"Kanto-Linux-{arch}.AppImage"
+                    console.print(f"[green]✓[/]  Linux {arch} AppImage", desktop[name])
             if "windows" in platforms:
                 from windows import engine
 

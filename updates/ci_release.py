@@ -31,7 +31,8 @@ STAGE = HOME / "stage"
 PUBLIC = STAGE / "packages"
 FILES = STAGE / "installers"
 CONFIG = HOME / "config.json"
-NAMES = ["windows.zip", "macos.zip", "linux.AppImage", "android.apk", "ios.ipa"]
+DESKTOP_TARGETS = {"linux-x86_64", "linux-aarch64", "macos-arm64"}
+NAMES = ["windows.zip", "macos.zip", "linux.AppImage", "linux-aarch64.AppImage", "android.apk", "ios.ipa"]
 
 
 def signing_key(config):
@@ -103,7 +104,7 @@ def rebuild_reason(old, new, paths):
     """Only reuse clients for changes delivered by the signed content channel."""
     if (old.get("packages", {}).get("engine", {}).get("engine_version") != new["min_engine"]
             or not all(old.get(k) for k in ("android", "windows_bootstrap", "windows_ui", "windows_assets"))
-            or not {"linux-x86_64", "macos-arm64"} <= old.get("desktop", {}).keys()):
+            or not DESKTOP_TARGETS <= old.get("desktop", {}).keys()):
         return "missing or incompatible native packages"
     for field in ("api", "format", "roms", "min_engine"):
         if old.get(field) != new.get(field):
@@ -228,8 +229,8 @@ def package(platform, config):
             app = native.mac_app(OUT / "eidos/host")
             subprocess.run(["ditto", "-c", "-k", "--keepParent", app, FILES / "macos.zip"], check=True)
         else:
-            app = OUT / "linux/Kanto-Linux-x86_64.AppImage"
-            shutil.copyfile(app, FILES / "linux.AppImage")
+            app = OUT / platform / f"Kanto-Linux-{native.LINUX_ARCH[platform]}.AppImage"
+            shutil.copyfile(app, FILES / (platform + ".AppImage"))
         with zipfile.ZipFile(OUT / "onboarding.zip") as bundle:
             revision = json.loads(bundle.read("manifest.json"))["release"]["revision"]
         target, meta = release.desktop_package(PUBLIC, platform, app, revision)
@@ -250,9 +251,9 @@ def assemble(key, full):
                 raise ValueError(f"Empty installer: {name}")
         data["android"] = json.loads((STAGE / "android.json").read_bytes())
         data["desktop"] = {}
-        for platform in ("linux", "macos"):
+        for platform in (*native.LINUX_ARCH, "macos"):
             data["desktop"].update(json.loads((STAGE / (platform + ".json")).read_bytes()))
-        if set(data["desktop"]) != {"linux-x86_64", "macos-arm64"} or "engine" not in data["packages"]:
+        if set(data["desktop"]) != DESKTOP_TARGETS or "engine" not in data["packages"]:
             raise ValueError("Incomplete native update")
         release.write_manifest(PUBLIC, key, data)
     packages = list(data["packages"].values()) + list(data.get("desktop", {}).values())
@@ -292,7 +293,7 @@ if __name__ == "__main__":
         assemble(signing_key(config), sys.argv[2] != "content")
     elif action == "publish":
         publish(config)
-    elif action in ("windows", "linux", "macos", "ios", "android"):
+    elif action in ("windows", *native.LINUX_ARCH, "macos", "ios", "android"):
         package(action, config)
     else:
         sys.exit("Unknown release stage")

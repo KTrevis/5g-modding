@@ -18,7 +18,7 @@ const downloads = String(await read('download/index.html'));
 assert.ok(downloads.includes('href="/play/"'));
 if (!process.env.K5_DOWNLOAD_URL) {
   const base = 'https://github.com/KTrevis/5g-modding/releases/latest/download';
-  for (const name of ['windows.zip', 'macos.zip', 'linux.AppImage', 'android.apk', 'ios.ipa']) {
+  for (const name of ['windows.zip', 'macos.zip', 'linux.AppImage', 'linux-aarch64.AppImage', 'android.apk', 'ios.ipa']) {
     assert.ok(downloads.includes(`href="${base}/${name}"`), `Missing permanent download link for ${name}`);
   }
 }

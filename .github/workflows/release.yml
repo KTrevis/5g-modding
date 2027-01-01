@@ -125,8 +125,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [windows, linux, android, macos, ios]
-    runs-on: ${{ (matrix.platform == 'macos' || matrix.platform == 'ios') && 'macos-15' || 'ubuntu-24.04' }}
+        platform: [windows, linux, linux-aarch64, android, macos, ios]
+    runs-on: ${{ (matrix.platform == 'macos' || matrix.platform == 'ios') && 'macos-15' || matrix.platform == 'linux-aarch64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
         with:
