@@ -1,0 +1,86 @@
+"""Offline Discord release tests. Never contact either service."""
+import json
+from pathlib import Path
+import runpy
+import unittest
+from unittest.mock import patch
+
+script = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/release/announce"))
+announce = script["announce"]
+discord = script["discord"]
+messages = script["messages"]
+URL = "https://discord.com/api/webhooks/123/fake"
+RELEASE = dict(id=33, tag_name="v1.2.3", draft=False, prerelease=False,
+               body="## Changes\n- Hello @everyone", html_url="https://example.org/release")
+
+
+class Announcement(unittest.TestCase):
+    def test_long_changelog(self):
+        body = "## Changes\n" + "- 🎉 New feature\n" * 250 + "🍬" * 2300
+        parts = list(messages(dict(RELEASE, body=body + "\n[force_full_rebuild]")))
+        self.assertTrue(all(0 < len(p.encode("utf-16-le")) <= 4000 for p in parts))
+        self.assertEqual("".join(parts).count("🎉"), 250)
+        self.assertEqual("".join(parts).count("🍬"), 2300)
+        self.assertNotIn("force_full_rebuild", "".join(parts))
+        self.assertIn("v1.2.3", parts[0])
+        self.assertIn(RELEASE["html_url"], parts[-1])
+
+    @patch("http.client.HTTPSConnection")
+    def test_destination_mentions_and_rate_limit(self, connect):
+        conn = connect.return_value
+        response = conn.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b'{"channel_id":"wrong"}'
+        with self.assertRaises(ValueError):
+            discord(URL)
+        self.assertEqual(conn.request.call_args.args[0], "GET")
+        with self.assertRaises(ValueError):
+            discord(URL.replace("discord.com", "example.org"))
+        response.read.return_value = json.dumps(dict(id="1", channel_id=script["CHANNEL"],
+                                                      guild_id=script["GUILD"], type=1)).encode()
+        self.assertEqual(discord(URL), "1")
+        limited = unittest.mock.Mock(status=429)
+        limited.read.return_value = b'{"retry_after":1.5}'
+        conn.getresponse.side_effect = [limited, response]
+        with patch("time.sleep") as wait:
+            discord(URL, RELEASE["body"])
+            wait.assert_called_once_with(1.5)
+        method, path, body, _ = conn.request.call_args.args
+        self.assertEqual(method, "POST")
+        self.assertTrue(path.endswith("?wait=true"))
+        self.assertEqual(json.loads(body)["allowed_mentions"], {"parse": []})
+
+    def test_resume_and_skip(self):
+        release = dict(RELEASE, body="x" * 2100)
+        history = []
+
+        def api(path, *args):
+            if path == "releases/latest":
+                return release
+            if path.startswith("commits/"):
+                return [history]
+            self.assertEqual(path, "statuses/sha")
+            history.insert(0, dict(a.split("=", 1) for a in args if "=" in a))
+
+        with patch.dict(announce.__globals__, api=api), patch("http.client.HTTPSConnection") as conn:
+            response = conn.return_value.getresponse.return_value
+            response.status = 200
+            ok = json.dumps(dict(id="1", channel_id=script["CHANNEL"],
+                                 guild_id=script["GUILD"], type=1)).encode()
+            response.read.side_effect = [ok, ok, TimeoutError(), ok, ok]
+            with self.assertRaises(TimeoutError):
+                announce(RELEASE, "sha", URL)
+            self.assertEqual(len(history), 1)
+            announce(RELEASE, "sha", URL)
+            self.assertEqual(len(history), 2)
+            announce(RELEASE, "sha", URL)
+            self.assertEqual(conn.call_count, 5)
+            release["body"] = "changed"
+            with self.assertRaises(ValueError):
+                announce(RELEASE, "sha", URL)
+
+    def test_unpublished_or_stale(self):
+        for change in (dict(id=123), dict(draft=True), dict(prerelease=True)):
+            with patch.dict(announce.__globals__, api=lambda path: dict(RELEASE, **change)):
+                with self.assertRaises(ValueError):
+                    announce(RELEASE, "sha", URL)

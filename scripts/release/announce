@@ -1,0 +1,97 @@
+"""Announce the latest verified Kanto release in Discord #updates."""
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import time
+
+GUILD = "1585692461270044896"
+CHANNEL = "1588509059735101511"
+
+
+def discord(url, content=None):
+    if not re.fullmatch(r"https://discord\.com/api/(?:v10/)?webhooks/[0-9]+/[\w.-]+", url):
+        raise ValueError("Missing or invalid DISCORD_UPDATES_WEBHOOK")
+    path = url.removeprefix("https://discord.com")
+    body = None
+    if content is not None:
+        path += "?wait=true"
+        body = json.dumps({"content": content, "allowed_mentions": {"parse": []},
+                           "flags": 4})  # Suppress automatic link previews.
+    for attempt in range(4):
+        conn = http.client.HTTPSConnection("discord.com", timeout=15)
+        try:
+            conn.request("GET" if body is None else "POST", path, body,
+                         {"Content-Type": "application/json", "User-Agent": "KantoRelease/1.0"})
+            response = conn.getresponse()
+            raw = response.read()
+        finally:
+            conn.close()
+        if response.status == 429 and attempt < 3:
+            time.sleep(float(json.loads(raw)["retry_after"]))
+            continue
+        if response.status != 200:
+            raise RuntimeError(f"Discord returned HTTP {response.status}")
+        data = json.loads(raw)
+        if data["channel_id"] != CHANNEL or (body is None and
+                (data["guild_id"] != GUILD or data["type"] != 1)):
+            raise ValueError("Expected the Kanto #updates webhook")
+        return data["id"]
+
+
+def messages(release):
+    notes = (release.get("body") or "").replace("[force_full_rebuild]", "").strip()
+    text = (f"## 🚀 Kanto {release['tag_name']} is now available!\n\n"
+            f"{notes}\n\n[Download](https://k5-wiki.pages.dev/download/) · "
+            f"[Release notes]({release['html_url']})")
+    # Keep paragraphs and lines together where possible. Count emoji as UTF-16 units.
+    while len(text.encode("utf-16-le")) > 4000:
+        limit = len(text.encode("utf-16-le")[:4000].decode("utf-16-le", errors="ignore"))
+        cut = next((i for sep in ("\n\n", "\n", " ")
+                    if (i := text.rfind(sep, 0, limit + 1)) >= limit // 2), limit)
+        yield text[:cut].rstrip()
+        text = text[cut:].lstrip()
+    if text:
+        yield text
+
+
+def api(path, *args):
+    repo = os.environ["GITHUB_REPOSITORY"]
+    return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}", *args]))
+
+
+def announce(event, sha, url):
+    release = api("releases/latest")
+    if (release["id"] != event["id"] or release["tag_name"] != event["tag_name"]
+            or release["draft"] or release["prerelease"]):
+        raise ValueError("Expected this stable release to be Latest")
+    parts = list(messages(release))
+    digest = hashlib.sha256(json.dumps(parts).encode()).hexdigest()
+    context = f"kanto/discord/{release['id']}"
+    # Commit statuses survive reruns and expire independently of Actions artifacts.
+    pages = api(f"commits/{sha}/statuses?per_page=100", "--paginate", "--slurp")
+    previous = next((s for page in pages for s in page if s["context"] == context), None)
+    sent = 0
+    if previous:
+        count, saved = previous["description"].split()
+        sent = int(count)
+        if saved != digest:
+            raise ValueError("Notes changed after posting started. Check #updates before retrying.")
+    if sent == len(parts):
+        print("Already announced.")
+        return
+    discord(url)  # Check the destination before sending any text.
+    for index, content in enumerate(parts[sent:], sent + 1):
+        message = discord(url, content)
+        print(f"Discord confirmed part {index}/{len(parts)} (message {message})", flush=True)
+        api(f"statuses/{sha}", "-f", "state=success", "-f", f"context={context}",
+            "-f", f"description={index} {digest}",
+            "-f", f"target_url=https://discord.com/channels/{GUILD}/{CHANNEL}/{message}")
+
+
+if __name__ == "__main__":
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+    announce(event["release"], os.environ["GITHUB_SHA"], os.environ["DISCORD_UPDATES_WEBHOOK"])

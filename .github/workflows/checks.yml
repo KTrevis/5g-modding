@@ -21,6 +21,8 @@ jobs:
         run: python3 -m unittest discover -s translator -p test_translate.py
       - name: Validate the Kanto catalog and build the offline editor
         run: python3 translator/translate.py --lang html
+      - name: Test Discord announcements offline
+        run: python3 -m unittest discover -s updates -p test_announce.py
       - name: Test native symbol parsing
         run: python3 -m unittest discover -s updates -p test_symbolize.py
       - name: Test release assembly and restricted SSH publication

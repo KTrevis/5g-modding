@@ -91,6 +91,23 @@ Run `./scripts/release/deploy build --platform linux --platform linux-aarch64` t
 
 The signed desktop entries are `linux-x86_64` and `linux-aarch64`. Each contains one `Kanto.AppImage`. The public downloads are `linux.AppImage` and `linux-aarch64.AppImage`, respectively. A missing ARM64 entry forces a full build. On each architecture, check the runtime and extracted `usr/bin/eidos` with `file`, then verify launch, cartridge import, graphics, sound, input and a signed update on a test channel.
 
+## Discord announcements
+
+Set the production environment secret `DISCORD_UPDATES_WEBHOOK` to an incoming
+webhook for Kanto's `#updates` channel. Keep the URL out of logs and Git.
+After Pages succeeds, the announce job checks the latest release and webhook
+destination, then posts the GitHub release body with download and release links.
+Write the body in Discord-compatible Markdown. Use short paragraphs so that
+long notes can split cleanly. Mentions do not notify users or roles.
+
+If only announce fails, the release is already live. Check the last confirmed
+message in the job log and in Discord before retrying only that job. Each
+confirmed part is recorded as a commit status for the release ID. A retry
+skips recorded parts and stops if the text changed. If Discord accepted a
+message but its response or the status write failed, a retry can duplicate
+that part. Reconcile the channel before retrying. Never republish the release
+to retry an announcement.
+
 ## Build reuse
 
 The baseline job compares the tag with the commit in the signed production
