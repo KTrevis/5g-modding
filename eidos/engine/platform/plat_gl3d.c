@@ -106,7 +106,10 @@ static const char *k_vs3 =
     "    v_st = a_st;\n"
     "    v_rgb = a_rgb;\n"
     "    v_rng = a_rng;\n"
-    "    gl_Position = a_pos;\n"
+    /* DS clip coordinates are 20.12. Convert all four together so 1/w
+     * stays out of the half-float subnormal range on mobile rasterizers.
+     * This preserves x/w, y/w and z/w. See the W depth conversion below. */
+    "    gl_Position = a_pos / 4096.0;\n"
     "}\n";
 
 static const char *k_fs3 =
@@ -220,7 +223,8 @@ static const char *k_fs3 =
     "    /* (a sprite at the depth of its place: its cells keep their own order, each\n"
     "       cell's depth against the sprite's first cell's carried on at a twentieth) */\n"
     "    gl_FragDepth = (u_zover > 0.0) ? clamp(u_zover + (gl_FragCoord.z - u_zref) * 0.05, 0.0, 1.0)\n"
-    "                 : (u_wbuf == 1) ? clamp((1.0 / gl_FragCoord.w) / 16777216.0, 0.0, 1.0)\n"
+    /* (w / 4096) / 4096 is the original 24-bit W depth. */
+    "                 : (u_wbuf == 1) ? clamp((1.0 / gl_FragCoord.w) / 4096.0, 0.0, 1.0)\n"
     "                                 : gl_FragCoord.z;\n"
     "#endif\n"
     "}\n";
