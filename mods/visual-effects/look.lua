@@ -79,7 +79,7 @@ end
 -- What a place uses when it does not name the phase.
 local fallback = {dawn="dusk", dusk="day", night="day", day="day"}
 
-local places, areas, lamps, textures = {}, {}, {}, {}
+local places, areas, lamps, textures, own = {}, {}, {}, {}, {}
 
 local function by_phase(spec)
     if type(spec) == "string" then spec = {day=spec} end
@@ -111,14 +111,21 @@ function look.lamp(zone, spec)
 end
 
 ---Say that a texture glows, lights what is round it, or is water. `keys` are
----the names EIDOS_LOOK_DUMP gives.
-function look.texture(keys, spec)
+---the names EIDOS_LOOK_DUMP gives. With `ambience`, the rule holds only in
+---that ambience, over the texture's usual one.
+function look.texture(keys, spec, ambience)
+    assert(ambience == nil or ambiences[ambience], "unknown ambience " .. tostring(ambience))
+    local rules = textures
+    if ambience then
+        own[ambience] = own[ambience] or {}
+        rules = own[ambience]
+    end
     local from, emit = light(0), light(spec.emit or 0)
     if spec.from then
         for i = 0, 2 do from[i+1] = (spec.from >> (16 - 8*i) & 255) / 255 end
     end
     for _, key in ipairs(keys) do
-        textures[#textures+1] = string.pack("<I4I4ffffffffff", key, spec.water and 2 or 0,
+        rules[#rules+1] = string.pack("<I4I4ffffffffff", key, spec.water and 2 or 0,
             from[1], from[2], from[3], spec.from and (spec.range or .25) or 0,
             emit[1], emit[2], emit[3], spec.keep or 0, (spec.radius or 0)*16, spec.halo or 0)
     end
@@ -126,9 +133,18 @@ end
 
 local current, forced, zone_seen, sent_textures
 
+-- The engine takes the first rule that names a texture.
+local function send_textures(name)
+    local rules = own[name] or textures
+    if rules == sent_textures then return end
+    sent_textures = rules
+    G.SetLook(2, (rules == textures and "" or table.concat(rules)) .. table.concat(textures))
+end
+
 local function show(name, frames)
     if name == current then return end
     current = name
+    send_textures(name)
     G.SetLook(0, name and look.pack(name) or "", frames or 0)
 end
 
@@ -166,10 +182,7 @@ function look.tick()
     local zone = G.Zone()
     ticks = ticks + 1
     if zone == zone_seen and ticks % 20 ~= 0 then return end
-    if not sent_textures then
-        sent_textures = true
-        G.SetLook(2, table.concat(textures))
-    end
+    if not sent_textures then send_textures(current) end
     local entered = zone ~= zone_seen
     if entered then
         G.SetLook(1, table.concat(lamps[zone] or {}))

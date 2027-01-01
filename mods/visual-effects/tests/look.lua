@@ -35,6 +35,8 @@ look.zones({1, 2}, {day="day", dusk="dusk"})
 look.area(2, function(_, v) return v >= 10 end, "plain")
 look.lamp(2, {x=1, y=2, z=3, radius=4, color=0xffffff})
 look.texture({0xFFFFFFFF, 1}, {emit={0xffffff, 2}, from=0xff0000, radius=2})
+look.texture({1}, {emit={0x0000ff, 1}}, "dusk")
+assert(not pcall(look.texture, {1}, {}, "none"))
 assert(look.at(1, 6) == "dusk" and look.at(1, 23) == "day" and look.at(9, 12) == nil)
 
 look.start()
@@ -50,9 +52,11 @@ assert(#sent == calls, "nothing is sent while nothing moves")
 hour = 18
 run(20)
 assert(last(0).data == look.pack("dusk") and last(0).frames == 900)
+assert(#last(2).data == 144 and string.unpack("<I4", last(2).data) == 1, "the ambience's own rule comes first")
 zone, hour = 2, 12
 run(1)
 assert(last(0).data == look.pack("day") and last(0).frames == 60 and #last(1).data == 32)
+assert(#last(2).data == 96, "the usual rules come back")
 at.fineZ = 12
 run(20)
 assert(last(0).data == look.pack("plain"))
