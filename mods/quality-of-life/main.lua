@@ -11,6 +11,12 @@ if Mod.Settings.masuda ~= false then
     end)
 end
 
+if Mod.Settings.partyExp then
+    Mod.On("battle.exp", function(event)
+        event.share = math.max(event.share, 50)
+    end)
+end
+
 -- Older saves keep the delivery marker even after a sale. Reconcile it
 -- with the bag and all possible holders once per load.
 local enabled = Mod.Settings.infiniteCandy

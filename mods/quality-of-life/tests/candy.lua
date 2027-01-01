@@ -41,6 +41,7 @@ local function restart(enabled)
     handlers["save.load"]()
 end
 restart(false)
+assert(not handlers["battle.exp"])
 handlers.frame()
 handlers["save.begin"]()
 assert(stored == "" and count == 0)
