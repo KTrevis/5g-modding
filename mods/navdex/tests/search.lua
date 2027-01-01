@@ -28,6 +28,7 @@ local panel = setmetatable({}, {__index = function(_, name)
 end})
 local frame, use
 Mod = {
+    HasLibrary = function(id) return id == "ui-kit" end,
     Field = {playerIdle = function() return ready end},
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
     On = function(name, fn) hooks[name] = hooks[name] or {} table.insert(hooks[name], fn) end,
@@ -35,7 +36,7 @@ Mod = {
     SceneLock = function(on) locked = on return true end,
     ExportTable = function(name, rows) tables[name] = rows end,
     Publish = function(topic, data) topics[topic] = data end,
-    Published = function(topic) return topics[topic] and {{source="kanto", data=topics[topic]}} or {} end,
+    Published = function(topic) return topics[topic] and {{source=topic:match("^chain%.") and "shiny-chain" or "kanto", data=topics[topic]}} or {} end,
     Game = {
         Zone = function() return zone end, PlaceName = function() return "Route 1" end,
         FieldReady = function() return ready end, FieldPanel = function() return panel end,
@@ -196,12 +197,15 @@ emit("player.step", {zone=40, x=10, z=20, mode=0})
 frames(1)
 assert(battle and battle[1] == 16 and battle[3].form == 0 and #battle[3].ivs == 6 and not battle[3].shiny)
 assert(not spot and not topics["navdex.search"] and levels.get(16) == 0)
+assert(topics["navdex.target"] == "16")
 ready = false
 emit("battle.start", {wild=1}) emit("battle.start", {wild=1})
-assert(levels.get(16) == 1)
+assert(levels.get(16) == 1 and not topics["navdex.target"])
+topics["chain.state"] = "16 10"
 frames(5) ready = true frames(2)
-assert(shows("Search level 1") and shows("+1"))
+assert(shows("Search level 1") and shows("+1") and shows("x10") and shows("1/4096") and topics["navdex.panel"])
 frames(200)
+assert(not topics["navdex.panel"])
 emit("battle.start", {wild=1})
 assert(levels.get(16) == 1, "an ordinary encounter gives nothing")
 
@@ -210,7 +214,7 @@ seen[25], dex[25] = true, true
 open() press("right") assert(shows("???") == false)
 press("right") press("A") frames(30)
 local target = spot
-assert(target)
+assert(target and shows("x0") and shows("1/8192") and topics["navdex.panel"])
 emit("player.step", {zone=40, x=14, z=20, mode=1}) emit("player.step", {zone=40, x=13, z=20, mode=1})
 frames(2)
 assert(not spot and shows("It got away!") and shows("Search again"))
@@ -241,10 +245,23 @@ open() press("A") assert(spot) frames(30)
 emit("player.step", {zone=41, x=10, z=20, mode=0}) frames(1)
 local n = {}
 for v in topics["navdex.battle"]:gmatch("%d+") do n[#n+1] = tonumber(v) end
+assert(topics["navdex.target"] == "32")
 assert(not battle and #n == 13 and n[2] == 41 and n[3] == 32 and n[4] == 22)
 emit("battle.start", {wild=1})
 assert(levels.get(32) == 1 and not topics["navdex.battle"])
+topics["chain.result"] = "broken"
+frames(2)
+assert(shows("Chain broken") and not shows("x0"))
+topics["chain.result"] = nil
 frames(200)
+
+-- A matching search includes both independent bonuses at the final tier.
+topics["chain.state"], topics["shiny.charm"], bag[679] = "32 40", "679", 1
+local stats = require("mods.ui-kit.chain").search(32, 50)
+local hunt = {species=32, form=0, level=22, ability="First", search=50, stars=2, chain=stats}
+require("view").banner(panel, {width=640, top=0}, hunt)
+panel:show(true)
+assert(shows("x40") and shows("1/431") and shows("First") and not shows("Don't run!"))
 
 -- Each reward starts exactly at its level.
 local rolls = require("rolls")

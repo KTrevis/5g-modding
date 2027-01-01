@@ -575,6 +575,17 @@
 ---@class PausePages
 ---@field register fun(spec: EidosPauseEntry) Register a page during initialization. One per mod.
 
+---@class EidosChainStats
+---@field count integer Consecutive wins or captures of the target species.
+---@field odds string Rounded probability for the next encounter, formatted as 1/N.
+
+---@class EidosChainTracker
+---@field base fun(count: integer): integer Denominator before independent rolls.
+---@field charm fun(): boolean Whether the Bag contains a registered Shiny Charm.
+---@field odds fun(count: integer, charm: boolean, search?: integer): string Optional NavDex level.
+---@field search fun(species: integer, level: integer): EidosChainStats? Absent when Shiny Chain is disabled.
+---@field row fun(p: EidosFieldPanel, x: integer, y: integer, w: integer, count: integer, odds: string) Draw the counter, odds and ten segments in 22 canvas pixels of height.
+
 -- visual-effects
 ---@class AmbientLayer
 ---@field shape 'petal'|'leaf'|'firefly'|'mote'|'snow'|'ember'|'sand'|'mist'
@@ -645,7 +656,7 @@
 ---@field zones fun(zones:integer[],ambience:LookPhases)
 ---@field area fun(zone:integer,where:fun(x:number,z:number):boolean,ambience:LookPhases) Matrix tile at the center of the view.
 ---@field lamp fun(zone:integer,lamp:{x:number,y:number,z:number,radius:number,color:LookColor,halo?:number}) Lengths in tiles.
----@field texture fun(keys:integer[],rule:{emit?:LookColor,from?:integer,range?:number,keep?:number,radius?:number,halo?:number,water?:boolean})
+---@field texture fun(keys:integer[],rule:{emit?:LookColor,from?:integer,range?:number,keep?:number,radius?:number,halo?:number,water?:boolean},ambience?:string)
 ---@field hold fun(name:string,frames?:integer) Hold an ambience for a scene. Default fade 60.
 ---@field release fun(frames?:integer) Give the place its own ambience back.
 ---@field at fun(zone:integer,hour:integer,at?:{fineX:number,fineZ:number}):string?

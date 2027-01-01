@@ -19,3 +19,4 @@ cinematics
 followers
 ui-kit
 navdex
+shiny-chain
