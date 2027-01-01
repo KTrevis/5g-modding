@@ -470,6 +470,7 @@ static void test_file(void)
     BW_CHECK_EQ("default pixel scale is auto",
                 eidos_settings_get(EIDOS_OPT_DISPLAY_PIXEL_SCALE), 0);
     BW_CHECK_EQ("default volume", eidos_settings_get(EIDOS_OPT_SOUND_VOLUME), 50);
+    BW_CHECK_EQ("default layout", eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT), EIDOS_LAYOUT_ONE);
     BW_CHECK_EQ("default gap", eidos_settings_get(EIDOS_OPT_LAYOUT_GAP), 0);
     BW_CHECK_EQ("clean at start", eidos_settings_dirty(), 0);
 
@@ -626,7 +627,7 @@ static int test_mod_defaults(void)
     BW_CHECK_EQ("preset selected theme", eidos_settings_style_chosen(), 1);
     BW_CHECK_EQ("invalid value ignored", eidos_settings_get(EIDOS_OPT_RUN_MODE), 1);
     BW_CHECK_EQ("profile outranks preset", eidos_settings_get(EIDOS_OPT_FAST_SPEED), 3);
-    BW_CHECK_EQ("layout untouched", eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT), EIDOS_LAYOUT_VERTICAL);
+    BW_CHECK_EQ("layout untouched", eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT), EIDOS_LAYOUT_ONE);
     BW_CHECK_EQ("network untouched", *eidos_settings_net_relay(), 0);
     BW_CHECK_EQ("injection untouched", eidos_settings_input_inject_max() > 0, 1);
     BW_CHECK_EQ("instant text", eidos_settings_get(EIDOS_OPT_GAME_TEXT_SPEED), EIDOS_TEXT_SPEED_INSTANT);
