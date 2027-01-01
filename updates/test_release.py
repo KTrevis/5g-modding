@@ -507,6 +507,7 @@ class UpdateTests(unittest.TestCase):
                 for line in (release.ROOT / manifest).read_text().splitlines()
             }
             self.assertFalse(files & outputs)
+        self.assertNotIn("mods/kanto/a/0/0/8/1471", files)
         self.assertNotIn("mods/kanto/a/0/0/8/1560", files)  # Built by a generator.
         self.assertIn("mods/kanto/wb_sound_data.sdat/party-restored.sbnk", files)
         self.assertIn("mods/kanto/kanto.dex", files)

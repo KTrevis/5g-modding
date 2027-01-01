@@ -3,6 +3,26 @@ use super::encoding::pack_terrain;
 use super::*;
 
 #[test]
+fn route22_gate_keeps_the_guards_clear_of_the_partition() -> Result<()> {
+    let mut plan: Plan = serde_json::from_str(include_str!("../../../../../../maps/plans/route-22-gate.json"))?;
+    plan.expand_room()?;
+    let blocked = plan.validate()?;
+    for x in 2..=14 {
+        assert_eq!(blocked[7 * plan.width() + x], x != 8);
+    }
+    let walls = plan.room.as_ref().unwrap().partitions.as_ref().unwrap();
+    let mut mesh = Mesh::default();
+    mesh.partition(walls, 7., 7., [false, false, false, true], [false; 2]);
+    let front = |id: &str| {
+        mesh.0[id].iter().flat_map(|(quad, _)| quad.iter().map(|p| p[2])).fold(0., f32::max)
+    };
+    assert_eq!(front(&walls.side), 7.875);
+    assert_eq!(front(&walls.trim), 7.875);
+    assert_eq!(front(&walls.cap), 7.8125);
+    Ok(())
+}
+
+#[test]
 fn champion_generator_matches_the_plan() -> Result<()> {
     let mut plan: Plan = serde_json::from_str(include_str!("../../../../../../maps/plans/champion.json"))?;
     plan.expand_room()?;

@@ -395,8 +395,9 @@ fn block_with(
                                 floor_tile(&mut m, a, b, b as f32, 1., 1.);
                             }
                             m.partition(p, left, b as f32, neighbours, corners);
-                            if p.tall && !neighbours[2] {
-                                floor_tile(&mut m, a, b, b as f32 + 0.5, 1., 0.5);
+                            let setback = p.south_setback();
+                            if setback > 0. && !neighbours[2] {
+                                floor_tile(&mut m, a, b, b as f32 + 1. - setback, 1., setback);
                             }
                         }
                         continue;

@@ -503,11 +503,25 @@ struct Partitions {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     tall: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    inset: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     railings: bool,
     side: String,
     trim: String,
     cap: String,
     bounds: Vec<[usize; 4]>,
+}
+
+impl Partitions {
+    fn south_setback(&self) -> f32 {
+        if self.tall {
+            0.5
+        } else if self.inset {
+            0.125
+        } else {
+            0.
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -1221,6 +1235,9 @@ impl Plan {
             self.rows[16][15] = Cell::Auto(StairsNorth);
         }
         if let Some(walls) = &r.partitions {
+            if walls.inset && (walls.railings || walls.tall || walls.pillars) {
+                return Err("Only low solid partitions support inset".into());
+            }
             if walls.railings && (walls.tall || walls.pillars || walls.bounds.iter().any(|b| b[2] != 1)) {
                 return Err("Railings require single-column runs without pillars".into());
             }

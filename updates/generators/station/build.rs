@@ -3,6 +3,7 @@ use std::{env, fs, path::Path};
 
 fn main() {
     let mut constants = String::new();
+    route22(&mut constants);
     for (name, file) in [("HALL", "station"), ("PLATFORM", "platform")] {
         let path = format!("../../../maps/plans/saffron-{file}.json");
         println!("cargo:rerun-if-changed={path}");
@@ -74,4 +75,20 @@ fn moon_grid(file: &str, column: usize) -> Vec<u8> {
         }
     }
     grid
+}
+
+// Keep only Kenon's authored draw commands, collision grid and placements.
+// The client supplies the model template from its own field archive.
+fn route22(constants: &mut String) {
+    let path = "../../../mods/kanto/a/0/0/8/1471";
+    println!("cargo:rerun-if-changed={path}");
+    let block = fs::read(path).unwrap();
+    let grid = u32::from_le_bytes(block[8..12].try_into().unwrap()) as usize;
+    let lists = kenon_core::nsbmd::model_lists(&block[20..grid]).unwrap();
+    constants.push_str("const GATE_LISTS: &[&[u8]] = &[");
+    for list in lists {
+        constants.push_str(&format!("&{list:?},"));
+    }
+    constants.push_str("];\n");
+    constants.push_str(&format!("const GATE_GRID: &[u8] = &{:?};\n", &block[grid..]));
 }

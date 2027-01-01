@@ -1,5 +1,5 @@
 /*
- * patches: src/game/ov021/fieldmap.c FIELDMAP_ProcMain FIELDMAP_AddZoneNpcs FIELDMAP_SetupMapperParam FIELDMAP_GetProjDepthOffset
+ * patches: src/game/ov021/fieldmap.c FIELDMAP_ProcMain FIELDMAP_AddZoneNpcs FIELDMAP_SetupMapperParam
  * keeps declarations
  *
  * The field proc's main step.  The game runs FIELDMAP_Main once a frame,
@@ -38,7 +38,6 @@
  *   EVENTDATA_SYSTEM_GetNpcHeaders  0x02162740  thumb  ov010
  *   FLDMMDL_AddMmdlHeaderList  0x0216CEAC  thumb  ov010
  *   FIELDMAP_GetMapType  0x02189B28  thumb  ov021
- *   ZONEDATA_GetMapChangeType  0x02013BA8  thumb
  *   MAP_MATRIX_GetWidth  0x02159BF4  thumb  ov010
  *   MAP_MATRIX_GetHeight  0x02159BF8  thumb  ov010
  *   MAP_MATRIX_GetCount  0x02159BFC  thumb  ov010
@@ -117,20 +116,6 @@ extern void eidos_map_edges_fill(unsigned matrix, unsigned *grid, unsigned w, un
 #define FIELD_STEPS_PER_FRAME 64
 
 extern void EVENT_MOD_MESSAGE_FieldStep(struct GameSystem *gameSystem);
-
-extern unsigned char ZONEDATA_GetMapChangeType(unsigned int zoneId);
-extern int bw_mod_table_export(const char *, int, int *);
-
-/* The tops of counters can cut through a camera-facing character standing
- * in front of them. Allow added rooms to use the game's stronger depth
- * offset without changing the map transition, camera or collision grid. */
-int FIELDMAP_GetProjDepthOffset(unsigned int zoneId)
-{
-    int strong;
-    if (zoneId >= 427 && bw_mod_table_export("field_sprite_depth", zoneId, &strong) && strong == 1)
-        return 0x1EE;
-    return ZONEDATA_GetMapChangeType(zoneId) == 1 ? 0x1EE : 0x136;
-}
 
 int FIELDMAP_ProcMain(struct GfProc *proc, int *seq, struct GameSystem *gameSystem, void *workPtr)
 {

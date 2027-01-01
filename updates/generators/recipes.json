@@ -85,6 +85,13 @@
     "limit": 131072,
     "sha256": "d4b1c6d4501572486ff5a5c708cd84731cb1c312e73a85a6866f22ea39f9e07d"
   },
+  "route22_gate": {
+    "module": "station",
+    "inputs": ["u32/1471", "black/data/a/0/0/8"],
+    "output": "a/0/0/8/1471",
+    "limit": 110600,
+    "sha256": "0f4846bd57130d95ea2248b149453b2d7e9b7132728826b13117a803be9996fd"
+  },
   "champion_room": {
     "module": "champion",
     "inputs": [

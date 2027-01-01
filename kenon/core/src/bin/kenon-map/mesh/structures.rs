@@ -226,8 +226,9 @@ impl Mesh {
             }
             return;
         }
-        // Leave clearance for field sprites in the row facing a high wall.
-        let depth = if p.tall && !south { 0.5 } else { 1. };
+        // Leave clearance for field sprites in the row facing the wall.
+        let setback = p.south_setback();
+        let depth = if south { 1. } else { 1. - setback };
         let end = z + depth;
         let edge = |joined| if joined { 0. } else { 0.0625 };
         let (left, right) = (x + edge(west), x + 1. - edge(east));
@@ -249,15 +250,15 @@ impl Mesh {
             ],
             [[3., 13.], [13., 13.], [13., 3.], [3., 3.]],
         ));
-        // At an inside corner the last half of the adjoining side
+        // At an inside corner part of the adjoining side
         // becomes visible where the neighbouring facade steps back.
         let [se, sw] = south_corners;
-        let side_start = |joined| if joined { z + 0.5 } else { z };
+        let side_start = |joined| if joined { z + 1. - setback } else { z };
         for (joined, [a, b], [c, d]) in [
             (south, [x, end], [x + 1., end]),
-            (east && (!p.tall || !south || se), [x + 1., end], [x + 1., side_start(east)]),
+            (east && (setback == 0. || !south || se), [x + 1., end], [x + 1., side_start(east)]),
             (north, [x + 1., z], [x, z]),
-            (west && (!p.tall || !south || sw), [x, side_start(west)], [x, end]),
+            (west && (setback == 0. || !south || sw), [x, side_start(west)], [x, end]),
         ] {
             if joined {
                 continue;

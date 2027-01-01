@@ -10,7 +10,7 @@
     "wall": "km217_043",
     "rug": [7, 4, 3, 10],
     "carpet": "km217_051",
-    "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[2, 7, 6, 1], [9, 7, 6, 1]]},
+    "partitions": {"inset": true, "side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[2, 7, 6, 1], [9, 7, 6, 1]]},
     "tiled_carpet": true
   },
   "warps": [

@@ -84,14 +84,6 @@ recovery modes, rod registrations and shortcut pairs in the campaign’s VM.
 [Kanto](../../mods/kanto/systems/field/field_services.lua) uses its own table names. It
 keeps the existing tagged checkpoint IDs, item IDs and save layout.
 
-## Field sprite depth
-
-Export `field_sprite_depth` during initialization. Set an added zone ID
-(427 or higher) to 1 to use the game's stronger depth offset for field
-sprites. This keeps characters in front of tall counters visible. Missing
-or other values preserve the zone's native setting. Check both sides of
-the counter when enabling it.
-
 ## Field margins
 
 Export `field_margins` at Lua initialization with `Mod.ExportTable`. Keys are
