@@ -56,6 +56,8 @@
 #include "mod_export.h"
 #include "mod_slot.h"
 #include "mod_state.h"
+#include "mod_table.h"
+#include "bw_limits.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -200,6 +202,36 @@ extern u32 GPOWER_ApplyExpRate(u32 exp) BW_PORT_WEAK;
 #define BW_PORT_FIELD_FORM        0x6Fu
 #define BW_PORT_FIELD_LEVEL       0x9Eu
 
+/* Campaigns opt in by registering their own Key Item at shiny_charm[0]. */
+static int has_shiny_charm(void)
+{
+    int item = bw_mod_table_overlay("shiny_charm", 0, 0);
+    return item > 0 && (u32)item <= bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) &&
+           bw_mod_state_table()->item_count((u16)item) > 0;
+}
+
+/* Only the synchronous wild personality call needs its final mode back.
+ * The mon.create applier may change it after the field has chosen a mode. */
+static int wild_mode = -1;
+
+int bw_wild_shiny_begin(int field_mode)
+{
+    wild_mode = field_mode == 2 ? BW_SHINY_NEVER :
+                field_mode == 1 ? BW_SHINY_ALWAYS : BW_SHINY_ROLL;
+    if (wild_mode == BW_SHINY_ROLL && has_shiny_charm() && GFL_USE_GetRandom &&
+        (!GFL_USE_GetRandom(8192) || !GFL_USE_GetRandom(8192))) {
+        wild_mode = BW_SHINY_ALWAYS;
+    }
+    return wild_mode;
+}
+
+int bw_wild_shiny_end(void)
+{
+    int mode = wild_mode;
+    wild_mode = -1;
+    return mode;
+}
+
 /* Called inside BuildEgg, before the original shiny check and reroll loop. */
 int bw_egg_shiny_roll(struct PokemonParam **parents, u32 player, u32 first, u32 second)
 {
@@ -222,7 +254,8 @@ int bw_egg_shiny_roll(struct PokemonParam **parents, u32 player, u32 first, u32 
     (void)parents;
     (void)player;
 #endif
-    return rolls;
+    /* Apply after every egg handler so Masuda and the charm stack in either load order. */
+    return rolls + (has_shiny_charm() ? 2 : 0);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1318,15 +1351,14 @@ static void apply_mon_create_personal(const BwEventPayload *in,
 {
     if (in->mon_create.shiny == 1u) {
         call->a[5] = 1u;
-        return;
-    }
-    if (in->mon_create.shiny_mode <= 2u
+    } else if (in->mon_create.shiny_mode <= 2u
         && in->mon_create.shiny_mode != personal_shiny_mode(call)) {
         call->a[5] = in->mon_create.shiny_mode;    /* a lock lifted, or a mode a mod chose */
     }
     if (personal_shiny_mode(call) == (u8)BW_SHINY_ROLL && shiny_odds_hit(in->mon_create.shiny_odds)) {
         call->a[5] = 1u;
     }
+    if (wild_mode >= 0) wild_mode = personal_shiny_mode(call);
 }
 
 /*

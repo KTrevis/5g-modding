@@ -55,3 +55,5 @@
 675 = 1009 1010
 # The pink heart envelope is also present in Black.
 678 = 152 153
+# Original pendant artwork (tools/shiny_charm.py).
+679 = 1013 1014

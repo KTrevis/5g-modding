@@ -872,6 +872,7 @@ detour.a_moon_stone = a Moon Stone
 diploma.i_cant_read_your_pok_dex = I can't read your Pokédex. Let me try again in a minute.
 diploma.im_the_game_designer_i_left = I'm the game designer. I left room on this diploma for one more name. Yours!
 diploma.youve_caught_1_different_kanto_species = You've caught {1} different Kanto species. Come show me your Pokédex when you reach 150.
+diploma.charm_full = Your Bag is full. Come back for your Shiny Charm when you have room.
 diploma.trainer = Trainer
 diploma.you_caught_1_different_kanto_species = You caught {1} different Kanto species! When I designed this game, I wondered who'd make it this far.
 diploma.congratulations_1_heres_your_diploma = Congratulations, {1}! Here's your diploma.
@@ -4806,6 +4807,7 @@ msg.279.673 = an AuroraTicket
 msg.279.674 = a VS Seeker
 msg.279.675 = a Link Cable
 msg.279.678 = a Heart Mail
+msg.279.679 = a Shiny Charm
 
 # 280.msg
 msg.280.627 = Oak's Parcel
@@ -4856,6 +4858,7 @@ msg.280.673 = AuroraTickets
 msg.280.674 = VS Seekers
 msg.280.675 = Link Cables
 msg.280.678 = Heart Mail
+msg.280.679 = Shiny Charms
 
 # 44.msg
 msg.44.33 = Hello there!\nWelcome to the world of Pokémon!{BE01}
@@ -4925,6 +4928,7 @@ msg.53.673 = An event ticket for the Seagallop ferry to Birth Island. Show it at
 msg.53.674 = A device that arranges rematches with Gym Leaders you have beaten. They bring stronger teams.
 msg.53.675 = A cable that lets a Pokémon evolve as if it had been traded. Some must also hold a certain item.
 msg.53.678 = Stationery with a big pink heart. A souvenir from the shop at Mt. Moon Square.
+msg.53.679 = A lucky charm that gives wild Pokémon and Eggs two extra chances to be Shiny.
 
 # 54.msg
 msg.54.627 = Oak's Parcel
@@ -4975,6 +4979,7 @@ msg.54.673 = AuroraTicket
 msg.54.674 = VS Seeker
 msg.54.675 = Link Cable
 msg.54.678 = Heart Mail
+msg.54.679 = Shiny Charm
 
 # 89.msg
 msg.89.117 = Pallet Town

@@ -1,0 +1,2 @@
+# Passive Key Item for wild encounters and Day Care eggs.
+0 = 679

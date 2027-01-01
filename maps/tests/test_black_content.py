@@ -183,9 +183,13 @@ class BlackContent(unittest.TestCase):
                 table, name = declaration.split()
                 if table == "field_camera" and file.parent.name == "cinematics":
                     continue  # Intentional camera settings
+                if table == "unsellable_items" and file.parent.name == "quality-of-life":
+                    rows = [line.partition("#")[0].strip() for line in (file.parent / name).read_text().splitlines()]
+                    self.assertEqual([row for row in rows if row], ["677 = 1"])  # Infinite Rare Candy
+                    continue
                 self.assertEqual(file.parent.name, "kanto", file)
                 self.assertIn(table, {"kanto_centers", "map_markers", "kanto_rods", "kanto_weights", "kanto_shortcuts",
-                                      "extra_tm", "trade_items", "encounter_grace", "field_margins"})
+                                      "extra_tm", "trade_items", "shiny_charm", "encounter_grace", "field_margins"})
                 for line in (file.parent / name).read_text().splitlines():
                     if not line.partition("#")[0].strip():
                         continue
@@ -194,6 +198,10 @@ class BlackContent(unittest.TestCase):
                         self.assertTrue(0 < key <= 386 and 0 < value < (1 << 27), line)
                     elif table == "trade_items":
                         self.assertEqual((key, value), (675, 1))
+                    elif table == "shiny_charm":
+                        self.assertEqual((key, value), (0, 679))
+                        self.assertLessEqual(value, manifest["limit.items"])
+                        self.assertTrue((file.parent / "a/0/2/4" / str(value)).is_file())
                     elif table == "kanto_shortcuts":
                         self.assertGreater(key, 25)
                         self.assertGreaterEqual(value, 627)

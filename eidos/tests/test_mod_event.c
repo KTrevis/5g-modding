@@ -32,6 +32,8 @@
 
 #include "mod_event.h"
 #include "mod_slot.h"
+#include "mod_state.h"
+#include "mod_table.h"
 #include "port_test.h"
 
 /* The pair the fake binding is registered for: a region and an address
@@ -229,6 +231,75 @@ static int handler_shiny_mode(void *mod_state, BwEvent *event)
     return BW_EVENT_CONTINUE;
 }
 
+struct PokemonParam;
+extern int bw_egg_shiny_roll(struct PokemonParam **, u32, u32, u32);
+extern int bw_wild_shiny_begin(int);
+extern int bw_wild_shiny_end(void);
+
+static int charm_owned, draws, hit;
+void *GAME_DATA_GetMyItem(const void *game) { return (void *)game; }
+u32 MYITEM_SAVEDATA_GetItemQuantity(void *bag, u16 item, u16 heap)
+{
+    (void)heap;
+    return bag == &charm_owned && item == 42 && charm_owned;
+}
+u32 GFL_USE_GetRandom(u32 range)
+{
+    ++draws;
+    return draws == hit ? 0 : range - 1;
+}
+
+static void test_shiny_charm(void)
+{
+    /* A synthetic bag and a table within the test host's stock item limit. */
+    FILE *f = fopen("test_charm.txt", "w");
+    BW_CHECK_EQ("create charm fixture", f != NULL, 1);
+    if (!f) return;
+    fputs("0 = 42\n", f);
+    fclose(f);
+    BW_CHECK_EQ("register charm", bw_mod_table_load("test", "shiny_charm", "test_charm.txt", "test"), 0);
+    remove("test_charm.txt");
+    bw_mod_state_set_game_data(&charm_owned);
+    BW_CHECK_EQ("empty bag", bw_egg_shiny_roll(NULL, 0, 1, 1), 0);
+    bw_wild_shiny_begin(0);
+    BW_CHECK_EQ("empty bag keeps ordinary roll", bw_wild_shiny_end(), BW_SHINY_ROLL);
+    charm_owned = 1;
+    BW_CHECK_EQ("charm alone", bw_egg_shiny_roll(NULL, 0, 1, 1), 2);
+    BW_CHECK_EQ("charm plus Masuda", bw_egg_shiny_roll(NULL, 0, 1, 2), 7);
+    bw_wild_shiny_begin(2);
+    BW_CHECK_EQ("locked encounter", bw_wild_shiny_end(), BW_SHINY_NEVER);
+    bw_wild_shiny_begin(1);
+    BW_CHECK_EQ("forced encounter", bw_wild_shiny_end(), BW_SHINY_ALWAYS);
+    BW_CHECK_EQ("no unnecessary rolls", draws, 0);
+    for (hit = 0; hit <= 2; ++hit) {
+        draws = 0;
+        int expected = hit ? BW_SHINY_ALWAYS : BW_SHINY_ROLL;
+        BW_CHECK_EQ("charm personality mode", bw_wild_shiny_begin(0), expected);
+        BW_CHECK_EQ("field respects final mode", bw_wild_shiny_end(), expected);
+        BW_CHECK_EQ("stop at first hit", draws, hit == 1 ? 1 : 2);
+    }
+    /* NavDex missed its extra check. Both charm rolls miss, then a chain hits. */
+    bw_mod_event_reset();
+    bw_mod_event_bind_all();
+    (void)bw_mod_event_register(BW_EVENT_MON_CREATE, handler_shiny_mode);
+    BwEventCall call = {0};
+    BwEventPayload payload = {0};
+    call.nargs = 6;
+    call.a[1] = 16;
+    draws = 0;
+    hit = 3;
+    g_shiny_set = BW_SHINY_ROLL;
+    g_shiny_odds = 512;
+    call.a[5] = bw_wild_shiny_begin(0);
+    (void)bw_mod_event_enter(BW_MOD_REGION_ARM9, 0x020186C8u, &call, &payload);
+    BW_CHECK_EQ("two charm draws then chain bonus", draws, 3);
+    BW_CHECK_EQ("chain hit survives field setup", bw_wild_shiny_end(), BW_SHINY_ALWAYS);
+    g_shiny_odds = 0;
+    bw_mod_event_reset();
+    bw_mod_table_reset();
+    bw_mod_state_set_game_data(NULL);
+}
+
 static void test_shiny_mode(void)
 {
     static const struct { u32 game; u8 set; u32 want; const char *what; } k[] = {
@@ -267,6 +338,10 @@ static void test_shiny_mode(void)
     g_shiny_odds = 1u;
     (void)bw_mod_event_enter(BW_MOD_REGION_ARM9, 0x020186C8u, &call, &payload);
     BW_CHECK_EQ("odds leave a shiny lock a lock", (long)call.a[5], 0L);
+    g_shiny_set = BW_SHINY_ROLL;
+    call.a[5] = bw_wild_shiny_begin(0);
+    (void)bw_mod_event_enter(BW_MOD_REGION_ARM9, 0x020186C8u, &call, &payload);
+    BW_CHECK_EQ("field preserves a successful mod roll", bw_wild_shiny_end(), BW_SHINY_ALWAYS);
     g_shiny_odds = 0u;
     bw_mod_event_reset();
 }
@@ -568,6 +643,7 @@ int main(void)
     BW_CHECK_EQ("no handler ran", g_ran_count, 0);
 
     test_multiplayer();
+    test_shiny_charm();
     test_shiny_mode();
     test_owner();
     BW_REPORT("test_mod_event");
