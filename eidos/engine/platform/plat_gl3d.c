@@ -3466,7 +3466,8 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
          * the ID buffer and the depth from one sample (integer and depth
          * targets do not average), which the passes below read */
         static const GLenum c0[1] = { GL_COLOR_ATTACHMENT0 };
-        static const GLenum c1[1] = { GL_COLOR_ATTACHMENT1 };
+        /* OpenGL ES requires attachment i at index i, even for a single blit. */
+        static const GLenum c1[2] = { GL_NONE, GL_COLOR_ATTACHMENT1 };
         static const GLenum both[3] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1, GL_COLOR_ATTACHMENT0 + 2 };
         static const GLenum more[3] = { GL_NONE, GL_NONE, GL_COLOR_ATTACHMENT0 + 2 };
 
@@ -3478,7 +3479,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
         g->glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
         if (edges || fog || s->look.battle) {
             glReadBuffer(GL_COLOR_ATTACHMENT1);
-            g->glDrawBuffers(1, c1);
+            g->glDrawBuffers(2, c1);
             g->glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
             g->glBlitFramebuffer(0, 0, w, h, 0, 0, w, h,
                                  GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT, GL_NEAREST);
