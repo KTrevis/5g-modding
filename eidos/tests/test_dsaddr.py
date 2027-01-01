@@ -648,6 +648,10 @@ class Compiles(unittest.TestCase):
     def test_starter_messages(self):
         self.run_fixture("starter_messages.c", "msgdata.c")
 
+    def test_party_animation(self):
+        self.run_fixture("party_bind.c", "nns_g2d_cell_animation.c")
+        self.run_fixture("party_animation.c", "nns_g2d_multi_cell_animation.c")
+
     def test_party_glyph(self):
         self.run_fixture("party_glyph.c", "gf_font.c")
 

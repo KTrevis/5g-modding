@@ -1816,6 +1816,49 @@ def main(argv=None) -> int:
                 source = "extern unsigned bw_area_record_count(void);\n" + source
                 source = _need(source, "if (record >= 282)",
                                "if (record >= 282 && record >= bw_area_record_count())")
+            if spath.endswith(("/arm9/nns_g2d_multi_cell_animation.c", "/arm9/nns_g2d_cell_animation.c")):
+                # The party menu reuses cell actors. Never dereference a frame
+                # from a previous sequence while the new cursor is binding.
+                validate = """static int bw_cell_sequence_valid(const AnimSequenceData *seq)
+{
+#ifdef __wasm__
+    /* Host builds can omit Wasm bounds checks. Validate the entire array
+     * before resetting the cursor or reading an active frame. */
+    u64 end = (u64)__builtin_wasm_memory_size(0) << 16;
+    if ((u64)(uptr)seq + sizeof(*seq) > end)
+        return 0;
+#endif
+    if (!seq || !seq->pAnmFrameArray || !seq->numFrames || seq->loopStartFrameIdx >= seq->numFrames)
+        return 0;
+#ifdef __wasm__
+    if ((u64)(uptr)seq->pAnmFrameArray + seq->numFrames * sizeof(AnimFrameData) > end)
+        return 0;
+#endif
+    return 1;
+}
+
+"""
+                if spath.endswith("/arm9/nns_g2d_cell_animation.c"):
+                    bind = "void NNS_G2dSetCellAnimationBank(CellAnim *anim, void *bank)\n{"
+                    source = _need(source, bind, validate + bind + "\n    if (!bw_cell_sequence_valid(bank)) return;")
+                else:
+                    refresh = "void NNSi_G2dRefreshCellAnimation(CellAnim *pCellAnim)\n{"
+                    source = _need(source, refresh, validate + refresh + """
+    const AnimSequenceData *seq = pCellAnim->animCtrl.pAnimSequence;
+    const AnimFrameData *frame = pCellAnim->animCtrl.pActiveCurrent;
+    if (!frame || !bw_cell_sequence_valid(seq))
+        return;
+    uptr offset = (uptr)frame - (uptr)seq->pAnmFrameArray;
+    if (offset % sizeof(*frame) || offset / sizeof(*frame) >= seq->numFrames || !frame->pContent)
+        return;""")
+                    # A rejected first bind leaves an active controller with
+                    # no sequence. Do not advance it until a valid bind.
+                    for call in ("if (NNS_G2dTickAnimCtrl(&pCellAnim->animCtrl, frames) != 0) {",
+                                 "if (NNSi_G2dSetCellAnimationCurrentFrame(&pCellAnim->animCtrl, frameIdx) != 0) {",
+                                 "NNS_G2dResetCellAnimation((AnimCtrl *)(&pCellAnim->animCtrl));"):
+                        source = _need(source, "    " + call,
+                                       "    if (!pCellAnim->animCtrl.pCurrent || "
+                                       "!bw_cell_sequence_valid(pCellAnim->animCtrl.pAnimSequence)) return;\n    " + call)
             if spath.endswith("/arm9/msgdata.c"):
                 # The game reads a descriptor twice, once to allocate the
                 # string and again to fill it. Reject an invalid range before
