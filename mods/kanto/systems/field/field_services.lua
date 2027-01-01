@@ -1,14 +1,13 @@
 -- Preserve the tagged IDs already recorded in Kanto saves. The house
 -- is a fallback only. Visiting it must not replace the last nurse.
-local centers = assert(Mod.ReadTable("kanto_centers"))
+local centers = assert(Mod.ReadTable(require("campaign.region").centers))
 local sites = {
     [0x8000] = {zone=centers[0], town=centers[-1], x=centers[-2], z=centers[-3],
         onVisit=false, nurse=false},
 }
-for zone, town in pairs(centers) do
-    if zone > 0 then
-        sites[0x8000 | zone] = {zone=zone, town=town, x=7, z=12, onVisit=true, nurse=true}
-    end
+for zone, town in pairs(require("campaign.centers")) do
+    assert(zone < 0x8000, "Center exceeds tagged checkpoint range")
+    sites[0x8000 | zone] = {zone=zone, town=town, x=7, z=12, onVisit=true, nurse=true}
 end
 require("mods.adventure.checkpoints")(sites, 0x8000)
 

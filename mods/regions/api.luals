@@ -4,6 +4,7 @@
 ---@field name string Tracker tab label.
 ---@field zones integer[] Explicit area ownership, including interiors.
 ---@field dex? string Regional Pokédex identifier.
+---@field centers? string Campaign table mapping Center interiors to towns.
 ---@field seasons? boolean False turns the season cycle off in this region's zones. Defaults to true.
 ---@field visits? string Quest field containing the visited town mask.
 ---@field initialVisits? integer Default mask for a new game.

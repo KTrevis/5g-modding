@@ -9,9 +9,15 @@ Mod = {
         hooks[opcode] = fn
     end,
 }
-local profiles = dofile("mods/kanto/generated/pc.lua")
-profiles.islands = {start=195, species={25, 501, 6}}
-require("mods.regions.pc")(profiles)
+local profiles = {
+    islands = {dex="shared", start=41, species={25, 501, 6}},
+    kanto = {dex="kanto", start=47, species={1, 25, 151}},
+}
+local install = require("mods.regions.pc")
+local regions = {{id="kanto", dex="kanto"}, {id="islands", dex="shared"}, {id="cartridge", native=true}}
+assert(not pcall(install, profiles, {regions[1]}))
+assert(not pcall(install, profiles, {regions[1], {id="islands", dex="wrong"}}))
+install(profiles, regions)
 
 local function command(op, offset, arg, replaced)
     local cmd = {pc=offset-0x1e, nargs=op == 28 and 2 or 4}
@@ -29,13 +35,14 @@ local function check(storage, report, regional)
     assert(command(52, 0x72, 38) == 38)
     command(28, 0x5bc, 10381)
 end
-check(41, 43, true)
+local kanto, islands = profiles.kanto.start, profiles.islands.start
+check(kanto, kanto + 2, true)
 caught = {[25]=1, [501]=1}
-check(41, 44, true)
+check(kanto, kanto + 3, true)
 zone = 900
-check(195, 199, true)
+check(islands, islands + 4, true)
 caught[6] = -1
-check(195, 196, true)
+check(islands, islands + 1, true)
 zone = 1
 check(3, 38, false)
 zone = 999

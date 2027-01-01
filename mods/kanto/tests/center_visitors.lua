@@ -6,7 +6,19 @@ Mod = {Game = {PlayCry = function(species) cry = species end}}
 dofile("mods/kanto/tests/support/tables.lua")
 local region = "kanto"
 package.loaded["mods.regions.registry"] = {GetRegion = function() return region end}
-local centers, native = Mod.ReadTable("kanto_centers"), {}
+local base = require("mods.kanto.tests.support.strings")
+Mod.GetString = function(key) return key == "region.johto" and "Johto" or base(key) end
+local shared = require("mods.regions.centers")
+local read = Mod.ReadTable
+Mod.ReadTable = function(key)
+    if key == "johto_centers" then return {[0]=1000, [1001]=1002} end
+    return read(key)
+end
+local johto = {id="johto", centers="johto_centers", contains=function(zone) return zone == 1001 end}
+package.loaded["campaign.regions"] = {require("campaign.region"), johto}
+local centers, native = require("campaign.centers"), {}
+assert(centers[439] and centers[1001] == 1002 and not centers[0])
+assert(not pcall(shared.collect, {johto, johto}))
 local Q = {data = state, say = function(text) line = text end}
 package.loaded["mods.scenario-kit.quest"] = Q
 package.loaded["mods.actors.patrol"] = {}
@@ -29,13 +41,12 @@ package.loaded["characters.actors"] = {onTalk = require("mods.actors.placement")
 end}
 require("characters.center_visitors")
 for zone in pairs(centers) do
-    if zone > 0 then
-        local npc = assert(native[zone])
-        line = nil
-        Q.say = function(text) assert(npc.dir == 2) line = text end
-        npc.talk()
-        assert(npc.dir == 1 and line:find("Kanto"))
-    end
+    local npc = assert(native[zone])
+    region = zone == 1001 and "johto" or "kanto"
+    line = nil
+    Q.say = function(text) assert(npc.dir == 2) line = text end
+    npc.talk()
+    assert(npc.dir == 1 and line:find(region == "kanto" and "Kanto" or "Johto"))
 end
 Q.say = function(text) line = text end
 region = nil

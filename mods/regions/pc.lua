@@ -3,9 +3,19 @@
 -- Never redirect mail, records, the storage commands or a native region.
 local registry = require("mods.regions.registry")
 
-return function(profiles)
+return function(profiles, regions)
+    local active = {}
+    for _, region in ipairs(regions) do
+        local profile = profiles[region.id]
+        if profile then
+            assert(not region.native and region.dex == profile.dex, "invalid PC catalog for " .. region.id)
+            active[region.id] = profile
+        end
+    end
+    for id in pairs(profiles) do assert(active[id], "unregistered PC region " .. id) end
+
     local function current()
-        return profiles[registry.GetRegion()]
+        return active[registry.GetRegion()]
     end
 
     Mod.OnScript("field", 175, function(cmd)

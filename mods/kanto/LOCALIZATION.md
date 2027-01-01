@@ -66,8 +66,10 @@ the generated override. Restart the game to reload all text.
 
 The [PC hooks](../regions/pc.lua) look up the current zone in the region
 registry on each interaction. Regions without a profile keep the cartridge
-script. To add a profile, supply `region.<id>`, `pc.<id>.report`,
-`pc.<id>.storage`, `pc.<id>.unavailable` and a matching `<id>.dex`.
+script. Register the region in [campaign/regions.lua](campaign/regions.lua).
+Add `<id> = <catalog>` to [pc_profiles.txt](pc_profiles.txt). The catalog
+must match the region's `dex` field. Supply `region.<id>`, `pc.<id>.report`,
+`pc.<id>.storage`, `pc.<id>.unavailable` and a matching `<catalog>.dex`.
 The report receives the region name. The shared count receives the number
 caught and the catalog size. Run `python3 mods/kanto/tools/localize.py --sync`
 and include both `generated/pc.lua` and `a/0/0/3/314*.msg`. The first

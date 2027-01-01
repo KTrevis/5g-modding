@@ -1,4 +1,5 @@
 """Audit the shipped Kanto map events and dialogue catalogs without a ROM."""
+import json
 from pathlib import Path
 import re
 import struct
@@ -10,7 +11,7 @@ sys.path.insert(0, str(KANTO / "tools"))
 from localize import read
 
 # Keep the nurse, upstairs services and both shop counters on Black's scripts.
-# The backpacker is the only civilian in the template. center_visitors.lua
+# The backpacker is the only civilian in the template. mods/regions/centers.lua
 # handles him before local script 3 can display the White Forest message.
 STAFF = {0: 10397, 1: 2101, 2: 10100, 3: 10105, 4: 2100, 5: 1, 6: 2}
 UNOVA = re.compile(
@@ -24,7 +25,9 @@ UNOVA = re.compile(
 
 class DialogueTest(unittest.TestCase):
     def test_native_scripts(self):
-        centers = {int(k) for k in read(KANTO / "centers.txt") if int(k) > 0}
+        tables = json.loads((KANTO / "eidos_mod.json").read_text())["tables"]
+        centers = {int(k) for row in tables for name, path in [row.split()]
+                   if name.endswith("_centers") for k in read(KANTO / path) if int(k) > 0}
         headers = (KANTO / "a/0/1/2/0").read_bytes()
         seen = set()
         # Black owns the first 427 zone records. Each header links to its event file.
