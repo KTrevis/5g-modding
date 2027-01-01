@@ -155,7 +155,9 @@ use multiplayer for now (SPEC section 17).
   the name. A joiner cannot learn the new code by itself: its session ends
   with "the relay restarted: ask the host for the new code", its game goes
   back to the title, and the player joins the new code.
-- A game that loses the relay or its host requests a local save immediately.
+- An active game treats a relay `E shutdown` like a lost connection. It
+  requests a local save immediately and finishes an in-progress disconnect
+  save before retrying the code. Losing the host also requests a local save.
   When the grace expires, the remaining games also save on pause. Each game
   uses its multiplayer file and flushes it to disk while held. A joiner
   keeps the unconfirmed save and uploads it after reconnecting, or when

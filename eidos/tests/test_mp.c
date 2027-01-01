@@ -1088,9 +1088,56 @@ static void test_drop_save(void)
     bw_mp_frame_at(3 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
     bw_mp_frame_at(4 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
     BW_CHECK_EQ("host saves at the group pause", save_starts, 5);
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, "shutdown", 8);
+    BW_CHECK_EQ("host reconnects on shutdown", bw_mp_state(), BW_MP_RECONNECTING);
+    bw_mp_frame_at(5 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    bw_mp_frame_at(6 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    BW_CHECK_EQ("host saves on shutdown", save_starts, 6);
     bw_dsref__GameSystemGlobal = NULL;
     bw_mp_leave();
     (void)bw_mp_title_file();
+    bw_mp_reset();
+}
+
+static void test_shutdown_save(void)
+{
+    const char shutdown[] = "shutdown the relay is stopping";
+    int before = save_starts;
+
+    printf("a guest recovers after a clean relay restart with a new code\n");
+    t_gone("session.unsent");
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_join("ABC234");
+    say(1, "hostid " T_HA);
+    t_send_save(1, "old");
+    say(1, "start");
+    BW_CHECK_EQ("guest uses multiplayer file", bw_mp_title_file(), 1);
+    bw_dsref__GameSystemGlobal = &test_system;
+    bw_mp_frame_at(0);
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, shutdown, sizeof shutdown - 1);
+    BW_CHECK_EQ("guest reconnects on shutdown", bw_mp_state(), BW_MP_RECONNECTING);
+    g_join_fails = 1;
+    g_error = "unknown-code";
+    /* The first frame after a stall can already be due to reconnect. */
+    bw_mp_frame_at(BW_MP_REJOIN_EVERY_MS);
+    BW_CHECK_EQ("finish saving before returning to title", bw_mp_state(), BW_MP_RECONNECTING);
+    bw_mp_frame_at(BW_MP_REJOIN_EVERY_MS + 1);
+    BW_CHECK_EQ("guest saved once", save_starts, before + 1);
+    BW_CHECK_EQ("old code expired", bw_mp_state(), BW_MP_ENDED);
+    g_join_fails = 0;
+    g_error = "";
+    bw_mp_leave();
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_join("NEW567");
+    say(1, "hostid " T_HA);
+    t_send_save(1, "old");
+    BW_CHECK_EQ("same host keeps guest checkpoint", t_holds("session.sav", "checkpoint"), 1);
+    bw_dsref__GameSystemGlobal = NULL;
+    bw_mp_leave();
+    (void)bw_mp_title_file();
+    t_gone("session.unsent");
     bw_mp_reset();
 }
 
@@ -1104,6 +1151,7 @@ int main(void)
     test_saves();
     test_save_safety();
     test_drop_save();
+    test_shutdown_save();
     test_games();
     test_restore();
     test_shared();
