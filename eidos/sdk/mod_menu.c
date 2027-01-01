@@ -2005,7 +2005,7 @@ static void scan_installed(void)
     g_installed_found = scan.found;
 }
 
-static void model_build(int explicit_roots)
+static void model_build_roots(int explicit_roots)
 {
     BwModMenuRow rows[BW_MOD_MENU_MAX];
     u32 row_count;
@@ -2089,12 +2089,24 @@ static void model_build(int explicit_roots)
     model_sort();
     for (i = 0; i < g_count; i++) {
         g_mods[i].base_pos = i;
+    }
+    g_player_order_base = g_player_order;
+    g_built = 1;
+}
+
+static void model_read_settings(void)
+{
+    for (u32 i = 0; i < g_count; i++) {
         if (!unavailable(&g_mods[i])) {
             read_settings(&g_mods[i]);      /* (a mod for the other game offers no options and no modes) */
         }
     }
-    g_player_order_base = g_player_order;
-    g_built = 1;
+}
+
+static void model_build(void)
+{
+    model_build_roots(0);
+    model_read_settings();
 }
 
 int bw_mod_menu_feature_enabled(const char *root, const char *key)
@@ -2139,7 +2151,7 @@ char *bw_mod_menu_lua_settings(const char *root)
 static void model_ready(void)
 {
     if (!g_built) {
-        model_build(0);
+        model_build();
     }
 }
 
@@ -2287,7 +2299,7 @@ void bw_mod_menu_discovered(const char *root)
 
 void bw_mod_menu_open(void)
 {
-    model_build(0);
+    model_build();
 }
 
 /*
@@ -2300,7 +2312,7 @@ void bw_mod_menu_open(void)
 int bw_mod_menu_reload(void)
 {
     bw_mod_strings_reload();        /* a mod's words may have changed too */
-    model_build(0);
+    model_build();
     g_force_apply = 1;
     return bw_mod_menu_apply();
 }
@@ -2327,16 +2339,10 @@ void bw_mod_menu_mode_from_env(void)
     }
 }
 
-void bw_mod_menu_start_explicit(void)
-{
-    model_build(1);
-}
-
-void bw_mod_menu_start(void)
+static void restore_roots(void)
 {
     u32 i;
 
-    model_build(0);
     if (!g_have_record && g_installed_found == 0) {
         /* No record of the player's own: the port's list stands as it is
          * (the environment's BW_MOD_ROOT, or what an explicit call set),
@@ -2361,6 +2367,16 @@ void bw_mod_menu_start(void)
     for (i = 0; i < g_count; i++) {
         g_mods[i].running = g_mods[i].enabled && !unavailable(&g_mods[i]);
     }
+}
+
+int bw_mod_menu_start(int explicit_roots, int (*select_campaign)(void))
+{
+    model_build_roots(explicit_roots);
+    if (!explicit_roots) restore_roots();
+    /* The profile selects the mods. Their settings live with the campaign saves. */
+    if (select_campaign && select_campaign() != 0) return -1;
+    model_read_settings();
+    return 0;
 }
 
 /* ------------------------------------------------------------------ */

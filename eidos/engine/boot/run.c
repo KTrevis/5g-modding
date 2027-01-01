@@ -553,11 +553,8 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
         /* One mod, chosen on the command line: the player's own list
          * (the menu's record) is neither read nor changed. */
         bw_set_mod_root(g_boot_only_mod);
-        bw_mod_menu_start_explicit();
-    } else {
-        bw_mod_menu_start();
     }
-    if (select_campaign() != 0) {
+    if (bw_mod_menu_start(g_boot_only_mod != NULL, select_campaign) != 0) {
         fprintf(stderr, "eidos: cannot open independent campaign saves, stopping to protect the profile\n");
         return -1;
     }

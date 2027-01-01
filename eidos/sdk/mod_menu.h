@@ -105,11 +105,12 @@ extern "C" {
  * With no record of the player's own (no <save dir>/mods.ini) the port's
  * list stands as it is: the environment's BW_MOD_ROOT, or what an explicit
  * call set.  Nothing is written and no mod's state is read.
+ *
+ * With explicit_roots (--mod), keep only the supplied roots. If provided,
+ * select_campaign runs after resolving roots and before reading settings.
+ * Return -1 if campaign selection fails.
  */
-void bw_mod_menu_start(void);
-
-/* --mod uses only the supplied roots and their saved settings. */
-void bw_mod_menu_start_explicit(void);
+int bw_mod_menu_start(int explicit_roots, int (*select_campaign)(void));
 
 /*
  * The menu opens: rebuild the model from the port's list and the player's
