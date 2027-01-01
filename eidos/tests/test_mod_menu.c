@@ -837,7 +837,7 @@ int main(void)
 
     printf("the start-up restore\n");
     bw_mod_menu_reset();
-    bw_mod_menu_start();
+    BW_REQUIRE("restore profile", !bw_mod_menu_start());
     BW_CHECK_EQ("the list is restored", (long)bw_mod_menu_count(), 3);
     BW_CHECK_EQ("the order is the player's",
                 strcmp(bw_mod_menu_name_at(0), "Gamma"), 0);
@@ -857,7 +857,7 @@ int main(void)
     bw_mod_menu_reset();
     bw_clear_mods();
     BW_REQUIRE("the record is taken away", remove(path) == 0);
-    bw_mod_menu_start();
+    BW_REQUIRE("restore profile", !bw_mod_menu_start());
     BW_CHECK_EQ("no mods are shown", (long)bw_mod_menu_count(), 0);
     BW_CHECK_EQ("and the port's list stands empty", (long)bw_mod_count(), 0);
     BW_CHECK_EQ("the state folder is untouched",

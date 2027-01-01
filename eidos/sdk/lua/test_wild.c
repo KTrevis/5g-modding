@@ -566,6 +566,17 @@ static void attached_battle(void)
 
 extern int bw_egg_shiny_roll(struct PokemonParam **, u32, u32, u32);
 
+#ifdef TEST_QOL
+#define QOL_CAMPAIGN "campaign-kanto"
+#define QOL_CHOICES QOL_CAMPAIGN "/mods/quality-of-life/settings.ini"
+
+static int select_kanto(void)
+{
+    bw_save_set_campaign(QOL_CAMPAIGN);
+    return 0;
+}
+#endif
+
 static void egg_rolls(void)
 {
     struct PokemonParam a = {.species = 25, .ot = 42, .item = 123};
@@ -576,6 +587,7 @@ static void egg_rolls(void)
 #ifdef TEST_QOL
     bw_set_save_dir(".");
     remove("mods/quality-of-life/settings.ini");
+    remove(QOL_CHOICES);
     CHECK(!bw_add_mod_root(TEST_QOL));
     bw_mod_menu_start();
     CHECK(bw_mod_menu_option_count(0) == 5);
@@ -623,10 +635,13 @@ static void egg_rolls(void)
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
     CHECK(bw_mod_normal_speed("bag"));
     CHECK(bw_lua_eval(0, "assert(Mod.Settings.masuda and Mod.Settings.infiniteCandy == false)"));
+    /* The profile keeps the defaults. Only Kanto gets the candy. */
+    CHECK(!select_kanto());
     CHECK(!bw_mod_menu_option_set(0, 0, 0));
     CHECK(!bw_mod_menu_option_set(0, 1, 1));
     bw_mod_loader_stop_all();
-    bw_mod_menu_start_explicit();
+    bw_save_set_campaign("");
+    CHECK(!bw_mod_menu_start_campaign(1, select_kanto));
     CHECK(!bw_mod_menu_feature_enabled(TEST_QOL, "betterShinies"));
     CHECK(bw_mod_loader_load_all() == 1);
     CHECK(bw_lua_eval(0, "assert(Mod.Settings.masuda == false and Mod.Settings.infiniteCandy)"));
@@ -634,10 +649,13 @@ static void egg_rolls(void)
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 2) == 5);
     CHECK(bw_mod_normal_speed("bag"));
     CHECK(!bw_mod_menu_option_set(0, 0, 1));
+    CHECK(!bw_mod_menu_option_set(0, 1, 0));
     CHECK(!bw_mod_menu_option_set(0, 2, 0));
     bw_mod_loader_stop_all();
-    bw_mod_menu_start();
+    bw_save_set_campaign("");
+    CHECK(!bw_mod_menu_start_campaign(0, select_kanto));
     CHECK(bw_mod_loader_load_all() == 1);
+    CHECK(bw_lua_eval(0, "assert(Mod.Settings.infiniteCandy == false)"));
     /* Unloading another mod rebuilds the menu list from active manifests. */
     CHECK(!bw_plat_mkdirs("watched/extra"));
     FILE *extra = fopen("watched/extra/eidos_mod.json", "w");
@@ -661,6 +679,8 @@ static void egg_rolls(void)
     CHECK(bw_egg_shiny_roll(parents, 42, 3, 3) == 0);
     CHECK(!bw_lua_error(0));
     bw_mod_loader_stop_all();
+    bw_save_set_campaign("");
+    CHECK(!remove(QOL_CHOICES));
     bw_mod_menu_reset();
     bw_clear_mods();
     remove("mods/quality-of-life/settings.ini");
