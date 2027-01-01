@@ -238,6 +238,17 @@ def package(platform, config):
     (STAGE / (platform + ".json")).write_text(json.dumps(pkg))
 
 
+def check_windows_maps(installer, package, maps):
+    """The bootstrap trusts the preinstalled revision, even on an offline first launch."""
+    with zipfile.ZipFile(installer) as client, zipfile.ZipFile(package) as signed:
+        if len(client.namelist()) != len(set(client.namelist())):
+            raise ValueError("Duplicate file in Windows installer")
+        for name in maps["files"]:
+            path = "K5/." + name
+            if path not in client.NameToInfo or client.read(path) != signed.read(name):
+                raise ValueError(f"Windows installer differs from signed maps: {name}")
+
+
 def assemble(key, full):
     if not full:
         data = windows_baseline(OUT / "onboarding.zip", PUBLIC, key)
@@ -249,6 +260,8 @@ def assemble(key, full):
         for name in NAMES:
             if not (FILES / name).stat().st_size:
                 raise ValueError(f"Empty installer: {name}")
+        if maps := data.get("maps"):
+            check_windows_maps(FILES / "windows.zip", PUBLIC / (maps["sha256"] + ".zip"), maps)
         data["android"] = json.loads((STAGE / "android.json").read_bytes())
         data["desktop"] = {}
         for platform in (*native.LINUX_ARCH, "macos"):

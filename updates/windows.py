@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 from client_config import verify_client
-from native import EIDOS, ROOT, import_recipes, resources
+from native import EIDOS, ROOT, import_recipes, installer_resources
 
 TARGET = "x86_64-pc-windows-gnu"
 
@@ -97,8 +97,8 @@ def engine(cache, build):
     return host
 
 
-def write_runtime(out, host, cache, mods):
-    for path, name in resources(mods):
+def write_runtime(out, host, release):
+    for path, name in installer_resources(release):
         out.write(path, "K5/." + name)
     out.write(EIDOS / "LICENSE", "K5/licenses/Eidos")
     out.write(ROOT / "kenon/LICENSE", "K5/licenses/Kenon")

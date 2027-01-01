@@ -86,6 +86,27 @@ frames(2)
 topics["navdex.handover"] = nil
 emit("save.begin") emit("save.load") frames(60)
 assert(bag[ITEM] == 1 and receipts == 0)
+bag[ITEM] = nil
+topics["navdex.handover"] = tostring(zone)
+emit("game.new")
+-- A failed lab gift releases the reservation. Retry until the Bag accepts it.
+local add, attempts = Mod.Game.ItemAdd, 0
+Mod.Game.ItemAdd = function(id, n)
+    assert(id == ITEM and n == 1)
+    attempts = attempts + 1
+    if attempts == 1 then return -1 end
+    return add(id, n)
+end
+topics["navdex.handover"] = nil
+for _ = 1, 200 do
+    frame()
+    if bag[ITEM] then break end
+end
+assert(attempts == 2 and bag[ITEM] == 1 and receipts == 1,
+    ("Expected two attempts and one NavDex reward, got %d attempts, %s items and %d rewards")
+        :format(attempts, tostring(bag[ITEM]), receipts))
+Mod.Game.ItemAdd = add
+receipts = 0
 -- An older save without the item or a pending scene gets the automatic gift.
 bag[ITEM], saved = nil, ""
 emit("save.load")

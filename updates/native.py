@@ -211,6 +211,14 @@ def maps(mods):
             yield path, name
 
 
+def installer_resources(release):
+    """Keep local files from shadowing the merged banks in the signed maps package."""
+    packed = set(release.get("maps", {}).get("files", ()))
+    for path, name in resources(release["mods"]):
+        if name not in packed:
+            yield path, name
+
+
 def theme(home):
     builtin = Path(__file__).with_name("ui")
     private = home / "ui"
@@ -249,14 +257,11 @@ def bundle(channel, out, public, release):
             for name in release["mods"]:
                 digest = release["packages"][name]["sha256"]
                 z.write(public / (digest + ".zip"), digest + ".zip", zipfile.ZIP_STORED)
-            packed = set()
             if pkg := release.get("maps"):
                 name = pkg["sha256"] + ".zip"
                 z.write(public / name, name, zipfile.ZIP_STORED)
-                packed.update(pkg["files"])
-            for path, name in resources(release["mods"]):
-                if name not in packed:
-                    z.write(path, name)
+            for path, name in installer_resources(release):
+                z.write(path, name)
             for path, name in theme(channel.parent):
                 z.write(path, name)
         target.replace(out / "onboarding.zip")

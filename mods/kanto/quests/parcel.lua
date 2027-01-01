@@ -53,13 +53,15 @@ lab:onStep(function(e)
         end
         G.HoldDirections()
         Q.say(L("parcel.prof_oak_forgot_to_give_you"))
-        if player:receiveItem(item, L("parcel.navdex"), L("parcel.key_items"), items.keyItemJingle) then
-            state.navdexPending = nil
-            publishHandover()
+        local received = player:receiveItem(item, L("parcel.navdex"), L("parcel.key_items"), items.keyItemJingle)
+        -- Release the lab even on failure. NavDex retries automatically when the field is idle.
+        state.navdexPending = nil
+        publishHandover()
+        if received then
             Q.say(L("parcel.the_navdex_helps_you_find_pok"))
         else
-            Q.say(L("parcel.your_bag_is_full_make_room"))
-            player:walkTo(e.x, 10)
+            print("NavDex handover failed. The automatic gift will retry.")
+            Q.say(L("parcel.navdex_later"))
         end
         if home then
             aide:walkTo(home.x, home.z)

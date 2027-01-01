@@ -395,7 +395,7 @@ def client_zip(host, dest, public, key, url, cache, *, bootstrap=None):
     with tempfile.TemporaryDirectory(dir=dest.parent) as stage:
         tmp = Path(stage) / "client.zip"
         with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
-            write_runtime(out, host, cache, release["mods"])
+            write_runtime(out, host, release)
             for component, pkg in release["packages"].items():
                 prefix = "K5/tools/" if component == "engine" else "K5/."
                 with zipfile.ZipFile(public / (pkg["sha256"] + ".zip")) as archive:
@@ -405,13 +405,11 @@ def client_zip(host, dest, public, key, url, cache, *, bootstrap=None):
             with zipfile.ZipFile(public / (ui["sha256"] + ".zip")) as archive:
                 for path in ui["files"]:
                     out.writestr("K5/" + path, archive.read(path))
-            # A fresh Windows ZIP already records this version as installed.
+            # The updater trusts this ZIP's installed revision. Include every signed map member.
             if maps_pkg := release.get("maps"):
-                patches = [n for n in maps_pkg["files"] if n.startswith((model_patches.PREFIX, generators.PREFIX))]
-                if patches:
-                    with zipfile.ZipFile(public / (maps_pkg["sha256"] + ".zip")) as archive:
-                        for path in patches:
-                            out.writestr("K5/." + path, archive.read(path))
+                with zipfile.ZipFile(public / (maps_pkg["sha256"] + ".zip")) as archive:
+                    for path in maps_pkg["files"]:
+                        out.writestr("K5/." + path, archive.read(path))
             out.writestr("K5/tools/private-mods-v1", b"1")
             out.write(bootstrap, "K5/eidos.exe")
             out.writestr("K5/tools/channel.json", encode(config))

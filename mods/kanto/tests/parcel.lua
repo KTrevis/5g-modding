@@ -641,17 +641,18 @@ for run, outcome in ipairs({0, 1, 0}) do
     aide.dir = 1
     emit("player.step", {zone = 433, x = lane, z = 10})
     local exit = {zone = 433, x = lane, z = 11, dir = run == 1 and 3 or 1}
-    if run == 2 then
+    if run == 3 then
         exitPos, bag.full = exit, true
         emit("player.step", exit)
         finish()
-        assert(exitPos.z == 10 and state.navdexPending and not bag[676] and aide.x == 4)
-        emit("player.step", exitPos)
+        assert(exitPos.z == 11 and not bag[676] and messages[#messages]:find("try again later"))
         exitPos, bag.full = nil, false
+    else
+        emit("player.step", exit)
+        finishReward(676)
+        assert(bag[676] == 1)
     end
-    emit("player.step", exit)
-    finishReward(676)
-    assert(not reserved and not state.navdexPending and bag[676] == 1)
+    assert(not reserved and not state.navdexPending)
     assert(aide.x == 4 and aide.dir == 1)
     emit("player.step", {zone = 433, x = lane, z = 10})
     emit("player.step", exit)

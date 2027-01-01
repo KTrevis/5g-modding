@@ -365,6 +365,24 @@ class HostedRelease(unittest.TestCase):
                 with zipfile.ZipFile(self.public / (pkg["sha256"] + ".zip")) as archive:
                     self.assertEqual(archive.read("Kanto.AppImage"), image)
 
+    def test_windows_installer_matches_signed_maps(self):
+        record = "mods/kanto/a/0/2/4/676"
+        bank = "mods/kanto/a/0/0/2/54.msg"
+        files = {record: b"item", bank: b"627 = Parcel\n676 = NavDex\n"}
+        self.public.mkdir()
+        maps = release.package(self.public, files)
+        package = self.public / (maps["sha256"] + ".zip")
+        installer = self.root / "windows.zip"
+        for contents in ({bank: files[bank]}, {record: files[record], bank: b"627 = Parcel\n"}, files):
+            with zipfile.ZipFile(installer, "w") as archive:
+                for name, blob in contents.items():
+                    archive.writestr("K5/." + name, blob)
+            if contents == files:
+                ci_release.check_windows_maps(installer, package, maps)
+            else:
+                with self.assertRaisesRegex(ValueError, "differs from signed maps"):
+                    ci_release.check_windows_maps(installer, package, maps)
+
     def test_assemble_all_targets(self):
         import json
         for name in ["eidos.exe", "SDL3.dll", "launcher.dll"]:
