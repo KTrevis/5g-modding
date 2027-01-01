@@ -743,6 +743,18 @@ class Compiles(unittest.TestCase):
 
 class Corpus(unittest.TestCase):
 
+    def test_encounter_patch_targets(self):
+        if not CFG.aletheia_root:
+            self.skipTest("no --aletheia-root given")
+        import ovlink
+        # The overlay scanner sees both preprocessor branches. An unmatched
+        # brace hides later functions and leaves duplicate definitions at link.
+        path = os.path.join(CFG.aletheia_root, "src/game/ov021/field_encount.c")
+        with open(path) as source:
+            names = ovlink.Scan(path, source.read()).func_defs
+        self.assertIn("FIELD_ENCOUNT_CheckEncountRoll", names)
+        self.assertIn("FIELD_ENCOUNT_CheckFishingEncount", names)
+
     def test_every_matched_file(self):
         if not CFG.aletheia_root:
             self.skipTest("no --aletheia-root given")

@@ -2,7 +2,17 @@
 package.path = "mods/kanto/?.lua;" .. package.path
 local owned, messages, rewards, designer = {}, {}, {}
 local player = {name = "Leaf"}
+local charms, full = 0, false
 local Q = {
+    player = {
+        hasItem = function(_, id) assert(id == 679) return charms > 0 end,
+        receiveItem = function(_, id, title, caption, jingle)
+            assert(id == 679 and title == "Shiny Charm" and caption == "Key Items" and jingle == 1303)
+            if full then return false end
+            charms = charms + 1
+            return true
+        end,
+    },
     data = {},
     say = function(text) messages[#messages + 1] = text end,
     reward = function(sprite, title, caption, jingle)
@@ -34,7 +44,8 @@ local function visit(count)
     else
         local name = player.name ~= "" and player.name or "Trainer"
         assert(#rewards == before + 1 and rewards[#rewards] == name .. "  -  " .. count .. " species")
-        assert(messages[3]:find("Awarded to " .. name .. " for collecting " .. count .. " species"))
+        if full then assert(messages[3]:find("Bag is full")) end
+        assert(messages[#messages]:find("Awarded to " .. name .. " for collecting " .. count .. " species"))
     end
 end
 
@@ -45,8 +56,14 @@ owned[152], owned[649] = 1, 1
 Q.data.leagueChampion = true
 visit(149)
 Q.data.leagueChampion = nil
+assert(charms == 0)
 owned[150] = 1
+full = true
 visit(150)
+assert(charms == 0)
+full = false
+visit(150)
+assert(charms == 1)
 visit(150)
 owned[150], owned[151] = 0, 1
 visit(150)
@@ -55,5 +72,5 @@ player.name = ""
 visit(151)
 owned[151] = -1
 visit(nil)
-assert(next(Q.data) == nil)
+assert(next(Q.data) == nil and charms == 1)
 print("OK - Celadon diploma, Kanto only, repeat visits, invalid records")

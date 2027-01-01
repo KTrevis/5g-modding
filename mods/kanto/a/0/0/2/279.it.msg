@@ -47,3 +47,4 @@
 674 = un Cercasfide
 675 = un Cavo Link
 678 = un Mess. Cuore
+679 = un Cromamuleto

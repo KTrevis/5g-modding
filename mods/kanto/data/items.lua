@@ -16,5 +16,6 @@ return {
     secretKey = 661,
     meteorite = 667, triPass = 668, rainbowPass = 669, ruby = 670, sapphire = 671,
     mysticTicket = 672, auroraTicket = 673, vsSeeker = 674, linkCable = 675, heartMail = 678,
+    shinyCharm = 679,
     keyItemJingle = 1303,
 }

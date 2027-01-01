@@ -46,3 +46,4 @@
 674 = VS Seekers
 675 = Link Cables
 678 = Heart Mail
+679 = Shiny Charms

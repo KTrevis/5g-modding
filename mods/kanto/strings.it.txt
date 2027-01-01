@@ -873,6 +873,7 @@ detour.a_moon_stone = una Pietralunare
 diploma.i_cant_read_your_pok_dex = Non riesco a leggere il tuo Pokédex. Lascia che riprovi tra un attimo.
 diploma.im_the_game_designer_i_left = Ho ideato io questo gioco. Su questo diploma ho lasciato spazio per un ultimo nome. Il tuo!
 diploma.youve_caught_1_different_kanto_species = Specie di Kanto che hai catturato: {1}. Quando arriverai a 150, torna a mostrarmi il tuo Pokédex.
+diploma.charm_full = La Borsa è piena. Torna a prendere il Cromamuleto quando avrai fatto spazio.
 diploma.trainer = Allenatore
 diploma.you_caught_1_different_kanto_species = Hai catturato ben {1} specie diverse di Kanto! Quando ho ideato questo gioco, mi chiedevo chi sarebbe riuscito ad arrivare fin qui.
 diploma.congratulations_1_heres_your_diploma = Congratulazioni, {1}! Ecco il tuo diploma.
@@ -4816,6 +4817,7 @@ msg.279.673 = un Biglietto Aurora
 msg.279.674 = un Cercasfide
 msg.279.675 = un Cavo Link
 msg.279.678 = un Mess. Cuore
+msg.279.679 = un Cromamuleto
 
 # 280.msg
 msg.280.627 = Pacco di Oak
@@ -4866,6 +4868,7 @@ msg.280.673 = Biglietti Aurora
 msg.280.674 = Cercasfide
 msg.280.675 = Cavi Link
 msg.280.678 = Mess. Cuore
+msg.280.679 = Cromamuleti
 
 # 44.msg
 msg.44.33 = Ciao! Ti do il benvenuto\nnel mondo dei Pokémon!{BE01}
@@ -4935,6 +4938,7 @@ msg.53.673 = Biglietto evento per il Pokéscafo diretto all'Isola Materna. Va mo
 msg.53.674 = Permette di sfidare di nuovo i Capipalestra già battuti. Le loro squadre saranno più forti.
 msg.53.675 = Simula uno scambio per far evolvere un Pokémon. Ad alcuni serve anche uno strumento specifico.
 msg.53.678 = Carta da lettere con un grande cuore rosa. Un ricordo del negozio della Piazza del Monte Luna.
+msg.53.679 = Un portafortuna che offre ai Pokémon selvatici e alle Uova due possibilità in più di essere cromatici.
 
 # 54.msg
 msg.54.627 = Pacco di Oak
@@ -4985,6 +4989,7 @@ msg.54.673 = Biglietto Aurora
 msg.54.674 = Cercasfide
 msg.54.675 = Cavo Link
 msg.54.678 = Mess. Cuore
+msg.54.679 = Cromamuleto
 
 # 89.msg
 msg.89.117 = Biancavilla

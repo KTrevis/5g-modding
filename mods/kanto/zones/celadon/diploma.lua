@@ -25,6 +25,10 @@ require("characters.actors").place {zone = 593, id = "celadon-designer", x = 4, 
             if not name or name == "" then name = L("diploma.trainer") end
             Q.say(L("diploma.you_caught_1_different_kanto_species", count))
             Q.say(L("diploma.congratulations_1_heres_your_diploma", name))
+            if not Q.player:hasItem(items.shinyCharm) and
+                not Q.player:receiveItem(items.shinyCharm, L("msg.54.679"), L("intro.key_items"), items.keyItemJingle) then
+                Q.say(L("diploma.charm_full"))
+            end
             local title = L("diploma.kanto_pok_dex_diploma")
             if art.colors then
                 Q.reward(diploma(), title, L("diploma.1_2_species", name, count), items.keyItemJingle)
