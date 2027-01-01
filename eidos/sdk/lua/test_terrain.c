@@ -161,6 +161,10 @@ static void test_field_unload(void)
     event = gs;
     CHECK(FS_UnloadOverlay(0, 10));
     CHECK(bw_lua_actor(0, &read) && read.result == ACTOR_STALE);
+    BwLuaRequest lookup = {.args={ACTOR_LOOKUP, 12}};
+    BwLuaRequest acquire = {.args={ACTOR_NATIVE, 12}};
+    CHECK(bw_lua_actor(0, &lookup) && lookup.result == ACTOR_BUSY);
+    CHECK(bw_lua_actor(0, &acquire) && acquire.result == ACTOR_BUSY);
     CHECK(paused);
     CHECK(FS_LoadOverlay(0, 10));
     event = NULL;
