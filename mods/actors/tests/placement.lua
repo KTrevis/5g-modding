@@ -16,8 +16,20 @@ package.loaded["mods.actors.patrol"] = {
         return actor
     end,
 }
+local patrol = package.loaded["mods.actors.patrol"]
+local spawn = patrol.SpawnNPC
 local actors = require("mods.actors.placement")
 local talk = function() end
+actors.place {id="pier", zone=650, sprite=11, x=4, z=5, talk=talk}
+for _, reason in ipairs({"full", "stale", "zone", "busy", "blocked"}) do
+    patrol.SpawnNPC = function() return nil, reason end
+    assert(enter[650]() == false and not spawned.pier)
+end
+patrol.SpawnNPC = function() return nil, "invalid" end
+assert(not pcall(enter[650]))
+patrol.SpawnNPC = spawn
+assert(enter[650]() and npcs["650:7"].talk)
+spawned = {}
 for zone = 1, 2 do actors.place {id="npc" .. zone, zone=zone, sprite=11, x=4, z=5, talk=talk} end
 assert(enter[1]() and npcs["1:7"].talk)
 assert(enter[1]() and npcs["1:7"].talk)

@@ -51,7 +51,9 @@ function actors.place(spec, fixed)
             local reason
             actor, reason = Patrol.SpawnNPC(spec)
             if not actor then
-                if reason == "busy" or reason == "blocked" then return false end
+                -- A warp can still be releasing the previous zone's actors.
+                if reason == "busy" or reason == "blocked" or reason == "full"
+                    or reason == "stale" or reason == "zone" then return false end
                 error(spec.id .. ": " .. tostring(reason))
             end
         end
