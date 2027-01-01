@@ -31,10 +31,6 @@ only for GitHub requests and leaves the active account unchanged.
    to summary → Create token**. In [GitHub environments](https://github.com/KTrevis/5g-modding/settings/environments),
    open **production** and add `CLOUDFLARE_API_TOKEN` as an environment secret.
    Do not copy a Wrangler login session or a personal SSH key.
-5. On main, run **Actions → Kanto release → Run workflow → check**. This builds
-   the five installers and the web client. It uploads temporary Actions artifacts
-   without updating the production manifest, Pages site or GitHub Releases.
-   Treat those artifacts as public. Inspect all jobs before the first release.
 
 The installer populates these environment secrets through standard input.
 
@@ -70,22 +66,16 @@ Commit launcher notes in [changelog.json](changelog.json) with
 five-page history with `python3 updates/changelog.py`. Check [engine.json](engine.json)
 and the [mod list](mods.txt) before tagging.
 
-For the initial launch only, select **Run workflow → first** on main.
-This runs the offline checks, all five native builds and the web build.
-It verifies the uploaded draft against the tested installers before publishing
-`v1.0.0`. The same run updates the VPS and Pages. A failed check blocks publication.
-Inspect any incomplete draft before retrying. Never overwrite an existing asset.
-
-For later versions, publish a stable GitHub Release from main with a numeric tag such as `v1.2.3`.
+Publish a stable GitHub Release from main with a numeric tag such as `v1.2.3`.
+Only the release workflow calls the offline checks. Pushes and pull requests
+do not start tests. All checks and builds must pass before uploads begin.
 Drafts and prereleases do not deploy. The release page is visible while builds
 run. The workflow verifies installer digests on GitHub, uploads signed update
 packages over SSH, checks the live manifest, then deploys the validated site to
 Cloudflare Pages. The wiki uses the specific release tag. The existing launcher
 continues to fetch signed hash-addressed packages from the VPS without redirects.
-Previous downloads are left in place for old links.
+Legacy installer URLs redirect to GitHub Releases.
 
-Use **Run workflow → content** on main for content and web changes after the
-first successful full release. It preserves the previous native packages.
 Run `./scripts/release/deploy relay` separately to change the multiplayer service.
 Use `./scripts/release/deploy --help` for local builds and manual recovery.
 
