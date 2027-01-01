@@ -16,6 +16,17 @@ MOD = ROOT / "mods/kanto"
 
 
 class Atlas(unittest.TestCase):
+    def test_fuchsia_ledge_landings(self):
+        city = next(z for z in json.loads((MAPS / "zones.json").read_text()) if z["zone"] == 620)
+        directions = {0x72: (1, 0), 0x73: (-1, 0), 0x75: (0, 1)}
+        for x in range(city["origin_x"], city["origin_x"] + 64):
+            for z in range(city["origin_z"], city["origin_z"] + 64):
+                terrain, _, _ = audit_people.tile(620, x, z)
+                if terrain in directions:
+                    dx, dz = directions[terrain]
+                    landing = audit_people.tile(620, x + dx, z + dz)
+                    self.assertTrue(landing and not landing[1], (x, z, landing))
+
     def test_land_blocks_fit_the_field_loader(self):
         # The field reserves this much per block (BLOCK_BYTES in mesh.rs). A
         # larger file corrupts memory and crashes the game on entry.
