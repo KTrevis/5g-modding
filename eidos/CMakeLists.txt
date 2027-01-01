@@ -1226,6 +1226,12 @@ if(CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT MSVC)
                         "test_audio may differ from the oracle in the last ulp")
     endif()
 endif()
+# The Python reference rounds the multiply and add separately when converting
+# ticks to seconds. A fused operation on arm64 can shift the result by one ulp.
+if(NOT MSVC)
+    set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/engine/audio/player.c
+                 APPEND PROPERTY COMPILE_OPTIONS -ffp-contract=off)
+endif()
 
 # ---------------------------------------------------------------------------
 # SDL3, optional
