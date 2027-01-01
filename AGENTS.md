@@ -6,7 +6,8 @@
 # Git workflow
 
 - Never merge branches or pull requests unless the user explicitly requests that specific merge. This includes local and fast-forward merges.
-- When the user requests a merge without specifying a target, use `dev`. Target `dev` for pull requests.
+- When the user requests a merge without specifying a target, use `dev`.
+- Always create pull request branches from the latest `dev` and set `dev` as the base branch for every pull request.
 
 # Black's original content
 
