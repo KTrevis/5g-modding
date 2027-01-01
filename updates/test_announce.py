@@ -28,6 +28,9 @@ class Announcement(unittest.TestCase):
         self.assertNotIn("force_full_rebuild", text)
         self.assertIn("v1.2.3", parts[0]["content"])
         self.assertIn(RELEASE["html_url"], parts[0]["content"])
+        reminder = "Already installed? Just restart the game to update."
+        self.assertIn(reminder, parts[0]["content"])
+        self.assertNotIn(reminder, parts[1].get("content", ""))
 
     def check_limits(self, part):
         size = script["units"]
