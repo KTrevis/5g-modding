@@ -6,6 +6,7 @@
 #include "mod_state.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define CHECK(x) do { if (!(x)) { fprintf(stderr, "line %d: %s\n", __LINE__, #x); exit(1); } } while (0)
 
@@ -171,6 +172,89 @@ static void test_field_unload(void)
     CHECK(!paused);
 }
 
+/* Two props of one map. A rebuilt field puts both back at their origin. */
+struct FieldG3dMapper;
+struct BuildModelMan;
+struct Placement { u32 model; int x, y, z; u16 facing; };
+struct BuildModelEntry { void *object; int saved; u16 index, visible; struct Placement *instance; };
+static const struct Placement origins[2] = {{1, 6*65536, 0, 8*65536, 0}, {1, 6*65536, 0, 10*65536, 0}};
+static struct Placement placed[2];
+static struct BuildModelEntry prop_entries[2] = {{0, 0, 0, 1, &placed[0]}, {0, 0, 1, 1, &placed[1]}};
+struct FieldG3dMapper *ov021_FIELDMAP_GetG3dMapper(struct FieldMap *map) { return (void *)map; }
+struct BuildModelMan *ov021_FIELD_G3D_MAPPER_GetBuildModel(struct FieldG3dMapper *mapper) { return (void *)mapper; }
+void ov021_FIELD_BUILDMODEL_GetEntryWorldPos(struct BuildModelEntry *entry, void *out)
+{
+    memcpy(out, &entry->instance->x, 3 * sizeof(int));
+}
+struct BuildModelEntry **ov021_FIELD_BUILDMODEL_CollectEntriesInRect(
+    struct BuildModelMan *man, const int *rect, int kind, int *count)
+{
+    static struct BuildModelEntry *list[2];
+    CHECK(man && !kind);
+    *count = 0;
+    for (int i = 0; i < 2; i++)
+        if (placed[i].z >= rect[0] && placed[i].z <= rect[1] && placed[i].x >= rect[2] && placed[i].x <= rect[3])
+            list[(*count)++] = &prop_entries[i];
+    return list;
+}
+u32 GFL_HEAP_Free(void *list) { CHECK(list); return 0; }
+
+static int move(int z, int to)
+{
+    BwLuaRequest r = {.args={ACTOR_MOVE_PROP, 6*256, z*256}, .position={6, 0, (s16)to}};
+    CHECK(bw_lua_actor(0, &r));
+    return (int)r.result;
+}
+
+/* A battle closes the field, then opens it again from the map files. */
+static void rebuild(void)
+{
+    event = gs;
+    gs->field = NULL;
+    bw_mod_avatar_frame();
+    memcpy(placed, origins, sizeof placed);
+    gs->field = gs;
+    map_ready = 0;
+    bw_mod_avatar_frame();
+    CHECK(!memcmp(placed, origins, sizeof placed));
+    map_ready = 1;
+    bw_mod_avatar_frame();
+    event = NULL;
+}
+
+static void test_props(void)
+{
+    map_ready = 1;
+    memcpy(placed, origins, sizeof placed);
+    CHECK(move(8, 40) == ACTOR_OK && move(8, 40) == ACTOR_BLOCKED);
+    bw_mod_avatar_frame();
+    rebuild();
+    CHECK(placed[0].z == 40*65536 && placed[1].z == 10*65536);
+    /* The second prop takes the first one's origin. Each keeps its own place. */
+    CHECK(move(10, 8) == ACTOR_OK);
+    rebuild();
+    CHECK(placed[0].z == 40*65536 && placed[1].z == 8*65536);
+    /* Back at the origin, in two moves. */
+    CHECK(move(8, 20) == ACTOR_OK && move(20, 10) == ACTOR_OK && move(40, 8) == ACTOR_OK);
+    rebuild();
+    CHECK(!memcmp(placed, origins, sizeof placed));
+    /* Another zone, a warp and an unloaded mod start from the original map. */
+    CHECK(move(8, 40) == ACTOR_OK);
+    zone++;
+    rebuild();
+    zone--;
+    rebuild();
+    CHECK(!memcmp(placed, origins, sizeof placed));
+    CHECK(move(8, 40) == ACTOR_OK);
+    bw_lua_props_forget();
+    rebuild();
+    CHECK(!memcmp(placed, origins, sizeof placed));
+    CHECK(move(8, 40) == ACTOR_OK);
+    bw_lua_actors_clear(0);
+    rebuild();
+    CHECK(!memcmp(placed, origins, sizeof placed));
+}
+
 int main(void)
 {
     bw_overlay_set_provider(&provider);
@@ -182,6 +266,7 @@ int main(void)
     test_camera();
     test_arrival();
     test_field_unload();
+    test_props();
     BwLuaRequest facing = {.args={ACTOR_FACING}};
     CHECK(bw_lua_actor(0, &facing) && facing.result == ACTOR_OK && facing.args[1] == 1);
     CHECK(sight(12, 3, 4) == ACTOR_OK);

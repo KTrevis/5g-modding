@@ -1082,6 +1082,7 @@ void bw_mod_avatar_frame(void)
 {
 #ifdef EIDOS_LUA
     guests_frame();
+    props_frame();
     follower_frame();
 #endif
     u32 i;

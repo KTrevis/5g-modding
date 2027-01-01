@@ -2339,6 +2339,21 @@ void *bw_mod_state_quiet_field(void)
 
 extern int ov021_FIELDMAP_IsReady(struct FieldMap *) __attribute__((weak));
 
+/* The game system while the field is loaded, with or without an event, else NULL. */
+void *bw_mod_state_ready_field(void)
+{
+    struct GameSystem *gs;
+    struct FieldMap *map;
+
+    if (&bw_dsref__GameSystemGlobal == NULL || bw_dsref__GameSystemGlobal == NULL ||
+        ov021_FIELDMAP_IsReady == NULL) {
+        return NULL;
+    }
+    gs = *(struct GameSystem **)bw_dsref__GameSystemGlobal;
+    map = gs != NULL && g_battle_main == NULL ? *(struct FieldMap **)((u8 *)gs + 0x20) : NULL;
+    return map != NULL && ov021_FIELDMAP_IsReady(map) ? gs : NULL;
+}
+
 /*
  * The game system while the map change event reveals a new zone (the fade,
  * then the door or the stairs), else NULL.  The map and its own people are
@@ -2348,20 +2363,10 @@ extern int ov021_FIELDMAP_IsReady(struct FieldMap *) __attribute__((weak));
  */
 void *bw_mod_state_arriving_field(void)
 {
-    struct GameSystem *gs;
-    struct FieldMap *map;
+    struct GameSystem *gs = bw_mod_state_ready_field();
 
-    if (&bw_dsref__GameSystemGlobal == NULL || bw_dsref__GameSystemGlobal == NULL ||
-        GAMESYSTEM_GetEvent == NULL || ov021_FIELDMAP_IsReady == NULL) {
-        return NULL;
-    }
-    gs = *(struct GameSystem **)bw_dsref__GameSystemGlobal;
-    if (gs == NULL || g_battle_main != NULL || GAMESYSTEM_GetEvent(gs) == NULL ||
-        state_zone() == g_settled_zone) {
-        return NULL;
-    }
-    map = *(struct FieldMap **)((u8 *)gs + 0x20);
-    return map != NULL && ov021_FIELDMAP_IsReady(map) ? gs : NULL;
+    return gs != NULL && GAMESYSTEM_GetEvent != NULL && GAMESYSTEM_GetEvent(gs) != NULL &&
+           state_zone() != g_settled_zone ? gs : NULL;
 }
 
 #ifdef EIDOS_LUA

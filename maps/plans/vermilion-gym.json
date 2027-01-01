@@ -39,6 +39,7 @@
     "rug": [5, 4, 3, 2],
     "carpet": "km244_041",
     "partitions": {"side": "km229_045", "trim": "km229_053", "cap": "km231_047", "bounds": [[4, 3, 1, 3], [8, 3, 1, 3], [2, 8, 3, 1], [8, 8, 3, 1], [4, 9, 1, 2], [8, 9, 1, 2]]},
+    "stepped_walls": true,
     "cutouts": [[1, 3, 1, 6], [11, 3, 1, 6]],
     "tiled_carpet": true
   }

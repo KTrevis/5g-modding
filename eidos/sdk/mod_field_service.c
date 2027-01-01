@@ -1,6 +1,7 @@
 #ifdef EIDOS_LUA
 #include "bw_limits.h"
 #include "input.h"
+#include "lua/actors.h"
 #include "mod_domains.h"
 #include "mod_loader.h"
 #include "mod_scene.h"
@@ -219,6 +220,7 @@ int bw_lua_warp(u16 zone, const s16 *position, u16 dir, int use_height)
         gs, GAMESYSTEM_GetFieldMap(gs), zone, pos, (short)dir);
     if (!event) return 0;
     GAMESYSTEM_SetEvent(gs, event);
+    bw_lua_props_forget();
     return 1;
 }
 #endif

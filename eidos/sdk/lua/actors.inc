@@ -3,6 +3,7 @@
 #include "actors.h"
 extern void *bw_mod_state_quiet_field(void);
 extern void *bw_mod_state_arriving_field(void);
+extern void *bw_mod_state_ready_field(void);
 extern void *bw_mod_state_game_data(void);
 extern u32 ov010_FLDMMDL_SysCheckStatusBit(struct MmdlSys *, u32) BW_PORT_WEAK;
 extern s16 ov010_FLDMMDL_GetGridNowX(struct Mmdl *) BW_PORT_WEAK;
@@ -211,32 +212,42 @@ extern int ov021_FIELD_BUILDMODEL_GetNodeCurrentKindTableEntry(struct BuildModel
 extern void GFL_USE_PlaySeDefaultVolume(u32) BW_PORT_WEAK;
 extern void ov010_FLDMMDL_SetStatusBitVanish(struct Mmdl *, int) BW_PORT_WEAK;
 
-static int move_prop(struct GameSystem *gs, BwLuaRequest *r)
+/* The props a mod moved in the current zone. A battle or a full-screen menu
+ * rebuilds the field from the map files, which puts each prop back at its
+ * origin. The zone callback does not run again, so move them here. */
+enum { PROP_CAP = 128, PROP_TRIES = 60 };
+typedef struct {
+    u32 owner;
+    u16 zone, tries; /* Frames left to find the prop in the rebuilt field. */
+    int from[3], x, z;
+} LuaProp;
+static LuaProp props[PROP_CAP];
+static unsigned prop_count;
+static struct BuildModelMan *prop_field;
+
+static struct BuildModelMan *build_models(struct GameSystem *gs)
 {
     if (!gs || !GAMESYSTEM_GetFieldMap || !ov021_FIELDMAP_GetG3dMapper ||
         !ov021_FIELD_G3D_MAPPER_GetBuildModel || !ov021_FIELD_BUILDMODEL_CollectEntriesInRect ||
-        !ov021_FIELD_BUILDMODEL_GetEntryWorldPos || !GFL_HEAP_Free) return ACTOR_BUSY;
+        !ov021_FIELD_BUILDMODEL_GetEntryWorldPos || !GFL_HEAP_Free) return NULL;
     struct FieldMap *map = GAMESYSTEM_GetFieldMap(gs);
     struct FieldG3dMapper *mapper = map ? ov021_FIELDMAP_GetG3dMapper(map) : NULL;
-    struct BuildModelMan *man = mapper ? ov021_FIELD_G3D_MAPPER_GetBuildModel(mapper) : NULL;
-    if (!man) return ACTOR_BUSY;
+    return mapper ? ov021_FIELD_G3D_MAPPER_GetBuildModel(mapper) : NULL;
+}
 
+/* Stacked props can share a pivot. Match the map's local elevation, when
+ * given, within half a 1/256-tile step and reject ambiguous requests. */
+static int find_prop(struct BuildModelMan *man, int x, int z, const int *y, struct BuildModelEntry **found)
+{
     /* Allow half a 1/256-tile step for rounding the original map position. */
-    if ((u32)r->args[1] > 32767*256 || (u32)r->args[2] > 32767*256 ||
-        r->position[0] < 0 || r->position[2] < 0) return ACTOR_BLOCKED;
-    int x = r->args[1]*256, z = r->args[2]*256;
     int rect[4] = {z-128, z+128, x-128, x+128};
     int count = 0;
     struct BuildModelEntry **entries = ov021_FIELD_BUILDMODEL_CollectEntriesInRect(man, rect, 0, &count);
     if (!entries) return ACTOR_BUSY;
-    /* Stacked props can share a pivot. Match the map's local elevation
-     * within half a 1/256-tile step and still reject ambiguous requests. */
-    int height = (u32)r->args[3] >> 16;
-    int y = (height - 32768) * 256;
     struct BuildModelEntry *entry = NULL;
     for (int i = 0; i < count; ++i) {
         struct LuaPlacement *p = entries[i]->instance;
-        if (height && (!p || p->y < y - 128 || p->y > y + 128)) continue;
+        if (y && (!p || p->y < *y - 128 || p->y > *y + 128)) continue;
         if (entry) {
             entry = NULL;
             break;
@@ -245,13 +256,85 @@ static int move_prop(struct GameSystem *gs, BwLuaRequest *r)
     }
     GFL_HEAP_Free(entries);
     if (!entry || !entry->visible || !entry->instance) return ACTOR_BLOCKED;
-    int pos[3];
-    ov021_FIELD_BUILDMODEL_GetEntryWorldPos(entry, pos);
-    int targetX = r->position[0]*65536 + (r->args[3] & 255)*256;
-    int targetZ = r->position[2]*65536 + ((r->args[3] >> 8) & 255)*256;
-    entry->instance->x = targetX - (pos[0] - entry->instance->x);
-    entry->instance->z = targetZ - (pos[2] - entry->instance->z);
+    *found = entry;
     return ACTOR_OK;
+}
+
+/* Returns the world position the prop had. */
+static void place_prop(struct BuildModelEntry *entry, int x, int z, int pos[3])
+{
+    ov021_FIELD_BUILDMODEL_GetEntryWorldPos(entry, pos);
+    entry->instance->x += x - pos[0];
+    entry->instance->z += z - pos[2];
+}
+
+static void remember_prop(u32 owner, const int from[3], int x, int z)
+{
+    LuaProp *p = props, *end = props + prop_count;
+    while (p < end && (p->zone != current_zone() || p->x != from[0] || p->z != from[2] ||
+                       p->from[1] != from[1])) p++;
+    if (p == end) {
+        if (prop_count == PROP_CAP) return;
+        prop_count++;
+        *p = (LuaProp){.zone=current_zone(), .from={from[0], from[1], from[2]}};
+    }
+    p->owner = owner;
+    p->x = x;
+    p->z = z;
+    if (x == p->from[0] && z == p->from[2]) *p = props[--prop_count];
+}
+
+static void props_frame(void);
+
+static int move_prop(u32 owner, struct GameSystem *gs, BwLuaRequest *r)
+{
+    struct BuildModelMan *man = build_models(gs);
+    if (!man) return ACTOR_BUSY;
+    props_frame();
+    if ((u32)r->args[1] > 32767*256 || (u32)r->args[2] > 32767*256 ||
+        r->position[0] < 0 || r->position[2] < 0) return ACTOR_BLOCKED;
+    int height = (u32)r->args[3] >> 16;
+    int y = (height - 32768) * 256;
+    struct BuildModelEntry *entry;
+    int status = find_prop(man, r->args[1]*256, r->args[2]*256, height ? &y : NULL, &entry);
+    if (status != ACTOR_OK) return status;
+    int pos[3];
+    int x = r->position[0]*65536 + (r->args[3] & 255)*256;
+    int z = r->position[2]*65536 + ((r->args[3] >> 8) & 255)*256;
+    place_prop(entry, x, z, pos);
+    remember_prop(owner, (int[]){pos[0], entry->instance->y, pos[2]}, x, z);
+    return ACTOR_OK;
+}
+
+/* A warp the mod asks for runs the zone callback again, on the original map. */
+void bw_lua_props_forget(void)
+{
+    prop_count = 0;
+}
+
+static void props_frame(void)
+{
+    struct BuildModelEntry *found[PROP_CAP] = {0};
+    struct BuildModelMan *man = build_models(bw_mod_state_ready_field());
+    int rebuilt = man != prop_field;
+    prop_field = man;
+    for (unsigned i = prop_count; i-- > 0;) {
+        LuaProp *p = &props[i];
+        if (p->zone != current_zone()) {
+            *p = props[--prop_count];
+            found[i] = found[prop_count];
+            continue;
+        }
+        if (rebuilt) p->tries = PROP_TRIES;
+        if (!man || !p->tries) continue;
+        p->tries--;
+        if (find_prop(man, p->from[0], p->from[2], &p->from[1], &found[i]) == ACTOR_OK) p->tries = 0;
+    }
+    /* Find them all first: a prop can stand at the origin of another. */
+    for (unsigned i = 0; i < prop_count; i++) {
+        int pos[3];
+        if (found[i]) place_prop(found[i], props[i].x, props[i].z, pos);
+    }
 }
 
 static void play_actor_door(LuaActor *a, int slot)
@@ -323,6 +406,8 @@ void bw_lua_actors_clear(u32 owner)
     for (unsigned i = barrier_count; i-- > 0;)
         if (owner == ~0u || barriers[i].owner == owner)
             barriers[i] = barriers[--barrier_count];
+    for (unsigned i = prop_count; i-- > 0;)
+        if (owner == ~0u || props[i].owner == owner) props[i] = props[--prop_count];
     for (LuaActor *a = actors; a < actors + ACTOR_CAP; a++)
         if (a->record && (owner == ~0u || a->owner == owner)) release_actor(a);
     clear_guests(owner);
@@ -551,7 +636,7 @@ static int actor_request(u32 owner, BwLuaRequest *r)
     int create = decoration || op == ACTOR_NATIVE || op == ACTOR_SPAWN;
     /* Map entry can keep movement paused after the field event ends.
      * Removing an idle native object needs no movement lease or resume. */
-    if (op == ACTOR_MOVE_PROP) return move_prop(gs, r);
+    if (op == ACTOR_MOVE_PROP) return move_prop(owner, gs, r);
     if (op == ACTOR_CAMERA) return camera_request(owner, gs, r);
     if (op == ACTOR_GUEST)
         return ready ? add_guest(owner, r, !bw_mod_state_quiet_field() ||
