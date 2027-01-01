@@ -45,7 +45,7 @@ local Q = {
     end,
     player={
         position=function() return p end,
-        walkTo=function(_, x,z) p.x,p.z=x,z end,
+        walkTo=function(_, x,z) p.x,p.z=x,z return true end,
         hasItem=function(_,id) return bag[id]~=nil end,
         handOverItem=function(_,id) if bag[id] then bag[id]=nil return true end end,
         receiveItem=function(_,id)
@@ -108,12 +108,13 @@ assert(state.lostelleStage==1 and visits==1)
 talk("bike-7")
 assert(state.lostelleStage==1 and #party==0)
 answer=2
-for x=119,123 do
+for x=117,126 do
+    state.lostelleStage=1
     town.step{x=x,z=69,dir=0}
     assert(state.lostelleStage==2)
     town.step{x=x,z=68,dir=0}
     local m=actors["lostelle-bike-1"]
-    assert(m.x==121 and m.z==66 and m.dir==2 and p.x==x and p.z==69 and #party==0)
+    assert(m.x==121 and m.z==66 and m.dir==2 and p.x==math.max(119,math.min(123,x)) and p.z==69 and #party==0)
 end
 answer,failure=1,"Len"
 town.step{x=121,z=68,dir=0}

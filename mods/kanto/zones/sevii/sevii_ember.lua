@@ -108,6 +108,10 @@ actors.place {zone=882, id="ember-ruby", sprite=110, x=15, z=15, dir=1,
     end}
 
 local function rivalWaiting() return stage() >= 3 and not s.seviiRivalFour and not s.seviiRivalSix end
+-- Surf can launch onto blocked water. Keep the two launch tiles on land
+-- closed until Blue leaves, with the central ferry lane always open.
+local pier = World.barrier({{17,49}, {19,49}}, rivalWaiting)
+actors.onEnter(813, pier)
 local function rival(actor)
     if not rivalWaiting() then return end
     local restore = rivalMusic()
@@ -118,6 +122,7 @@ local function rival(actor)
     Q.say(L("sevii_ember.1_still_counting_badges_ive_already", (s.rivalName or L("character.blue"))))
     Q.say(L("sevii_ember.i_bet_you_walked_right_past"))
     s.seviiRivalFour = true
+    pier()
     actors.leave(actor, {M.right(2), M.down(1)}, "fade")
     restore()
 end

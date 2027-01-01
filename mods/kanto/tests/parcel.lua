@@ -11,6 +11,7 @@ local choice, fighting, deferred
 local exits, heals, lane = 0, 0, 7
 local rival, oak, guide, aide, reserved, exitPos
 local labPlayer, starterBalls, red
+local sides = {}
 local labMusic, fadeTicks = 2111, 0
 local warnings, alerts = 0, 0
 local function labActor(x, z)
@@ -119,6 +120,11 @@ Mod = {
         table.insert(hooks[name], handler)
     end,
     Game = {
+        SetTileBlocked = function(x, z, closed)
+            assert(zone == 433 and (x == 5 or x == 9) and z == 12)
+            sides[x] = closed
+            return true
+        end,
         CopyTrainer = function(name, source, slots, lines, intro, seed)
             assert(source == (name == "Blue" and 53 or 1) and seed == source)
             assert(lines[1] and not intro and #slots == 1)
@@ -509,12 +515,16 @@ for run, outcome in ipairs({0, 1, 0}) do
     lane = run + 5
     emit("frame")
     assert(rival and oak)
+    entries[433]()
+    assert(sides[5] and sides[9])
     -- Appearing on the exit or just turning south is not a southbound step.
     emit("player.step", {zone = zone, x = lane, z = 11, dir = 0})
     emit("player.step", {zone = zone, x = lane, z = 11, dir = 1})
     assert(not emit("menu.open"))
-    emit("player.step", {zone = zone, x = lane, z = 10, dir = 0})
-    emit("player.step", {zone = zone, x = lane, z = 11, dir = 1})
+    -- Approach from the west, the centre and the east.
+    local dx = 7 - lane
+    emit("player.step", {zone = zone, x = lane - dx, z = dx == 0 and 10 or 11})
+    emit("player.step", {zone = zone, x = lane, z = 11, dir = ({3,1,2})[run]})
     advance(function() return fighting end)
     emit("battle.end", {trainer_id = {2}, outcome = 1})
     emit("frame")
@@ -528,6 +538,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(not hidden({zone = 439, object_id = 1}))
     assert(labMusic == 2111)
     assert(state.blueBattleCompleted and exits == run and not rival)
+    assert(sides[5] == false and sides[9] == false)
     local visit = require("mods.scenario-kit.quest").journal()[4]
     assert(visit.status == "AVAILABLE")
     assert(not (visit.title .. visit.description .. visit.objectives[1].text):lower():find("parcel"))
@@ -628,6 +639,7 @@ for run, outcome in ipairs({0, 1, 0}) do
     local first = #messages + 1
     finishReward("pokedex")
     assert(wirelessClub == 1)
+    assert(sides[5] and sides[9])
     assert(hiddenDevices[7] and hiddenDevices[8])
     assert(not rival and oak)
     assert(table.concat(messages, " ", first):find((run == 2 and "Kai" or "Blue") .. ": Gramps!"))
@@ -637,10 +649,14 @@ for run, outcome in ipairs({0, 1, 0}) do
     emit("frame")
     assert(state.chenParcel == "delivered" and wirelessClub == 1)
     assert(state.navdexPending and reserved == "433" and not bag[676])
+    sides = {}
+    starterBalls = {}
+    entries[433]()
+    assert(sides[5] and sides[9])
     aide = labActor(4, 11)
     aide.dir = 1
-    emit("player.step", {zone = 433, x = lane, z = 10})
-    local exit = {zone = 433, x = lane, z = 11, dir = run == 1 and 3 or 1}
+    emit("player.step", {zone = 433, x = lane - dx, z = dx == 0 and 10 or 11})
+    local exit = {zone = 433, x = lane, z = 11, dir = ({3,1,2})[run]}
     if run == 3 then
         exitPos, bag.full = exit, true
         emit("player.step", exit)
@@ -652,6 +668,7 @@ for run, outcome in ipairs({0, 1, 0}) do
         finishReward(676)
         assert(bag[676] == 1)
     end
+    assert(sides[5] == false and sides[9] == false)
     assert(not reserved and not state.navdexPending)
     assert(aide.x == 4 and aide.dir == 1)
     emit("player.step", {zone = 433, x = lane, z = 10})

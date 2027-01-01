@@ -54,7 +54,10 @@ Mod = {
         Move = {left = function(n) return {-1,0,n} end, right = function(n) return {1,0,n} end, down = function(n) return {0,1,n} end,
             sequence = function(s) return s end},
         Zone = function() return zone end, FieldReady = yes,
-        HoldDirections = function(dir) facing = dir or facing end,
+        HoldDirections = function(dir)
+            if dir == 1 and pos.x == 20 and pos.z < 9 then pos.z = pos.z + 1 end
+            facing = dir or facing
+        end,
         GetPlayerFacing = function() return facing end,
         OnZoneEnter = function(id, fn) assert(not entries[id]) entries[id] = fn end,
         SpawnNPC = spawn, GetNPC = function(id) return actors[id] end,
@@ -70,6 +73,7 @@ Mod = {
             assert(not battle and row == (name == "Blue" and 91 or 575))
             assert(name == (state.rivalName or "Blue") and class == 117)
             local rival = actors["tower-rival"]
+            assert(pos.z == 9 or pos.z == 10)
             assert(rival.dir == (pos.x == 20 and 3 or 1) and facing == rival.dir - 1)
             duels = duels + 1
             local teams = {{17,102,130,64,5}, {17,58,102,64,8}, {17,130,58,64,2}}
@@ -172,7 +176,13 @@ for i = 1, 3 do
     reload()
     outcome = 0
     step(20, 10)
-    if i == 2 then step(19, 10) else step(20, 9) end
+    if i == 1 then
+        step(21, 10)
+        step(21, 9)
+        step(21, 8)
+        step(20, 8)
+    elseif i == 2 then step(19, 10)
+    else step(20, 9) end
     assert(state.beatTowerRival and not actors["tower-rival"])
     reload()
     step(20, 10)

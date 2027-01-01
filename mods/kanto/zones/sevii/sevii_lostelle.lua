@@ -150,11 +150,17 @@ end
 local function challenge(x)
     if stage() == ASKED then accuse() end
     if stage() ~= DISPUTE then return end
+    local entry = x
     local first = rider(1)
     if not first then return end
+    -- The outer lanes face stationary riders. Meet in the clear central aisle.
+    if x and (x < 119 or x > 123) then
+        local lane = math.max(119, math.min(123, x))
+        if Q.player:walkTo(lane, 68) then x = lane else x = nil end
+    end
     local approached = x and moveAcross(first, 121, x, 1)
     if speak(first, Q.ask, L("sevii_lostelle.mack_you_want_us_off_this")) ~= 1 then
-        if x then Q.player:walkTo(x, 69) end
+        if entry then Q.player:walkTo(x or entry, 69) end
         if approached then moveAcross(first, x, 121, 1, true) end
         first:Face(2)
         return
@@ -208,7 +214,7 @@ place(812, "lostelle-guide", 14, 117, 66, 3, remaining, function()
     Q.say(L("sevii_lostelle.follow_the_road_north_then_cross"))
 end)
 town:onStep(function(e)
-    if not present() or stage() == 0 or e.x < 119 or e.x > 123 then return end
+    if not present() or stage() == 0 or e.x < 117 or e.x > 126 then return end
     if e.z == 69 and stage() == ASKED then Q.run("lostelle-dispute", accuse)
     elseif e.z == 68 and e.dir ~= 1 then Q.run("lostelle-duels", function() challenge(e.x) end) end
 end)

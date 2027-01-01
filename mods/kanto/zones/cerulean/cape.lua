@@ -1,4 +1,5 @@
 local L = require("campaign.kanto_text")
+local World = require("mods.world-kit.world")
 local Patrol = require("mods.actors.patrol")
 local Trainer = require("systems.trainers.trainer")
 local rocket = require("characters.rocket")
@@ -6,6 +7,14 @@ local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, player, M = Q.data, Q.player, Patrol.Move
 local actors, items = require("characters.actors"), require("data.items")
 local bridge, cape, cottage = Q.map(468), Q.map(469), Q.map(470)
+
+-- The channel narrows to one water tile just before Route 24.
+-- The sixth trainer is off the bridge. Bill's return retires the recruiter.
+actors.onEnter(458, function()
+    local cleared = state.beatCeruleanRival and (state.gotNugget or state.billStage == "returned")
+    for i = 1, 5 do cleared = cleared and state["beatRoute24Trainer" .. i] end
+    return World.block(171, 64, not cleared)
+end)
 
 local function watches(e, x, z, dir, range)
     if dir == 0 then return e.x == x and e.z < z and e.z >= z - range end
