@@ -16,6 +16,7 @@ pub enum Kind {
     MatEast,
     MatWest,
     Ladder,
+    LadderExit,
     Fall,
     Landing,
     Up,
@@ -41,7 +42,7 @@ impl Kind {
     pub(super) fn approach(self) -> (isize, isize) {
         use Kind::*;
         match self {
-            Ladder | Fall | Landing => (0, 0),
+            Ladder | LadderExit | Fall | Landing => (0, 0),
             Door | PadUp | StairsNorth | MatNorth => (0, 1),
             DoorNorth => (0, -1),
             DoorWest => (-1, 0),
@@ -57,6 +58,9 @@ impl Kind {
         match self {
             // Native cave transition triggered by stepping onto the tile.
             Self::Ladder | Self::Fall | Self::Landing => [0, 6],
+            // Also triggered by stepping, with the fade of an outdoor door.
+            // Type 6 has its own fade and leaves that one black.
+            Self::LadderExit => [0, 0],
             Self::Door => [2, 3],
             Self::DoorNorth | Self::PadDown | Self::StairsSouth => [1, 2],
             Self::PadUp | Self::StairsNorth => [2, 2],
@@ -78,6 +82,7 @@ impl Kind {
             Self::MatEast => Self::MatWest,
             Self::MatWest => Self::MatEast,
             Self::Ladder => Self::Ladder,
+            Self::LadderExit => Self::Door,
             Self::Fall => Self::Landing,
             Self::Landing => Self::Fall,
             Self::Up => Self::Down,
@@ -221,26 +226,21 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
                     {
                         false
                     }
-                    // The eastern ladder emerges through a south-facing cliff opening.
+                    // A ladder can emerge through a south-facing cliff opening.
                     (Some(CliffEntrance), Some(LadderUp)) => {
-                        w.kind == Kind::Door && back.kind == Kind::Up
+                        w.kind == Kind::Door && back.kind == Kind::LadderExit
                     }
                     (Some(LadderUp), Some(CliffEntrance)) => {
-                        w.kind == Kind::Up && back.kind == Kind::Door
+                        w.kind == Kind::LadderExit && back.kind == Kind::Door
                     }
                     (Some(LadderUp | CaveLadderUp), Some(LadderDown | CaveLadderDown))
                     | (Some(LadderDown | CaveLadderDown), Some(LadderUp | CaveLadderUp)) => {
-                        if w.kind == Kind::Ladder || back.kind == Kind::Ladder {
-                            return w.kind == Kind::Ladder && back.kind == Kind::Ladder;
-                        }
-                        // Each end has its own approach. Both can face west
-                        // when the opposite side is against a cave wall.
-                        matches!(w.kind, Kind::Up | Kind::Down)
-                            && matches!(back.kind, Kind::Up | Kind::Down)
+                        w.kind == Kind::Ladder && back.kind == Kind::Ladder
                     }
                     (Some(LadderUp | LadderDown | CaveLadderUp | CaveLadderDown), _)
                     | (_, Some(LadderUp | LadderDown | CaveLadderUp | CaveLadderDown)) => false,
-                    _ if w.kind == Kind::Ladder || back.kind == Kind::Ladder => false,
+                    _ if matches!(w.kind, Kind::Ladder | Kind::LadderExit)
+                        || matches!(back.kind, Kind::Ladder | Kind::LadderExit) => false,
                     // A native two-wide landing can meet a side-facing stair upstairs.
                     _ if p.pokemon_center
                         && w.kind == Kind::StairsNorth
@@ -275,7 +275,7 @@ pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
 // Eidos uses 0x53 and a signed lateral offset in world units to draw the
 // walk on the treads. Direction alone also matches doors, pads and ladders.
 fn stair_hint(p: &Plan, w: &Warp) -> u16 {
-    // Native lobbies already have slopes. Cave ladders reuse Up and Down.
+    // Native lobbies already have slopes.
     if p.room.is_none() {
         return 0;
     }
@@ -1103,6 +1103,28 @@ fn a_cave_exit_shows_daylight() {
     }
 
     #[test]
+    fn ladders_open_from_every_side() {
+        let mut plans = pallet_plans();
+        for plan in plans.values() {
+            for w in &plan.warps {
+                let cell = plan.rows.get(w.at[1]).and_then(|row| row.get(w.at[0]));
+                if cell.is_some_and(|c| {
+                    matches!(c.terrain(), LadderUp | LadderDown | CaveLadderUp | CaveLadderDown)
+                }) {
+                    // Both ends of a passage must use the same kind of fade.
+                    let outside = plans[&w.to[0]].warps[w.to[1]].kind == Kind::Door;
+                    let codes = if outside { [0, 0] } else { [0, 6] };
+                    assert_eq!(w.kind.codes(), codes, "zone {} {:?}", plan.zone, w.at);
+                }
+            }
+        }
+        for kind in [Kind::Up, Kind::Ladder] {
+            plans.get_mut(&512).unwrap().warps[0].kind = kind;
+            assert!(validate(&plans).is_err());
+        }
+    }
+
+    #[test]
     fn saffron_gym_requires_a_connected_pad_network() {
         let mut plans = pallet_plans();
         validate(&plans).unwrap();
@@ -1487,7 +1509,7 @@ fn a_cave_exit_shows_daylight() {
             let w = &plans[&zone].warps[index];
             let [x, z] = w.at;
             match w.kind {
-                Kind::Ladder | Kind::Fall | Kind::Landing => (zone, x, z),
+                Kind::Ladder | Kind::LadderExit | Kind::Fall | Kind::Landing => (zone, x, z),
                 Kind::Exit | Kind::PadDown | Kind::StairsSouth => (zone, x + w.width / 2, z - 1),
                 Kind::Up | Kind::DownEast | Kind::PadRight => (zone, x - 1, z),
                 Kind::Down | Kind::PadLeft | Kind::ExitWest => (zone, x + 1, z),

@@ -2002,7 +2002,7 @@ impl Plan {
                 match (self.rows[z][x].terrain(), w.kind) {
                     (
                         LadderUp | CaveLadderDown | CaveLadderUp | LadderDown,
-                        events::Kind::Ladder,
+                        events::Kind::Ladder | events::Kind::LadderExit,
                     ) => {
                         // Reserve the ladder against overlapping props, then open it for walking.
                         if ![(1, 0), (-1, 0), (0, 1), (0, -1)]
@@ -2022,21 +2022,11 @@ impl Plan {
                         visited[z * stride + x] = false;
                         stack.push((x, z));
                     }
-                    (LadderUp | LadderDown | CaveLadderUp | CaveLadderDown, events::Kind::Up)
-                        if x > 0 =>
-                    {
-                        stack.push((x - 1, z))
-                    }
-                    (LadderUp | LadderDown | CaveLadderUp | CaveLadderDown, events::Kind::Down)
-                        if x + 1 < stride =>
-                    {
-                        stack.push((x + 1, z))
-                    }
                     // A cave can be the only way into a separate outdoor sector.
                     (CliffEntrance, events::Kind::Door) if z + 1 < height => stack.push((x, z + 1)),
                     (CaveFloor | Grass, events::Kind::Landing) => stack.push((x, z)),
                     (LadderUp | LadderDown | CaveLadderUp | CaveLadderDown, _) => {
-                        return Err("Invalid ladder direction".into())
+                        return Err(format!("The ladder at ({x}, {z}) needs a `ladder` or `ladder_exit` warp").into())
                     }
                     _ => {}
                 }
@@ -2127,7 +2117,7 @@ impl Plan {
                     || a >= stride
                     || b >= height
                     || blocked[z * stride + x]
-                        == matches!(w.kind, Exit | Ladder | Fall | Landing | MatNorth | MatSouth | MatEast | MatWest)
+                        == matches!(w.kind, Exit | Ladder | LadderExit | Fall | Landing | MatNorth | MatSouth | MatEast | MatWest)
                     || blocked[b * stride + a]
                     || !visited[b * stride + a]
                     || occupied.contains(&[a, b])
