@@ -4,6 +4,10 @@
 
 #include "menus.h"
 
+#ifdef EIDOS_WEB
+extern int web_save_state(void);
+#endif
+
 extern void  *GAMESYSTEM_GetMyPlayerWork(const void *gs) MN_WEAK;
 
 extern void  *GAME_DATA_GetMyStatus(void *gd) MN_WEAK;
@@ -152,6 +156,7 @@ static void save_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     void *gs, *gd, *misc;
     char place[64], buf[96], msg[256];
     int x, y, w, i, st_yes_no, answer = -1, busy, msgmode, compact, save_pic = 0;
+    int browser_failed = 0;
     time_t now;
     struct tm tmb, *tm;
     EidosUiRect hr;
@@ -286,6 +291,13 @@ static void save_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
         snprintf(msg, sizeof msg, "%s", q[0] != '\0' ? q : ui_tr("Would you like to save the game?"));
     }
+#ifdef EIDOS_WEB
+    /* A completed flash write may still have failed in IndexedDB. */
+    browser_failed = web_save_state() < 0;
+    if (browser_failed && msgmode && !busy) {
+        snprintf(msg, sizeof msg, "%s", ui_tr("Could not save file"));
+    }
+#endif
     if (msgmode) {
         snprintf(s_save_text, sizeof s_save_text, "%s", msg);
     } else {
@@ -375,7 +387,7 @@ static void save_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
 
     /* the last save */
-    if (SAVE_CONTROL_WouldOverwriteSave != NULL && SAVE_CONTROL_HasFlashSave != NULL &&
+    if (!browser_failed && SAVE_CONTROL_WouldOverwriteSave != NULL && SAVE_CONTROL_HasFlashSave != NULL &&
         GAME_DATA_GetSaveControl != NULL && SYSTEM_DATA_GetPlayTime != NULL && gd != NULL &&
         PLAYTIME_GetStampYear != NULL) {
         void *sc = GAME_DATA_GetSaveControl(gd);

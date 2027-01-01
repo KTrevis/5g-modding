@@ -54,6 +54,8 @@ For a pointer smoke test in Pallet Town, drag along the horizontal path
 and check that the reported cell changes and stops after release. Open
 Menu, select Options, go back, toggle Show controller and use B to close
 the menu. Move with the on-screen stick. Repeat at a reduced canvas width.
+On the Play page, expand the game in both orientations. Tap SELECT and START.
+Both must reach the canvas. The exit button and save status stay below it.
 
 ## Sound and saves
 
@@ -71,6 +73,11 @@ The base game and Kanto use separate profiles. Append `&test` to a scripted
 URL to isolate test runs. Use `&test=intro` for a separate opening check.
 With a save, both shortcuts try Continue and
 leave movement to the player. Use the normal title menu for manual selection.
+
+To test a conflict, load the same disposable profile in two tabs. Move and
+save in the second tab. Once the browser confirms the save, try to save in
+the first tab. Expect a failure in the game and a persistent warning on the
+page, including in expanded view. Reload to recover the second tab's save.
 
 ### Interrupted save regression
 

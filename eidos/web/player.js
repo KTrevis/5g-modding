@@ -131,6 +131,7 @@ function startGame() {
     if (typeof data === "string") return note(data);
     if (data.fatal) return stopped(data.fatal);
     if (data.save) {
+      if (data.failed) storage.setAttribute("data-failed", "");
       storage.textContent = startButton
         ? data.save
         : data.profile + " · " + data.save;
