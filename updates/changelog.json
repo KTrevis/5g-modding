@@ -2,7 +2,9 @@
   {
     "date": "2027-01-01",
     "changes": [
-      "Paused the NavDex gift so you can leave Oak's lab."
+      "Windows now installs all NavDex files.",
+      "Stuck in Oak's lab? Walk to the exit again.",
+      "If you already left, your NavDex arrives on its own."
     ]
   },
   {

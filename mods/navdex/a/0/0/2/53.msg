@@ -1,1 +1,1 @@
-676 = A device that lists the wild Pokémon living nearby. Search for one to raise its search level.
+676 = Lists nearby wild Pokémon. Search for a species you've caught to raise its search level.

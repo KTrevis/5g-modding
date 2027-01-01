@@ -73,17 +73,50 @@ end
 -- The Y button code of the save points back at the item.
 assert(tables.item_shortcuts[tables.item_codes[ITEM]] == ITEM)
 
--- Neither a new Pokédex nor a reload should trigger the gift.
+-- The item arrives once, with the Pokédex.
+frames(60)
+assert(not bag[ITEM])
 assert(topics["navdex.item"] == tostring(ITEM))
 flags[POKEDEX] = 1
+topics["navdex.handover"] = tostring(zone)
 frames(200)
 assert(not bag[ITEM] and receipts == 0)
-emit("save.begin") emit("save.load") frames(200)
-assert(not bag[ITEM] and receipts == 0)
--- Existing owners can still use the item.
 bag[ITEM] = 1
-emit("save.load") frames(60)
+frames(2)
+topics["navdex.handover"] = nil
+emit("save.begin") emit("save.load") frames(60)
 assert(bag[ITEM] == 1 and receipts == 0)
+bag[ITEM] = nil
+topics["navdex.handover"] = tostring(zone)
+emit("game.new")
+-- A failed lab gift releases the reservation. Retry until the Bag accepts it.
+local add, attempts = Mod.Game.ItemAdd, 0
+Mod.Game.ItemAdd = function(id, n)
+    assert(id == ITEM and n == 1)
+    attempts = attempts + 1
+    if attempts == 1 then return -1 end
+    return add(id, n)
+end
+topics["navdex.handover"] = nil
+for _ = 1, 200 do
+    frame()
+    if bag[ITEM] then break end
+end
+assert(attempts == 2 and bag[ITEM] == 1 and receipts == 1,
+    ("Expected two attempts and one NavDex reward, got %d attempts, %s items and %d rewards")
+        :format(attempts, tostring(bag[ITEM]), receipts))
+Mod.Game.ItemAdd = add
+receipts = 0
+-- An older save without the item or a pending scene gets the automatic gift.
+bag[ITEM], saved = nil, ""
+emit("save.load")
+frames(200)
+assert(bag[ITEM] == 1 and receipts == 1)
+emit("save.begin") emit("save.load") frames(200)
+assert(bag[ITEM] == 1 and receipts == 1)
+bag[ITEM] = 0 -- a lost copy comes back without a second announcement
+emit("save.load") frames(60)
+assert(bag[ITEM] == 1 and receipts == 1)
 
 -- Slots of one species are merged and sorted by rate.
 local area = encounters.read()

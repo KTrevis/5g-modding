@@ -631,22 +631,28 @@ for run, outcome in ipairs({0, 1, 0}) do
     assert(hiddenDevices[7] and hiddenDevices[8])
     assert(not rival and oak)
     assert(table.concat(messages, " ", first):find((run == 2 and "Kai" or "Blue") .. ": Gramps!"))
-    assert(#rewards == 3 * run)
-    assert(not state.navdexPending and not reserved)
-    state.navdexPending = true -- Simulate a save with a pending gift.
+    assert(#rewards == 4 * run - 1)
     wirelessClub = 0 -- Existing save from before the unlock.
     reload()
     emit("frame")
     assert(state.chenParcel == "delivered" and wirelessClub == 1)
-    assert(not state.navdexPending and not reserved and not bag[676])
+    assert(state.navdexPending and reserved == "433" and not bag[676])
     aide = labActor(4, 11)
     aide.dir = 1
     emit("player.step", {zone = 433, x = lane, z = 10})
     local exit = {zone = 433, x = lane, z = 11, dir = run == 1 and 3 or 1}
-    bag.full = run == 2
-    emit("player.step", exit)
-    assert(not emit("menu.open") and not bag[676] and not reserved)
-    bag.full = false
+    if run == 3 then
+        exitPos, bag.full = exit, true
+        emit("player.step", exit)
+        finish()
+        assert(exitPos.z == 11 and not bag[676] and messages[#messages]:find("try again later"))
+        exitPos, bag.full = nil, false
+    else
+        emit("player.step", exit)
+        finishReward(676)
+        assert(bag[676] == 1)
+    end
+    assert(not reserved and not state.navdexPending)
     assert(aide.x == 4 and aide.dir == 1)
     emit("player.step", {zone = 433, x = lane, z = 10})
     emit("player.step", exit)

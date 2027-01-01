@@ -11,6 +11,7 @@ local SHORTCUT = 200
 Mod.ExportTable("item_shortcuts", {[SHORTCUT]=ITEM})
 Mod.ExportTable("item_codes", {[ITEM]=SHORTCUT})
 
+local POKEDEX = 0x962 -- event flag of the menu's Pokédex button
 local KEY = {A=1, B=2, right=16, left=32, up=64, down=128, R=256, L=512, X=1024, Y=2048}
 local COLUMNS = 5
 local RUNNING, CYCLING = 1, 2
@@ -20,7 +21,7 @@ local NO_SPOT = {grass="No tall grass nearby", darkGrass="No dark grass nearby",
 
 local mode          -- nil, "panel", "rewards", "hunt", "fled", "battle", "result"
 local ui, hunt, spot, gained, note
-local timer, held, repeats, wanted, checkOwnership = 0, 0, 0, false, true
+local timer, held, repeats, wanted, ready = 0, 0, 0, false, 0
 local size = {width=640, height=360, top=0}
 local locked, loaded, moving = false, false, false
 
@@ -61,7 +62,7 @@ local function restore(fresh)
     hunt = nil
     loaded = levels.decode(fresh and "" or Mod.Storage.Load() or "?")
     if not loaded then print("NavDex: unreadable save data, search levels are paused") end
-    checkOwnership = true
+    ready = 0
 end
 Mod.On("game.new", function() restore(true) end)
 Mod.On("save.load", function() restore(false) end)
@@ -215,6 +216,28 @@ local function rewards()
     if pressed(input.buttons) & (KEY.B | KEY.X) ~= 0 then mode = "panel" end
 end
 
+-- Hand the item over once the Pokédex works, between two scenes.
+local function receive()
+    if (G.ItemCount(ITEM) or 0) > 0 then
+        levels.give()
+        ready = -1
+        return
+    end
+    if G.Flag(POKEDEX) ~= 1 or not G.FieldReady() or not Field.playerIdle() then ready = 0 return end
+    ready = ready + 1
+    if ready < 30 then return end
+    -- A campaign can reserve the handover while the player is in its scene area.
+    for _, packet in ipairs(Mod.Published("navdex.handover")) do
+        if tonumber(packet.data) == G.Zone() then ready = 0 return end
+    end
+    if not Mod.SceneLock(true) then return end
+    Mod.SceneLock(false)
+    if G.ItemAdd(ITEM, 1) ~= 0 then ready = 0 return end
+    if not levels.given() then G.ShowReward(ITEM, "NavDex", "Key Items") end
+    levels.give()
+    ready = -1
+end
+
 local handlers = {panel=panel, rewards=rewards}
 
 function handlers.release()
@@ -277,10 +300,7 @@ Mod.OnFrame(function()
     if mode and handlers[mode] then return handlers[mode]() end
     if wanted then
         if G.FieldReady() then wanted = false open(hunt) end
-    elseif checkOwnership then
-        checkOwnership = false
-        if (G.ItemCount(ITEM) or 0) > 0 then levels.give() end
-    end
+    elseif ready >= 0 then receive() end
 end)
 
 if not loaded then restore(false) end

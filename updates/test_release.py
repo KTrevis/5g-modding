@@ -466,7 +466,7 @@ class UpdateTests(unittest.TestCase):
             patch("windows.write_runtime") as runtime,
         ):
             release.client_zip(self.root, dest, self.public, self.key, "https://example.test", self.root)
-            self.assertEqual(runtime.call_args.args[3], data["mods"])
+            self.assertEqual(runtime.call_args.args[2], data)
         with zipfile.ZipFile(dest) as archive:
             self.assertFalse(any(p.endswith((".py", ".pyd", "kenon-map.exe", "python.exe")) for p in archive.namelist()))
             self.assertEqual(archive.read("K5/tools/game.exe"), b"built engine")
@@ -676,7 +676,22 @@ class UpdateTests(unittest.TestCase):
     def test_real_mod_set(self):
         self.write("eidos.exe", b"fixture")
         data = release.build(self.root, self.public, self.key, release.DEFAULT_MODS)
-        with zipfile.ZipFile(self.public / (data["maps"]["sha256"] + ".zip")) as archive:
+        self.write("bootstrap.exe", b"bootstrap")
+        self.write("_deps/yoga-src/LICENSE", b"Yoga")
+        self.write("_deps/lua54-src/doc/readme.html", b"Lua")
+        self.write("CMakeCache.txt", f"SDL3_PREFIX:PATH={self.root}/sdl\n".encode())
+        self.write("LICENSE.txt", b"SDL")
+        dest = self.root / "windows.zip"
+        release.client_zip(self.root, dest, self.public, self.key, "https://example.test", self.root,
+                           bootstrap=self.root / "bootstrap.exe")
+        with (
+            zipfile.ZipFile(self.public / (data["maps"]["sha256"] + ".zip")) as archive,
+            zipfile.ZipFile(dest) as client_zip,
+        ):
+            # A fresh Windows install marks this revision as installed before its first update.
+            self.assertEqual(len(client_zip.namelist()), len(set(client_zip.namelist())))
+            for name in data["maps"]["files"]:
+                self.assertEqual(client_zip.read("K5/." + name), archive.read(name), name)
             for path in (release.ROOT / "mods/navdex/a").rglob("*"):
                 if path.is_file():
                     name = "mods/kanto/" + path.relative_to(release.ROOT / "mods/navdex").as_posix()

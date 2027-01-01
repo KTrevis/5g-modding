@@ -9,7 +9,7 @@ OUT = Path(__file__).resolve().parents[1] / "a/0"
 # A key item: no price, no effect in battle, can be registered.
 RECORD = bytes.fromhex("0000000000000000" "3f02010000000064") + bytes(20)
 TEXT = {
-    53: "A device that lists the wild Pokémon living nearby. Search for one to raise its search level.",
+    53: "Lists nearby wild Pokémon. Search for a species you've caught to raise its search level.",
     54: "NavDex",
     279: "a NavDex",
     280: "NavDexes",
