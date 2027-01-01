@@ -55,18 +55,22 @@ local function status(entry)
 end
 view.status = status
 
+-- Keep the sprite clear of the divider in every portrait header.
+local function portrait(p, x, y, entry, silhouette)
+    p:fill(x + 36, y + 6, 1, 27, SHADE)
+    p:pokemon(x, y, entry.species, entry.form, silhouette and OUTLINE or nil)
+end
+
 local function detail(p, x, y, entry)
     p:box(x, y, 214, 160, ROW, EDGE, 6)
-    p:box(x + 6, y + 6, 40, 38, 0x08293e, 0x145a6e, 4)
     local known = status(entry)
+    portrait(p, x + 8, y + 4, entry, known == "seen")
     if known == "seen" then
-        p:pokemon(x + 10, y + 7, entry.species, entry.form, OUTLINE)
         p:text(x + 52, y + 6, "Seen", GREY)
         p:text(x + 107, y + 70, "Obtain this Pokémon", GREY, {align="center"})
         p:text(x + 107, y + 87, "to search for it", GREY, {align="center"})
         return
     end
-    p:pokemon(x + 10, y + 7, entry.species, entry.form)
     p:text(x + 52, y + 5, G.SeenSpeciesName(entry.species), WHITE, {width=108})
     p:types(x + 52, y + 25, entry.species, entry.form)
     p:text(x + 206, y + 5, "Caught", CYAN, {align="right"})
@@ -182,8 +186,7 @@ function view.rewards(p, size, entry)
     local reward = levels.next(level)
     local x, y = box.x + 9, box.y
     window(p, box, "Level rewards")
-    p:box(x, y + 31, 40, 38, 0x08293e, 0x145a6e, 4)
-    p:pokemon(x + 4, y + 32, entry.species, entry.form)
+    portrait(p, x + 3, y + 30, entry)
     p:text(x + 47, y + 31, G.SeenSpeciesName(entry.species) or "", WHITE)
     p:text(x + 47, y + 50, "Search level", GREY, {shadow=SHADE})
     p:text(x + 213, y + 50, tostring(level), CYAN, {align="right", shadow=CYAN_SHADE})
@@ -231,13 +234,7 @@ function view.banner(p, size, hunt, fled)
     local x, y = size.width - w - 8, math.max(size.top + 4, 24)
     p:box(x, y, w, h, 0x0c1018, FRAME_EDGE, 7, 240)
     p:fill(x + 7, y + 2, w - 10, 1, fled and RED or chain and chain.count >= 40 and YELLOW or CYAN)
-    if chain then
-        p:fill(x + 42, y + 10, 1, 27, SHADE)
-        p:pokemon(x + 6, y + 4, hunt.species, hunt.form)
-    else
-        p:box(x + 6, y + 7, 38, 36, 0x08293e, 0x145a6e, 4)
-        p:pokemon(x + 9, y + 8, hunt.species, hunt.form, fled and OUTLINE or nil)
-    end
+    portrait(p, x + 6, y + 4, hunt, fled)
     p:text(x + 50, y + 5, G.SeenSpeciesName(hunt.species) or "", WHITE, {width=100})
     p:fill(x + 6, y + 46, w - 14, 1, SHADE)
     if fled then
