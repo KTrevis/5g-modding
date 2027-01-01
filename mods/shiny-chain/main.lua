@@ -75,8 +75,8 @@ Mod.OnFrame(function()
     local p = G.FieldPanel()
     p:box(x, y, 147, 42, 0x222327, 0x57575a, 7, 245)
     p:fill(x + 8, y + 2, 136, 1, broken and 0xff8d82 or count >= 40 and 0xffcc39 or 0x47e6d3)
-    p:box(x + 5, y + 5, 34, 32, 0x313135, 0x101114, 3)
-    p:pokemon(x + 6, y + 5, species or broken, 0)
+    p:fill(x + 39, y + 9, 1, 24, 0x48484c)
+    p:pokemon(x + 5, y + 1, species or broken, 0)
     if broken then
         p:text(x + 47, y + 13, "Chain broken", 0xff8d82)
         remaining = remaining - 1

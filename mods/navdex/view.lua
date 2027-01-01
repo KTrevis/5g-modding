@@ -231,8 +231,13 @@ function view.banner(p, size, hunt, fled)
     local x, y = size.width - w - 8, math.max(size.top + 4, 24)
     p:box(x, y, w, h, 0x0c1018, FRAME_EDGE, 7, 240)
     p:fill(x + 7, y + 2, w - 10, 1, fled and RED or chain and chain.count >= 40 and YELLOW or CYAN)
-    p:box(x + 6, y + 7, 38, 36, 0x08293e, 0x145a6e, 4)
-    p:pokemon(x + 9, y + 8, hunt.species, hunt.form, fled and OUTLINE or nil)
+    if chain then
+        p:fill(x + 42, y + 10, 1, 27, SHADE)
+        p:pokemon(x + 6, y + 4, hunt.species, hunt.form)
+    else
+        p:box(x + 6, y + 7, 38, 36, 0x08293e, 0x145a6e, 4)
+        p:pokemon(x + 9, y + 8, hunt.species, hunt.form, fled and OUTLINE or nil)
+    end
     p:text(x + 50, y + 5, G.SeenSpeciesName(hunt.species) or "", WHITE, {width=100})
     p:fill(x + 6, y + 46, w - 14, 1, SHADE)
     if fled then
