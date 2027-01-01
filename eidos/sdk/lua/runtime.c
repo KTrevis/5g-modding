@@ -1285,7 +1285,8 @@ void bw_lua_sync(u32 frame)
 #if defined(EIDOS_KANTO_CHANNEL) || defined(EIDOS_KANTO_PORTABLE)
             /* The launcher installs a complete revision before starting the game.
              * A transient read failure must not reload a running campaign. */
-            if (slot->live && !getenv("EIDOS_WATCH_MODS")) continue;
+            if (slot->live && (strstr(mod.root, "/.mods/") || strstr(mod.root, "\\.mods\\") ||
+                               !strncmp(mod.root, ".mods/", 6) || !strncmp(mod.root, ".mods\\", 6))) continue;
 #endif
             if (changed(slot->watch)) reload(slot, &mod);
         }
