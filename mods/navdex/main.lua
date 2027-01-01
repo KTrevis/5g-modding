@@ -218,14 +218,20 @@ end
 
 -- Hand the item over once the Pokédex works, between two scenes.
 local function receive()
-    if (G.ItemCount(ITEM) or 0) > 0 then
+    if not G.FieldReady() or not Field.playerIdle() or G.Flag(POKEDEX) ~= 1 then
+        ready = 0
+        return
+    end
+    ready = ready + 1
+    if ready < 30 then return end
+    ready = 0
+    local count = G.ItemCount(ITEM)
+    if not count or count < 0 then return end
+    if count > 0 then
         levels.give()
         ready = -1
         return
     end
-    if G.Flag(POKEDEX) ~= 1 or not G.FieldReady() or not Field.playerIdle() then ready = 0 return end
-    ready = ready + 1
-    if ready < 30 then return end
     -- A campaign can reserve the handover while the player is in its scene area.
     for _, packet in ipairs(Mod.Published("navdex.handover")) do
         if tonumber(packet.data) == G.Zone() then ready = 0 return end
