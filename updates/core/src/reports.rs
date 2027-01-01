@@ -286,16 +286,22 @@ fn envelope(raw: &[u8], id: &str, consent: &str, settings: Policy) -> Result<Vec
             fields.next().context("missing field")?,
         )?)
     };
-    ensure!(next()? == "K1" && next()? == consent);
+    let version = next()?;
+    ensure!(next()? == consent);
     let release = next()?;
     let build = next()?;
     let platform = next()?;
     let kind = next()?;
     let location = next()?;
     let trace = next()?;
-    // K1 automatic events end with two newlines. Reject old manual
-    // reports and any free text or binary payload before opening a connection.
-    ensure!(next()?.is_empty() && fields.next() == Some(&b""[..]));
+    let hashes = next()?;
+    let payload = fields.next().context("missing payload")?;
+    match version {
+        // Old automatic records end in two newlines. Never accept legacy feedback.
+        "K1" => ensure!(hashes.is_empty() && payload.is_empty()),
+        "K2" => ensure!(kind == "lua" && consent.starts_with("v2:") && !trace.is_empty()),
+        _ => anyhow::bail!("unknown report version"),
+    }
     let safe = |s: &str| {
         s.len() <= 128
             && s.bytes()
@@ -366,8 +372,36 @@ fn envelope(raw: &[u8], id: &str, consent: &str, settings: Policy) -> Result<Vec
     if let Some(context) = context.filter(|_| settings.context) {
         add_context(&mut event, context, settings.history)?;
     }
+    if version == "K2" {
+        let hashes = hashes.split(' ').collect::<Vec<_>>();
+        ensure!(hashes.len() == frames.len() && hashes.len() <= 48);
+        let mut scripts = Vec::new();
+        for (frame, hash) in trace.split_whitespace().zip(hashes) {
+            if hash != "-" {
+                ensure!(hash.len() == 64 && hash.bytes().all(|c| c.is_ascii_hexdigit()));
+                scripts.push(json!({"frame":frame,"sha256":hash}));
+            }
+        }
+        event["extra"]["lua_scripts"] = json!(scripts);
+        let (&flag, bytes) = payload.split_first().context("missing Lua status")?;
+        match flag {
+            b'-' => ensure!(bytes.is_empty()),
+            b'M' | b'T' => {
+                ensure!(bytes.len() <= 8192 && (flag != b'T' || bytes.len() == 8192));
+                event["extra"]["lua_truncated"] = json!(flag == b'T');
+                if let Ok(message) = std::str::from_utf8(bytes) {
+                    event["message"] = json!(message);
+                } else {
+                    // Lua strings are arbitrary bytes. Preserve them without lossy conversion.
+                    event["extra"]["lua_message_hex"] = json!(hex::encode(bytes));
+                    event["message"] = json!(String::from_utf8_lossy(bytes));
+                }
+            }
+            _ => anyhow::bail!("unknown Lua status"),
+        }
+    }
     if !frames.is_empty() {
-        event["exception"] = json!({"values":[{"type":kind,"value":kind,"stacktrace":{"frames":frames.iter().rev().collect::<Vec<_>>()}}]});
+        event["exception"] = json!({"values":[{"type":kind,"value":event["message"],"stacktrace":{"frames":frames.iter().rev().collect::<Vec<_>>()}}]});
     }
     let body = format!(
         "{}\n{}\n{event}\n",
@@ -382,7 +416,8 @@ fn drain(dir: &Path, dsn: &str, settings: Policy) -> Result<()> {
     let url = endpoint(dsn)?;
     let policy = dir.join("consent");
     let consent = fs::read_to_string(&policy)?;
-    ensure!(consent.len() == 16 && consent.bytes().all(|c| c.is_ascii_hexdigit()));
+    let token = consent.strip_prefix("v2:").unwrap_or(&consent);
+    ensure!(token.len() == 16 && token.bytes().all(|c| c.is_ascii_hexdigit()));
     // Launchers sharing a profile must never send the same pending batch.
     // The OS releases this lock even when the game is terminated.
     let lease = fs::OpenOptions::new()
@@ -415,7 +450,7 @@ fn drain(dir: &Path, dsn: &str, settings: Policy) -> Result<()> {
         if !meta.is_file() {
             continue;
         }
-        if meta.len() > 4096 {
+        if meta.len() > 16384 {
             fs::remove_file(path)?;
             continue;
         }
@@ -642,6 +677,58 @@ mod tests {
     }
 
     #[test]
+    fn lua_diagnostics_require_new_consent_and_match_frames() -> Result<()> {
+        let consent = format!("v2:{YES}");
+        let hash = "ab".repeat(32);
+        let header = SAMPLE.trim_end().replace("K1", "K2").replace(YES, &consent);
+        let message = "parcel.lua:23: échec\nsecond line\0tail";
+        let record = format!("{header}\n{hash} -\nM{message}");
+        let parse = |raw: &[u8]| -> Result<serde_json::Value> {
+            let b = envelope(raw, "a", &consent, Policy::default())?;
+            Ok(serde_json::from_slice(
+                b.split(|c| *c == 10).nth(2).unwrap(),
+            )?)
+        };
+        let event = parse(record.as_bytes())?;
+        assert_eq!(event["message"], message);
+        assert_eq!(event["exception"]["values"][0]["value"], message);
+        assert_eq!(
+            event["extra"]["lua_scripts"],
+            json!([{"frame":"parcel.lua:23","sha256":hash}])
+        );
+        assert_eq!(
+            event["fingerprint"],
+            json!(["kanto", "lua", "parcel.lua:23 main.lua:4"])
+        );
+        assert!(envelope(
+            record.replace(&consent, YES).as_bytes(),
+            "a",
+            YES,
+            Policy::default()
+        )
+        .is_err());
+        for malformed in [
+            record.replace("lua\n", "freeze\n"),
+            record.replace(&hash, "bad"),
+            record.replace(" -\n", "\n"),
+            record.replace(message, &"x".repeat(8193)),
+            record.replace("\nM", "\nT"),
+        ] {
+            assert!(parse(malformed.as_bytes()).is_err());
+        }
+        let prefix = format!("{header}\n{hash} -\n");
+        assert_eq!(parse(format!("{prefix}-").as_bytes())?["message"], "lua");
+        assert_eq!(
+            parse(format!("{prefix}T{}", "a".repeat(8192)).as_bytes())?["extra"]["lua_truncated"],
+            true
+        );
+        let mut binary = format!("{prefix}M").into_bytes();
+        binary.push(255);
+        assert_eq!(parse(&binary)?["extra"]["lua_message_hex"], "ff");
+        Ok(())
+    }
+
+    #[test]
     fn allowlist_and_grouping() -> Result<()> {
         for dsn in [
             "",
@@ -699,12 +786,19 @@ mod tests {
             let body = received.join().unwrap();
             let event: serde_json::Value =
                 serde_json::from_slice(body.split(|c| *c == 10).nth(2).unwrap())?;
-            println!(
-                "{} {} {} bytes",
-                event["fingerprint"],
-                event["extra"],
-                body.len()
-            );
+            if event["tags"]["kind"] == "lua" {
+                assert_eq!(event["message"], event["exception"]["values"][0]["value"]);
+                assert_ne!(event["message"], "lua");
+                let trace = event["extra"]["trace"].as_str().unwrap();
+                let scripts = event["extra"]["lua_scripts"].as_array().unwrap();
+                assert_eq!(scripts.len(), trace.split_whitespace().count());
+                for (script, frame) in scripts.iter().zip(trace.split_whitespace()) {
+                    assert_eq!(script["frame"], frame);
+                    assert_eq!(script["sha256"].as_str().unwrap().len(), 64);
+                }
+            } else {
+                assert!(event["extra"].get("lua_scripts").is_none());
+            }
         }
         Ok(())
     }
