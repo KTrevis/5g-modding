@@ -46,3 +46,4 @@
 674 = A device that arranges rematches with Gym Leaders you have beaten. They bring stronger teams.
 675 = A cable that lets a Pokémon evolve as if it had been traded. Some must also hold a certain item.
 678 = Stationery with a big pink heart. A souvenir from the shop at Mt. Moon Square.
+679 = A lucky charm that gives wild Pokémon and Eggs two extra chances to be Shiny.

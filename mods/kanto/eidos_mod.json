@@ -11,6 +11,7 @@
   "tables": [
     "extra_tm extra_tm.txt",
     "trade_items trade_items.txt",
+    "shiny_charm shiny_charm.txt",
     "kanto_centers centers.txt",
     "map_markers map_markers.txt",
     "encounter_grace encounter_grace.txt",
@@ -19,6 +20,6 @@
     "kanto_weights fishing_weights.txt",
     "kanto_shortcuts fishing_shortcuts.txt"
   ],
-  "limit.items": 678,
+  "limit.items": 679,
   "lua": "main.lua"
 }

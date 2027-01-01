@@ -12,8 +12,8 @@
   "name": "Diglett's Cave - Tunnel",
   "spawn": [23, 11],
   "warps": [
-    {"at": [24, 11], "kind": "up", "to": [640, 1]},
-    {"at": [103, 79], "kind": "up", "to": [642, 1]}
+    {"at": [24, 11], "kind": "ladder", "to": [640, 1]},
+    {"at": [103, 79], "kind": "ladder", "to": [642, 1]}
   ],
   "props": [],
   "rows": [

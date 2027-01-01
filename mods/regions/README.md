@@ -21,3 +21,26 @@ Set `seasons = false` in a region definition to turn the season cycle off in its
 - Register [return destinations](../kanto/centers.txt) with `mods.adventure.checkpoints`. Campaigns choose their own fallback before the first visit.
 
 Use the catalog owner's `strings.txt` or `strings.<language>.txt` to customize `dex.entry`, `dex.search`, `dex.results`, `dex.counts` and `dex.searchCounts`. The counters use `{1}` for seen, `{2}` for caught and `{3}` for the list size. The native page inherits `dex.unova.name` and `dex.unova.title` from the first custom catalog. See [Kanto’s strings](../kanto/strings.txt).
+
+## Regional PCs and Pokémon Centers
+
+Use one [campaign region list](../kanto/campaign/regions.lua) for Fly, PCs and Centers.
+For a new region such as Johto, add its prepared definition to that list.
+The following services are optional.
+
+- For the PC, add `johto = johto` to the campaign's [profile list](../kanto/pc_profiles.txt).
+  The left side is the region ID. The right side names its Pokédex without the
+  `.dex` extension. Supply the [localized messages](../kanto/LOCALIZATION.md#regional-pcs).
+  The shared [generator](tools/regional_pc.py) accepts the campaign directory,
+  merged strings, profile mapping and message header. Regenerate all languages
+  together because adding a region can move other profiles in bank 314.
+  Install `require("mods.regions.pc")(profiles, regions)` once. Native regions
+  and regions without a profile keep Black's report.
+- For Centers using Black's template, set `centers = "johto_centers"` on the
+  prepared region and register that table in the campaign manifest. Use the
+  `_centers` suffix for the dialogue audit. Map interior zones to town zones.
+  The campaign owns the home fallback. [centers.collect](centers.lua) combines
+  positive keys for checkpoints and rejects duplicate or misplaced interiors.
+  Call `centers.bind(towns, actors, L)` once with the combined table, the actor
+  API and the campaign translator. Supply `region.johto`,
+  `center_visitors.regional_healing` and `center_visitors.free_healing`.

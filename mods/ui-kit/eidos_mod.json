@@ -2,7 +2,7 @@
   "$schema": "../../eidos/docs/eidos_mod.schema.json",
   "id": "ui-kit",
   "name": "UI Kit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "api": 7,
   "order": -100,
   "library": "lua"

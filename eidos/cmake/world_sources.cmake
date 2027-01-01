@@ -96,6 +96,7 @@ set(EIDOS_WORLD_SOURCES
     ${_world}/map/repair/water_pictures.c
     ${_world}/map/research.c
     ${_world}/map/scene.c
+    ${_world}/map/extend.c
     ${_world}/map/walk.c
     ${_world}/map/wfbc.c
     ${EIDOS_REMADE_MODEL_SOURCES})

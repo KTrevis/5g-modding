@@ -124,22 +124,29 @@ int main(void)
     BW_CHECK_EQ("outlines label", strcmp(g_label, "3D outlines"), 0);
     BW_CHECK_EQ("outlines off by default", eidos_settings_get(EIDOS_OPT_OUTLINES), 0);
     press(DOWN);
-    row(5);
+    row(eidos_sui_cursor_row());
+    BW_CHECK_EQ("lighting label", strcmp(g_label, "Lighting"), 0);
+    press(DOWN);
+    row(eidos_sui_cursor_row());
+    BW_CHECK_EQ("FPS label", strcmp(g_label, "FPS counter"), 0);
+    press(DOWN);
+    row(eidos_sui_cursor_row());
     BW_CHECK_EQ("GPU drawing label", strcmp(g_label, "GPU drawing"), 0);
     BW_CHECK_EQ("GPU drawing on by default", eidos_settings_get(EIDOS_OPT_GPU_2D), 1);
-    row(6);
+    press(DOWN);
+    row(eidos_sui_cursor_row());
     BW_CHECK_EQ("renderer label", strcmp(g_label, "Renderer"), 0);
     BW_CHECK_EQ("OpenGL by default", eidos_settings_get(EIDOS_OPT_RENDERER), 0);
-    row(7);
+    press(DOWN);
+    row(eidos_sui_cursor_row());
     BW_CHECK_EQ("vsync label", strcmp(g_label, "VSync"), 0);
     BW_CHECK_EQ("vsync on by default", eidos_settings_get(EIDOS_OPT_VSYNC), 1);
 
     /* The action row puts the defaults back. */
     press(DOWN);
-    press(DOWN);
-    press(DOWN);
     row(eidos_sui_cursor_row());
     BW_CHECK_EQ("defaults row", strcmp(g_label, "Restore defaults"), 0);
+    BW_CHECK_EQ("defaults row is not adjustable", eidos_sui_row_adjustable(eidos_sui_cursor_row()), 0);
     press(A);
     BW_CHECK_EQ("defaults restored", eidos_settings_get(EIDOS_OPT_DISPLAY_RESOLUTION), 0);
     BW_CHECK_EQ("defaults restored: pixel scale",
@@ -151,7 +158,7 @@ int main(void)
     r = press(R);
     BW_CHECK_EQ("R redraws", r & EIDOS_SUI_REDRAW, EIDOS_SUI_REDRAW);
     BW_CHECK_EQ("R: Layout", eidos_sui_tab(), 1);
-    BW_CHECK_EQ("layout rows", eidos_sui_row_count(), 1 + 4);
+    BW_CHECK_EQ("layout rows", eidos_sui_row_count(), 1 + 5);
     press(L);
     BW_CHECK_EQ("L: Display", eidos_sui_tab(), 0);
     press(L);
@@ -365,7 +372,6 @@ int main(void)
     BW_CHECK_EQ("touch sets the first choice", eidos_settings_get(EIDOS_OPT_DISPLAY_MODE), 0);
     BW_CHECK_EQ("row 2 is adjustable", eidos_sui_row_adjustable(2), 1);
     BW_CHECK_EQ("row 3 is adjustable", eidos_sui_row_adjustable(3), 1);
-    BW_CHECK_EQ("row 8 is not", eidos_sui_row_adjustable(8), 0);
     eidos_settings_set(EIDOS_OPT_DISPLAY_RESOLUTION, 2);
     eidos_sui_touch(3, EIDOS_SUI_ZONE_INC);
     BW_CHECK_EQ("first touch only selects", eidos_settings_get(EIDOS_OPT_DISPLAY_RESOLUTION), 2);

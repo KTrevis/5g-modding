@@ -21,7 +21,8 @@
 #endif
 
 #ifdef KANTO_REPORTS
-extern void reports_lua(const char *);
+#include "sha256.h"
+extern void reports_lua(const char *, const char *, const char *, size_t);
 extern void reports_context(int, int, int, int, const char *, int, const char *,
                             const char *, const char *, const char *);
 extern void reports_game_event(unsigned, unsigned);
@@ -50,11 +51,23 @@ static int report_context(lua_State *L)
     return 0;
 }
 
-/* Read debug metadata before unwinding. Never inspect locals, arguments,
- * function values, console input or the error object's string. */
-static void report_stack(lua_State *L)
+/* Keep hashes in the VM registry. Coroutines share it, while a failed
+ * hot reload leaves the previous VM and its source hashes intact. */
+static void remember_source(lua_State *L, const char *chunk, const char *hash)
 {
-    char trace[1536] = {0};
+    lua_getfield(L, LUA_REGISTRYINDEX, chunk);
+    const char *previous = lua_tostring(L, -1);
+    /* Debug metadata only identifies the basename. Never guess on a collision. */
+    lua_pushstring(L, previous && strcmp(previous, hash) ? "-" : hash);
+    lua_setfield(L, LUA_REGISTRYINDEX, chunk);
+    lua_pop(L, 1);
+}
+
+static void report_stack(lua_State *L, lua_State *errors, int index)
+{
+    char trace[1536] = {0}, hashes[48 * 65 + 1] = {0};
+    size_t written = 0;
+    if (!lua_checkstack(errors, 1)) return;
     lua_Debug frame;
     size_t used = 0;
     for (int i = 0; i < 48 && lua_getstack(L, i, &frame); i++) {
@@ -66,18 +79,25 @@ static void report_stack(lua_State *L)
             strspn(file, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_.-") != n)
             continue;
         if (used + n + 16 >= sizeof trace) break;
+        lua_getfield(errors, LUA_REGISTRYINDEX, frame.source);
+        const char *hash = lua_tostring(errors, -1);
+        written += snprintf(hashes + written, sizeof hashes - written, "%s%s", used ? " " : "",
+                            hash && strlen(hash) == 64 ? hash : "-");
+        lua_pop(errors, 1);
         used +=
             snprintf(trace + used, sizeof trace - used, "%s%s:%d", used ? " " : "", file, frame.currentline);
     }
     if (used) {
-        reports_lua(trace);
+        size_t length = 0;
+        const char *message = lua_type(errors, index) == LUA_TSTRING ? lua_tolstring(errors, index, &length) : NULL;
+        reports_lua(trace, hashes, message, length);
         reported = 1;
     }
 }
 
 static int error_handler(lua_State *L)
 {
-    if (!reported) report_stack(L);
+    if (!reported) report_stack(L, L, 1);
     return 1;
 }
 #endif
@@ -611,6 +631,17 @@ static int load_source(lua_State *L, Instance *instance, const BwModLua *source,
     char chunk[1202];
     snprintf(chunk, sizeof chunk, "@%s", name);
     int error = file->digest ? luaL_loadbufferx(L, bytes, size, chunk, "t") : 0;
+#ifdef KANTO_REPORTS
+    char hash[65];
+    if (file->digest) {
+        BwSha256 sha;
+        u8 digest[32];
+        bw_sha256_start(&sha);
+        bw_sha256_add(&sha, bytes, size);
+        bw_sha256_end(&sha, digest);
+        bw_sha256_hex(digest, hash);
+    }
+#endif
     free(bytes);
     if (!file->digest) return luaL_error(L, "missing, empty or oversized Lua file: %s", path);
     if (error) {
@@ -622,12 +653,15 @@ static int load_source(lua_State *L, Instance *instance, const BwModLua *source,
             sscanf(message + strlen(name), ":%d:", &line) == 1 && line > 0) {
             char trace[128];
             snprintf(trace, sizeof trace, "%.100s:%d", name, line);
-            reports_lua(trace);
+            reports_lua(trace, hash, message, lua_rawlen(L, -1));
             reported = 1;
         }
 #endif
         return lua_error(L);
     }
+#ifdef KANTO_REPORTS
+    remember_source(L, chunk, hash);
+#endif
     if (module) lua_pushvalue(L, 1); /* Standard require passes the full module name. */
     /* Restore the caller even when a nested load fails in a coroutine. */
     const BwModLua *previous = instance->importer;
@@ -1078,7 +1112,7 @@ static int resume_coroutine(lua_State *L)
     lua_insert(L, 1);
     lua_call(L, argc, LUA_MULTRET);
 #ifdef KANTO_REPORTS
-    if (co && !lua_toboolean(L, 1) && lua_status(co) > LUA_YIELD) report_stack(co);
+    if (co && !lua_toboolean(L, 1) && lua_status(co) > LUA_YIELD) report_stack(co, L, 2);
 #endif
     return lua_gettop(L);
 }

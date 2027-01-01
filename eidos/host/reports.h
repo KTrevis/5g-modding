@@ -5,7 +5,7 @@
 void reports_init(const char *profile);
 void reports_context(int map, int x, int y, int z, const char *quest, int ready, const char *name,
                      const char *current, const char *source, const char *flags);
-void reports_lua(const char *trace);
+void reports_lua(const char *trace, const char *hashes, const char *message, size_t length);
 void reports_crash(const char *kind, const char *trace);
 void reports_open(void);
 void reports_tick(void);

@@ -2,6 +2,14 @@
   {
     "date": "2027-01-01",
     "changes": [
+      "Shiny Chains and the Shiny Charm boost shiny odds.",
+      "Enable Party Exp. Share in Settings > QoL.",
+      "Explore the new Vermilion Gym and Route 22 gate."
+    ]
+  },
+  {
+    "date": "2027-01-01",
+    "changes": [
       "Windows now installs all NavDex files.",
       "Stuck in Oak's lab? Walk to the exit again.",
       "If you already left, your NavDex arrives on its own."
@@ -28,13 +36,6 @@
     "changes": [
       "Explore the refreshed streets of Vermilion City.",
       "Fixed windows aboard the S.S. Anne."
-    ]
-  },
-  {
-    "date": "2026-12-31",
-    "changes": [
-      "K5 now counts active games, including solo play.",
-      "Play online together on web and native platforms."
     ]
   }
 ]

@@ -134,6 +134,10 @@ static int unfilled_calls(const BwModState *t)
     return n;
 }
 
+/* A live save without the item parameter archive (e.g. a menu transition). */
+struct GameData;
+void *GAME_DATA_GetMyItem(const struct GameData *gd) { return (void *)gd; }
+
 int main(void)
 {
     const BwModState *t;
@@ -501,6 +505,22 @@ int main(void)
     BW_CHECK_EQ("an add without a bag fails", (long)(t->item_add(1, 1) != 0), 1);
     BW_CHECK_EQ("an item past the limit is refused",
                 (long)(t->item_add(0xFFFFu, 1) != 0), 1);
+    {
+        u16 bag[0x9c0 / 2] = {0};
+        bag[0] = 4;
+        bag[1] = 12;
+        bag[0x4d8 / 2] = 676;
+        bag[0x4d8 / 2 + 1] = 1;
+        bag[0x624 / 2] = 328;
+        bag[0x624 / 2 + 1] = 1;
+        bw_mod_state_set_game_data(bag);
+        BW_CHECK_EQ("NavDex ownership without file IO", t->item_count(676), 1);
+        BW_CHECK_EQ("ordinary items", t->item_count(4), 12);
+        BW_CHECK_EQ("machine pocket", t->item_count(328), 1);
+        BW_CHECK_EQ("absent item", t->item_count(99), 0);
+        BW_CHECK_EQ("empty slot", t->item_count(0), 0);
+        bw_mod_state_set_game_data(NULL);
+    }
     BW_CHECK_EQ("no battle is running", (long)t->battle_wild(), -1);
     BW_CHECK_EQ("the area has no answer", (long)(t->area_of(1) < 0), 1);
     BW_CHECK_EQ("the play time reads 0", (long)t->play_seconds(), 0);

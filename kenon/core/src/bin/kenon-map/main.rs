@@ -611,6 +611,9 @@ struct Room {
     binoculars: Vec<[usize; 2]>,
     #[serde(skip_serializing_if = "Option::is_none")]
     tomb: Option<Tomb>,
+    // Center column of the north passage and first row of the west passage.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    gate_openings: Option<[usize; 2]>,
     // Collision only. Keep the continuous floor under the gym maze.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     invisible_walls: Vec<[usize; 2]>,
@@ -1082,6 +1085,7 @@ impl Plan {
                     .into_iter()
                     .chain(self.props.iter().any(|p| self.framed_door(p)).then_some(mesh::DOOR_FRAME))
                     .chain(r.carpet.as_deref())
+                    .chain(r.gate_openings.iter().flat_map(|_| mesh::GATE_FRAME))
                     .chain(r.decor.iter().flat_map(|_| mesh::BOOKS))
                     .chain((!r.binoculars.is_empty()).then_some(btx::OPTICS))
                     .chain((!r.arcade.is_empty()).then_some(btx::ARCADE))
@@ -1135,6 +1139,16 @@ impl Plan {
             }
         }
         let [x, z, w, h] = r.bounds;
+        if let Some([north, west]) = r.gate_openings {
+            let pad = |at, kind| self.warps.iter().any(|w| w.at == at && w.kind == kind);
+            if w < 3 || h < 3 || north <= x || north >= x + w - 1 || west <= z || west >= z + h - 1
+                || !pad([north, z], events::Kind::PadUp)
+                || !pad([x, west], events::Kind::PadLeft)
+                || !pad([x, west + 1], events::Kind::PadLeft)
+            {
+                return Err("Gate openings must align with the north and west pads".into());
+            }
+        }
         let invalid_rug = match (r.rug, &r.carpet) {
             (None, None) => r.tiled_carpet || r.full_carpet,
             (Some([a, b, c, d]), Some(_)) => {
@@ -2002,7 +2016,7 @@ impl Plan {
                 match (self.rows[z][x].terrain(), w.kind) {
                     (
                         LadderUp | CaveLadderDown | CaveLadderUp | LadderDown,
-                        events::Kind::Ladder,
+                        events::Kind::Ladder | events::Kind::LadderExit,
                     ) => {
                         // Reserve the ladder against overlapping props, then open it for walking.
                         if ![(1, 0), (-1, 0), (0, 1), (0, -1)]
@@ -2022,21 +2036,11 @@ impl Plan {
                         visited[z * stride + x] = false;
                         stack.push((x, z));
                     }
-                    (LadderUp | LadderDown | CaveLadderUp | CaveLadderDown, events::Kind::Up)
-                        if x > 0 =>
-                    {
-                        stack.push((x - 1, z))
-                    }
-                    (LadderUp | LadderDown | CaveLadderUp | CaveLadderDown, events::Kind::Down)
-                        if x + 1 < stride =>
-                    {
-                        stack.push((x + 1, z))
-                    }
                     // A cave can be the only way into a separate outdoor sector.
                     (CliffEntrance, events::Kind::Door) if z + 1 < height => stack.push((x, z + 1)),
                     (CaveFloor | Grass, events::Kind::Landing) => stack.push((x, z)),
                     (LadderUp | LadderDown | CaveLadderUp | CaveLadderDown, _) => {
-                        return Err("Invalid ladder direction".into())
+                        return Err(format!("The ladder at ({x}, {z}) needs a `ladder` or `ladder_exit` warp").into())
                     }
                     _ => {}
                 }
@@ -2127,7 +2131,7 @@ impl Plan {
                     || a >= stride
                     || b >= height
                     || blocked[z * stride + x]
-                        == matches!(w.kind, Exit | Ladder | Fall | Landing | MatNorth | MatSouth | MatEast | MatWest)
+                        == matches!(w.kind, Exit | Ladder | LadderExit | Fall | Landing | MatNorth | MatSouth | MatEast | MatWest)
                     || blocked[b * stride + a]
                     || !visited[b * stride + a]
                     || occupied.contains(&[a, b])
@@ -2663,7 +2667,7 @@ fn compile(
         if plan.pokemon_center {
             // Keep the native camera, area, text bank and service scripts.
             header.copy_from_slice(&headers[48..96]);
-        } else if plan.room.is_some() {
+        } else if plan.room.is_some() || plan.hgss_land.as_ref().is_some_and(|l| l.indoor) {
             // The starter home's indoor camera and field settings.
             header.copy_from_slice(&headers[390 * 48..391 * 48]);
             // The starter home's loader crashes when binding the four-block
@@ -2675,7 +2679,7 @@ fn compile(
             if plan
                 .room
                 .as_ref()
-                .is_some_and(|r| r.bounds[2] > 16 || r.bounds[3] > 12)
+                .is_none_or(|r| r.bounds[2] > 16 || r.bounds[3] > 12)
             {
                 header[32..34].copy_from_slice(&u16::MAX.to_le_bytes());
             }
@@ -3375,12 +3379,11 @@ mod tests {
             let fence = plan.props.iter().find(|p| p.model == code).unwrap();
             assert_eq!(plan.prop_position(fence), [6.5, 1., z as f32 + 0.25]);
             for x in 0..32 {
-                if z == 8 || (4..=8).contains(&x) {
-                    assert_eq!(!blocked[z * 32 + x], (5..=7).contains(&x));
-                }
+                assert_eq!(!blocked[z * 32 + x], (5..=7).contains(&x));
             }
         }
-        assert!(blocked[9 * 32 + 4] && blocked[9 * 32 + 8]);
+        // The niche between both fences leads nowhere.
+        assert!(!blocked[9 * 32 + 4] && blocked[9 * 32 + 3] && blocked[9 * 32 + 9]);
     }
 
     #[test]

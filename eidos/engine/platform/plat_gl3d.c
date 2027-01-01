@@ -2086,10 +2086,11 @@ static void p3d_use(EidosGl *g, int own_depth)
 }
 
 #if !defined(__vita__)
-/* 1: this frame is drawn with its look. */
+/* 1: this frame is drawn with its look.  A room whose camera asks for a depth of w (the Pokemon Centers) is drawn
+ * with one of z like the others: the look works places out from that. */
 static int look_on(EidosGl *g, const G3dSnapshot *s)
 {
-    if (!s->look.on || s->look.polys == NULL || s->wbuffer || s->backdrop.valid || !eidos_look_ready(g)) {
+    if (!s->look.on || s->look.polys == NULL || s->backdrop.valid || !eidos_look_ready(g)) {
         return 0;
     }
     if (!g_look_asked) {
@@ -3027,7 +3028,7 @@ static void poly_range(const G3dSnapshot *s, const G3dPoly *p, float *o)
 static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 {
     unsigned i, nv = 0;
-    const int wvert = s->wbuffer && wbuf_by_vertex();
+    int wvert = s->wbuffer && wbuf_by_vertex();
     int zvert = 0;      /* the backdrop sprites' depth is in the vertices (sprite_z_vertices) */
     float wv_c = 1.0f;
     size_t need;
@@ -3053,6 +3054,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 #endif
 #if !defined(__vita__)
     look = look_on(g, s);
+    wvert = wvert && !look;
     lit = backdrop && s->look.battle && fb != &g->fb[1] && eidos_look_ready(g);
     g_bd.lit = lit ? s : NULL;
 #endif
@@ -3274,7 +3276,7 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 
     gpu_clear_of(s, backdrop, &clear);
     glClearColor(clear.rgba[0], clear.rgba[1], clear.rgba[2], clear.rgba[3]);
-    cdepth = clear.depth;
+    cdepth = look && s->wbuffer && s->clear_depth == 0x7FFFu ? 1.0 : clear.depth;
     if (wvert) {
         /* the clear plane's w (hw3d.c clear_depth_of: the 15 bits widened to
          * 24) through the same function as the polygons' */

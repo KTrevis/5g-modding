@@ -262,7 +262,7 @@ OPERAND_WIDTH = {
     25: ('fixed', 4, 'docs/ASSETS.md operand-width table (handler read, opcodes 0-31)'),
     26: ('fixed', 4, 'docs/ASSETS.md operand-width table (handler read, opcodes 0-31)'),
     27: ('fixed', 6, 'docs/ASSETS.md operand-width table (handler read, opcodes 0-31)'),
-    28: ('fixed', 10, 'docs/ASSETS.md operand-width table (handler read, opcodes 0-31)'),
+    28: ('fixed', 2, 'ov010/script_work_cmd.c SCRIPT_WORK_CmdCallScript reads one u16 script ID'),
     29: ('fixed', 0, 'docs/ASSETS.md operand-width table (handler read, opcodes 0-31)'),
     30: ('fixed', 4, 'docs/ASSETS.md operand-width table (handler read, opcodes 0-31)'),
     31: ('fixed', 5, '0x02159670: flow-following pass corrected this from the doc table\'s 4 -- the handler reads a 1-byte flag id via the direct cursor idiom (ldrb, bypassing func_02011330) BEFORE its 4-byte func_0201134C jump-offset fetch; the doc table only counted the u32. Conditional jump: fetches flag id + signed s32 rel, peeks the call-history ring (func_02011398) to test the flag, and if true calls sub_020113B0(vm, pc_after_operand + rel) -- absolute target, pc already advanced past the whole 5-byte operand. If false, falls through (this opcode is NOT a pure flow terminator: only the taken branch ends linear flow, so flow-following treats it as a 2-successor conditional jump, not a FLOW_END_OP)'),

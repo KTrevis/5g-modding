@@ -24,3 +24,14 @@
 
 ---@class PausePages
 ---@field register fun(spec: EidosPauseEntry) Register a page during initialization. One per mod.
+
+---@class EidosChainStats
+---@field count integer Consecutive wins or captures of the target species.
+---@field odds string Rounded probability for the next encounter, formatted as 1/N.
+
+---@class EidosChainTracker
+---@field base fun(count: integer): integer Denominator before independent rolls.
+---@field charm fun(): boolean Whether the Bag contains a registered Shiny Charm.
+---@field odds fun(count: integer, charm: boolean, search?: integer): string Optional NavDex level.
+---@field search fun(species: integer, level: integer): EidosChainStats? Absent when Shiny Chain is disabled.
+---@field row fun(p: EidosFieldPanel, x: integer, y: integer, w: integer, count: integer, odds: string) Draw the counter, odds and ten segments in 22 canvas pixels of height.

@@ -57,10 +57,23 @@ python3 mods/kanto/tools/localize.py
 ```
 
 Lua and the Pokédex read the catalog directly. The export step is needed
-for `msg.*` changes only. It writes the translated lines to
+for `msg.*`, `pc.*` and regional name changes. It writes the translated lines to
 `a/0/0/2/<bank>.fr.msg`. Include those files with the catalog. Keep the
 original bank files intact. Removing a translation and exporting again clears
 the generated override. Restart the game to reload all text.
+
+## Regional PCs
+
+The [PC hooks](../regions/pc.lua) look up the current zone in the region
+registry on each interaction. Regions without a profile keep the cartridge
+script. Register the region in [campaign/regions.lua](campaign/regions.lua).
+Add `<id> = <catalog>` to [pc_profiles.txt](pc_profiles.txt). The catalog
+must match the region's `dex` field. Supply `region.<id>`, `pc.<id>.report`,
+`pc.<id>.storage`, `pc.<id>.unavailable` and a matching `<catalog>.dex`.
+The report receives the region name. The shared count receives the number
+caught and the catalog size. Run `python3 mods/kanto/tools/localize.py --sync`
+and include both `generated/pc.lua` and `a/0/0/3/314*.msg`. The first
+41 lines belong to Black. The PC uses the added lines for regional reports.
 
 ## Adding text
 

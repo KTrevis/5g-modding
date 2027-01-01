@@ -71,7 +71,7 @@ void bmap_spot_defaults(BmapSpot *r)
 /* One line of the table into r; returns 0 when it is a row. */
 static int parse_row(char *line, BmapSpot *r)
 {
-    char *f[56];
+    char *f[57];
     int n = 0, i;
     char *p = line;
 
@@ -161,6 +161,7 @@ static int parse_row(char *line, BmapSpot *r)
     if (r->trainer_ally_size <= 0.0f) {
         r->trainer_ally_size = 1.0f;
     }
+    r->extend = n > 56 ? field_int(f[56], 0) : 0;
     if (r->trainer_own_size <= 0.0f) {
         r->trainer_own_size = 1.0f;
     }
@@ -681,6 +682,7 @@ void bmap_spots_spec(const BmapSpot *e, float px, float pz, unsigned facing, Bma
     memcpy(out->trainer_own, e->trainer_own, sizeof out->trainer_own);
     out->trainer_size = e->trainer_size;
     out->trainer_own_size = e->trainer_own_size;
+    out->extend = e->extend;
     out->has_ally = e->ally_id >= 0;
     memcpy(out->trainer_ally, e->trainer_ally, sizeof out->trainer_ally);
     out->trainer_ally_size = e->trainer_ally_size;
@@ -782,6 +784,9 @@ static void save_row(FILE *f, const BmapSpot *r)
         fprintf(f, "\t%d\t%g\t%g\t%g\t%g", r->ally_id, (double)r->trainer_ally[0],
                 (double)r->trainer_ally[1], (double)r->trainer_ally[2],
                 (double)(r->trainer_ally_size > 0.0f ? r->trainer_ally_size : 1.0f));
+    }
+    if (r->extend) {
+        fprintf(f, "%s\t%d", r->ally_id >= 0 ? "" : "\t-\t-\t-\t-\t-", r->extend);
     }
     fputc('\n', f);
 }

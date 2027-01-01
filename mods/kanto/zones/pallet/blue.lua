@@ -1,4 +1,5 @@
 local L = require("campaign.kanto_text")
+local approachingExit = require("zones.pallet.lab_exit")
 local healParty = require("systems.services.heal_party")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local startRivalMusic = require("systems.trainers.rival_music")
@@ -79,8 +80,7 @@ Q.define {
     description = L("blue.your_rival_wants_to_battle_before"),
     start = {
         zone = 433, scene = challenge, onStarted = farewell,
-        -- The entrance and exit share the same tiles.
-        step = function(e) return e.z == 11 and e.x >= 6 and e.x <= 8 and e.dir == DOWN end,
+        step = approachingExit,
     },
     objectives = {{id = "duel", kind = "scene", text = L("blue.battle_your_rival"), npc = blue}},
     read = function() return state.blueBattleCompleted and "REWARDED" or nil end,

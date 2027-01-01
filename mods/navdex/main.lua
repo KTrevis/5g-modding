@@ -3,6 +3,7 @@ local levels = require("levels")
 local encounters = require("encounters")
 local rolls = require("rolls")
 local view = require("view")
+local tracker = Mod.HasLibrary("ui-kit") and require("mods.ui-kit.chain")
 
 local ITEM = 676
 Mod.Publish("navdex.item", tostring(ITEM))
@@ -26,13 +27,17 @@ local size = {width=640, height=360, top=0}
 local locked, loaded, moving = false, false, false
 
 local function unlock()
-    if locked then Mod.SceneLock(false) locked = false end
+    if locked then
+        Mod.SceneLock(false)
+        locked = false
+    end
 end
 
 -- Forget the search without a word: another zone, save or scene took over.
 local function reset()
     if mode == "hunt" then G.StopWildSpot() end
     Mod.Publish("navdex.search", nil)
+    Mod.Publish("navdex.target", nil)
     Mod.Publish("navdex.battle", nil)
     mode, ui, spot, gained, wanted = nil, nil, nil, nil, false
     unlock()
@@ -107,6 +112,7 @@ local function start(tab, entry)
     if not x then x, z, sound = G.StartWildSpot(tab.terrain, 1, 12) end
     if not x then return NO_SPOT[tab.terrain] end
     hunt = rolls.create(entry, encounters.level(entry))
+    if tracker then hunt.chain = tracker.search(hunt.species, hunt.search) end
     hunt.method, hunt.owner, hunt.entry, hunt.tab = tab.id, tab.owner, entry, tab
     spot = {x=x, z=z, zone=G.Zone(), sound=sound}
     G.PlayCry(entry.species)
@@ -125,10 +131,12 @@ local function begin()
     G.StopWildSpot()
     Mod.Publish("navdex.search", nil)
     spot = nil
+    Mod.Publish("navdex.target", tostring(hunt.species))
     if hunt.owner then
         -- The campaign that owns this zone starts its own kind of battle.
         Mod.Publish("navdex.battle", rolls.encode(hunt, G.Zone()))
     elseif not G.StartWildBattle(hunt.species, hunt.level, nil, hunt.traits) then
+        Mod.Publish("navdex.target", nil)
         mode = nil
         return
     end
@@ -138,6 +146,7 @@ end
 Mod.On("battle.start", function(e)
     if mode == "hunt" then reset() return end
     if mode ~= "battle" or e.wild ~= 1 or gained then return end
+    Mod.Publish("navdex.target", nil)
     Mod.Publish("navdex.battle", nil)
     local level, reward = levels.gain(hunt.species)
     gained = {level=level, reward=reward}
@@ -218,14 +227,20 @@ end
 
 -- Hand the item over once the Pokédex works, between two scenes.
 local function receive()
-    if (G.ItemCount(ITEM) or 0) > 0 then
+    if not G.FieldReady() or not Field.playerIdle() or G.Flag(POKEDEX) ~= 1 then
+        ready = 0
+        return
+    end
+    ready = ready + 1
+    if ready < 30 then return end
+    ready = 0
+    local count = G.ItemCount(ITEM)
+    if not count or count < 0 then return end
+    if count > 0 then
         levels.give()
         ready = -1
         return
     end
-    if G.Flag(POKEDEX) ~= 1 or not G.FieldReady() or not Field.playerIdle() then ready = 0 return end
-    ready = ready + 1
-    if ready < 30 then return end
     -- A campaign can reserve the handover while the player is in its scene area.
     for _, packet in ipairs(Mod.Published("navdex.handover")) do
         if tonumber(packet.data) == G.Zone() then ready = 0 return end
@@ -279,8 +294,17 @@ end
 function handlers.battle()
     timer = timer + 1
     if gained then
-        if G.FieldReady() then mode, timer = "result", 0 end
+        if G.FieldReady() then
+            if tracker then
+                gained.chain = tracker.search(hunt.species, gained.level)
+                for _, packet in ipairs(Mod.Published("chain.result")) do
+                    if packet.source == "shiny-chain" and packet.data == "broken" then gained.chain = "broken" end
+                end
+            end
+            mode, timer = "result", 0
+        end
     elseif timer > 300 and G.FieldReady() then
+        Mod.Publish("navdex.target", nil)
         Mod.Publish("navdex.battle", nil)
         mode = nil
     end
@@ -292,15 +316,25 @@ function handlers.result()
         mode, gained = nil, nil
         return
     end
-    show(function(p) view.result(p, size, hunt, gained.level, gained.reward) end, true)
+    show(function(p) view.result(p, size, hunt, gained.level, gained.reward, gained.chain) end, true)
 end
 
-Mod.OnFrame(function()
+local function update()
     if not loaded then return end
     if mode and handlers[mode] then return handlers[mode]() end
     if wanted then
         if G.FieldReady() then wanted = false open(hunt) end
     elseif ready >= 0 then receive() end
+end
+
+-- Keep the passive HUD off the shared panel through hunts, retries and results.
+local panelActive = false
+Mod.OnFrame(function()
+    update()
+    if panelActive ~= (mode ~= nil) then
+        panelActive = mode ~= nil
+        Mod.Publish("navdex.panel", panelActive and "1" or nil)
+    end
 end)
 
 if not loaded then restore(false) end

@@ -37,8 +37,8 @@
  *
  * becomes a call into the port's registry (sdk/mod_script.c), which runs
  * the mod's handlers for the opcode and then calls the game's own handler
- * -- wrapped, so that a handler which changed the command's operands has
- * them written back into the script before the game's handler reads them.
+ * with the operands selected by those handlers. Field menu items and
+ * information windows read modified arguments from the command view.
  *
  * What the port's view carries (sdk/mod_api.h, BwScriptCommand):
  *
@@ -46,7 +46,7 @@
  *   - the operands, as words: the command's operand bytes, little-endian,
  *     four to a word.  The game's own handler reads its operands off the
  *     same cursor, a u16 or a u32 at a time in its own order, so the
- *     view's bytes are the operand area itself and write back exactly.  The
+ *     view carries a byte-for-byte copy of the operand area. The
  *     view holds the operands as bytes, sixty of them, which is the widest
  *     command of the two tables (the battle effect VM's opcode 8, at 60
  *     bytes; the field VM's widest is 22), so every operand of every
@@ -231,17 +231,26 @@ typedef struct BwPortVmCall {
     int             answered;  /* the game's own handler's answer */
 } BwPortVmCall;
 
-/*
- * The game's own handler, as the SDK's hook calls it: the wrapper the
- * stand-in hands to bw_mod_script_dispatch.  It writes the operands the
- * mod's handlers changed back into the script -- the game's handler reads
- * them off the same cursor -- and then calls the game's handler out of
- * the VM's command table, keeping its answer (1 ends the frame).
- */
+/* Run the native command with the operands selected by the hooks. */
 static int bw_vm_game_handler(void *ctx, BwModScriptCommand *cmd)
 {
     BwPortVmCall *call = (BwPortVmCall *)ctx;
     u32 i;
+
+    /*
+     * InfoSysWinMsg (52) and AddMenuItem (175) consume fixed operands
+     * synchronously, even when the window then waits for input. Keep the
+     * script reusable by lending these handlers the dispatch-local copy.
+     * Commands that branch or save a return address need the real cursor.
+     */
+    if (call->vm->params.cmd_count == BW_MOD_SCRIPT_FIELD_COMMANDS &&
+        (call->op == 52 || call->op == 175) &&
+        memcmp(call->ops, cmd->args, call->nargs) != 0) {
+        call->vm->pc = cmd->args;
+        call->answered = call->vm->params.cmds[call->op](call->vm, call->vm->user);
+        call->vm->pc = call->ops + call->width;
+        return call->answered;
+    }
 
     for (i = 0; i < call->nargs; i++) {
         if (call->ops[i] != cmd->args[i]) {

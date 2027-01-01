@@ -323,6 +323,10 @@ game: each is a lookup or the answer to this game's own call.
   Trainer IDs include both 16-bit halves. Set `extraRolls` to an integer from
   0 to 255. It starts at 5 for different languages and 0 otherwise. Each
   handler sees the previous handler's value. The first shiny stops the rolls.
+  A campaign can register a passive Key Item at key 0 of the `shiny_charm`
+  table. With the item in the Bag, Eidos adds two attempts after the egg
+  handlers and two independent 1-in-8192 checks before each unlocked wild
+  personality roll. Forced shinies and shiny locks skip those checks.
 - `egg.species` is in the surface and is not fired yet: `SODATEYA_BuildEgg`
   runs every step of the egg (the base species, then the Nidoran, Volbeat,
   Phione, incense and form rules) as calls inside its own unit, which a slot

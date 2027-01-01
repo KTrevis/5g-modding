@@ -43,6 +43,7 @@ when the inputs, program and size limit match.
   For the Route 22 Gate, the generator takes the display lists, collision grid
   and object placements from Kenon's compiled block 1471 at build time. It
   binds them to field model 3 from the player's Black or White archive.
+  It also builds Vermilion Gym from HGSS block 313 with its two electric fences.
   Both Rust generators use [the same ABI](generators/wasm.rs).
 - The cache is found in `tools/generated` and its index in `tools/generation.json`. The game applies explicit model patches last. ROM sources and backups are never destinations.
 
@@ -199,8 +200,18 @@ The test uses a temporary profile and provides paths instead of opening system s
   no screenshots or comments. The uploader discards old manual reports.
 - Local crash files in `profile/crashes` can contain sensitive text. Keep
   them private. Only structured records in `profile/reports` enter the
-  queue. Automatic records exclude stderr, raw Lua errors, variable values,
-  user identity, ROMs and saves. They contain the signed release version and
+  queue. The collector does not attach stderr, local variables, ROMs or saves.
+  Lua errors include the exact error string, which can contain names, paths
+  or other text supplied by a mod. Previous opt-ins require renewed consent.
+  Declining remains in effect. The sender includes up to 8192 bytes and marks
+  longer errors with `extra.lua_truncated`. Invalid UTF-8 is preserved in
+  `extra.lua_message_hex`. Non-string errors have no message to copy.
+- `extra.lua_scripts` pairs each Lua stack location with the SHA-256 of
+  the bytes passed to the compiler, including syntax errors. Two different
+  scripts with the same basename in one VM have ambiguous debug locations.
+  The collector omits ambiguous hashes. Compare a release file with
+  `git show <mods_git>:mods/kanto/campaign/kanto_text.lua | shasum -a 256`.
+- Reports contain the signed release version and
   revision, native build ID, platform, error type, relative instruction
   addresses or Lua basenames and lines, and the last known map and position.
   The quest field identifies the first active registered quest. Scene ID and
@@ -219,7 +230,7 @@ The test uses a temporary profile and provides paths instead of opening system s
   locations. Native grouping uses relative PCs and can change between
   builds. Freezes group by map.
 - The collector keeps at most 16 completed events including one reserved
-  fault slot. Each has up to 4 KiB of structured data.
+  fault slot. Each local record is limited to 16 KiB.
   It drops the oldest entries first. The uploader runs in a worker on launch.
   The Windows bootstrap also drains after game exit.
 - The sender checks consent again before each request, rejects redirects,

@@ -27,11 +27,12 @@ fn main() {
         constants.push_str(&format!("const {name}: [u32;32] = {masks:?};\n"));
     }
     for (name, file, column) in [
-        ("WEST", "square", 0),
-        ("EAST", "square", 1),
-        ("SHOP", "shop", 0),
+        ("WEST", "mt-moon-square", 0),
+        ("EAST", "mt-moon-square", 1),
+        ("SHOP", "mt-moon-shop", 0),
+        ("GYM", "vermilion-gym", 0),
     ] {
-        let grid = moon_grid(file, column);
+        let grid = land_grid(file, column);
         constants.push_str(&format!("const {name}: &[u8] = &{grid:?};\n"));
     }
     fs::write(
@@ -41,10 +42,10 @@ fn main() {
     .unwrap();
 }
 
-// Convert each tile of the Mt. Moon plans to the four WB collision fields.
+// Convert each tile of an imported HGSS plan to the four WB collision fields.
 // The heights refer to Black's distance table, including the pond and stairs.
-fn moon_grid(file: &str, column: usize) -> Vec<u8> {
-    let path = format!("../../../maps/plans/mt-moon-{file}.json");
+fn land_grid(file: &str, column: usize) -> Vec<u8> {
+    let path = format!("../../../maps/plans/{file}.json");
     println!("cargo:rerun-if-changed={path}");
     let plan: serde_json::Value = serde_json::from_slice(&fs::read(path).unwrap()).unwrap();
     let mut grid = Vec::new();
@@ -55,6 +56,7 @@ fn moon_grid(file: &str, column: usize) -> Vec<u8> {
                 let [a, b, w, d]: [usize; 4] = serde_json::from_value(p["bounds"].clone()).unwrap();
                 if (a..a + w).contains(&x) && (b..b + d).contains(&z) {
                     plane = match (p["height"].as_f64().unwrap(), p["up"].as_str()) {
+                        (0., None) => (0, 0),
                         (0.5, None) => (0, 120),
                         (1., None) => (0, 14),
                         (2., None) => (0, 35),
@@ -62,14 +64,20 @@ fn moon_grid(file: &str, column: usize) -> Vec<u8> {
                         (1., Some("south")) => (16, 69),
                         (1., Some("west")) => (24, 56),
                         (1., Some("east")) => (4, 69),
-                        _ => panic!("unsupported Mt. Moon height"),
+                        _ => panic!("unsupported HGSS height"),
                     };
                 }
             }
+            // Furniture blocks its own tiles, as in Kenon.
+            let solid = plan["props"].as_array().unwrap().iter().any(|p| {
+                let [a, b, w, d]: [usize; 4] = serde_json::from_value(p["bounds"].clone()).unwrap();
+                p["passable"] != true && (a..a + w).contains(&x) && (b..b + d).contains(&z)
+            });
             let flags = match plan["rows"][z][x].as_str().unwrap() {
+                _ if solid => 1,
                 "grass" => 128,
                 "blocked" => 1,
-                _ => panic!("unexpected Mt. Moon tile"),
+                _ => panic!("unexpected HGSS tile"),
             };
             grid.extend([plane.0, 0, plane.1, 0, 0, 0, flags, 0]);
         }

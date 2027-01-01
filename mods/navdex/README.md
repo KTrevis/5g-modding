@@ -17,7 +17,10 @@ The local launcher includes it automatically. To test it with Kanto alone, run
 
 The search level belongs to the species and persists across areas and forms.
 It increases once when the targeted battle starts, even if you flee.
-Random encounters do not count. There is no chain to maintain.
+Random encounters do not count. Search levels never require a chain. The optional [Shiny Chain](../shiny-chain/README.md) mod tracks a separate streak.
+During a search its counter and odds replace the bottom line of the banner.
+Searching for another species previews its own odds at x0. The current chain
+survives until the encounter is resolved.
 
 | Level | Reward for subsequent searches |
 | --- | --- |

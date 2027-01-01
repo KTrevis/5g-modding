@@ -1,3 +1,4 @@
+Mod.OnScript = Mod.OnScript or function(vm, op, fn) assert(vm=="field" and op and type(fn)=="function") end
 Mod.OnFieldItem = Mod.OnFieldItem or function(fn) assert(type(fn)=="function") end
 Mod.OnRoamer = Mod.OnRoamer or function(fn) assert(type(fn)=="function") end
 -- Use the campaign's real data files in standalone Lua tests.

@@ -46,10 +46,12 @@ int main(void)
      * Showing a message must only allocate the result on the party heap. */
     bank.resident = PARTY_RESIDENT;
     *entry = (struct MsgEntry){.offset = 43 * 4, .length = 2};
-    struct Strbuf *label = MSGDATA_AllocString(&bank, 20);
-    assert(label->length == 1 && label->chars[0] == 'A');
-    assert(!scratch && !seeks);
-    STRBUF_Delete(label);
+    for (int open = 0; open < 16; ++open) {
+        struct Strbuf *label = MSGDATA_AllocString(&bank, 20);
+        assert(label->length == 1 && label->chars[0] == 'A');
+        assert(!scratch && !seeks);
+        STRBUF_Delete(label);
+    }
 #endif
     for (bank.resident = 0; bank.resident <= 1; ++bank.resident) {
         *entry = (struct MsgEntry){.offset = 43 * 4, .length = 2};
@@ -62,6 +64,20 @@ int main(void)
         entry->offset = 0x70000000;
         s = MSGDATA_AllocString(&bank, 20);
         assert(!s->length);
+        STRBUF_Delete(s);
+        /* Reject a truncated last entry without poisoning the next read. */
+        entry->offset = sizeof section - sizeof units;
+        entry->length = 0xffff;
+        s = MSGDATA_AllocString(&bank, 20);
+        assert(!s->length);
+        STRBUF_Delete(s);
+        entry->length = 0;
+        s = MSGDATA_AllocString(&bank, 20);
+        assert(!s->length);
+        STRBUF_Delete(s);
+        entry->length = 2;
+        s = MSGDATA_AllocString(&bank, 20);
+        assert(s->length == 1 && s->chars[0] == 'A');
         STRBUF_Delete(s);
     }
 }

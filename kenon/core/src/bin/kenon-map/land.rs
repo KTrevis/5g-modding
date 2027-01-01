@@ -11,6 +11,9 @@ pub struct Land {
     pub bank: usize,
     /// Ground models from a/0/6/5, one per chunk of the plan.
     pub models: Vec<usize>,
+    /// A building, with the field settings of the other rooms.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub indoor: bool,
     /// Ground above or below height 0, in tiles.
     pub planes: Vec<Plane>,
     /// Flat rock where HeartGold repeats one filler block around the map.
@@ -42,7 +45,7 @@ pub struct Plane {
 /// Each bank has its own sector after the shared ones, so that importing a
 /// place leaves the textures and models of the other maps alone.
 const FIRST_SECTOR: usize = 286;
-const BANKS: [usize; 7] = [10, 80, 96, 102, station::BANK, 13, 27];
+const BANKS: [usize; 8] = [10, 80, 96, 102, station::BANK, 13, 27, 49];
 
 pub fn sector(bank: usize) -> Option<usize> {
     Some(FIRST_SECTOR + BANKS.iter().position(|&b| b == bank)?)
@@ -59,7 +62,7 @@ pub fn bank(index: usize) -> Option<&'static [u8]> {
             }
         };
     }
-    if matches!(index, station::BANK | 13 | 27) { return nitro3d::bank(index); }
+    if matches!(index, station::BANK | 13 | 27 | 49) { return nitro3d::bank(index); }
     banks!(10, 80, 96, 102)
 }
 
@@ -74,7 +77,7 @@ fn model(index: usize) -> Option<&'static [u8]> {
             }
         };
     }
-    if matches!(index, station::PLATFORM | station::HALL | 234 | 393 | 394) { return nitro3d::land(index); }
+    if matches!(index, station::PLATFORM | station::HALL | 234 | 313 | 393 | 394) { return nitro3d::land(index); }
     models!(
         123, 124, 125, 568, 569, 570, 571, 572, 573, 574, 575, 576, 577, 578, 579, 580, 581,
         582, 583, 584, 585, 586, 587, 588, 589, 590, 591, 592, 593
@@ -104,6 +107,9 @@ pub fn validate(plan: &Plan) -> Result<()> {
         matches!(id, 393 | 394) != (land.bank == 13) || (id == 234) != (land.bank == 27)
     }) {
         return wrong("Mt. Moon model and texture bank do not match".into());
+    }
+    if land.models.iter().any(|&id| (id == 313) != (land.bank == 49)) {
+        return wrong("Vermilion Gym model and texture bank do not match".into());
     }
     if plan.room.is_some() || plan.relief.is_some() || plan.pokemon_center {
         return wrong("an HGSS ground already has its own relief".into());
@@ -363,6 +369,7 @@ pub fn block(b: &Bridge, land: &Land, index: usize, columns: usize) -> Result<Ve
     let source = model(land.models[index]).ok_or("Unknown HGSS ground model")?;
     if land.bank == 13 { return Ok(source.to_vec()); }
     if land.bank == 27 { return station::gift_shop(source); }
+    if land.bank == 49 { return station::gym(source); }
     if land.bank == station::BANK {
         if land.models[index] == station::PLATFORM {
             return station::platform(source, nitro3d::boarding_scene().ok_or("Missing train")?);
@@ -501,6 +508,10 @@ mod tests {
         original.models[0] = 1;
         plan.hgss_land = Some(original);
         assert!(validate(&plan).unwrap_err().to_string().contains("unknown HGSS ground"));
+        let mut original = land(&mut plan);
+        original.models[0] = 313;
+        plan.hgss_land = Some(original);
+        assert!(validate(&plan).unwrap_err().to_string().contains("Vermilion Gym"));
         let mut original = land(&mut plan);
         original.models[0] = 590;
         original.bank = 1;

@@ -1,4 +1,5 @@
 """Opt-in desktop integration test. Uses the development host and loopback only."""
+import hashlib
 import os
 from pathlib import Path
 import shutil
@@ -29,11 +30,15 @@ class GameReports(unittest.TestCase):
             '{"id":"fixture","name":"Reporter test","version":"1.0.0","api":7,"lua":"main.lua"}'
         )
         (self.fixture / "main.lua").write_text(
-            'local function inner() error("PRIVATE /Users/Alice/pokeblack.sav") end\n'
+            'local inner = require("helper")\n'
             'local function outer() inner() end\n'
             'Mod.OnFrame(function(n)\n'
-            '    if n < 20 then coroutine.resume(coroutine.create(outer)) else error("PRIVATE") end\n'
+            '    if n < 20 then coroutine.resume(coroutine.create(outer)) else error("frame failure") end\n'
             'end)\n'
+        )
+
+        (self.fixture / "helper.lua").write_text(
+            'return function() error("échec\\nnext line") end\n'
         )
 
     def launch(self, mode, crash=""):
@@ -86,14 +91,47 @@ class GameReports(unittest.TestCase):
         events = [f.read_bytes() for f in queue.glob("*.evt")]
         self.assertEqual(len(events), 3)
         self.assertEqual(sum(b"\nlua\n" in e for e in events), 2)
-        self.assertTrue(any(b"main.lua:1 main.lua:2" in e for e in events))
         self.assertTrue(any(b"\ntrap-" in e for e in events))
-        for text in [b"PRIVATE", b"Alice", b".sav", b"/Users/"]:
-            self.assertNotIn(text, b"".join(events))
+        messages = []
+        for raw in events:
+            if b"\nlua\n" not in raw:
+                self.assertNotIn(b"frame failure", raw)
+                continue
+            fields = raw.split(b"\n", 9)
+            self.assertEqual(fields[0], b"K2")
+            self.assertTrue(fields[1].startswith(b"v2:"))
+            frames = fields[7].decode().split()
+            hashes = fields[8].decode().split()
+            if fields[9].startswith(b"Mhelper.lua"):
+                self.assertEqual(frames[:2], ["helper.lua:1", "main.lua:2"])
+            self.assertEqual(len(frames), len(hashes))
+            for frame, digest in zip(frames, hashes):
+                source = self.fixture / frame.split(":")[0]
+                self.assertEqual(digest, hashlib.sha256(source.read_bytes()).hexdigest())
+            messages.append(fields[9].decode())
+        self.assertCountEqual(messages, ["Mhelper.lua:1: échec\nnext line", "Mmain.lua:4: frame failure"])
         self.send(queue)
         declined = self.launch("no", "110:trap")
         self.assertEqual((declined / "consent").read_text(), "no")
         self.assertFalse(list(declined.glob("*.evt")))
+
+    def test_old_consent_does_not_authorize_messages(self):
+        queue = self.root / "ask" / "reports"
+        queue.mkdir(parents=True)
+        (queue / "consent").write_text("0123456789abcdef")
+        self.launch("ask", "110:trap")
+        self.assertFalse(list(queue.glob("*.evt")))
+
+    def test_syntax_error(self):
+        source = self.fixture / "main.lua"
+        source.write_text("local = 1\n")
+        queue = self.launch("yes")
+        event, = queue.glob("*.evt")
+        fields = event.read_bytes().split(b"\n", 9)
+        self.assertEqual(fields[7], b"main.lua:1")
+        self.assertEqual(fields[8].decode(), hashlib.sha256(source.read_bytes()).hexdigest())
+        self.assertEqual(fields[9], b"Mmain.lua:1: <name> expected near '='")
+        self.send(queue)
 
     def test_context(self):
         manifest = self.fixture / "eidos_mod.json"

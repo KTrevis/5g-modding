@@ -31,6 +31,7 @@ Mod = {
         table.insert(hooks[event], fn)
     end,
     Game = {
+        SetTileBlocked = yes,
         OnZoneEnter = function(zone) assert(zone == 428 or zone == 433) end,
         MoveProp = function() assert(received) return true end,
         SpawnNPC = function() return nil, "full" end,

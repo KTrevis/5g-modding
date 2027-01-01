@@ -12,10 +12,10 @@
   "name": "Rock Tunnel - B1F",
   "spawn": [47, 40],
   "warps": [
-    {"at": [46, 40], "kind": "down", "to": [512, 1]},
-    {"at": [41, 15], "kind": "up", "to": [512, 2]},
-    {"at": [35, 24], "kind": "up", "to": [512, 3]},
-    {"at": [10, 15], "kind": "down", "to": [512, 4]}
+    {"at": [46, 40], "kind": "ladder", "to": [512, 1]},
+    {"at": [41, 15], "kind": "ladder", "to": [512, 2]},
+    {"at": [35, 24], "kind": "ladder", "to": [512, 3]},
+    {"at": [10, 15], "kind": "ladder", "to": [512, 4]}
   ],
   "props": [],
   "rows": [

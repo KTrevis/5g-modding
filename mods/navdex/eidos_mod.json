@@ -2,9 +2,10 @@
   "$schema": "../../eidos/docs/eidos_mod.schema.json",
   "id": "navdex",
   "name": "NavDex",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Search the wild Pokémon of the current area",
   "api": 7,
   "limit.items": 676,
+  "luaImports": {"ui-kit": "1.1.0"},
   "lua": "main.lua"
 }

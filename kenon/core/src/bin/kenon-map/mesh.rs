@@ -37,6 +37,7 @@ pub use champion::LAND as CHAMPION;
 
 // Black desk_book01 and desk_book02, shared with the desks in block 506.
 pub const BOOKS: [&str; 2] = ["km213_024", "km213_025"];
+pub const GATE_FRAME: [&str; 3] = ["km229_045", "km229_053", "km231_047"];
 // Clearance for the top of the player sprite on the northernmost tile.
 pub const WALL_INSET: f32 = 0.625;
 pub const BACKDROP: &str = "km090_068";

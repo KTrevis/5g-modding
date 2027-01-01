@@ -1,0 +1,2 @@
+# Region ID = Pokédex catalog basename
+kanto = kanto

@@ -332,6 +332,7 @@ mod tests {
         for name in [
             "a/0/0/8/1471", "a/0/0/8/1560", "a/0/1/4/282", "a/0/1/4/283", "a/0/1/4/284", "a/0/0/8/2289", "a/0/0/8/2290",
             "a/0/1/4/290", "a/1/7/6/80", "a/2/2/9/80",
+            "a/0/0/8/917", "a/0/1/4/293", "a/1/7/6/83", "a/2/2/9/83",
         ] {
             let data = fs::read(root.join(LAYER).join(name))?;
             assert!(data == fs::read(repo.join("mods/kanto").join(name))?, "{name}");

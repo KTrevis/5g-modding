@@ -1,4 +1,5 @@
 local L = require("campaign.kanto_text")
+local approachingExit = require("zones.pallet.lab_exit")
 local Patrol = require("mods.actors.patrol")
 local actors = require("characters.actors")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
@@ -33,8 +34,7 @@ end
 local lab = Q.map(433)
 local aide = lab:npc(3)
 lab:onStep(function(e)
-    -- Cover sideways approaches as well as all three lanes of the exit.
-    if not state.navdexPending or e.z ~= 11 or e.x < 6 or e.x > 8 then return end
+    if not state.navdexPending or not approachingExit(e) then return end
     local item = navdexItem()
     if not item or player:hasItem(item) then
         state.navdexPending = nil

@@ -21,6 +21,18 @@ Kenon and the resource generators write `geography.lua`, `kenon_npcs.lua`,
 `safari_grass.lua` and `diploma_art.lua` at fixed paths. Keep these files at
 the root. Keep generated slot graphics in their existing locations.
 
+## Shiny Charm
+
+Show the game designer in Celadon City a Pokédex with 150 Kanto species
+caught. The designer gives the Shiny Charm with the diploma, including on
+repeat visits from older saves. Keep it in the Bag for two extra shiny rolls
+per eligible wild Pokémon or Day Care Egg. It stacks with NavDex and Masuda.
+Shiny locks still apply.
+
+The campaign registers its passive Key Item in [shiny_charm.txt](shiny_charm.txt)
+at key 0. Run `python3 mods/kanto/tools/shiny_charm.py` to rebuild its original
+icon and item record without game assets.
+
 ## Verification
 
 Run the [Lua tests](../README.md#run-and-test) from the repository root.

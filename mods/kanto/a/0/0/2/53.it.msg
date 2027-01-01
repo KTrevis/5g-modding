@@ -47,3 +47,4 @@
 674 = Permette di sfidare di nuovo i Capipalestra già battuti. Le loro squadre saranno più forti.
 675 = Simula uno scambio per far evolvere un Pokémon. Ad alcuni serve anche uno strumento specifico.
 678 = Carta da lettere con un grande cuore rosa. Un ricordo del negozio della Piazza del Monte Luna.
+679 = Un portafortuna che offre ai Pokémon selvatici e alle Uova due possibilità in più di essere cromatici.

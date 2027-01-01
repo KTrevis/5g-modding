@@ -209,6 +209,20 @@ back shows, and a raised camera that looks down keeps 15% of its height and
 20% of its tilt. The throw still draws over foreground objects so that
 the rocks in Pewter Gym, for example, cannot hide the trainer.
 
+## Small rooms
+
+A room under eight tiles wide or deep has no place for the cameras and the
+trainers. With 1 in the column `ex`, the battle's copy of such a room is
+made larger, up to eight tiles each way, and the field keeps its own
+(`engine/world/map/extend.c`). A larger room stays as it is.
+
+The room opens along a line near its middle, by an even number of tiles.
+Everything past the line moves with its wall, furniture included. The tile
+after the line and its mirror image fill the gap. The build takes the nearest
+line whose next tile has only floor and plain wall, so a door frame or the
+end of a rug is not repeated. `BMAP_PLACE_LOG=1` prints the line and the
+number of tiles. The spot `sx sz` is a place in the larger room.
+
 ## Views
 
 A row can have several views, each with its own spot, angle, cameras and

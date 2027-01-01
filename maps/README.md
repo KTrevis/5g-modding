@@ -101,6 +101,7 @@ Route 28 and Mt. Silver use HeartGold's own ground models, with their relief and
 | Field | Meaning |
 | --- | --- |
 | `bank` | HGSS texture bank |
+| `indoor` | `true` for a building: same camera, lighting and field rules as `room` |
 | `models` | One land member of `a/0/6/5` per block, in the order of `chunks` |
 | `planes` | Walking heights in tiles: `bounds` `[x, z, width, depth]`, `height` and, for a flight, the side it climbs to in `up` |
 | `plates` | Flat ground added past a block's edge |
@@ -109,6 +110,7 @@ Route 28 and Mt. Silver use HeartGold's own ground models, with their relief and
 - [hgss_land.py](hgss_land.py) wrote these plans from a local extraction. Edit the plans afterward. A new place needs its entry in `PLACES` and its files in [models.tsv](../assets/heartgold/models.tsv).
 - The compiler replaces HeartGold's flat trees, tall grass, flowers, fence, ponds and cave lakes with Black's on the same tiles (`PLANTS` in [land.rs](../kenon/core/src/bin/kenon-map/land.rs)). Banks 10 and 102 also take the green of Black's meadow. Bank 96 uses the snowy trees and grass of Icirrus City. Its flat rocks become solid ones in Black's grey rock, under a cap of snow. The waterfalls stay HeartGold's.
 - HeartGold also starts wild encounters on 15 bare tiles beside the ponds of Route 28 and Mt. Silver. The plans make them plain ground.
+- [Vermilion Gym](plans/vermilion-gym.json) uses HGSS land 313 and bank 49, with the bins, machines and poles in the ground model. Its bins stand on rows 13, 15 and 17, as [vermilion.lua](../mods/kanto/zones/vermilion/vermilion.lua) expects. Bank 282 keeps the textures and fences of the gym's former room because players already hold it.
 - HGSS clears caves to black. The compiler closes bank 80 blocks with black faces so that Black's sky stays hidden.
 - The summit repeats HeartGold's panorama on both sides because Eidos shows a wider view.
 
@@ -217,7 +219,7 @@ Pewter, Cerulean, Vermilion, Lavender, Celadon, Fuchsia and Saffron use [indexed
 - Use `km_cavesand` for cave sand. The compiler blends it with the surrounding floor across block boundaries. The `slate` palette uses grey walls and gravel. Mount Moon uses `dark_slate` to shade the rock above the paths while preserving the original floor and sand. Outdoors, `km000_065` uses the seasonal border against grass.
 - `km_cavesand` is also the beach and path sand outdoors, for example on Kindle Road. The compiler rounds its edges against grass, water and paving. Use `km_dirt_sand` beside the brown floor of volcanic caves.
 - A cave platform uses `cave_plateau` at 16 units of height, `stairs_north` for stairs and `cave_ladder_up` or `cave_ladder_down` for a raised ladder. Active `ice_cave` to replace the rock with the ice materials. Use `cave_switch` for a walkable pressure plate with the Castelia City button (`km230_014`). Keep shafts and hidden switches separate. Use `cave_pit` for both scripted shafts and native falls. The rim follows the rock or ice palette. For a one-way fall, combine `fall` on `cave_pit` to `landing` on `cave_floor`. Both passages refer to themselves in the plan. The compiler disables the return journey.
-- Use `cave_floor` for a cave floor, `cave_rock` for a blocker rock, `cave_wall` for one wall and `cave_rim` for a low edge. The walls and edges block the walk. `ladder_up` and `ladder_down` indicate the climb and descent. `warps`, uses `ladder` at both ends to trigger the change of floor by walking on the tile from any free side. For directional passages, the engine uses `up` for an approach from the left and `down` for an approach from the right. Each end has its own direction of approach. A rising ladder can also reach a type door `cliff_entrance`.
+- Use `cave_floor` for a cave floor, `cave_rock` for a blocker rock, `cave_wall` for one wall and `cave_rim` for a low edge. The walls and edges block the walk. `ladder_up` and `ladder_down` indicate the climb and descent. `warps`, uses `ladder` at both ends to trigger the change of floor by walking on the tile from any free side. Use `ladder_exit` instead for a rising ladder that leads to a `door` on a `cliff_entrance`, so the screen fades like a door. The compiler rejects any other type on a ladder tile. Keep `up` and `down` for staircases.
 
 ### Viridian Forest
 
@@ -232,7 +234,7 @@ The five doors take the same building back to the south.
 - [house north](plans/viridian-house-north.json), zone 435, is to the left of the gym. [school](plans/viridian-school.json), area 436, occupies the building just south. The HGSS blackboard (53310) covers interaction tiles [6, 3] and [7, 3]. The open book (53336) sits on the desk at [5, 7].
 - The [house is](plans/viridian-house-east.json), zone 437, replaces the independent shop. The sales counter is located in the Pokémon Center, as in Gen V.
 - The [gym](plans/viridian-gym.json), zone 438, offers a walk between the walls up to the carpet to the northwest. The characters of the houses, school and Gym are decorative. The arrows and yellow slabs are visible on the ground. Automatic movement, fighting and badge are not implemented.
-- The [Pokémon Center](plans/viridian-center.json), zone 439, re-uses Block 489 and the scripts of Zone 1 of Black and White. The compiler keeps the staff and redirects the exit to Viridian City. Only Viridian keeps the backpacker because `viridian.lua` replaces his White Forest dialogue with a tip about free healing. For another city, keep `"pokemon_center": true`, Block 489, and the exit of width 3 in [6, 19]. Change the area, name and two passing destinations. This block is shared with the original game.
+- The [Pokémon Center](plans/viridian-center.json), zone 439, re-uses Block 489 and the scripts of Zone 1 of Black and White. The compiler keeps the staff and redirects the exit to Viridian City. Only Viridian keeps the backpacker. [The regional Center module](../mods/regions/centers.lua) binds his free healing tip to object 7 in every registered Center so copies of the template cannot fall back to his White Forest dialogue. For another city, keep `"pokemon_center": true`, Block 489, and the exit of width 3 in [6, 19]. Change the area, name and two passing destinations. This block is shared with the original game.
 
 ## Interiors of Pallet Town
 

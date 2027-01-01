@@ -533,6 +533,7 @@ celadon_residents.protein_for_attack_iron_for_defense = Proteina per l'Attacco, 
 celadon_residents.my_little_sisters_a_trainer_youd = La mia sorellina è un'Allenatrice. A giudicare dai capricci che fa per una bibita non si direbbe!
 
 # center_visitors.lua
+center_visitors.free_healing = In ogni Centro Pokémon in cui mi sono fermato hanno curato gratis la mia squadra!
 center_visitors.the_receptionist_showed_me_how_to = L'addetta al banco mi ha mostrato come usare il PC nell'angolo. Che gentile!
 center_visitors.i_always_buy_antidotes_before_walking = Prima di attraversare il Bosco Smeraldo compro sempre degli Antidoti. Occhio a Weedle!
 center_visitors.theyve_got_potions_in_stock_again = Sono tornate le Pozioni!
@@ -872,6 +873,7 @@ detour.a_moon_stone = una Pietralunare
 diploma.i_cant_read_your_pok_dex = Non riesco a leggere il tuo Pokédex. Lascia che riprovi tra un attimo.
 diploma.im_the_game_designer_i_left = Ho ideato io questo gioco. Su questo diploma ho lasciato spazio per un ultimo nome. Il tuo!
 diploma.youve_caught_1_different_kanto_species = Specie di Kanto che hai catturato: {1}. Quando arriverai a 150, torna a mostrarmi il tuo Pokédex.
+diploma.charm_full = La Borsa è piena. Torna a prendere il Cromamuleto quando avrai fatto spazio.
 diploma.trainer = Allenatore
 diploma.you_caught_1_different_kanto_species = Hai catturato ben {1} specie diverse di Kanto! Quando ho ideato questo gioco, mi chiedevo chi sarebbe riuscito ad arrivare fin qui.
 diploma.congratulations_1_heres_your_diploma = Congratulazioni, {1}! Ecco il tuo diploma.
@@ -2142,6 +2144,15 @@ red_duel.charmander = Charmander
 red_duel.squirtle = Squirtle
 red_duel.red = Rosso: ...
 red_duel.red_2 = Rosso: ...!
+
+# Regional PC messages
+pc.kanto.storage = PC di Bill
+pc.kanto.unavailable = Oak: Riprova tra poco.
+pc.kanto.report = Oak: Pokédex di {1}
+pc.count = Catturati: {1} su {2}
+pc.early = Continua a esplorare!
+pc.late = Ottimo lavoro!
+pc.complete = Che collezione!
 
 # region.lua
 region.kanto = Kanto
@@ -4294,7 +4305,7 @@ viridian.trainer_tips_catch_pok_mon_and = Consigli utili - Cattura i Pokémon e 
 viridian.coming_up_with_nicknames_is_fun = Inventare soprannomi è divertente, ma non è facile. I nomi più semplici si ricordano meglio.
 viridian.my_daddy_loves_pok_mon_too = Anche al mio papà piacciono i Pokémon.
 viridian.the_pok_mart_in_the_pok = Al Pokémon-Market del Centro Pokémon vendono gli Antidoti.
-viridian.theres_a_pok_mon_center_in = D'ora in poi troverai un Centro Pokémon in ogni città. E non si paga neanche!
+center_visitors.regional_healing = Ho girato tutta {1} a piedi. In ogni Centro Pokémon in cui mi sono fermato hanno curato gratis la mia squadra!
 viridian.okay_be_sure_to_read_the = Va bene! Leggi molto attentamente la lavagna!
 viridian.whew_im_trying_to_memorize_all = Uff! Sto cercando di imparare a memoria tutti gli appunti.
 viridian.you_want_to_know_about_the = Vuoi informazioni sulle due specie di Pokémon simili a bruchi?
@@ -4806,6 +4817,7 @@ msg.279.673 = un Biglietto Aurora
 msg.279.674 = un Cercasfide
 msg.279.675 = un Cavo Link
 msg.279.678 = un Mess. Cuore
+msg.279.679 = un Cromamuleto
 
 # 280.msg
 msg.280.627 = Pacco di Oak
@@ -4856,6 +4868,7 @@ msg.280.673 = Biglietti Aurora
 msg.280.674 = Cercasfide
 msg.280.675 = Cavi Link
 msg.280.678 = Mess. Cuore
+msg.280.679 = Cromamuleti
 
 # 44.msg
 msg.44.33 = Ciao! Ti do il benvenuto\nnel mondo dei Pokémon!{BE01}
@@ -4925,6 +4938,7 @@ msg.53.673 = Biglietto evento per il Pokéscafo diretto all'Isola Materna. Va mo
 msg.53.674 = Permette di sfidare di nuovo i Capipalestra già battuti. Le loro squadre saranno più forti.
 msg.53.675 = Simula uno scambio per far evolvere un Pokémon. Ad alcuni serve anche uno strumento specifico.
 msg.53.678 = Carta da lettere con un grande cuore rosa. Un ricordo del negozio della Piazza del Monte Luna.
+msg.53.679 = Un portafortuna che offre ai Pokémon selvatici e alle Uova due possibilità in più di essere cromatici.
 
 # 54.msg
 msg.54.627 = Pacco di Oak
@@ -4975,6 +4989,7 @@ msg.54.673 = Biglietto Aurora
 msg.54.674 = Cercasfide
 msg.54.675 = Cavo Link
 msg.54.678 = Mess. Cuore
+msg.54.679 = Cromamuleto
 
 # 89.msg
 msg.89.117 = Biancavilla
