@@ -63,7 +63,7 @@ end
 local function status(entry)
     if G.DexCaught(entry.species) == 1 then return "caught" end
     if G.SeenSpeciesName(entry.species) then return "seen" end
-    return nil
+    return "unseen"
 end
 view.status = status
 
@@ -76,9 +76,9 @@ end
 local function detail(p, x, y, entry)
     p:box(x, y, 214, 160, ROW, EDGE, 6)
     local known = status(entry)
-    portrait(p, x + 8, y + 4, entry, known == "seen")
-    if known == "seen" then
-        p:text(x + 52, y + 6, "Seen", GREY)
+    portrait(p, x + 8, y + 4, entry, known ~= "caught")
+    if known ~= "caught" then
+        p:text(x + 52, y + 6, known == "seen" and "Seen" or "Unseen", GREY)
         p:text(x + 107, y + 70, "Obtain this Pokémon", GREY, {align="center"})
         p:text(x + 107, y + 87, "to search for it", GREY, {align="center"})
         return
@@ -151,7 +151,7 @@ function view.panel(p, size, ui)
         x = x + w + 4
     end
     if #tab.entries == 0 then
-        p:text(box.x + box.w//2, y + (box.h + 50)//2 - 8, "No Pokémon seen yet", GREY, {align="center"})
+        p:text(box.x + box.w//2, y + (box.h + 50)//2 - 8, "No wild Pokémon here", GREY, {align="center"})
         local bar = footer(p, size)
         p:key(6, bar, "B", "Close")
         if count > 1 then p:key(70, bar, "LR", "Method") end
@@ -169,8 +169,8 @@ function view.panel(p, size, ui)
                 local cx, cy = box.x + 9 + (column-1)*CELL_W, y + 53 + row*CELL_H
                 local on, known = i == ui.cursor, status(entry)
                 p:box(cx, cy, 41, 52, on and LIT or BODY, on and CYAN or EDGE, 5)
-                p:pokemon(cx + 5, cy + (known == "seen" and 10 or 3), entry.species, entry.form,
-                    known == "seen" and OUTLINE or nil)
+                p:pokemon(cx + 5, cy + (known ~= "caught" and 10 or 3), entry.species, entry.form,
+                    known ~= "caught" and OUTLINE or nil)
                 if known == "caught" then
                     p:text(cx + 21, cy + 34, entry.share .. "%", on and WHITE or GREY, {align="center"})
                 end

@@ -7,9 +7,9 @@ The local launcher includes it automatically. To test it with Kanto alone, run
 `./scripts/game/play-test --mods "$PWD/mods/kanto;$PWD/mods/navdex" --window --layout one`.
 
 - L and R change the encounter method. The arrows select a Pokémon.
-- Unseen species are hidden. Seeing a Pokémon in a trainer battle or in the
-  wild reveals its silhouette. Only species registered as caught in the Pokédex
-  can be searched. A trade or a capture in another area counts.
+- All uncaught species appear as silhouettes, including those you have never
+  seen. Only species registered as caught in the Pokédex can be searched.
+  A trade or a capture in another area counts.
 - X opens Level rewards. B goes back.
 - A starts a search. Walk to the marked tile. For fishing, approach the
   water's edge with a rod in the Bag. For Surf, start on the water.
