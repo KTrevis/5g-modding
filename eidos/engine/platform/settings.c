@@ -77,6 +77,13 @@ static const char *const k_game_ir[] = { "save", "no save" };
 
 static const char *const k_aa[] = { "auto", "always", "never" };
 
+static const char *const k_android_screens[] = { "auto", "single", "dual" };
+
+int eidos_settings_android(void)
+{
+    return getenv("EIDOS_ANDROID") != NULL;
+}
+
 static EidosOption k_options[EIDOS_OPT_COUNT] = {
     { "Display", "mode", "Display mode", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
       EIDOS_DISPLAY_WINDOWED, k_modes, "", 0, NULL },
@@ -186,6 +193,8 @@ static EidosOption k_options[EIDOS_OPT_COUNT] = {
       0, k_game_ir, "", 0, NULL },
     { "Campaign", "language", "LANGUAGE", EIDOS_OPTKIND_CHOICE, 0, 0, 1,
       BW_LANG_AUTO, bw_catalog_codes, "", 0, NULL },
+    { "Android", "screens", "Screens", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
+      0, k_android_screens, "", 0, NULL },
 };
 
 /* The shadows on a console whose GPU cannot draw the sun's in time (EIDOS_LIGHT_SHADOWS, host/main.c): the game's own by
@@ -246,6 +255,7 @@ int eidos_settings_option_is_game(int id)
     return id >= EIDOS_OPT_GAME_TEXT_SPEED && id <= EIDOS_OPT_GAME_BUTTON_MODE;
 }
 
+_Static_assert(EIDOS_OPT_ANDROID_SCREENS == 51, "patch_ov068_option_menu.c");
 _Static_assert(EIDOS_OPT_RUN_MODE == 26, "patch_ov021_field_player.c and patch_ov068_option_menu.c");
 /* sdk/field_fade.c reads this option by number */
 _Static_assert(EIDOS_OPT_TRANSITIONS == 16, "sdk/field_fade.c's OPT_TRANSITIONS");
@@ -713,6 +723,14 @@ int eidos_settings_get(int id)
     if (id < 0 || id >= EIDOS_OPT_COUNT) return 0;
     if (!g_ovr[id] && !g_cur.chosen[id] && g_preset[id]) return g_preset[id] - 1;
     return g_cur.v[id];
+}
+
+/* Switching surfaces can close the one-screen UI. Wait until its settings
+ * are committed so the player can cycle through the choices without losing it. */
+int eidos_settings_screen_mode(void)
+{
+    ensure_init();
+    return g_saved.v[EIDOS_OPT_ANDROID_SCREENS];
 }
 
 static int clamp_opt(int id, int v)
@@ -2961,6 +2979,7 @@ static int write_file(FILE *fp, const Model *m)
         char grp[32];
 
         if (id == EIDOS_OPT_CAMPAIGN_LANGUAGE) continue;
+        if (id == EIDOS_OPT_ANDROID_SCREENS && !eidos_settings_android() && !m->v[id]) continue;
         if (preset_allowed(id) && !m->chosen[id]) {
             /* Neither an engine default nor a mod default is a player choice. */
             continue;

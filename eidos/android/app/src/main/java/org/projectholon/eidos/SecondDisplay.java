@@ -2,6 +2,7 @@ package org.projectholon.eidos;
 
 import android.app.Activity;
 import android.app.Presentation;
+import android.content.res.Configuration;
 import android.hardware.display.DisplayManager;
 import android.os.Bundle;
 import android.util.Log;
@@ -20,6 +21,15 @@ final class SecondDisplay implements DisplayManager.DisplayListener {
     private final DisplayManager manager;
     private Panel panel;
     private boolean running;
+    // Keep the presentation closed until the game reads the saved preference.
+    private static final int AUTO = 0, SINGLE = 1, DUAL = 2;
+    private int mode = SINGLE;
+
+    void setMode(int value) {
+        mode = value == SINGLE || value == DUAL ? value : AUTO;
+        refresh();
+    }
+
 
     SecondDisplay(Activity activity) {
         this.activity = activity;
@@ -53,9 +63,17 @@ final class SecondDisplay implements DisplayManager.DisplayListener {
 
     private void refresh() {
         if (!running) return;
+        if (mode == SINGLE) {
+            close();
+            return;
+        }
         int main = activity.getWindowManager().getDefaultDisplay().getDisplayId();
         for (Display display : manager.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION)) {
             if (display.getDisplayId() == main || display.getState() == Display.STATE_OFF) continue;
+            // A TV can also advertise presentation support. Dual lets the player
+            // use one, or override a handheld that misreports touch support.
+            if (mode == AUTO && activity.createDisplayContext(display).getResources()
+                    .getConfiguration().touchscreen != Configuration.TOUCHSCREEN_FINGER) continue;
             if (panel != null && panel.getDisplay().getDisplayId() == display.getDisplayId()) return;
             close();
             panel = new Panel(display);

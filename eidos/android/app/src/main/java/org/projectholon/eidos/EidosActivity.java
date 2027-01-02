@@ -98,6 +98,14 @@ public class EidosActivity extends SDLActivity {
     }
 
     // Called by the SDL game thread.
+    public void setScreenMode(int mode) {
+        runOnUiThread(() -> {
+            if (isDestroyed()) return;
+            if (displays == null) displays = new SecondDisplay(this);
+            displays.setMode(mode);
+        });
+    }
+
     public void nintendoInput(int action) {
         runOnUiThread(() -> {
             if (action == 0) {

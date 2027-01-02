@@ -166,6 +166,24 @@ int main(void)
     remove(INI);
     eidos_settings_set_path(INI);
     eidos_settings_load();
+    settings_env("EIDOS_ANDROID", "1");
+    eidos_sui_enter();
+    row(1);
+    BW_CHECK_EQ("Android display setting", strcmp(g_label, "Screens"), 0);
+    BW_CHECK_EQ("Android defaults to Auto", strcmp(g_value, "Auto"), 0);
+    press(RIGHT);
+    row(1);
+    BW_CHECK_EQ("Android single display", strcmp(g_value, "One screen"), 0);
+    press(RIGHT);
+    row(1);
+    BW_CHECK_EQ("Android dual display", strcmp(g_value, "Two screens"), 0);
+    BW_CHECK_EQ("wait for confirmation before moving the touch UI", eidos_settings_screen_mode(), 0);
+    BW_CHECK_EQ("independent window mode", eidos_settings_get(EIDOS_OPT_DISPLAY_MODE), 0);
+    press(RIGHT);
+    BW_CHECK_EQ("screen mode wraps", eidos_settings_get(EIDOS_OPT_ANDROID_SCREENS), 0);
+    eidos_sui_leave();
+    settings_env("EIDOS_ANDROID", "");
+
     eidos_sui_enter();
 
     /* The screen opens on a tab: no list of sections, no grey bar. */

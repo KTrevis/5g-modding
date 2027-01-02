@@ -535,6 +535,7 @@ static void test_file(void)
     eidos_settings_set(EIDOS_OPT_LAYOUT_ARRANGEMENT, EIDOS_LAYOUT_HORIZONTAL);
     eidos_settings_set(EIDOS_OPT_LAYOUT_SWAP, 1);
     eidos_settings_set(EIDOS_OPT_LAYOUT_GAP, 12);
+    eidos_settings_set(EIDOS_OPT_ANDROID_SCREENS, 2);
     eidos_settings_set(EIDOS_OPT_SOUND_VOLUME, 35);
     eidos_settings_set(EIDOS_OPT_LOOK, EIDOS_LOOK_ORIGINAL);
     eidos_settings_set(EIDOS_OPT_RUN_MODE, 1);
@@ -547,6 +548,8 @@ static void test_file(void)
     snapshot(o1, k1, pk1, pi1);
 
     eidos_settings_defaults();
+    BW_CHECK_EQ("dual screen mode committed", eidos_settings_screen_mode(), 2);
+    BW_CHECK_EQ("automatic screens by default", eidos_settings_get(EIDOS_OPT_ANDROID_SCREENS), 0);
     BW_CHECK_EQ("defaults reset", eidos_settings_get(EIDOS_OPT_SOUND_VOLUME), 50);
     BW_CHECK_EQ("defaults dirty", eidos_settings_dirty(), 1);
     eidos_settings_revert();
@@ -555,6 +558,8 @@ static void test_file(void)
     BW_CHECK_EQ("revert restores keys", memcmp(k1, k2, sizeof k1), 0);
 
     BW_CHECK_EQ("load", eidos_settings_load(), 0);
+    BW_CHECK_EQ("dual screens survive a reload", eidos_settings_get(EIDOS_OPT_ANDROID_SCREENS), 2);
+    BW_CHECK_EQ("screen mode profile key", file_has("screens = dual"), 1);
     BW_CHECK_EQ("Original survives a reload", eidos_settings_get(EIDOS_OPT_LOOK), EIDOS_LOOK_ORIGINAL);
     BW_CHECK_EQ("Original keeps the profile key", file_has("look = original"), 1);
     snapshot(o2, k2, pk2, pi2);

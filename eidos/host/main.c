@@ -791,6 +791,7 @@ static char **mobile_args(int *argc)
     setenv("EIDOS_GL_ES", "1", 1);
 #endif
 #if defined(__ANDROID__)
+    setenv("EIDOS_ANDROID", "1", 1);
     setenv("EIDOS_EDGE_MARGIN", "2", 1);
 #ifndef EIDOS_ANDROID_NO_HD2D
     setenv("EIDOS_LOOK_ES", "1", 1);

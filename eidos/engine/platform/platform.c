@@ -50,7 +50,7 @@
 
 #ifdef __wasm__
 /* The mobile host returns 0 (absent), 1 (idle), or 2 (stylus down). */
-extern int EidosDisplayPoll(int *x, int *y);
+extern int EidosDisplayPoll(int *x, int *y, int mode);
 #endif
 
 struct EidosPlatform {
@@ -1227,7 +1227,7 @@ static void read_stylus(EidosPlatform *p)
 {
 #ifdef __wasm__
     if (p->gl != NULL) {
-        int state = EidosDisplayPoll(&p->touch_x, &p->touch_y);
+        int state = EidosDisplayPoll(&p->touch_x, &p->touch_y, eidos_settings_screen_mode());
         if (state) {
             p->dual = 1;
             p->touch_down = state == 2 && !p->console_open;

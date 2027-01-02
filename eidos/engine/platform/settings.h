@@ -207,6 +207,7 @@ enum {
                                        IR"), in the row's order: 0 save,
                                        1 no save                           */
     EIDOS_OPT_CAMPAIGN_LANGUAGE,      /* profile setting, independent of the ROM */
+    EIDOS_OPT_ANDROID_SCREENS,      /* 0 auto, 1 single, 2 dual */
     EIDOS_OPT_COUNT
 };
 
@@ -242,6 +243,8 @@ int eidos_settings_option_count(void);
 /* NULL when out of range. */
 const EidosOption *eidos_settings_option(int id);
 int eidos_settings_get(int id);
+int eidos_settings_android(void);
+int eidos_settings_screen_mode(void);  /* last committed Android display choice */
 /* Whether a frame's edges are anti-aliased by the player's choice (EIDOS_OPT_AA); backdrop: a battle on the real map.
  * _auto: this console has the three choices, the others two. */
 int eidos_settings_aa(int backdrop);

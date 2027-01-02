@@ -5,6 +5,7 @@
 #ifdef __ANDROID__
 #include "display_viewport.h"
 #include <EGL/egl.h>
+#include <SDL3/SDL.h>
 #include <android/native_window_jni.h>
 #include <android/log.h>
 #include <pthread.h>
@@ -45,6 +46,23 @@ static EGLSurface primary, secondary;
 static EGLContext context;
 static unsigned seen;
 static EGLint width, height;
+static int requested_mode = -1;
+
+/* The game owns settings.ini. Send only committed changes to the UI thread. */
+static void request_mode(int mode)
+{
+    JNIEnv *env = SDL_GetAndroidJNIEnv();
+    jobject activity = SDL_GetAndroidActivity();
+    if (!activity) return;
+    jclass cls = (*env)->GetObjectClass(env, activity);
+    jmethodID method = (*env)->GetMethodID(env, cls, "setScreenMode", "(I)V");
+    if (method) {
+        (*env)->CallVoidMethod(env, activity, method, mode);
+        requested_mode = mode;
+    }
+    (*env)->DeleteLocalRef(env, cls);
+    (*env)->DeleteLocalRef(env, activity);
+}
 
 void second_display_release(void)
 {
@@ -81,9 +99,10 @@ static void attach(ANativeWindow *next)
 }
 #endif
 
-u32 w2c_env_EidosDisplayPoll(struct w2c_env *e, u32 x, u32 y)
+u32 w2c_env_EidosDisplayPoll(struct w2c_env *e, u32 x, u32 y, u32 mode)
 {
 #ifdef __ANDROID__
+    if ((int)mode != requested_mode) request_mode((int)mode);
     pthread_mutex_lock(&lock);
     if (generation != seen) {
         ANativeWindow *next = window;
