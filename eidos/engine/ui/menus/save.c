@@ -5,6 +5,10 @@
 #include "menus.h"
 #include "../theme_pages.h"
 
+#ifdef EIDOS_WEB
+extern int web_save_state(void);
+#endif
+
 extern void  *GAMESYSTEM_GetMyPlayerWork(const void *gs) MN_WEAK;
 
 extern void  *GAME_DATA_GetMyStatus(void *gd) MN_WEAK;
@@ -158,6 +162,15 @@ static void event_message(const SaveInfo *s, char *out, int max)
 extern void avatar_card_owner(int own, const u8 look_bytes[6]) __attribute__((weak));
 extern u32 MYSTATUS_GetSex(const void *mystatus) __attribute__((weak));
 
+static int browser_save_failed(void)
+{
+#ifdef EIDOS_WEB
+    return web_save_state() < 0;
+#else
+    return 0;
+#endif
+}
+
 /* The words that show: `msg` holds the event's (event_message). */
 static void save_words(char *msg, int max, int busy, int msgmode)
 {
@@ -174,6 +187,9 @@ static void save_words(char *msg, int max, int busy, int msgmode)
         const char *q = ui_game_text(3, 0x9E, 2);
 
         snprintf(msg, (size_t)max, "%s", q[0] != '\0' ? q : ui_tr("Would you like to save the game?"));
+    }
+    if (msgmode && !busy && browser_save_failed()) {
+        snprintf(msg, (size_t)max, "%s", ui_tr("Could not save file"));
     }
     if (msgmode) {
         snprintf(s_save_text, sizeof s_save_text, "%s", msg);
@@ -203,6 +219,7 @@ static int save_bar(const SaveInfo *s, const EidosUiFrame *in)
 /* When the game was saved last; 0: never, or in another game's place. */
 static int last_save(void *gd, const char *words, char *buf, int max)
 {
+    if (browser_save_failed()) return 0;
     if (SAVE_CONTROL_WouldOverwriteSave != NULL && SAVE_CONTROL_HasFlashSave != NULL &&
         GAME_DATA_GetSaveControl != NULL && SYSTEM_DATA_GetPlayTime != NULL && gd != NULL &&
         PLAYTIME_GetStampYear != NULL) {
@@ -292,7 +309,7 @@ static void save_page(EidosUiCtx *c, const EidosUiFrame *in, const SaveInfo *s)
         m.top.colon = (tm->tm_sec & 1) == 0;
     }
     m.date = date;
-    m.step = busy ? UI_SAVE_BUSY : !msgmode ? UI_SAVE_ASK : s->state == RS_FAILED ? UI_SAVE_FAILED
+    m.step = busy ? UI_SAVE_BUSY : !msgmode ? UI_SAVE_ASK : (s->state == RS_FAILED || browser_save_failed()) ? UI_SAVE_FAILED
              : m.step == UI_SAVE_FAILED ? UI_SAVE_FAILED : m.step == UI_SAVE_ASK ? UI_SAVE_ASK : UI_SAVE_DONE;
 
     m.n_mon = 0;

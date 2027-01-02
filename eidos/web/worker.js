@@ -120,7 +120,12 @@ async function openProfile(key) {
     path === "profile/settings.ini" ||
     path === "profile/touch_controls.txt" ||
     (path.startsWith("profile/saves/") && !path.endsWith(".tmp"));
-  const status = (save) => postMessage({ save, profile: key });
+  const status = (save) => postMessage({ save, profile: key, failed });
+  function failSave(message) {
+    failed = true;
+    game.web_save_failed();
+    status("NOT SAVED · " + message);
+  }
   const saved = entries.some(([path, f]) => path.endsWith(".sav") && f.size);
   status(saved ? "Save loaded" : "No save yet");
   return {
@@ -135,10 +140,7 @@ async function openProfile(key) {
       if (failed) return;
       const state = game.web_save_state();
       if (state < 0) {
-        failed = true;
-        status(
-          "NOT SAVED · Game or mod write failed. Reload the previous save.",
-        );
+        failSave("Game or mod write failed. Reload the previous save.");
         return;
       }
       if (state > 0) {
@@ -181,8 +183,7 @@ async function openProfile(key) {
           status("Saved in this browser · " + new Date().toLocaleTimeString());
         saveChanged = false;
       } catch (e) {
-        failed = true;
-        status("NOT SAVED · " + e.message);
+        failSave(e.message);
         log(String(e));
       }
     },

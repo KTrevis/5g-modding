@@ -34,7 +34,7 @@ const setup = parseSetup(layout);
     </div>
     <div class="save">
       <Icon name="dex" />
-      <span id="storage" role="status">Saves stay in this browser</span>
+      <span id="storage" role="status" aria-atomic="true">Saves stay in this browser</span>
       <button id="manage" hidden>Game files</button>
       <button id="expand" hidden aria-label="Expand game" aria-pressed="false">
         <Icon name="expand" /><Icon name="shrink" />
@@ -143,6 +143,7 @@ const setup = parseSetup(layout);
     document.querySelector<HTMLElement>('.help')!.inert = large;
     const start = document.querySelector<HTMLButtonElement>('#start')!;
     (start.hidden ? document.querySelector('canvas')! : start).focus({ preventScroll: true });
+    if (!large) game.scrollIntoView({ block: 'nearest' });
   }
   expand.onclick = async () => {
     if (document.fullscreenElement === game) {
@@ -311,20 +312,24 @@ const setup = parseSetup(layout);
       height: 100dvh;
       z-index: 10;
       max-width: none;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto;
+      background: #101418;
     }
-    .large .screen, .large canvas { width: 100%; height: 100%; }
+    .large .screen, .large canvas { width: 100%; height: 100%; min-height: 0; }
     .large canvas { object-fit: contain; }
+    /* Keep the browser controls outside the game's touch targets, including
+       the movable controller. Save errors must remain visible in both views. */
     .large .save {
-      position: absolute;
-      bottom: max(4px, env(safe-area-inset-bottom));
-      left: 50%;
-      transform: translateX(-50%);
       margin: 0;
+      padding: 0 max(6px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(10px, env(safe-area-inset-left));
+      font-size: 17px;
     }
-    .large .save > span, .large .save > svg { display: none; }
-    .large #expand { opacity: .35; padding: 6px; }
-    .large #expand:hover, .large #expand:focus-visible { opacity: 1; }
+    .large #expand { padding: 7px; }
     .save { color: var(--muted); margin-top: 4px; font-size: 19px; }
+    .save > svg, #expand { flex-shrink: 0; }
+    #storage { overflow-wrap: anywhere; }
+    #storage[data-failed] { color: #ffb59e; }
     h2 { margin: 0 0 12px; font-size: 28px; }
     .keys div { justify-content: space-between; padding: 7px 0; border-top: 1px solid #383d43; }
     kbd { font: 19px DS; background: #343840; padding: 2px 9px; border-radius: 3px; }
