@@ -3021,6 +3021,21 @@ static void draw_scene(EidosGl *g, int out_w, int out_h, const SDL_Rect dst[2])
     one_canvas(g, 1, out_w, out_h);
 }
 
+#ifdef __wasm__
+#include "display_viewport.h"
+extern int EidosDisplayBegin(int *width, int *height);
+extern int EidosDisplayEnd(void);
+
+static void draw_display(EidosGl *g, int index, int w, int h)
+{
+    SDL_Rect screens[2] = {0};
+    EidosDisplayViewport v = eidos_ds_screen_viewport(w, h);
+
+    screens[index] = (SDL_Rect){v.x, v.y, v.w, v.h};
+    draw_frame(g, w, h, screens);
+}
+#endif
+
 /*
  * The present: the two screens and, when the port has one, the run-status
  * panel beside them.  The panel's rectangle is the room the arrangement
@@ -3115,6 +3130,19 @@ void eidos_gl_present_panel(EidosGl *g, int out_w, int out_h,
             return;
         }
     }
+#ifdef __wasm__
+    if (!g_one.on) {
+        int w, h;
+        if (EidosDisplayBegin(&w, &h)) {
+            draw_display(g, 1, w, h);
+            if (EidosDisplayEnd()) {
+                draw_display(g, 0, out_w, out_h);
+                eidos_gl_swap(g);
+                return;
+            }
+        }
+    }
+#endif
     draw_scene(g, out_w, out_h, dst);
     if (!g_one.on) {
         draw_panel(g, out_w, out_h, panel);

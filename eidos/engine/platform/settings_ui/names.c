@@ -21,6 +21,7 @@ static const char *const k_axis_neg_short[] = { "LS Left", "LS Up", "RS Left", "
 
 /* Help text (bottom screen).  Two lines per option id, then fixed texts. */
 const char *const k_sui_option_help[EIDOS_OPT_COUNT][2] = {
+    [EIDOS_OPT_ANDROID_SCREENS]     = { "Auto uses a second touch screen.", "" },
     [EIDOS_OPT_DISPLAY_MODE]        = { "", "" },
     [EIDOS_OPT_DISPLAY_PIXEL_SCALE] = { "",
                                         "Auto fills the window." },
@@ -92,6 +93,7 @@ const char *const k_sui_option_help[EIDOS_OPT_COUNT][2] = {
 
 /* Row labels by option id (EIDOS_OPT_*); NULL for hidden options. */
 const char *const k_sui_option_labels[EIDOS_OPT_COUNT] = {
+    [EIDOS_OPT_ANDROID_SCREENS]     = "Screens",
     [EIDOS_OPT_CAMPAIGN_LANGUAGE] = "LANGUAGE",
     [EIDOS_OPT_DISPLAY_MODE]        = "Window mode",
     [EIDOS_OPT_DISPLAY_PIXEL_SCALE] = "Pixel scale",
@@ -173,6 +175,9 @@ static const ValueName k_value_names[] = {
 #define STYLE_ROW(tag, id, name, caps) { EIDOS_OPT_UI_THEME, EIDOS_UI_STYLE_##tag, name },
     EIDOS_UI_STYLES(STYLE_ROW)
 #undef STYLE_ROW
+    { EIDOS_OPT_ANDROID_SCREENS,     0, "Auto" },
+    { EIDOS_OPT_ANDROID_SCREENS,     1, "One screen" },
+    { EIDOS_OPT_ANDROID_SCREENS,     2, "Two screens" },
     { EIDOS_OPT_CAMPAIGN_LANGUAGE, BW_LANG_AUTO, "Automatic" },
     { EIDOS_OPT_LOOK,                EIDOS_LOOK_ORIGINAL, "Original" },
     { EIDOS_OPT_LOOK,                EIDOS_LOOK_HD_2D, "HD-2D" },
@@ -266,6 +271,8 @@ static const ValueName k_value_names[] = {
 
 /* Short names for the side-by-side choices (a choice has about 48 pixels). */
 static const ValueName k_choice_names[] = {
+    { EIDOS_OPT_ANDROID_SCREENS,     1, "One" },
+    { EIDOS_OPT_ANDROID_SCREENS,     2, "Two" },
     { EIDOS_OPT_DISCORD,             2, "+ Name" },
     { EIDOS_OPT_DISPLAY_MODE,        0, "Window" },
     { EIDOS_OPT_DISPLAY_MODE,        1, "Full" },

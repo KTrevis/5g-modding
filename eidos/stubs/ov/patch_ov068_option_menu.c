@@ -260,6 +260,8 @@ extern u32 PRINTSYS_MeasureWidestLine(struct Strbuf *text, struct GfFont *font, 
 /* The port's settings (engine/platform/settings.h), spelled out: the
  * overlay link header declares what the file itself does not. */
 extern int eidos_settings_get(int id);
+extern int eidos_settings_android(void);
+#define OPT_ANDROID_SCREENS 51
 /* The one-screen layout (engine/ui/menus/): the page on show, read
  * by its tabs, and the page a tab click asks for (-1: none), taken here at
  * the screen's next step as one page change. */
@@ -331,6 +333,8 @@ static const PortRow k_display_rows[] = {
       0, 2, 1, 0, 0 },
     { "SWAP SCREENS", "", OPT_LAYOUT_SWAP,
       ROW_CHOICE, 2, { "ON", "OFF", 0 }, { 1, 0, 0 }, 0, 0, 0, 0, 0 },
+    { "SCREENS", "Auto uses a second touch screen.",
+      OPT_ANDROID_SCREENS, ROW_STEP, 3, { "AUTO", "SINGLE", "DUAL" }, { 0, 1, 2 }, 0, 2, 1, 0, 0 },
 };
 
 /* (fast forward's control itself is bound in the title menu's Settings: this screen has no key capture) */
@@ -448,8 +452,9 @@ static const PortRow *page_rows(int page, int *n)
 {
     switch (page) {
     case PAGE_DISPLAY:
-        *n = (int)(sizeof k_display_rows / sizeof k_display_rows[0]);
-        return k_display_rows;
+        /* Android replaces the first row (window mode) with the last (screens). */
+        *n = (int)(sizeof k_display_rows / sizeof k_display_rows[0]) - 1;
+        return k_display_rows + eidos_settings_android();
     case PAGE_CONTROLS:
         *n = (int)(sizeof k_controls_rows / sizeof k_controls_rows[0]);
         return k_controls_rows;

@@ -48,7 +48,13 @@
 #define SCREEN_PIXELS (SCREEN_W * SCREEN_H)
 
 
+#ifdef __wasm__
+/* The mobile host returns 0 (absent), 1 (idle), or 2 (stylus down). */
+extern int EidosDisplayPoll(int *x, int *y, int mode);
+#endif
+
 struct EidosPlatform {
+    int dual;
     int console_open;
     SDL_Window   *window;
     SDL_Renderer *renderer;        /* NULL when the GPU presenter runs      */
@@ -1219,6 +1225,19 @@ int eidos_platform_touch_stick(const EidosPlatform *p, int *dx, int *dy)
 
 static void read_stylus(EidosPlatform *p)
 {
+#ifdef __wasm__
+    if (p->gl != NULL) {
+        int state = EidosDisplayPoll(&p->touch_x, &p->touch_y, eidos_settings_screen_mode());
+        if (state) {
+            p->dual = 1;
+            p->touch_down = state == 2 && !p->console_open;
+            return;
+        }
+        if (p->dual) {
+            p->dual = p->touch_down = 0;
+        }
+    }
+#endif
     float fx = 0.0f, fy = 0.0f;
     SDL_MouseButtonFlags buttons = eidos_embed_on() ? (SDL_MouseButtonFlags)eidos_embed_mouse(&fx, &fy)
                                                     : SDL_GetMouseState(&fx, &fy);
@@ -2119,7 +2138,7 @@ static void one_state(EidosPlatform *p, int ow, int oh)
 {
     /* The one-screen layout's state for this frame: the world's
      * rectangle for the DS screen's 2D layers, or off. */
-    if (p->layout == EIDOS_LAYOUT_ONE) {
+    if (!p->dual && p->layout == EIDOS_LAYOUT_ONE) {
         EidosWorldGeometry wg;
         SDL_Rect ds;
 
@@ -3452,7 +3471,7 @@ int eidos_platform_gpu3d(const EidosPlatform *p)
 
 int eidos_platform_presents_ui(const EidosPlatform *p)
 {
-    return p != NULL && p->gl != NULL;
+    return p != NULL && !p->dual && p->gl != NULL;
 }
 
 int eidos_platform_read3d_1x(EidosPlatform *p, const struct G3dSnapshot *snap,

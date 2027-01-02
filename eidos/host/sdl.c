@@ -846,6 +846,10 @@ u32 w2c_env_SDL_GL_DestroyContext(struct w2c_env *e, u32 c)
     u32 rc;
 
     (void)e;
+#ifdef SDL_PLATFORM_ANDROID
+    extern void second_display_release(void);
+    second_display_release();
+#endif
     rc = SDL_GL_DestroyContext((SDL_GLContext)handle_ptr(c));
     handle_drop(c);
     return rc;

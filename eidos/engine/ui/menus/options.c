@@ -60,6 +60,8 @@ static const OptRow k_display[] = {
       EIDOS_OPT_LAYOUT_ARRANGEMENT, OPT_CHOICE, 3, { "STACKED", "WIDE", "ONE" }, { 0, 1, 2 }, 0, 0, 0, 0, 0, 1 },
     { "SWAP SCREENS", "",
       EIDOS_OPT_LAYOUT_SWAP, OPT_CHOICE, 2, { "ON", "OFF", 0 }, { 1, 0, 0 }, 0, 0, 0, 0, 0, 0 },
+    { "SCREENS", "Auto uses a second touch screen.",
+      EIDOS_OPT_ANDROID_SCREENS, OPT_CHOICE, 3, { "AUTO", "SINGLE", "DUAL" }, { 0, 1, 2 }, 0, 0, 0, 0, 0, 1 },
 };
 
 /* (fast forward's control itself is bound in the title menu's Settings: this screen has no key capture) */
@@ -184,8 +186,9 @@ static const OptRow *page_rows(int page, int *n)
 {
     switch (page) {
     case PAGE_DISPLAY:
-        *n = (int)(sizeof k_display / sizeof k_display[0]);
-        return k_display;
+        /* Android replaces the first row (window mode) with the last (screens). */
+        *n = (int)(sizeof k_display / sizeof k_display[0]) - 1;
+        return k_display + eidos_settings_android();
     case PAGE_CONTROLS:
         *n = (int)(sizeof k_controls / sizeof k_controls[0]);
         return k_controls;

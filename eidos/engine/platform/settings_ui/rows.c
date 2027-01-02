@@ -199,7 +199,7 @@ void sui_build_rows(void)
     }
     switch (g_sui.tab) {
     case 0: {
-        sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_MODE, 0);
+        sui_add_row(ROW_OPTION, eidos_settings_android() ? EIDOS_OPT_ANDROID_SCREENS : EIDOS_OPT_DISPLAY_MODE, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_PIXEL_SCALE, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_RESOLUTION, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_OUTLINES, 0);

@@ -646,6 +646,12 @@ Up	Haut	Oben	Su	Arriba
 Down	Bas	Unten	Giù	Abajo
 Left	Gauche	Links	Sinistra	Izquierda
 Right	Droite	Rechts	Destra	Derecha
+Screens	Écrans	Bildschirme	Schermi	Pantallas
+Two	Deux	Zwei	Due	Dos
+Two screens	Deux écrans	Zwei Bildschirme	Due schermi	Dos pantallas
+SINGLE	UN	EINS	UNO	UNA
+DUAL	DEUX	ZWEI	DUE	DOS
+Auto uses a second touch screen.	Auto utilise un second écran tactile.	Auto nutzt einen zweiten Touchscreen.	Auto usa un secondo touch screen.	Auto usa una segunda pantalla táctil.
 Window mode	Mode fenêtre	Fenstermodus	Modalità finestra	Modo ventana
 Pixel scale	Échelle pixels	Pixel-Skalierung	Scala dei pixel	Escala de píxeles
 3D resolution	Résolution 3D	3D-Auflösung	Risoluzione 3D	Resolución 3D
