@@ -18,9 +18,9 @@ import cache
 if __name__ == "__main__" and sys.prefix == sys.base_prefix:
     sys.exit(subprocess.call([cache.python(), __file__, *sys.argv[1:]]))
 
-import bsdiff4.core
 from PIL import Image
 import generators
+import rom_leaks
 import rom_patch
 
 OUT = ROOT / "build-web/import"
@@ -59,22 +59,6 @@ def web_recipe(out, path=None):
         entries = json.loads(z.read("files.json"))
         for group in recipe["sources"]:
             (out/group).write_bytes(z.read(group))
-
-    # The worktree uses only the referenced overworld sheets of the HGSS library.
-    raw = ROOT/"extract/heartgold/raw"
-    sheets = sorted(name.removeprefix("mods/kanto/") for name in
-                    json.loads((ROOT/"extract/installed.json").read_bytes())
-                    if name.startswith("mods/kanto/hgss/overworld/"))
-    if sheets:
-        source = next(e for e in entries if e["path"] == "a/0/8/1")
-        recipe["sources"]["overworld"] = [source["id"]]
-        buffer = bytearray()
-        for name in sheets:
-            data = (ROOT/"extract/heartgold/kanto/mods/kanto"/name).read_bytes()
-            recipe["files"][name] = ["overworld", len(buffer), len(data), sha256(data).hexdigest()]
-            buffer.extend(data)
-        ctrl, diff, extra = bsdiff4.core.diff((raw/source["path"]).read_bytes(), bytes(buffer))
-        (out/"overworld").write_bytes(struct.pack("<II", len(ctrl), len(diff)) + ctrl + diff + extra)
     return recipe, entries
 
 
@@ -114,7 +98,9 @@ def build():
     names = ({"extract.wasm", "convert.wasm"} | set(recipe["sources"]) |
              {j["module"]+".wasm" for j in jobs} |
              {i[4:] for job in jobs for i in job["inputs"] if i.startswith("art/")})
-    recipe["resources"] = {name: sha256((OUT/name).read_bytes()).hexdigest() for name in sorted(names)}
+    published = {name: (OUT/name).read_bytes() for name in sorted(names)}
+    rom_leaks.check(published, recipe["sources"])
+    recipe["resources"] = {name: sha256(data).hexdigest() for name, data in published.items()}
     recipe["version"] = sha256(json.dumps(recipe, sort_keys=True).encode()).hexdigest()
     (OUT/"manifest.json").write_text(json.dumps(recipe, separators=(",", ":")))
 

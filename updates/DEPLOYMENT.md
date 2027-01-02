@@ -64,7 +64,7 @@ forced commands to the deploying user's authorized keys and places
 `inputs.zip` and `receive` under `~/.kanto-updates/`, outside the public directory.
 The archive contains compiler tables, launcher artwork, existing wiki sprites, installation metadata
 and conversion recipes. No ROM is uploaded. Re-run the installer after changes
-to the conversion recipes, source tables, Pokédex species, imported overworld sheets or local
+to the conversion recipes, source tables, Pokédex species or local
 artwork. The workflow rejects mismatching recipe fingerprints and input hashes.
 
 To stage a recipe before changing the release branch, keep the current flat

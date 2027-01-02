@@ -42,13 +42,19 @@ class TestSpriteLibrary(unittest.TestCase):
             self.assertEqual(png.size, {13: (384, 32), 108: (32, 32), 4096: (256, 32),
                                         4335: (384, 64)}[row["like"]])
 
-    def test_local_steven_matches_library(self):
+    def test_local_walkers_match_library(self):
         mod = RAW.parents[2] / "mods/kanto"
         table = (mod / "eidos/tables/overworld.txt").read_text()
         self.assertIn("0x3123 = hgss:59 like 0x0D", table.splitlines())
         self.assertEqual(self.index["overworld"]["59"]["like"], 13)
-        sheet = "hgss/overworld/59.png"
-        self.assertEqual((mod / sheet).read_bytes(), self.outputs[sheet])
+        # The generator writes the same indices and colours without compression.
+        for member in (59, 115, 116, 141, 187):
+            sheet = f"hgss/overworld/{member}.png"
+            local, library = (Image.open(BytesIO(data)) for data in ((mod / sheet).read_bytes(), self.outputs[sheet]))
+            self.assertEqual(local.size, library.size)
+            self.assertEqual(local.tobytes(), library.tobytes())
+            self.assertEqual(local.getpalette(), library.getpalette())
+            self.assertEqual(local.convert("RGBA").tobytes(), library.convert("RGBA").tobytes())
 
     def test_pwt_battle_portraits(self):
         import black2

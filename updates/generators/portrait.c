@@ -1,31 +1,13 @@
 // A trainer picture of HeartGold (a/0/5/8) as one member of Black's eight-member sets.
 // Inputs: the part (0 to 7), then the archive and the picture's member for parts 0, 1 and 7.
 // Parts 2 to 6 hold the cells and animations of a still pose. They are copied from another trainer.
-#include "input.h"
+#include "narc.h"
 
 enum { SIDE = 80, PIXELS = SIDE * SIDE / 2, TEXTURE = 256 * 128 / 2 };
-
-static u32 word(const u8 *p) {
-    u32 value;
-    memcpy(&value, p, 4);
-    return value;
-}
 
 static u8 *put(u8 *p, u32 value, int bytes) {
     memcpy(p, &value, bytes);
     return p + bytes;
-}
-
-static const u8 *member(const u8 *arc, u32 size, u32 id, u32 length) {
-    if (size < 28 || memcmp(arc, "NARC", 4) || id >= word(arc + 24)) return NULL;
-    u32 names = 16 + word(arc + 20);
-    if (size < 8 || names > size - 8 || names < 28 + 8 * (id + 1)) return NULL;
-    u32 skip = word(arc + names + 4);
-    if (skip > size - names - 8) return NULL;
-    u32 bank = names + skip + 8;
-    u32 start = word(arc + 28 + 8 * id), end = word(arc + 32 + 8 * id);
-    if (start > end || end > size - bank || end - start != length) return NULL;
-    return arc + bank + start;
 }
 
 // Objects of the cell in storage order: x, y, width and height in tiles of 8 x 8.

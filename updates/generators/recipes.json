@@ -13,6 +13,11 @@
     "limit": 12533,
     "sha256": "fb43f79a9577059b2a83d165db0da0ee79ed4756532bad446a15757faca8ac44"
   },
+  "overworld_59": {"module": "overworld", "inputs": ["u32/59", "raw/a/0/8/1"], "output": "hgss/overworld/59.png", "limit": 6317, "sha256": "4d18b7acbde5eaf134be2a0bd25398b53e49174f7a62e74d87f259c3a4fd925f"},
+  "overworld_115": {"module": "overworld", "inputs": ["u32/115", "raw/a/0/8/1"], "output": "hgss/overworld/115.png", "limit": 6317, "sha256": "745cd1323d5d1f649ecda5a008a192fc3a910e221016dd8aed02fc68d367f032"},
+  "overworld_116": {"module": "overworld", "inputs": ["u32/116", "raw/a/0/8/1"], "output": "hgss/overworld/116.png", "limit": 6317, "sha256": "be9fabc24d76e34bda9aa74960d915c7e94aa1a7c3c2f3d5aaceb6a6b8c4a631"},
+  "overworld_141": {"module": "overworld", "inputs": ["u32/141", "raw/a/0/8/1"], "output": "hgss/overworld/141.png", "limit": 6317, "sha256": "85375eecb70fdbb8fdc9778d54ea9e244e7bf15fb76c20106c1876784184b993"},
+  "overworld_187": {"module": "overworld", "inputs": ["u32/187", "raw/a/0/8/1"], "output": "hgss/overworld/187.png", "limit": 6317, "sha256": "41c1329af97353146be7263508f8a90597206552e6508b7ebaaaaf0b9934fb0b"},
   "followers": {
     "module": "followers",
     "inputs": ["black/data/a/0/4/9", "black/data/a/0/0/4"],
