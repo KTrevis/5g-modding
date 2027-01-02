@@ -2122,6 +2122,12 @@ foreach(t test_mod_surface test_mod_event test_mod_state test_mod_declare test_m
     add_test(NAME ${t} COMMAND ${t})
 endforeach()
 
+# Inject a local follower and sprite table without requiring a Lua campaign.
+target_sources(test_mod_avatar PRIVATE sdk/mp.c)
+target_compile_definitions(test_mod_avatar PRIVATE
+    bw_mod_follower_position=test_follower_position
+    bw_ow_follower=test_follower_sprite)
+
 # Isolate the restart test's backup-chip double from the real ARM7 chip.
 # Apple ld can pull that archive member to satisfy other weak references.
 target_sources(test_mod_restart PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/sdk/mod_restart.c)

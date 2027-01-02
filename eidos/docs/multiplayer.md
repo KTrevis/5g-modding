@@ -285,6 +285,10 @@ use multiplayer for now (SPEC section 17).
 - Each game sends its player's place to every other player
   (`pos <zone> <x> <y> <z> <dir> <mode> <sprite>`) when it changes, and
   every 2 seconds when it does not.
+- A visible follower adds `<species> <shiny> <x> <y> <z> <dir>` to the
+  position. Each receiver looks up the sprite in its own follower table.
+  A position without this suffix hides the follower. Older clients ignore
+  the suffix and show only the trainer.
 - Each game shows the players in its own zone as field avatars
   (sdk/mod_avatar.h): the hero or the heroine. Only a player who is
   connected now is shown; the roster of the host's game keeps players who

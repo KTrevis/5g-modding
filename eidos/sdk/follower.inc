@@ -25,7 +25,8 @@ extern void ov010_FLDMMDL_SetDrawOffset(struct Mmdl *, const struct BwPortVecFx3
 #define HOP_HEIGHT 0xC000       /* HeartGold's */
 
 static struct {
-    u32 handle, code;
+    u32 handle, code, species;
+    int shiny;
     s16 x, z;
     /* The cells the player left. hop: only a jump leads there. */
     struct { s16 x, z; u8 dir, hop; } trail[3];
@@ -59,7 +60,22 @@ static u32 leader_code(void)
         state->party_get(mon, BW_MON_FIELD_IS_EGG, &egg) || egg ||
         state->party_get(mon, BW_MON_FIELD_PERSONALITY, &pid) ||
         state->party_get(mon, BW_MON_FIELD_OT_ID, &ot)) return 0;
-    return bw_ow_follower(species, POKE_TOOL_IsShinyOtIdPersonality && POKE_TOOL_IsShinyOtIdPersonality(ot, pid));
+    follower.species = species;
+    follower.shiny = POKE_TOOL_IsShinyOtIdPersonality && POKE_TOOL_IsShinyOtIdPersonality(ot, pid);
+    return bw_ow_follower(species, follower.shiny);
+}
+
+/* Share the visible follower's destination, including its actual trail gap. */
+u32 bw_mod_follower_position(int *shiny, s16 *x, s16 *y, s16 *z, u8 *dir)
+{
+    BwModAvatar *a = avatar_of(follower.handle);
+    if (!a || !a->linked || !avatar_record(a)) return 0;
+    *shiny = follower.shiny;
+    *x = a->target_x;
+    *y = a->cell_y;
+    *z = a->target_z;
+    *dir = a->dir;
+    return follower.species;
 }
 
 static void follower_clear(void)

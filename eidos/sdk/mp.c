@@ -2648,14 +2648,25 @@ static void host_on_events(u32 peer, const u8 *buf, u32 size)
  * change, a battle or a menu that leaves the field empties the game's
  * entity pool, so the avatars are made again when the field comes back.
  */
+typedef struct {
+    u32 avatar, code;
+} BwMpFigure;
+
+typedef struct {
+    u32 species;
+    int shiny;
+    s16 x, y, z;
+    u8 dir;
+} BwMpFollower;
+
 typedef struct BwMpPos {
     int  have;
     u16  zone;
     s16  x, y, z;
     u8   dir, mode;
     u16  sprite;
-    u32  avatar;                /* 0: not shown here */
-    u32  code;                  /* the object code the avatar was made with */
+    BwMpFigure trainer, companion;
+    BwMpFollower follower;
 } BwMpPos;
 
 /* engine/avatar/avatar.h: the object code that shows a look (weak: the
@@ -2684,6 +2695,7 @@ static struct {
     s16   x, y, z;
     u8    dir, mode;
     u16   sprite;
+    BwMpFollower follower;
     u64   sent_ms;
     int   changed;              /* moved since the place last went out */
     void *field;                /* the field map the avatars were made in */
@@ -2732,7 +2744,8 @@ extern u32   FIELD_PLAYER_GetStepKind(void *player) BW_MP_WEAK;
 extern u32  bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir) BW_MP_WEAK;
 extern void bw_mod_avatar_move(u32 avatar, s16 x, s16 y, s16 z, u8 dir, u8 mode) BW_MP_WEAK;
 extern void bw_mod_avatar_delete(u32 avatar) BW_MP_WEAK;
-extern void bw_mod_avatar_reset(void) BW_MP_WEAK;
+extern u32 bw_mod_follower_position(int *, s16 *, s16 *, s16 *, u8 *) BW_MP_WEAK;
+extern u32 bw_ow_follower(u32, int) BW_MP_WEAK;
 extern u32  bw_mod_avatar_sweep(void) BW_MP_WEAK;
 extern int  bw_mod_avatar_pos(u32 avatar, s16 *x, s16 *y, s16 *z) BW_MP_WEAK;
 extern void bw_mod_avatar_set_game_data(void *game_data) BW_MP_WEAK;
@@ -2759,17 +2772,22 @@ static s16 cell_of(s32 v)
     return (s16)((v >> 4) / 4096);
 }
 
-/* The avatars go; the places stay, so they are shown again. */
+static void hide_figure(BwMpFigure *figure)
+{
+    if (figure->avatar && bw_mod_avatar_delete) bw_mod_avatar_delete(figure->avatar);
+    figure->avatar = 0;
+}
+
+static void pos_hide(BwMpPos *p)
+{
+    hide_figure(&p->trainer);
+    hide_figure(&p->companion);
+}
+
+/* The pool also holds local actors and the local follower. */
 static void pos_hide_all(void)
 {
-    u32 i;
-
-    for (i = 0; i < BW_MP_PLAYERS_MAX; i++) {
-        g_pos[i].avatar = 0;
-    }
-    if (bw_mod_avatar_reset != NULL) {
-        bw_mod_avatar_reset();
-    }
+    for (u32 i = 0; i < BW_MP_PLAYERS_MAX; i++) pos_hide(&g_pos[i]);
 }
 
 /* A player is gone: its avatar goes with it. */
@@ -2781,9 +2799,7 @@ static void pos_forget(u32 peer)
         return;
     }
     p = &g_pos[peer - 1];
-    if (p->avatar != 0 && bw_mod_avatar_delete != NULL) {
-        bw_mod_avatar_delete(p->avatar);
-    }
+    pos_hide(p);
     memset(p, 0, sizeof(*p));
 }
 
@@ -2797,7 +2813,7 @@ static void pos_clear(void)
     memset(&g_me, 0, sizeof(g_me));
 }
 
-/* Another player's place: "pos <zone> <x> <y> <z> <dir> <mode> <sprite>". */
+/* Legacy packets end at sprite. Optional suffix: species shiny x y z dir. */
 static void on_pos(u32 peer, const char *msg, u32 size)
 {
     char text[96];
@@ -2809,15 +2825,18 @@ static void on_pos(u32 peer, const char *msg, u32 size)
         return;
     }
     copy_n(text, sizeof(text), msg, size);
-    if (sscanf(text + 4, "%u %d %d %d %u %u %u", &zone, &x, &y, &z, &dir,
-               &mode, &sprite) != 7) {
-        return;
-    }
+    unsigned species, shiny, facing;
+    int fx, fy, fz;
+    int fields = sscanf(text + 4, "%u %d %d %d %u %u %u %u %u %d %d %d %u",
+                        &zone, &x, &y, &z, &dir, &mode, &sprite,
+                        &species, &shiny, &fx, &fy, &fz, &facing);
+    if (fields < 7) return;
     p = &g_pos[peer - 1];
-    if (p->have && p->zone != zone && p->avatar != 0 &&
-        bw_mod_avatar_delete != NULL) {
-        bw_mod_avatar_delete(p->avatar);     /* it left this zone */
-        p->avatar = 0;
+    if (p->have && p->zone != zone) pos_hide(p);
+    p->follower = (BwMpFollower){0};
+    if (fields == 13 && species > 0 && species <= 649 && shiny <= 1 && facing < 4 &&
+        fx >= 0 && fx <= 32767 && fz >= 0 && fz <= 32767 && fy >= -32768 && fy <= 32767) {
+        p->follower = (BwMpFollower){species, (int)shiny, (s16)fx, (s16)fy, (s16)fz, (u8)facing};
     }
     p->have = 1;
     p->zone = (u16)zone;
@@ -2886,6 +2905,20 @@ static int pos_visible(u32 peer)
     return peer != g_net->self_peer();
 }
 
+static void show_figure(BwMpFigure *figure, u32 code, s16 x, s16 y, s16 z, u8 dir, u8 mode, int quiet)
+{
+    s16 ax, ay, az;
+    if (figure->avatar && bw_mod_avatar_pos && bw_mod_avatar_pos(figure->avatar, &ax, &ay, &az))
+        figure->avatar = 0;
+    if (figure->code != code) hide_figure(figure);
+    if (!figure->avatar && quiet && bw_mod_avatar_create) {
+        figure->code = code;
+        figure->avatar = bw_mod_avatar_create(code, x, z, dir);
+    }
+    if (figure->avatar && bw_mod_avatar_move)
+        bw_mod_avatar_move(figure->avatar, x, y, z, dir, mode);
+}
+
 /*
  * The other players' avatars, once a frame.  `quiet` is 1 when the field
  * runs and no field event does: only then is an avatar made (the entity
@@ -2899,33 +2932,16 @@ static void pos_show_others(int quiet)
     for (i = 0; i < BW_MP_PLAYERS_MAX; i++) {
         BwMpPos *p = &g_pos[i];
 
-        if (p->avatar != 0 && bw_mod_avatar_pos != NULL) {
-            s16 ax, ay, az;
-
-            if (bw_mod_avatar_pos(p->avatar, &ax, &ay, &az) != 0) {
-                p->avatar = 0;      /* the game emptied the pool under it */
-            }
-        }
-        if (!p->have || !pos_visible((u32)(i + 1u)) || p->zone != g_me.zone || link_room(g_me.zone)) {
-            if (p->avatar != 0 && bw_mod_avatar_delete != NULL) {
-                bw_mod_avatar_delete(p->avatar);
-            }
-            p->avatar = 0;
+        if (!p->have || !pos_visible(i + 1u) || p->zone != g_me.zone || link_room(g_me.zone)) {
+            pos_hide(p);
             continue;
         }
-        /* a look changed: the figure is made again with its code */
-        if (p->avatar != 0 && p->code != pos_code(i, p->sprite) && bw_mod_avatar_delete != NULL) {
-            bw_mod_avatar_delete(p->avatar);
-            p->avatar = 0;
-        }
-        if (p->avatar == 0 && quiet && bw_mod_avatar_create != NULL) {
-            p->code = pos_code(i, p->sprite);
-            p->avatar = bw_mod_avatar_create(p->code, p->x, p->z, p->dir);
-            fprintf(stderr, "eidos: multiplayer: player %u shown here (avatar %u)\n", (unsigned)(i + 1), (unsigned)p->avatar);
-        }
-        if (p->avatar != 0 && bw_mod_avatar_move != NULL) {
-            bw_mod_avatar_move(p->avatar, p->x, p->y, p->z, p->dir, p->mode);
-        }
+        show_figure(&p->trainer, pos_code(i, p->sprite), p->x, p->y, p->z, p->dir, p->mode, quiet);
+        BwMpFollower *f = &p->follower;
+        u32 code = p->trainer.avatar && f->species && p->mode < 2 && bw_ow_follower
+                   ? bw_ow_follower(f->species, f->shiny) : 0;
+        if (code) show_figure(&p->companion, code, f->x, f->y, f->z, f->dir, p->mode, quiet);
+        else hide_figure(&p->companion);
     }
 }
 
@@ -2969,6 +2985,15 @@ static void pos_frame(void)
     if (g_me.have && zone != g_me.zone) {
         pos_hide_all();              /* another zone: other people */
     }
+    BwMpFollower f = {0};
+    if (g_me.mode < 2 && bw_mod_follower_position)
+        f.species = bw_mod_follower_position(&f.shiny, &f.x, &f.y, &f.z, &f.dir);
+    if (f.species != g_me.follower.species || f.shiny != g_me.follower.shiny ||
+        f.x != g_me.follower.x || f.y != g_me.follower.y || f.z != g_me.follower.z ||
+        f.dir != g_me.follower.dir) {
+        g_me.follower = f;
+        g_me.changed = 1;
+    }
     if (!g_me.have || zone != g_me.zone || x != g_me.x || y != g_me.y ||
         z != g_me.z || dir != g_me.dir || mode != g_me.mode) {
         g_me.changed = 1;
@@ -2983,6 +3008,10 @@ static void pos_frame(void)
                      (unsigned)g_me.zone, g_me.x, g_me.y, g_me.z,
                      (unsigned)g_me.dir, (unsigned)g_me.mode,
                      (unsigned)g_me.sprite);
+        if (f.species) {
+            n += snprintf(msg + n, sizeof(msg) - n, " %u %d %d %d %d %u",
+                          (unsigned)f.species, f.shiny, f.x, f.y, f.z, (unsigned)f.dir);
+        }
         (void)g_net->send(0, msg, (u32)n);
         g_sent_bytes.pos += (u32)n;
         g_me.sent_ms = g_mp.now_ms;
