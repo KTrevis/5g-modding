@@ -15,6 +15,18 @@ RELEASE = dict(id=33, tag_name="v1.2.3", draft=False, prerelease=False,
 
 
 class Announcement(unittest.TestCase):
+    def test_skip_discord_at_publication_or_during_build(self):
+        quiet = dict(RELEASE, body="Fixes\n\n<!-- [skip_discord] -->")
+        normal = dict(RELEASE, body=None)
+        for event, latest in ((quiet, normal), (normal, quiet), (quiet, quiet)):
+            with self.subTest(event=event, latest=latest):
+                api = unittest.mock.Mock(return_value=latest)
+                send = unittest.mock.Mock()
+                with patch.dict(announce.__globals__, api=api, discord=send):
+                    announce(event, "sha", "")
+                api.assert_called_once_with("releases/latest")
+                send.assert_not_called()
+
     def test_long_changelog(self):
         body = "## Changes\n" + "- 🎉 New feature\n" * 250 + "🍬" * 2300
         parts = list(messages(dict(RELEASE, body=body + "\n[force_full_rebuild]")))
