@@ -75,5 +75,8 @@ void ui_townmap_draw(EidosUiCtx *c, const UiTownMapPage *m, int x, int y, int do
                      y + dots_of(k->y, m->view_y, m->zoom, dots) + k->oy * dots, k->im, dots);
         }
     }
+    if (m->over != NULL) {
+        m->over(c, m, (EidosUiRect){ x, y, UI_TOWNMAP_W * dots, UI_TOWNMAP_H * dots });
+    }
     ui_pop(c, 0, 0, &saved);
 }

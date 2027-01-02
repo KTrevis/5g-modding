@@ -86,6 +86,7 @@ static void townmap(EidosUiCtx *c, UiTownMapPage *m)
 {
     const int foot = bw_foot(c, &m->in), line = foot - MAP_BAND, left = m->in.safe_l;
     const EidosUiRect box = { 0, 0, m->in.w, line };
+    const int down = m->region != NULL ? 30 : 0;        /* the region's row, over the words */
     int i, y, px, py;
 
     plasma_page_ground(c, MAP_HUE, m->in.w, foot);
@@ -123,6 +124,11 @@ static void townmap(EidosUiCtx *c, UiTownMapPage *m)
         rx_slab(c, y, 1, x * FP, x * FP, (x + 3) * FP, (x + 3) * FP, 0, 1, 0, 0, 0xFFFFFFu, 0xFFFFFFu, 255);
     }
     bw_text(c, left + 14, 8, m->pick ? m->prompt : m->top.title, 0xFFFFFFu, PAPER_SHADOW);
+    if (m->region != NULL) {
+        rx_slab(c, 36, 24, 0, 0, (wall(left, 36) - 6) * FP, (wall(left, 60) - 6) * FP, 0, 24, 0, 0, 0, 0, 110);
+        bw_turner(c, left + 14, 36, wall(left, 60) - left - 32, 24, m->region, 0xFFFFFFu, PAPER_SHADOW, &m->region_before,
+                  &m->region_after);
+    }
     if (m->there) {
         char words[400];
         int n = 0, rows;
@@ -131,8 +137,8 @@ static void townmap(EidosUiCtx *c, UiTownMapPage *m)
         for (i = 0; i < m->n_line && n < (int)sizeof words; i++) {
             n += snprintf(words + n, sizeof words - (size_t)n, "%s%s", i > 0 ? " " : "", m->line[i]);
         }
-        rows = ui_text_wrapped(c, left + 14, 44, 130, 18, 6, words, R(0xE8F0F8u), (s32)R(PAPER_SHADOW), UI_FONT_LARGE);
-        y = rows <= 3 ? 112 : 58 + 18 * rows;
+        rows = ui_text_wrapped(c, left + 14, 44 + down, 130, 18, 6, words, R(0xE8F0F8u), (s32)R(PAPER_SHADOW), UI_FONT_LARGE);
+        y = down + (rows <= 3 ? 112 : 58 + 18 * rows);
         for (i = 0; i < m->n_fact; i++, y += 26) {
             rx_slab(c, y, 24, 0, 0, (wall(left, y) - 6) * FP, (wall(left, y + 24) - 6) * FP, 0, 24, 0, 0, 0, 0, 110);
             bw_text_in(c, left + 14, y + ui_text_y(24, UI_FONT_LARGE), wall(left, y + 24) - left - 26, m->fact[i], 0xFFFFFFu,

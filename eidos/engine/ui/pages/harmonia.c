@@ -157,6 +157,10 @@ static void townmap(EidosUiCtx *c, UiTownMapPage *m)
         bw_text_in(c, x0 + 28, 15, 150, m->there ? m->name : m->prompt, 0x484850u, 0xC8C8D0, 0);
         bw_box(c, x0 + 15, 19, 6, 8, 0x20C060u, 255);
     }
+    if (m->region != NULL) {
+        harmonia_white_window(c, x0 + 192, 10, 160, 26);
+        bw_turner(c, x0 + 204, 10, 136, 26, m->region, 0x484850u, 0xC8C8D0, &m->region_before, &m->region_after);
+    }
     /* the DS's upper screen beside it: the place in words */
     bw_box(c, x0 - 4, 0, 4, foot, 0x202428u, 255);
     bw_box(c, x0 - 1, 0, 1, foot, 0x88E8F0u, 255);

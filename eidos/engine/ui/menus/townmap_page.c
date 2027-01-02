@@ -7,6 +7,7 @@
 
 #include "menus.h"
 #include "../theme_pages.h"
+#include "../regions.h"
 #include "townmap_page.h"
 
 /* TownMapWork (src/game/ov072/townmap_types.h) */
@@ -14,6 +15,7 @@
 #define TM_CURSOR_X 0x40u
 #define TM_CURSOR_Y 0x42u
 #define TM_TOWNS    0x58u       /* TownMapMap: its places, how many, the player's mark and the place it is on */
+#define TM_REGIONAL 0x54u       /* TownMapMap pad04: patch_ov072_region.c tags a mod region's table */
 #define TM_COUNT    0x5Cu
 #define TM_MARKER   0x70u
 #define TM_AT_TOWN  0x74u
@@ -81,6 +83,12 @@ static void add_mark(UiTownMapPage *m, void *actor, const u8 *town, int col, int
     m->n_mark++;
 }
 
+/* The roaming Pokemon, on a mod region's map. */
+static void draw_roamers(EidosUiCtx *c, const UiTownMapPage *m, EidosUiRect area)
+{
+    ui_region_roamers(c, ui_region_page(), area, m->scale, m->scroll_x, m->scroll_y);
+}
+
 /* The map as it shows now. */
 static void read_map(UiTownMapPage *m, const u8 *w)
 {
@@ -88,7 +96,12 @@ static void read_map(UiTownMapPage *m, const u8 *w)
     const s32 scale = (s32)rd32(w, TM_SCALE);
     int i, n = (int)rd32(w, TM_COUNT);
 
-    m->picture = ui_town_map();
+    /* the places come from the region's table: so must the picture under them */
+    m->picture = rd32(w, TM_REGIONAL) != 0u ? ui_region_map() : ui_town_map();
+    m->over = rd32(w, TM_REGIONAL) != 0u && m->picture != NULL ? draw_roamers : NULL;
+    m->scale = (int)scale;
+    m->scroll_x = rds32(w, TM_POS_X);
+    m->scroll_y = rds32(w, TM_POS_Y);
     m->zoom = ui_clamp((int)(scale / 16), 256, 512);
     m->zoomed = rd32(w, TM_ZOOMED) != 0u;
     /* the game turns its map about the screen's middle (128, 96), then scrolls it */
@@ -105,7 +118,9 @@ static void read_map(UiTownMapPage *m, const u8 *w)
 
 const char *townmap_region(void)
 {
-    return "";
+    const BwMapRegion *region = ui_region_page();
+
+    return region != NULL ? region->label : "";
 }
 
 void townmap_place_name(u32 zone, char *out, int max)
@@ -213,6 +228,11 @@ void townmap_page(EidosUiCtx *c, const EidosUiFrame *in, const u8 *work)
     m.cursor_x = (int)(s16)rd16(work, TM_CURSOR_X);
     m.cursor_y = (int)(s16)rd16(work, TM_CURSOR_Y);
 
+    /* the game's L and R turn to another region (patch_ov072_pages.c), not in its mode 2 */
+    m.region = args != NULL && rd32(args, 0) != 2u ? ui_region_label(m.pick) : NULL;
+    memset(&m.region_before, 0, sizeof m.region_before);
+    memset(&m.region_after, 0, sizeof m.region_after);
+
     m.fly.label = ui_tr("FLY");
     m.fly.shown = m.pick;
     m.fly.off = !m.can_fly;
@@ -242,6 +262,10 @@ void townmap_page(EidosUiCtx *c, const EidosUiFrame *in, const u8 *work)
         eidos_ui_tap(ZOOM_TAP, 3);
     } else if (ui_spot_hit(&m.back.spot) & EIDOS_UI_CLICK) {
         eidos_ui_tap(BACK_TAP, 3);
+    } else if (ui_spot_hit(&m.region_before) & EIDOS_UI_CLICK) {
+        eidos_ui_press(BW_KEY_L, 2);
+    } else if (ui_spot_hit(&m.region_after) & EIDOS_UI_CLICK) {
+        eidos_ui_press(BW_KEY_R, 2);
     } else if (hint < 0) {
         touch_map(&m);
     }
