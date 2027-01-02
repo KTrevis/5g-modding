@@ -275,6 +275,13 @@ and the interrupted PC when available. They do not unwind a damaged stack
 or replace an existing signal handler. OS and driver frames, optimized-away
 calls, source lines in link maps and full native freeze stacks are unavailable.
 
+Linux SIGBUS reports split the fault kind by kernel signal code. The suffix
+identifies alignment (`adraln`), address (`adrerr`), object (`objerr`), machine
+check (`mce`), explicitly sent (`sent`) or unclassified (`other`) signals.
+For example, accessing a mapped page beyond EOF can produce `fault-07-adrerr`.
+That label alone cannot identify the mapping or establish a storage failure.
+The collector omits the fault address and sender identity.
+
 ### Offline verification
 
 Run from the repository root with the usual local assets and disposable save.

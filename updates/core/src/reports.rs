@@ -754,6 +754,12 @@ mod tests {
                 b.split(|c| *c == 10).nth(2).unwrap(),
             )?)
         };
+        for kind in ["fault-07", "fault-07-adrerr", "fault-07-sent"] {
+            let raw = format!("K1\n{YES}\n1\nab01\nLinux\n{kind}\n42 1 2 3 parcel\n\n\n");
+            let event = parse(&raw)?;
+            assert_eq!(event["fingerprint"], json!(["kanto", kind, "-"]));
+            assert_eq!(event["extra"]["trace"], "");
+        }
         let a = parse(SAMPLE)?;
         assert_eq!(
             a["fingerprint"],

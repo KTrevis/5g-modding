@@ -26,13 +26,14 @@ static int count;
 
 #if defined(__APPLE__) || defined(__linux__)
 #include <signal.h>
+#include "report_signal.h"
 #include <fcntl.h>
 #include <unistd.h>
 #include <dlfcn.h>
 #include <sys/ucontext.h>
 
 /* Do not allocate, lock, unwind or enter SDL when the signal interrupts libc.
- * Publish the last complete header and append only the interrupted PC. */
+ * Publish the last complete header and append a fixed signal label and the relative PC. */
 static struct {
     char text[2560];
     int length, digits;
@@ -57,7 +58,6 @@ static void prepare_fault(void)
 
 static void fatal(int sig, siginfo_t *info, void *context)
 {
-    (void)info;
     int i = active - 1;
     if (i < 0) goto done;
     ucontext_t *uc = context;
@@ -71,13 +71,11 @@ static void fatal(int sig, siginfo_t *info, void *context)
 #elif defined(__x86_64__)
     pc = uc->uc_mcontext.gregs[REG_RIP];
 #endif
-    char record[2608];
-    int n = snapshot[i].length;
-    if (n <= 0 || n >= (int)sizeof snapshot[i].text) goto done;
-    for (int j = 0; j < n; j++)
-        record[j] = snapshot[i].text[j];
-    record[snapshot[i].digits] = '0' + sig / 10;
-    record[snapshot[i].digits + 1] = '0' + sig % 10;
+    char record[sizeof snapshot[0].text + 32]; /* suffix, relative PC and two newlines */
+    int length = snapshot[i].length, digits = snapshot[i].digits;
+    if (length <= 0 || length >= (int)sizeof snapshot[i].text || digits < 0 || digits > length - 2)
+        goto done;
+    int n = report_signal_header(record, snapshot[i].text, length, digits, sig, info);
     if (pc >= image_base && pc - image_base < 0x10000000) {
         pc -= image_base;
         record[n++] = '0';
