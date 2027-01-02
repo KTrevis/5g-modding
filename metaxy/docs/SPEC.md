@@ -15,11 +15,9 @@ metaxy makes, keeps on disk and routes (protocol `k5-net/1`), approved on
 - A player's game connects out to the relay. Nobody opens a port.
 - The host opens a session and gets a short code. Other players join with
   the code.
-- The relay forwards messages between the players of one session. With
-  the dashboard enabled it reads broadcast `pos` messages under `eidos:port`
-  in hosted sessions. Only the zone is kept, until disconnect.
-- The public `/stats/lobbies` endpoint lists active sessions, display names
-  and last reported zones. Its numeric identifiers cannot be used to join.
+- The relay forwards messages between the players of one session. It does
+  not read them, keep them, or know what game data they carry.
+- It holds no game code and no game data.
 
 It does not: run game logic, store saves or sessions, match players with
 strangers, keep accounts, or keep message contents. It keeps nothing on
@@ -308,7 +306,7 @@ word keeps working.
 
 # Part B: the multiplayer design (the game's side)
 
-Every multiplayer decision is made by the host's
+The relay only forwards. Every multiplayer decision is made by the host's
 game, as in a Minecraft world opened to LAN. eidos implements this part;
 the messages between the games are `D` frames under a key the port
 reserves, documented by eidos.

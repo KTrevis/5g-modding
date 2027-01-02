@@ -121,7 +121,6 @@
 ---@field personality integer Read only.
 ---@field shiny_mode integer Writable.
 ---@field shiny_odds integer Writable.
----@field ability integer Writable.
 
 ---The player gets a Pokemon (a catch, a gift, a static encounter, an egg, a trade), when it is stored.
 ---@class EidosMonReceive
@@ -911,9 +910,6 @@ Mod.Game = {
     BC_SIDE = 2,
     BC_ABILITY = 4,
     BC_ITEM = 5,
-    BC_MON = 6,
-    BC_WEATHER = 7,
-    BC_TERRAIN_UP = 8,
     BC_PRIORITY = 17,
     BC_SPEED = 19,
     BC_ACCURACY = 52,
@@ -1046,27 +1042,6 @@ Mod.Game = {
     MON_FIELD_PP2 = 59,
     MON_FIELD_PP3 = 60,
     MON_FIELD_PP4 = 61,
-    MON_FIELD_MAX_PP1 = 66,
-    MON_FIELD_MAX_PP2 = 67,
-    MON_FIELD_MAX_PP3 = 68,
-    MON_FIELD_MAX_PP4 = 69,
-    MON_FIELD_IV_HP = 70,
-    MON_FIELD_IV_ATK = 71,
-    MON_FIELD_IV_DEF = 72,
-    MON_FIELD_IV_SPEED = 73,
-    MON_FIELD_IV_SPATK = 74,
-    MON_FIELD_IV_SPDEF = 75,
-    MON_FIELD_EV_HP = 13,
-    MON_FIELD_EV_ATK = 14,
-    MON_FIELD_EV_DEF = 15,
-    MON_FIELD_EV_SPEED = 16,
-    MON_FIELD_EV_SPATK = 17,
-    MON_FIELD_EV_SPDEF = 18,
-    MON_FIELD_WEIGHT = 266,
-    MON_FIELD_TURNS_OUT = 267,
-    MON_FIELD_LAST_MOVE = 268,
-    MON_FIELD_MOVE_STREAK = 269,
-    MON_FIELD_HITS_TAKEN = 270,
     MOVE_FIELD_RANK_COUNT = 256,
     MOVE_FIELD_RANK_TYPE1 = 257,
     MOVE_FIELD_RANK_TYPE2 = 258,
@@ -1302,27 +1277,6 @@ function Mod.Game.TicksMs() end
 ---@field pp2 integer?
 ---@field pp3 integer?
 ---@field pp4 integer?
----@field maxPp1 integer?
----@field maxPp2 integer?
----@field maxPp3 integer?
----@field maxPp4 integer?
----@field ivHp integer?
----@field ivAtk integer?
----@field ivDef integer?
----@field ivSpeed integer?
----@field ivSpatk integer?
----@field ivSpdef integer?
----@field evHp integer?
----@field evAtk integer?
----@field evDef integer?
----@field evSpeed integer?
----@field evSpatk integer?
----@field evSpdef integer?
----@field weight integer?
----@field turnsOut integer?
----@field lastMove integer?
----@field moveStreak integer?
----@field hitsTaken integer?
 ---@field ppUp1 integer? PP Ups applied (0..3). Writable on party and boxed Pokémon only.
 ---@field ppUp2 integer? PP Ups applied (0..3). Writable on party and boxed Pokémon only.
 ---@field ppUp3 integer? PP Ups applied (0..3). Writable on party and boxed Pokémon only.

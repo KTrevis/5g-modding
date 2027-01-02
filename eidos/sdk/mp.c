@@ -20,7 +20,7 @@
  * A joiner's drop during the game gives the others BW_MP_GRACE_MS; the host
  * then pauses every game until it starts again.  The host's drop holds every
  * joiner's game for BW_MP_HOST_WAIT_MS while the host joins again.  A game
- * that loses the relay joins the same code again, soon and then every BW_MP_REJOIN_EVERY_MS
+ * that loses the relay joins the same code again every BW_MP_REJOIN_EVERY_MS
  * (its token is kept per code, so it is the same peer).
  */
 
@@ -64,7 +64,6 @@
 #include "plat_save.h"
 #include "plat_thread.h"
 #include "save.h"
-#include "save_backup.h"
 #include "save_slots.h"
 #include "save_tidy.h"
 
@@ -170,8 +169,6 @@ static struct {
     u64        grace_until;
     u64        host_gone_until;
     u64        next_rejoin;
-    u64        lost_ms;                 /* when the relay was lost */
-    BwMpState  lost_in;                 /* and what the game did then */
     char       blocker[256];
     char       wait[200];
     char       reason[96];
@@ -1057,14 +1054,14 @@ static u64 g_store_again[BW_MP_PLAYERS_MAX];    /* by peer - 1; 0: nothing owed 
 static u64 g_send_again[BW_MP_PLAYERS_MAX];
 
 /* The host keeps a joiner's save.  The new one is written whole beside the
- * old one first; only then the old one goes to backups/ (sdk/save_backup.h;
- * up to eidos 0.3.1 it went to .1, and the third one back was lost).  0 when
- * it is kept, -1 when it is not (a full disk): then the files are as they
- * were. */
+ * old ones first; only then the old one goes to .1 (and .1 to .2, .2 to
+ * .3).  0 when it is kept, -1 when it is not (a full disk): then the files
+ * are as they were. */
 static int host_store(const BwMpPlayer *p, const u8 *buf, u32 size)
 {
-    char path[512], fresh[520];
+    char path[512], fresh[520], a[520], b[520];
     char name[48];
+    int i;
 
     if (p->fp[0] == '\0') {
         return -1;
@@ -1080,7 +1077,16 @@ static int host_store(const BwMpPlayer *p, const u8 *buf, u32 size)
         (void)remove(fresh);
         return -1;
     }
-    (void)bw_save_backup_now(path);
+    for (i = 3; i > 0; i--) {
+        snprintf(a, sizeof(a), "%s.%d", path, i);
+        if (i == 1) {
+            snprintf(b, sizeof(b), "%s", path);
+        } else {
+            snprintf(b, sizeof(b), "%s.%d", path, i - 1);
+        }
+        (void)remove(a);
+        (void)rename(b, a);
+    }
     if (bw_plat_replace_file(fresh, path) != 0) {
         /* (`fresh` stays: host_load finds it while `path` is missing) */
         fprintf(stderr, "eidos: multiplayer: %s's save could not be put in place\n",
@@ -1105,12 +1111,11 @@ static int host_store(const BwMpPlayer *p, const u8 *buf, u32 size)
 /* The save the host has for a joiner (malloc): 1, 0 when it has none, -1
  * when one is there and cannot be read now (another program holds it).
  * With the save itself missing (a stop in the middle of host_store, a disk
- * that was full under an older version), the newest copy beside it or its
- * newest backup. */
+ * that was full under an older version), the newest copy beside it. */
 static int host_load(const BwMpPlayer *p, u8 **buf, u32 *size)
 {
-    static const char *const k_end[] = { "", ".new", "*", ".1", ".2", ".3" };      /* *: the newest backup */
-    char path[512], file[700], name[48];
+    static const char *const k_end[] = { "", ".new", ".1", ".2", ".3" };
+    char path[512], file[520], name[48];
     int i;
 
     *buf = NULL;
@@ -1125,11 +1130,7 @@ static int host_load(const BwMpPlayer *p, u8 **buf, u32 *size)
     for (i = 0; i < (int)(sizeof(k_end) / sizeof(k_end[0])); i++) {
         struct stat st;
 
-        if (k_end[i][0] != '*') {
-            snprintf(file, sizeof(file), "%s%s", path, k_end[i]);
-        } else if (bw_save_backup_newest(path, file, sizeof(file)) != 0) {
-            continue;
-        }
+        snprintf(file, sizeof(file), "%s%s", path, k_end[i]);
         if (bw_plat_path_kind(file) != BW_PATH_FILE) {
             continue;
         }
@@ -1388,7 +1389,6 @@ static void joiner_install(const u8 *buf, u32 size)
     }
     fprintf(stderr, "eidos: multiplayer: the host sent %s\n",
             size > 0 ? "this player's save" : "no save: a new game");
-    (void)bw_save_backup_now(path);     /* (this player's copy of the game) */
     if (size == 0) {
         if (bw_plat_path_kind(path) != BW_PATH_NONE &&
             (bw_plat_path_kind(path) != BW_PATH_FILE || remove(path) != 0)) {
@@ -3321,14 +3321,13 @@ void bw_mp_on_net(u32 peer, int kind, const void *buf, u32 size)
 
         copy_n(why, sizeof(why), (const char *)buf, size);
         /* Metaxy sends "shutdown" with an optional space and explanation. */
-        if (strcmp(why, "lost") == 0 || strcmp(why, "shutdown") == 0 ||
-            strncmp(why, "shutdown ", 9) == 0) {
-            if (g_mp.state != BW_MP_LOBBY) save_on_drop();
+        if (g_mp.state != BW_MP_LOBBY &&
+            (strcmp(why, "lost") == 0 || strcmp(why, "shutdown") == 0 ||
+             strncmp(why, "shutdown ", 9) == 0)) {
+            save_on_drop();
             /* the relay is gone for this game: join the same code again */
-            g_mp.lost_in = g_mp.state;
-            g_mp.lost_ms = g_mp.now_ms;
             g_mp.state = BW_MP_RECONNECTING;
-            g_mp.next_rejoin = g_mp.now_ms + BW_MP_REJOIN_FIRST_MS;
+            g_mp.next_rejoin = g_mp.now_ms + BW_MP_REJOIN_EVERY_MS;
             g_mp.host_gone_until = g_mp.now_ms + BW_MP_HOST_WAIT_MS;
             return;
         }
@@ -4158,7 +4157,7 @@ void bw_mp_frame_at(u64 t)
             g_mp.state = BW_MP_ENDED;
             snprintf(g_mp.reason, sizeof(g_mp.reason), "the relay could not be reached");
         } else if (t >= g_mp.next_rejoin) {
-            g_mp.next_rejoin = t + (t < g_mp.lost_ms + BW_MP_REJOIN_SOON_FOR_MS ? BW_MP_REJOIN_SOON_MS : BW_MP_REJOIN_EVERY_MS);
+            g_mp.next_rejoin = t + BW_MP_REJOIN_EVERY_MS;
             if (g_net->join(g_mp.code) != 0) {
                 const char *why = g_net->last_error != NULL
                                   ? g_net->last_error() : "";
@@ -4167,31 +4166,14 @@ void bw_mp_frame_at(u64 t)
                     relay_restarted();
                 }
             } else {
-                g_me.sent_ms = 0;       /* the others see at once where this player is */
-                if (!g_mp.host) {
-                    /* held until the host answers the hello: "start", or its
-                     * roster with what the game does */
-                    g_mp.state = g_mp.lost_in == BW_MP_LOBBY ? BW_MP_LOBBY : BW_MP_PAUSED;
-                    joiner_hello();
-                } else if (!g_mp.roster_set) {
-                    g_mp.state = BW_MP_LOBBY;
-                    host_broadcast_roster();
-                } else if (g_mp.lost_in == BW_MP_PLAYING || g_mp.lost_in == BW_MP_GRACE) {
-                    /* the game went on when the relay was lost: it goes on
-                     * now, and each player who is back is told so at its
-                     * hello.  One who stays away pauses it, as any drop. */
-                    u32 i;
-
-                    for (i = 1; i < BW_MP_PLAYERS_MAX; i++) {
-                        g_mp.players[i].connected = 0;
-                    }
-                    g_mp.state = BW_MP_GRACE;
-                    g_mp.grace_until = t + BW_MP_REJOIN_GRACE_MS;
-                    host_broadcast_roster();
-                } else {
+                if (g_mp.host) {
+                    /* the host is back: every game waits for its start */
                     g_mp.state = BW_MP_PAUSED;
                     host_broadcast_roster();
                     host_send_word("pause");
+                } else {
+                    g_mp.state = BW_MP_PAUSED;
+                    joiner_hello();
                 }
             }
         }

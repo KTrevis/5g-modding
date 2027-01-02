@@ -22,7 +22,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "plat_fps.h"
 #include "plat_sdlgpu_int.h"
 #include "shaders/shaders_gen.h"
 
@@ -86,16 +85,11 @@ void sg_push_vs(SdlGpu *s, SDL_GPUCommandBuffer *cmd, const void *data, Uint32 s
     }
 }
 
-void sg_push_fs_at(SdlGpu *s, SDL_GPUCommandBuffer *cmd, Uint32 slot, const void *data, Uint32 size)
-{
-    if (alive(s, "in a frame")) {
-        SDL_PushGPUFragmentUniformData(cmd, slot, data, size);
-    }
-}
-
 void sg_push_fs(SdlGpu *s, SDL_GPUCommandBuffer *cmd, const void *data, Uint32 size)
 {
-    sg_push_fs_at(s, cmd, 0, data, size);
+    if (alive(s, "in a frame")) {
+        SDL_PushGPUFragmentUniformData(cmd, 0, data, size);
+    }
 }
 
 /* (SDL pushes uniforms of its own for a blit.) */
@@ -1064,7 +1058,9 @@ static void op_present_panel(EidosGpu *g, int out_w, int out_h, const SDL_Rect d
         sg_blit(s, cmd, &bi);
     }
     sg_submit(s, cmd);
-    eidos_fps_frame();
+#ifdef EIDOS_PS4
+    fps_frame();
+#endif
 }
 
 static void op_present(EidosGpu *g, int out_w, int out_h, const SDL_Rect dst[2])

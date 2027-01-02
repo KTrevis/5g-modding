@@ -11,12 +11,9 @@ export function engineOf(ov: Overview, p: Profile | undefined): string | null {
 }
 
 /** "" when it fits, else what it needs. */
-export function needs(games: string[], eidos: string, game: string, engine: string | null, lacks: string[] = []): string {
+export function needs(games: string[], eidos: string, game: string, engine: string | null): string {
   if (eidos !== "" && engine !== null && newerThan(eidos, engine)) return `Requires eidos ${eidos} or later`;
-  if (games.includes(game)) {
-    const wanted = lacks.filter(isGame);
-    return wanted.length === 0 ? "" : `Requires a ROM of ${wanted.map(shortName).join(" or ")}`;
-  }
+  if (games.includes(game)) return "";
   const known = games.filter(isGame);
   if (known.length === 0) return "For another game";
   return `${known.map(shortName).join(" and ")} only`;
@@ -24,4 +21,4 @@ export function needs(games: string[], eidos: string, game: string, engine: stri
 
 /** The mods a profile plays with. */
 export const modsPlaying = (ov: Overview, p: Profile, mods: ModInfo[]) =>
-  mods.filter((m) => m.enabled && needs(m.games, m.eidos, gameOf(p), engineOf(ov, p), m.lacks) === "");
+  mods.filter((m) => m.enabled && needs(m.games, m.eidos, gameOf(p), engineOf(ov, p)) === "");

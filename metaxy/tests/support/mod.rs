@@ -54,27 +54,3 @@ pub fn capture(json: bool) -> (LogBuf, tracing::subscriber::DefaultGuard) {
     let sub = metaxy::logging::subscriber("info", json, move || b.clone()).unwrap();
     (buf, tracing::subscriber::set_default(sub))
 }
-
-#[allow(dead_code)]
-pub async fn lobbies(server: &metaxy::Server) -> serde_json::Value {
-    use tokio::{
-        io::{AsyncReadExt, AsyncWriteExt},
-        net::TcpStream,
-        time::timeout,
-    };
-    let mut http = TcpStream::connect(server.dashboard_addr.unwrap())
-        .await
-        .unwrap();
-    http.write_all(b"GET /stats/lobbies HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")
-        .await
-        .unwrap();
-    let mut response = String::new();
-    timeout(Duration::from_secs(3), http.read_to_string(&mut response))
-        .await
-        .unwrap()
-        .unwrap();
-    let (headers, body) = response.split_once("\r\n\r\n").unwrap();
-    assert!(headers.contains("access-control-allow-origin: https://k5-wiki.pages.dev"));
-    assert!(headers.contains("cache-control: no-store"));
-    serde_json::from_str(body).unwrap()
-}

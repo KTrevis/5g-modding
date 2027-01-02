@@ -5,8 +5,6 @@
 
 #include "core.h"
 #include "../title/light_page.h"
-
-extern void bw_preview_begin(void) __attribute__((weak));        /* preview_scene.c */
 #include "plat_thread.h"
 
 extern const char *ui_dex_page(void);
@@ -673,9 +671,6 @@ void eidos_ui_game_frame(void)
     }
     ui_battle_only();
     ui_battle_only_watch();
-    if (bw_preview_begin != NULL) {
-        bw_preview_begin();
-    }
     if (!g_ui_enabled && (bw_preview_move() != 0 || ui_getenv("EIDOS_UI_SCRIPT") != NULL)) {
         scene_without_interface();
     }

@@ -134,7 +134,7 @@ to test the relay.
 ## Source history
 
 The current upstream baselines are
-[Project-Holon/eidos 0.3.2 at ddb4853da](https://github.com/Project-Holon/eidos/commit/ddb4853dae6a71e3758a23beb8cbf58c75d1c9a9)
+[Project-Holon/eidos 0.3.1 at c5019e601](https://github.com/Project-Holon/eidos/commit/c5019e60133a31a8159702758dbe575cbd6220b2)
 and its pinned dependency
 [Project-Holon/aletheia at 59ea5f706d](https://github.com/Project-Holon/aletheia/commit/59ea5f706d1ffd03c8f3b027a09a344ad43175ee).
 Each directory also contains local changes. For the next update, use these
@@ -151,7 +151,7 @@ copyright and license notices in copies or substantial portions of the code.
 The license does not cover game data, artwork, audio or other third-party
 material. Each component with its own license keeps its terms.
 
-[Eidos 0.3.2](eidos/LICENSE), including our modified engine and launcher,
+[Eidos 0.3.1](eidos/LICENSE), including our modified engine and launcher,
 is distributed under GPL version 3 with [additional permissions](eidos/LEGAL.md).
 The [mod API](eidos/sdk/api/LICENSE) remains MIT. Mods using only that API
 can keep their own licenses. The original Kanto campaign code remains MIT.

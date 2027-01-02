@@ -10,7 +10,6 @@ use super::gen::{self, GenConfig, Pool, World};
 use super::store::{key_hash, now_s, GenId, Line, Meta, State, Store, FORMAT};
 use crate::codec::{encode, Fail};
 use crate::config::Config;
-use crate::dashboard::{lobby_id, Lobby, Player};
 use crate::outbox::{Outbox, Sent};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -73,7 +72,6 @@ struct Seat {
 }
 
 struct Inner {
-    live: Option<(u64, Instant)>,
     state: State,
     deleted: bool,
     built: Option<Built>,
@@ -196,7 +194,6 @@ impl Worlds {
                     code,
                     meta: l.meta,
                     inner: Mutex::new(Inner {
-                        live: None,
                         state: l.state,
                         deleted: false,
                         built: None,
@@ -296,28 +293,6 @@ impl Worlds {
     /// Worlds kept now.
     pub fn count(&self) -> usize {
         self.map.lock().unwrap().len()
-    }
-
-    pub(crate) fn append_lobbies(&self, rows: &mut Vec<Lobby>) {
-        let entries: Vec<_> = self.map.lock().unwrap().values().cloned().collect();
-        for entry in entries {
-            let g = entry.inner.lock().unwrap();
-            let Some((id, since)) = g.live else { continue };
-            if g.deleted || g.nobody() {
-                continue;
-            }
-            rows.push(Lobby {
-                id,
-                uptime: since.elapsed().as_secs(),
-                players: g
-                    .connected()
-                    .map(|(p, seat)| Player {
-                        name: g.state.players[usize::from(p - 1)].name.clone(),
-                        zone: seat.pos.map(|pos| pos.zone),
-                    })
-                    .collect(),
-            });
-        }
     }
 
     fn get(&self, code: &str) -> Result<Arc<Entry>, Fail> {
@@ -526,7 +501,6 @@ impl Worlds {
         let entry = Arc::new(Entry {
             code: code.clone(),
             inner: Mutex::new(Inner {
-                live: None,
                 state: State::new(&meta),
                 deleted: false,
                 built: Some(Built::new(world)),
@@ -896,9 +870,6 @@ impl Worlds {
             }
         }
         send(out, cap, push);
-        if g.nobody() && !replaced {
-            g.live = Some((lobby_id(), Instant::now()));
-        }
         g.seats[idx] = Some(Seat {
             conn,
             provisional: first,

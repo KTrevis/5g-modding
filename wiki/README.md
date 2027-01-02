@@ -68,10 +68,7 @@ local game files, links and symlinks. Run `npm run test:public` to test the guar
 ## Player activity
 
 Open `/dashboard/` directly. This static page uses the wiki styles and
-reads the public statistics endpoints on `https://k5-dashboard.nikev.fr`.
-The lobby list refreshes every three seconds from `/stats/lobbies`. Select a
-row to see players grouped by regional marker. The build reads the Kanto
-map and follows exits from unmarked rooms to the nearest mapped zone.
+reads the two public statistics endpoints on `https://k5-dashboard.nikev.fr`.
 The relay allows the production wiki origin via CORS. Local and preview
 origins need mock responses. The page has no authentication. Keep it out
 of navigation, the sitemap and Pagefind. Its exact routes bypass the

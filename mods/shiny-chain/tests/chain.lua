@@ -49,11 +49,7 @@ for n=0,44 do
     local odds, label = wild(16, n % 2 == 0 and 0 or 3, n % 3 == 0)
     assert(odds == (n < 10 and 0 or 8192 >> math.min(4, n // 10)))
     assert(label == "16 " .. (n+1))
-    if n == 0 then
-        assert(shown == 0 and not icon)
-    else
-        assert(texts["x" .. (n+1)] and icon == 16 and #bars == 10)
-    end
+    assert(texts["x" .. (n+1)] and icon == 16 and #bars == 10)
     for i, color in ipairs(bars) do
         assert(color == (n >= 39 and 0xffcc39 or i <= (n+1)%10 and 0x47e6d3 or 0x53555c))
     end
@@ -94,26 +90,13 @@ hooks["battle.start"]({wild=0})
 hooks["battle.end"]({wild=0, outcome=0})
 assert(wild(16, 0) == 512)
 local odds, label = wild(25, 3)
-assert(odds == 0 and label == "25 1" and not icon)
-wild(25, 2)
-assert(not icon and not topics["chain.result"] and topics["chain.state"] == "0 0")
-for _ = 1, 10 do wild(25, 0) end
-hooks["route.change"]({prev_zone=40, zone=40})
-assert(topics["chain.state"] == "25 10")
-hooks["route.change"]({prev_zone=40, zone=41})
-local lastShown = shown
-frame()
-assert(shown == lastShown and topics["chain.state"] == "0 0")
-assert(wild(25, 0) == 0 and not icon)
+assert(odds == 0 and label == "25 1")
 for _, outcome in ipairs({1, 2, 4}) do
-    wild(25, 0)
-    assert(texts["x2"])
     local _, broken = wild(25, outcome, true)
     assert(broken == "0 0" and topics["chain.result"] == "broken" and not icon)
     local _, first = wild(25, 0)
     assert(first == "25 1")
 end
-wild(25, 0)
 wild(25, 2)
 assert(texts["Chain broken"] and icon == 25)
 for _, event in ipairs({"save.load", "game.new"}) do

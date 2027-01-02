@@ -29,7 +29,6 @@
 #include "plat_dir.h"
 #include "types.h"
 #include "vfs.h"
-#include "vfs_borrow.h"
 
 /* ------------------------------------------------------------------ */
 /* The game's bag block                                                */
@@ -186,15 +185,6 @@ static int owner_entry(void *ctx, const char *name)
     return 0;
 }
 
-/* ... and the ones it takes from another game (sdk/vfs_borrow.h). */
-static void owner_borrowed(void *ctx, u32 index)
-{
-    char name[16];
-
-    snprintf(name, sizeof name, "%u", (unsigned)index);
-    (void)owner_entry(ctx, name);
-}
-
 /* Which file each added TM belongs to: the last mod (in load order) that
  * ships its item record, else eidos's own. */
 static void owners(void)
@@ -238,7 +228,6 @@ static void owners(void)
         if (bw_mod_game_path(path, sizeof path, root, "a/0/2/4") == 0) {
             (void)bw_plat_list_dir(path, owner_entry, &w);
         }
-        bw_borrow_indices(root, "a/0/2/4", owner_borrowed, &w);
     }
 }
 

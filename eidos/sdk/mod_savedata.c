@@ -104,7 +104,6 @@
 #include "mod_state.h"
 #include "plat_save.h"
 #include "save.h"
-#include "save_backup.h"
 
 /* ------------------------------------------------------------------ */
 /* The layer's own surface                                             */
@@ -828,10 +827,7 @@ static int write_state(BwModSaveRec *rec, const void *payload, u32 size,
     char pending[BW_MOD_SAVEDATA_PATH_MAX + 9];
     snprintf(pending, sizeof pending, "%s.pending", path);
     rc = bw_save_write_atomic(pending, blob, BW_MOD_STATE_HEADER_SIZE + size);
-    if (!rc) {
-        (void)bw_save_backup(path);
-        rc = bw_plat_replace_file(pending, path);
-    }
+    if (!rc) rc = bw_plat_replace_file(pending, path);
     free(blob);
     if (rc != 0) {
         if (!rec->store_reported) {

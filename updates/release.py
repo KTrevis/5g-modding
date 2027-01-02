@@ -121,10 +121,6 @@ def stamp(data):
     revision = time.time_ns()
     seconds, nanos = divmod(revision, 1_000_000_000)
     version = time.strftime("%Y%m%d-%H%M%S", time.gmtime(seconds)) + f".{nanos:09d}Z"
-    # The public tag identifies the release. Revision still orders updates and rebuilds.
-    tag = os.environ.get("GITHUB_REF_NAME", "")
-    if os.environ.get("GITHUB_REF_TYPE") == "tag" and re.fullmatch(r"v[0-9]+(?:\.[0-9]+){1,3}", tag):
-        version = tag
     data.update(revision=revision, version=version)
 
 

@@ -224,7 +224,7 @@ seen[25], dex[25] = true, true
 open() press("right") assert(shows("???") == false)
 press("right") press("A") frames(30)
 local target = spot
-assert(target and not shows("x0") and shows("1/8192") and topics["navdex.panel"])
+assert(target and shows("x0") and shows("1/8192") and topics["navdex.panel"])
 emit("player.step", {zone=40, x=14, z=20, mode=1}) emit("player.step", {zone=40, x=13, z=20, mode=1})
 frames(2)
 assert(not spot and shows("It got away!") and shows("Search again"))
@@ -272,12 +272,6 @@ local hunt = {species=32, form=0, level=22, ability="First", search=50, stars=2,
 require("view").banner(panel, {width=640, top=0}, hunt)
 panel:show(true)
 assert(shows("x40") and shows("1/431") and shows("First") and not shows("Don't run!"))
-
-topics["chain.state"] = "32 1"
-hunt.chain = require("mods.ui-kit.chain").search(32, 50)
-require("view").banner(panel, {width=640, top=0}, hunt)
-panel:show(true)
-assert(not shows("x1") and shows("1/2048"))
 
 -- Each reward starts exactly at its level.
 local rolls = require("rolls")

@@ -520,10 +520,7 @@ async fn generator_mismatch_is_not_served() {
 async fn positions_go_by_zone() {
     let (log, _guard) = support::capture(true);
     let dir = tempfile::tempdir().unwrap();
-    let (server, a) = start(Config {
-        dashboard: "127.0.0.1:0".into(),
-        ..wcfg(dir.path())
-    }).await;
+    let (_s, a) = start(wcfg(dir.path())).await;
     let (code, _) = world(&a, &players(3, 11)).await;
     let mut p = Vec::new();
     let mut keys = Vec::new();
@@ -544,10 +541,6 @@ async fn positions_go_by_zone() {
     p[2].send('U', b"9 -1 2 0 3").await.unwrap();
     assert_eq!(next(&mut p[0], 'U').await, "3 9 -1 2 0 3");
     assert_eq!(next(&mut p[1], 'U').await, "3 9 -1 2 0 3");
-    let rows = support::lobbies(&server).await;
-    assert_eq!(rows[0]["players"], serde_json::json!([
-        {"name":"P1","zone":5}, {"name":"P2","zone":5}, {"name":"P3","zone":9}
-    ]));
     // a step inside zone 5 goes to P2 only
     p[0].send('U', b"5 11 12 0 1").await.unwrap();
     assert_eq!(next(&mut p[1], 'U').await, "1 5 11 12 0 1");
@@ -657,7 +650,7 @@ async fn limits() {
     .await
     .unwrap();
     expect_error(&mut c3, "gen-busy").await;
-    let r1 = c1.until('R', GEN, |_, _| {}).await.unwrap();
+    let r1 = next(&mut c1, 'R').await;
     assert_eq!(r1.len(), 6 + 1 + 32);
     let r2 = c2.until('R', GEN, |_, _| {}).await.unwrap();
     let result = std::str::from_utf8(&r2).unwrap();

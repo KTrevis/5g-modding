@@ -2,6 +2,12 @@
   {
     "date": "2027-01-02",
     "changes": [
+      "Restored the game to version 1.0.6."
+    ]
+  },
+  {
+    "date": "2027-01-02",
+    "changes": [
       "Shiny Chains show at x2 and reset when you change zones.",
       "You can jump south at Mt. Moon Square again.",
       "Tap to close Pokédex entries during story scenes."
@@ -29,14 +35,6 @@
       "Windows now installs all NavDex files.",
       "Stuck in Oak's lab? Walk to the exit again.",
       "If you already left, your NavDex arrives on its own."
-    ]
-  },
-  {
-    "date": "2027-01-01",
-    "changes": [
-      "NavDex was missing by mistake. It's now included.",
-      "Retry rival battles after a loss.",
-      "Lost Infinite Rare Candies return on save load."
     ]
   }
 ]

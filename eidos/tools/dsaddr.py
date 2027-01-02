@@ -1963,6 +1963,26 @@ static int bw_cell_active_valid(const AnimCtrl *ctrl)
                (bw_mod_table_overlay("extra_tm", species, 0) & (1u << (tmIndex - 101)))) {
         result = 1;
     } else if (POKE"""))
+            if spath.endswith("/arm9/shinka_check.c"):
+                source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
+                # Added trade items use the source's native trade targets.
+                # The existing mon.evolve event still checks and consumes held items.
+                block = "case 2:\n    case 3:\n        for (i = 0; i < 7; i++) {"
+                source = _need(source, block, """case 2:
+    case 3:
+        if (arg > 626 && arg <= 65535 && bw_mod_table_overlay("trade_items", (int)arg, 0) == 1) {
+            for (i = 0; i < 7; i++) {
+                row = &rows[i];
+                if (row->method == 5 || row->method == 7 ||
+                    (row->method == 6 && row->param == heldItem)) {
+                    *methodOut = 8;
+                    result = row->species;
+                    break;
+                }
+            }
+            break;
+        }
+        for (i = 0; i < 7; i++) {""")
             if spath.endswith("/arm9/tr_tool.c"):
                 # Read the appended record and party first. Only the personality
                 # calculation and finalization need the original trainer ID.

@@ -324,8 +324,7 @@ species' data for that form. A species can have more than one line
 A type line turns any damaging move of the type into `zmove` while the
 Pokemon holds `item`. A species line turns one move of one species into
 its own Z-Move. The power comes from the base move by the later games'
-table, or from `power=<n>` on the line. A type line's Z-Move is physical or
-special as the chosen move is, a species line's as its own record says.
+table, or from `power=<n>` on the line.
 
     status <move> = effect=<0..8> [stat=<1..7>] [stages=<1..3>]
 
@@ -370,8 +369,8 @@ A type line names the Max Move of the type, and a table with one turns
 Dynamax on. `guard` names Max Guard, which every status move becomes. A
 species line gives a Gigantamax form and the G-Max Move that replaces its
 Max Move of one type, for a Pokemon whose record says it can Gigantamax.
-A Max Move is physical or special as the chosen move is, and its power
-comes from that move by the later games' table (Fighting and Poison moves have their own).
+A Max Move's power comes from the chosen move by the
+later games' table (Fighting and Poison moves have their own).
 
 ### gimmick_items.txt
 

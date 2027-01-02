@@ -1,4 +1,4 @@
-//! Aggregate Kanto presence and live multiplayer sessions.
+//! Aggregate Kanto presence. No player identifiers are needed.
 use axum::{
     extract::{
         ws::{Message, WebSocketUpgrade},
@@ -19,32 +19,6 @@ use std::{
     time::Duration,
 };
 use tokio::{net::TcpListener, sync::watch};
-
-// Public numbers are independent of join codes and never written to disk.
-pub(crate) fn lobby_id() -> u64 {
-    use std::sync::atomic::{AtomicU64, Ordering};
-    static NEXT: AtomicU64 = AtomicU64::new(1);
-    NEXT.fetch_add(1, Ordering::Relaxed)
-}
-
-#[derive(Serialize)]
-pub(crate) struct Lobby {
-    pub id: u64,
-    pub uptime: u64,
-    pub players: Vec<Player>,
-}
-
-#[derive(Serialize)]
-pub(crate) struct Player {
-    pub name: String,
-    pub zone: Option<u32>,
-}
-
-async fn lobbies(State(shared): State<Arc<crate::server::Shared>>) -> impl IntoResponse {
-    let mut rows = shared.lobbies();
-    rows.sort_unstable_by_key(|row| row.id);
-    ([(header::CACHE_CONTROL, "no-store")], Json(rows))
-}
 
 #[derive(Default, Serialize, Deserialize)]
 struct Records {
@@ -234,12 +208,6 @@ pub async fn serve(
         .route("/presence", get(presence))
         .route("/stats", get(summary))
         .route("/stats/history", get(history))
-        .with_state(stats)
-        .merge(
-            Router::new()
-                .route("/stats/lobbies", get(lobbies))
-                .with_state(shared.clone()),
-        )
         .layer(middleware::map_response(
             |mut response: Response| async move {
                 response.headers_mut().insert(
@@ -249,6 +217,7 @@ pub async fn serve(
                 response
             },
         ))
+        .with_state(stats)
         .merge(Router::new().route("/relay", get(relay)).with_state(shared));
     tokio::select! {
         _ = stop.changed() => (),

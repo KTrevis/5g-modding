@@ -15,7 +15,6 @@
 #include <string.h>
 
 #include "apps_words.h"
-#include "apps.h"
 #include "dsmem.h"
 #include "front.h"
 #include "input.h"
@@ -99,9 +98,6 @@ static int choice_now(Choice *c)
         c->count = (int)(rd8(m, MENU_COLUMNS) * rd8(m, MENU_ROWS));
         c->cur = (int)rd8(m, MENU_SELECTED);
     } else {
-        if (app_starter_owns_choice(m)) {
-            return 0;
-        }
         c->count = ui_taskmenu_count(m);
         c->cur = (int)rd8(m, TASK_CURSOR);
     }

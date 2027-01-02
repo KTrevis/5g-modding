@@ -15,7 +15,6 @@
  * With no table lines they do what the game's do.
  */
 
-#include "long_name.h"
 #include "types.h"
 
 /* arm9/poke_tool_types.h */
@@ -44,8 +43,6 @@ _Static_assert(sizeof(struct PokemonParam) == 0xDC, "struct PokemonParam");
 #define POKE_TOOL_PARAM_SPECIES           0x05
 #define POKE_TOOL_PARAM_HELD_ITEM         0x06
 #define POKE_TOOL_PARAM_ABILITY           0x0A
-#define POKE_TOOL_PARAM_NICKNAME_STRBUF   0x73
-#define POKE_TOOL_PARAM_HAS_NICKNAME      0x75
 #define POKE_TOOL_PARAM_STATUS_CONDITION  0x9D
 #define POKE_TOOL_PARAM_LEVEL             0x9E
 #define POKE_TOOL_PARAM_CAPSULE_INDEX     0x9F
@@ -80,39 +77,6 @@ int bw_bh_ability_is(int ability, int builtin);
  * link this file alone) */
 extern int bw_mon_form_get(struct BoxPokemon *box, u32 paramId, u32 *value) __attribute__((weak));
 
-extern u32 bw_mon_ability(struct BoxPokemon *box, u32 low) __attribute__((weak));
-
-/* The box record's ability with its high byte (sdk/mon_form.h). */
-static u32 whole_ability(struct BoxPokemon *box)
-{
-    const u32 low = POKE_TOOL_GetBoxValueRaw(box, POKE_TOOL_PARAM_ABILITY, 0);
-
-    return bw_mon_ability != NULL ? bw_mon_ability(box, low) : low;
-}
-
-/* arm9/strbuf_types.h */
-struct Strbuf {
-    u16 capacity, length;
-    u32 magic;
-    u16 chars[1];
-};
-extern void STRBUF_SetString(struct Strbuf *to, const u16 *from) __attribute__((weak));
-
-/* The name as a string: a long species name whole (sdk/long_name.h). */
-static void whole_name(struct BoxPokemon *box, struct Strbuf *to)
-{
-    const u16 *name;
-
-    if (to == NULL || STRBUF_SetString == NULL || to->length != BW_SAVED_NAME
-        || POKE_TOOL_GetBoxValueRaw(box, POKE_TOOL_PARAM_HAS_NICKNAME, 0) != 0) {
-        return;
-    }
-    name = bw_long_name(POKE_TOOL_GetBoxValueRaw(box, POKE_TOOL_PARAM_SPECIES, 0), to->chars);
-    if (name != NULL) {
-        STRBUF_SetString(to, name);     /* (it stops at the string's room) */
-    }
-}
-
 static int mon_form(struct BoxPokemon *box, u32 paramId, u32 *value)
 {
     return bw_mon_form_get != NULL && bw_mon_form_get(box, paramId, value);
@@ -130,7 +94,7 @@ static int multitype_type(struct BoxPokemon *box, u32 paramId, u32 *type)
     if (POKE_TOOL_GetBoxValueRaw(box, POKE_TOOL_PARAM_SPECIES, 0) != SPECIES_ARCEUS) {
         return 0;
     }
-    ability = whole_ability(box);
+    ability = POKE_TOOL_GetBoxValueRaw(box, POKE_TOOL_PARAM_ABILITY, 0);
     if (ability == ABILITY_MULTITYPE || !bw_bh_ability_is((int)ability, ABILITY_MULTITYPE)) {
         return 0;
     }
@@ -143,13 +107,8 @@ u32 POKE_TOOL_GetBoxValue(struct BoxPokemon *box, u32 paramId, PokeToolArg arg)
     u32 value;
 
     POKE_TOOL_DecodeBoxBlock(box);
-    if (paramId == POKE_TOOL_PARAM_ABILITY) {
-        value = whole_ability(box);
-    } else if (!multitype_type(box, paramId, &value) && !mon_form(box, paramId, &value)) {
+    if (!multitype_type(box, paramId, &value) && !mon_form(box, paramId, &value)) {
         value = POKE_TOOL_GetBoxValueRaw(box, paramId, arg);
-        if (paramId == POKE_TOOL_PARAM_NICKNAME_STRBUF) {
-            whole_name(box, (struct Strbuf *)arg);
-        }
     }
     POKE_TOOL_EncodeBoxBlock(box);
     return value;
@@ -176,16 +135,9 @@ u32 POKE_TOOL_GetPartyValueRaw(struct PokemonParam *pp, u32 paramId, PokeToolArg
     case POKE_TOOL_PARAM_NO_DATA:
         return 1;
     }
-    if (paramId == POKE_TOOL_PARAM_ABILITY) {
-        return whole_ability((struct BoxPokemon *)pp->box);
-    }
     if (multitype_type((struct BoxPokemon *)pp->box, paramId, &type)
         || mon_form((struct BoxPokemon *)pp->box, paramId, &type)) {
         return type;
     }
-    type = POKE_TOOL_GetBoxValueRaw((struct BoxPokemon *)pp->box, paramId, arg);
-    if (paramId == POKE_TOOL_PARAM_NICKNAME_STRBUF) {
-        whole_name((struct BoxPokemon *)pp->box, (struct Strbuf *)arg);
-    }
-    return type;
+    return POKE_TOOL_GetBoxValueRaw((struct BoxPokemon *)pp->box, paramId, arg);
 }

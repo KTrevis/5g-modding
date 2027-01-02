@@ -38,13 +38,12 @@ end
 function chain.row(p, x, y, w, count, odds)
     local max = count >= 40
     local color = max and GOLD or CYAN
+    p:text(x, y, "x" .. count, color)
     local sx = x + w - 13 - #odds * 6
     p:fill(sx + 3, y + 4, 1, 7, GOLD)
     p:fill(sx, y + 7, 7, 1, GOLD)
     p:fill(sx + 2, y + 6, 3, 3, GOLD)
     p:text(x + w, y, odds, GOLD, {align="right"})
-    if count < 2 then return end
-    p:text(x, y, "x" .. count, color)
     for i = 0, 9 do
         local filled = max or i < count % 10
         local left = i * (w + 1) // 10

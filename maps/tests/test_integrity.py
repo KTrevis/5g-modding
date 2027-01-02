@@ -51,9 +51,6 @@ class Atlas(unittest.TestCase):
         self.assertEqual([w["to"] for w in square["warps"]], [[455,4], [455,5], [984,0]])
         self.assertEqual([w["to"] for w in cave["warps"][4:]], [[983,0], [983,1]])
         self.assertEqual(shop["warps"][0]["to"], [983,2])
-        # The south-facing ledge ends before the two-way path beside the cliff.
-        for z, terrain in [(14, "grass"), (15, "ledge"), (16, "grass")]:
-            self.assertEqual(square["rows"][z][17:27], [terrain] * 9 + ["grass"])
         # These mods load after Kanto. A duplicate slot silently changes the item in the shop.
         for other in ("navdex", "quality-of-life"):
             self.assertFalse((ROOT / "mods" / other / "a/0/2/4/678").exists())

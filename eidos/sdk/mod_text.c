@@ -65,7 +65,6 @@
 #include "mod_text.h"
 #include "mod_message.h"
 #include "mod_context.h"
-#include "input.h"
 
 #include <string.h>
 
@@ -715,12 +714,6 @@ void bw_mod_text_frame(void)
         return;
     }
     gs = (struct GameSystem *)bw_mod_state_quiet_field();
-    /* A question releases the pad for menu navigation before its event
-     * exists. Prevent a held direction from starting another step during
-     * the quiet frames. Once an event owns the field, its pad stays live. */
-    if (gs != NULL && bw_mod_text_next_is_question()) {
-        bw_input_hold_dpad();
-    }
     if (gs == NULL || ov021_EVENT_MOD_MESSAGE_IsPlayerStill(gs) == 0) {
         g_quiet = 0u;
         return;

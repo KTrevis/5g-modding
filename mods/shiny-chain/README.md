@@ -2,7 +2,7 @@
 
 Catch or defeat the same species in consecutive single wild encounters.
 Each success counts toward the **next** encounter with that species.
-From x2, the field tracker shows the species, chain length and rounded shiny odds
+The field tracker shows the species, chain length and rounded shiny odds
 for the next encounter with that species. Each segment marks one step
 toward the next bonus. The bar stays gold at 40 and above.
 
@@ -15,7 +15,7 @@ toward the next bonus. The bar stays gold at 40 and above.
 | 40 or more | 1 in 512 |
 
 Catching or defeating another species starts a new chain at one. Fleeing,
-losing, drawing or changing zones ends the chain. Loading a
+losing or drawing ends the chain. Moving between areas keeps it. Loading a
 save or starting a game clears it. Trainer battles, doubles and scripted
 encounters outside NavDex do not count or interrupt the chain.
 

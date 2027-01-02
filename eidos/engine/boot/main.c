@@ -2,10 +2,8 @@
  * engine/boot/main.c -- the program: its arguments, then the run.
  */
 
-#include "serve.h"
 #include "boot.h"
 #include "check_mod.h"
-#include "vfs_borrow.h"
 #include "vita_step.h"
 
 u64         g_boot_shots[BOOT_MAX_SHOTS];
@@ -161,7 +159,6 @@ int main(int argc, char **argv)
     static char setup_data[BW_SETUP_PATH_MAX];
 
     memset(&setup, 0, sizeof setup);
-    bw_borrow_set_find(bw_setup_find_data);     /* (a mod may take files from another of the player's games) */
 #if defined(__vita__)
     argv = boot_vita_args(&argc);
 #endif
@@ -179,7 +176,6 @@ int main(int argc, char **argv)
             return status;
         }
     }
-    boot_serve_args(argc, argv);    /* (before anything prints: kenon reads this stdout) */
     bw_plat_crash_install();
     VITA_STEP("folders");
     boot_crash_folder(0);           /* (the user folder until the profile is known) */
@@ -210,7 +206,6 @@ int main(int argc, char **argv)
     VITA_STEP("profile");
     boot_profile_first(argc, argv);
     boot_last_layout_find(argc, argv);      /* (the profile's settings, before a preview's copy of them) */
-    boot_serve_setup();
     boot_preview_setup();
     boot_test_saves_setup();
     boot_share_reference("handler_params.json");

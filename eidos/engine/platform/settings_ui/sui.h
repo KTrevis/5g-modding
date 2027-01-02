@@ -170,10 +170,6 @@ static inline int strip_tab(int pos)
 
 #define HELP_MOD_FOR_NONE   "This mod is for another game."
 
-#define HELP_MOD_USES_FILES "It uses files from another game."
-
-#define HELP_MOD_ADD_ROM    "Add a ROM of that game first."
-
 #define HELP_MOD_NOT_LOADED "Not loaded in this game."
 
 #define HELP_MOD_FILES_OFF1 "Not made for this game:"
@@ -743,7 +739,6 @@ const char *sui_tab_title(int t);
 
 /* names.c */
 extern const char *const k_sui_option_help[EIDOS_OPT_COUNT][2];
-const char *const *sui_option_help(int id);         /* two lines; the table's, but for a console's anti-aliasing */
 extern const char *const k_sui_option_labels[EIDOS_OPT_COUNT];
 int sui_game_option_text(int id, int what, char *out, int n);
 const char *sui_value_name(int id, int index);

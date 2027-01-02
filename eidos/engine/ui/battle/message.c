@@ -177,33 +177,11 @@ static int mv_in_text(const char *text, const char *name, size_t l, const MvWord
  * and where it stands in the text. */
 static int mv_find(const char *text, int *at)
 {
-    /* the last answers, one a text: a message is typed a letter at a time and
-     * its picture changes with each, its text and words do not */
-    static struct {
-        char text[128];
-        MvWords words;
-        int id, at;
-        u32 gen;                /* the data's, and one more (0: none) */
-    } kept[2], *q;
-    static u32 turn;
     MvWords words;
-    int id, i, best = 0;
+    int id, best = 0;
     size_t bl = 0;
 
-    memset(&words, 0, sizeof words);
     mv_words(text, &words);
-    for (i = 0; i < 2; i++) {
-        q = &kept[i];
-        if (q->gen == eidos_ui_data_generation() + 1u && strcmp(q->text, text) == 0
-            && q->words.n == words.n
-            && memcmp(q->words.from, words.from, (size_t)words.n * sizeof words.from[0]) == 0
-            && memcmp(q->words.to, words.to, (size_t)words.n * sizeof words.to[0]) == 0) {
-            if (q->id != 0) {
-                *at = q->at;
-            }
-            return q->id;
-        }
-    }
     for (id = 1; id < MV_MAX; id++) {
         size_t l = strlen(g_mv_name[id]);
         int pos = l > bl ? mv_in_text(text, g_mv_name[id], l, &words) : -1;
@@ -213,14 +191,6 @@ static int mv_find(const char *text, int *at)
             bl = l;
             *at = pos;
         }
-    }
-    if (strlen(text) < sizeof kept[0].text) {
-        q = &kept[turn++ & 1u];
-        strcpy(q->text, text);
-        q->words = words;
-        q->id = best;
-        q->at = best != 0 ? *at : 0;
-        q->gen = eidos_ui_data_generation() + 1u;
     }
     return best;
 }
@@ -239,74 +209,29 @@ static int mv_before(const char *text, int at, const char *name, int k)
     return n;
 }
 
-/* The dots of a name's letters, set in the game's font, in order; how many
- * the first letters have, and where the pen stands after them.  (A place of
- * the picture is tried for each, and nearly all fail at the first dot.) */
-#define MV_CELL 1024            /* the dots of a letter's cell at most */
-
-typedef struct MvDots {
-    s16 x[MV_NAME * MV_CELL], y[MV_NAME * MV_CELL];
-    int n[MV_NAME + 1], pen[MV_NAME + 1];
-} MvDots;
-
-static int mv_dots(const UiGlyph *g, int n, MvDots *d)
+/* Does the name's first n letters, set in the game's font with the pen at
+ * (ox, oy), sit on ink pixels?  Fills the letters' end x on a hit. */
+static int mv_fit(const u8 *px, int bw, int bh, int ink, const UiGlyph *g, int n, int ox, int oy,
+                  int *end)
 {
-    int i, gx, gy, at = 0, pen = 0;
+    int i, pen = 0, gx, gy;
 
-    d->n[0] = d->pen[0] = 0;
     for (i = 0; i < n; i++) {
-        if (g[i].cell_w * g[i].cell_h > MV_CELL) {
-            return 0;
-        }
         for (gy = 0; gy < g[i].cell_h; gy++) {
             for (gx = 0; gx < g[i].cell_w; gx++) {
-                const int k = gy * g[i].cell_w + gx;
+                int k = gy * g[i].cell_w + gx;
+                int v = (g[i].bitmap[k >> 2] >> (6 - 2 * (k & 3))) & 3;
+                int bx = ox + pen + g[i].bearing + gx, by = oy + gy;
 
-                if (((g[i].bitmap[k >> 2] >> (6 - 2 * (k & 3))) & 3) == 1) {
-                    d->x[at] = (s16)(pen + g[i].bearing + gx);
-                    d->y[at++] = (s16)gy;
+                if (v == 1 && (bx < 0 || bx >= bw || by >= bh || ui_tile4_px(px, bw, bx, by) != ink)) {
+                    return 0;
                 }
             }
         }
         pen += g[i].adv;
-        d->n[i + 1] = at;
-        d->pen[i + 1] = pen;
     }
+    *end = ox + pen;
     return 1;
-}
-
-/* Do the name's first n letters, with the pen at (ox, oy), sit on ink pixels
- * (`dot`, the picture)?  Fills the letters' end x on a hit. */
-static int mv_fit(u8 (*dot)[256], int bw, int bh, int ink, const MvDots *d, int n, int ox, int oy, int *end)
-{
-    int i;
-
-    for (i = 0; i < d->n[n]; i++) {
-        const int x = ox + d->x[i], y = oy + d->y[i];
-
-        if (x < 0 || x >= bw || y >= bh || dot[y][x] != ink) {
-            return 0;
-        }
-    }
-    *end = ox + d->pen[n];
-    return 1;
-}
-
-/* What mv_mark works in, taken once at the start (bt_message_start), not in
- * the program's image: the 32-bit one has to end below the DS's memory. */
-static struct MvWork {
-    MvDots dots;
-    u8 dot[64][256];                /* the picture, a byte a dot */
-} *g_mv_work;
-
-void bt_message_start(void)
-{
-    static int tried;
-
-    if (!tried) {
-        tried = 1;
-        g_mv_work = (struct MvWork *)malloc(sizeof *g_mv_work);
-    }
 }
 
 /* Find the move name (or its typed start) in the bitmap and mark the pixels
@@ -317,36 +242,22 @@ void bt_message_start(void)
 static int mv_mark(const u8 *px, int bw, int bh, int ground, int ink, const char *name,
                    const char *text, int at, u8 (*hit)[256])
 {
-    struct MvWork *const work = g_mv_work;
-    u8 (*dot)[256];
     UiGlyph g[MV_NAME];
     u8 to[MV_NAME];                 /* the bytes up to and with letter i */
     const char *s = name;
     int n = 0, k, ox, oy, end, x, y, skip;
 
-    if (work == NULL || bw > 256 || bh > 64) {
-        return 0;                   /* (no memory: the name keeps the message's own colour) */
-    }
-    dot = work->dot;
     for (; *s != '\0' && n < MV_NAME; n++) {
         if (!ui_font_glyph(MV_FONT, ui_text_next(&s), &g[n]) || g[n].bitmap == NULL) {
             return 0;
         }
         to[n] = (u8)(s - name);
     }
-    if (n < 3 || !mv_dots(g, n, &work->dots)) {
-        return 0;
-    }
-    for (y = 0; y < bh; y++) {
-        for (x = 0; x < bw; x++) {
-            dot[y][x] = (u8)ui_tile4_px(px, bw, x, y);
-        }
-    }
     for (k = n; k >= 3; k--) {
         skip = mv_before(text, at, name, to[k - 1]);
         for (oy = 0; oy + g[0].cell_h <= bh; oy++) {
             for (ox = -2; ox < bw; ox++) {
-                if (mv_fit(dot, bw, bh, ink, &work->dots, k, ox, oy, &end)) {
+                if (mv_fit(px, bw, bh, ink, g, k, ox, oy, &end)) {
                     if (skip > 0) {
                         skip--;
                         ox = end - 1;
@@ -354,7 +265,7 @@ static int mv_mark(const u8 *px, int bw, int bh, int ground, int ink, const char
                     }
                     for (y = oy; y < oy + g[0].cell_h && y < bh; y++) {
                         for (x = ox < 0 ? 0 : ox; x <= end && x < bw; x++) {
-                            const int v = dot[y][x];
+                            int v = ui_tile4_px(px, bw, x, y);
 
                             hit[y][x] = v == ink ? 1 : v != ground ? 2 : 0;
                         }
@@ -637,9 +548,8 @@ int bt_draw_battle_message(EidosUiCtx *c, const Bt *b, int x, int y, int w, int 
         u32 behind = 0;
 
         if (bx >= 0 && by >= 0 && bx < c->canvas->w && by < c->canvas->h) {
-            u8 cp[4];
+            const u8 *cp = ui_canvas_at(c->canvas, bx, by);
 
-            ui_dot(c, bx, by, cp);
             behind = ((u32)cp[0] << 16) | ((u32)cp[1] << 8) | cp[2];
         }
         ui_theme_text(&tcol, &tsh, behind);

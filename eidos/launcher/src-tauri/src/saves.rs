@@ -108,8 +108,6 @@ pub struct SaveView {
     /// MyStatus language: 1 Japanese, 2 English, 3 French, 4 Italian,
     /// 5 German, 7 Spanish, 8 Korean.
     pub language: u8,
-    /// Its Pokemon that need a mod that is off or removed.
-    pub needs: Option<crate::gamedata::Needs>,
 }
 
 pub fn slot_path(saves: &Path, n: u32) -> PathBuf {
@@ -166,7 +164,6 @@ fn view(slot: u32, s: Save, game: &'static str, saved: u64) -> SaveView {
         saved,
         game,
         language: s.language,
-        needs: None,
     }
 }
 

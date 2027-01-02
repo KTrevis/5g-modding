@@ -151,16 +151,12 @@ struct Marks {
     mods: Vec<Mark>,
 }
 
-#[derive(Deserialize, Default, Clone)]
+#[derive(Deserialize, Default, Clone, Copy)]
 struct Mark {
     #[serde(default)]
     unofficial: bool,
     #[serde(default)]
     official: bool,
-    /// The mod's tags as the index has them, in place of its mod.json's:
-    /// they change without a new version of the mod.
-    #[serde(default)]
-    tags: Vec<String>,
 }
 
 impl Mark {
@@ -189,7 +185,7 @@ fn read_index(agent: &ureq::Agent, url: &str) -> Result<(Index, Vec<Mark>), Stri
     // (an index whose marks do not read keeps every badge as mod.json says)
     let marks = serde_json::from_slice::<Marks>(&bytes).unwrap_or_default();
     let marks = (0..idx.mods.len())
-        .map(|i| marks.mods.get(i).cloned().unwrap_or_default())
+        .map(|i| marks.mods.get(i).copied().unwrap_or_default())
         .collect();
     Ok((idx, marks))
 }
@@ -281,7 +277,7 @@ pub fn list(index_setting: &str, cache: &Path) -> Result<Catalog, String> {
                 multiplayer: j.multiplayer.is_some(),
                 has_code: j.has_code,
                 games: known_games(j.games),
-                tags: if marks[i].tags.is_empty() { j.tags } else { marks[i].tags.clone() },
+                tags: j.tags,
                 size: j.package.size,
                 index: i,
             }),

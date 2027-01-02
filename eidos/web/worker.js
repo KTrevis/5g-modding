@@ -734,11 +734,6 @@ function fibers() {
     speech_open: () => 0,
     speech_say: () => {},
     speech_hush: () => {},
-    // The desktop preview server requires shared memory and stdin.
-    preview_start: () => -1,
-    preview_take: () => -1,
-    preview_say: () => {},
-    preview_picture: () => {},
     pad_learn: () => 0,
     test_pad: () => -1,
     sun_data: () => -1,

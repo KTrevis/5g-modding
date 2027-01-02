@@ -28,16 +28,11 @@
 #include "mod_panel_draw.h"
 #include "platform.h"
 #include "plat_embed.h"
-#include "plat_fps.h"
 #include "plat_gpu.h"
-#include "hw3d.h"
 #include "plat_thread.h"
 #include "vita_step.h"
 #include "prof.h"
 #include "settings.h"
-#if defined(__vita__)
-#include "hw3d.h"
-#endif
 #include "ui.h"
 #include "ui_lang.h"
 
@@ -782,28 +777,6 @@ static int rows_3d(void)
         }
     }
     return rows;
-}
-
-/* rows_3d for one frame.  A battle on the real map draws the map around it
- * too, and costs a console's GPU far more than the field: EIDOS_BACKDROP_ROWS
- * is the most rows there (0 or not set: as any other scene). */
-static int rows_3d_for(const struct G3dSnapshot *snap)
-{
-    static int backdrop = -1;
-    const int rows = rows_3d();
-
-    if (backdrop < 0) {
-        const char *v = getenv("EIDOS_BACKDROP_ROWS");
-
-        backdrop = v != NULL ? atoi(v) : 0;
-        if (backdrop < 0 || (backdrop > 0 && backdrop < 192)) {
-            backdrop = 192;
-        }
-    }
-    if (backdrop == 0 || snap == NULL || !snap->backdrop.valid) {
-        return rows;
-    }
-    return rows == 0 || backdrop < rows ? backdrop : rows;
 }
 
 /* The screen the world shows: the interface's choice, or the screen the
@@ -2278,7 +2251,6 @@ static void render(EidosPlatform *p)
         SDL_RenderTexture(p->renderer, p->panel_tex, NULL, &dst);
     }
     SDL_RenderPresent(p->renderer);
-    eidos_fps_frame();
 }
 
 /* (Re)create screen i's texture and shadow for multiple n. */
@@ -2685,9 +2657,7 @@ int eidos_platform_init(EidosPlatform **out, const EidosPlatformConfig *cfg)
          * says Native, or EIDOS_RENDERER=gpu[:driver] (driver direct3d12,
          * vulkan or metal); EIDOS_RENDERER=gl keeps OpenGL whatever the
          * setting.  OpenGL takes over when it does not come up. */
-        /* Switch 2 (host/main.c) takes the Native path whatever a saved
-         * setting says: the OpenGL choice causes crashes there */
-        if (want == NULL && (getenv("EIDOS_SWITCH2") != NULL || eidos_settings_get(EIDOS_OPT_RENDERER) == 1)) {
+        if (want == NULL && eidos_settings_get(EIDOS_OPT_RENDERER) == 1) {
             want = "gpu";
         }
         if (want != NULL && strncmp(want, "gpu", 3) == 0 && try_gl) {
@@ -3358,6 +3328,28 @@ void eidos_platform_present_n(EidosPlatform *p, const u8 *top,
     eidos_platform_present_nn(p, top, n, bottom, n);
 }
 
+/* The frames shown in the last half second, as frames a second (the setting Display > FPS counter). */
+static int g_fps;
+
+int eidos_platform_fps(void)
+{
+    return g_fps;
+}
+
+static void fps_frame(const EidosPlatform *p)
+{
+    static unsigned long long since;
+    static unsigned n;
+    const unsigned long long now = eidos_platform_now_ns(p);
+
+    n++;
+    if (since == 0 || now - since >= 500000000u) {
+        g_fps = since == 0 ? 0 : (int)((n * 1000000000ull + (now - since) / 2u) / (now - since));
+        since = now;
+        n = 0;
+    }
+}
+
 void eidos_platform_present_nn(EidosPlatform *p, const u8 *top, int n_top,
                                const u8 *bottom, int n_bottom)
 {
@@ -3371,6 +3363,7 @@ void eidos_platform_present_nn(EidosPlatform *p, const u8 *top, int n_top,
     if (p == NULL) {
         return;
     }
+    fps_frame(p);
     src[0] = top;
     src[1] = bottom;
     nn[0] = n_top;
@@ -3559,7 +3552,7 @@ static int render_3d_for(EidosPlatform *p, int screen, const struct G3dSnapshot 
             oh = wg.ds.h;
         }
         if (ow > 0 && oh > 0 && ow <= 8192 && oh <= 8192) {
-            int cap = rows_3d_for(snap);
+            int cap = rows_3d();
 
             rw = ow;
             rh = oh;
@@ -3570,15 +3563,6 @@ static int render_3d_for(EidosPlatform *p, int screen, const struct G3dSnapshot 
             }
         }
     }
-#if defined(__vita__)
-    {
-        /* (eidos_gl_vita_before_3d goes by this picture's state, not the last's) */
-        int ow, oh;
-
-        out_size(p, &ow, &oh);
-        one_state(p, ow, oh);
-    }
-#endif
     return eidos_gpu_render3d(p->gl, snap, rw, rh);
 }
 
@@ -3669,10 +3653,6 @@ void eidos_platform_set_view(EidosPlatform *p, const struct EidosUiView *v)
     }
 }
 
-#if defined(__vita__)
-extern int eidos_vita_canvas_y0, eidos_vita_canvas_y1;      /* plat_gl.c: the rows of the canvas that changed */
-#endif
-
 void eidos_platform_set_ui_canvas(EidosPlatform *p, const struct EidosUiCanvas *c)
 {
     if (p == NULL || p->gl == NULL) {
@@ -3696,14 +3676,6 @@ void eidos_platform_set_ui_canvas(EidosPlatform *p, const struct EidosUiCanvas *
         r.y = 0;
         r.w = c->w * c->k;
         r.h = c->h * c->k;
-#if defined(__vita__)
-        {
-            const int part = p->ui_gen_ok && p->ui_gen == c->from && p->ui_cw == c->w && p->ui_ch == c->h;
-
-            eidos_vita_canvas_y0 = part ? c->y0 : 0;
-            eidos_vita_canvas_y1 = part ? c->y1 : c->h;
-        }
-#endif
         if (!p->ui_gen_ok || p->ui_gen != c->generation || p->ui_cw != c->w ||
             p->ui_ch != c->h || p->ui_csub != ui_canvas_sub(c)) {
             up = c->rgba;                       /* only when it changed */
@@ -3929,7 +3901,6 @@ void eidos_platform_key_names(const EidosPlatform *p, const char *names[12])
     /* the pad: each DS button's first bound control, as a glyph token
      * (kit.h UI_PAD_TOKEN) */
     static char tok[12][3];
-    const int pad = eidos_platform_pad_last(p);
     u32 b, i;
 
     for (b = 0; b < 12; b++) {
@@ -3937,10 +3908,10 @@ void eidos_platform_key_names(const EidosPlatform *p, const char *names[12])
         if (p == NULL) {
             continue;
         }
-        if (p->touch_last && !pad) {
+        if (p->touch_last && !p->pad_last) {
             continue;               /* touch: the DS's letters (A, B, X...) */
         }
-        if (pad) {
+        if (p->pad_last) {
             for (i = 0; i < p->padmap_count; i++) {
                 EidosPadBinding pb = pad_binding_for(p, &p->padmap[i], p->pad_type);
                 int ctl = pad_control(pb.kind, pb.index);
@@ -3997,16 +3968,11 @@ void eidos_platform_text_mode(EidosPlatform *p, int on)
     p->text_mode = on != 0;
     p->text_len = 0;
     if (p->console_open) return;
-#if !defined(__vita__)
-    /* (on the Vita SDL opens the system's keyboard here: a dialog vitaGL is
-     * not told to draw, so nobody sees it, and it keeps the buttons from the
-     * game while it is open.  The game's own keys type there.) */
     if (on) {
         SDL_StartTextInput(p->window);
     } else {
         SDL_StopTextInput(p->window);
     }
-#endif
 }
 
 int eidos_platform_take_text(EidosPlatform *p, char *out, int cap)

@@ -121,19 +121,6 @@ int bw_ds_identity(void);
  */
 int bw_ds_vram_window(u32 addr);
 
-/* Without the window (the Vita, BW_DS_IDENTITY=0), where the banks do not
- * move: the bytes of the bank whose LCDC address `addr` is, whatever it is
- * mapped to now.  NULL with the window, and for another address. */
-void *bw_ds_lcdc_ptr(u32 addr);
-
-/* Moves with each VRAMCNT change the tables were made again for. */
-extern unsigned bw_vram_gen;
-
-/* The 3D's write ports, 0x04000400 to 0x040005FF, thousands of stores a step:
- * bw_ds_ptr asks this first when it is set (engine/g3d/hw3d.c), without the
- * search through the registers' hooks.  bw_ds_reset clears it. */
-extern void *(*bw_ds_gx_port)(u32 addr);
-
 /*
  * Called first thing by a program that wants the identity mapping (before
  * it creates a window, a thread or anything else that maps memory): decide

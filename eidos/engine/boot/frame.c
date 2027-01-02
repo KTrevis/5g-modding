@@ -3,7 +3,6 @@
  */
 
 #include "boot.h"
-#include "beside.h"
 #include "vita_step.h"
 #include "../access/hooks.h"
 #include "plat_g3d.h"
@@ -45,7 +44,6 @@ static void restart_step(BootRun *run)
     if (g_boot_game_switch_pending) {
         g_boot_game_switch_pending = 0;
         g_boot_restart_pending = 0;
-        (void)boot_sound_beside(NULL);  /* (the next frame turns it on again) */
         boot_game_switch_now();
     } else {
         /* Pick up requests made before the handler was installed. */
@@ -54,7 +52,6 @@ static void restart_step(BootRun *run)
         }
         if (g_boot_restart_pending) {
             g_boot_restart_pending = 0;
-            (void)boot_sound_beside(NULL);
             boot_run_restart();
         }
     }
@@ -296,7 +293,6 @@ void boot_frame(void *user)
     int speed = 1;   /* fast forward factor (Tab), eidos_platform_fast_forward */
     u64 t_step, t_ph;
 
-    boot_draw_wait();           /* (the last picture, when another thread draws it: beside.c) */
     if (boot_refresh_step(run)) {
         return;                 /* a picture between two ticks (refresh.c) */
     }
@@ -318,7 +314,6 @@ void boot_frame(void *user)
 
     /* Multiplayer may hold the game here (sdk/mp.h). */
     if (bw_mp_paused()) {
-        (void)boot_sound_beside(NULL);
         boot_mp_hold(run);
     }
 
@@ -425,9 +420,8 @@ void boot_frame(void *user)
          * backdrop, opponent sprite) enters present with a full queue. */
         t_ph = eidos_prof_begin();
         if (audio_device && speed > 1) {
-            (void)boot_sound_beside(NULL);
             boot_audio_fast(run);
-        } else if (audio_device && !boot_sound_beside(run)) {
+        } else if (audio_device) {
             boot_audio_push(run);
         }
         eidos_prof_end(EIDOS_PROF_AUDIO, t_ph);
@@ -444,10 +438,6 @@ void boot_frame(void *user)
         } else if (run->lag_skip
                    || (!run->must_show && eidos_platform_lag_frames(run->plat) >= 2u && run->skipped < lag_most(run))) {
             run->skipped++;
-        } else if (boot_draw_kept()) {
-            run->skipped = 0;
-            boot_draw_show();           /* (boot_draw_go, below) */
-            eidos_rate_log_present();
         } else {
             boot_present(run);
             eidos_rate_log_present();
@@ -458,7 +448,7 @@ void boot_frame(void *user)
         }
         /* If present stalled, top up the 1x queue again before wait_frame
          * (no-op when the queue is already full). */
-        if (audio_device && (speed > 1 ? !boot_audio_is_sped_up() : !boot_sound_beside(run))) {
+        if (audio_device && (speed <= 1 || !boot_audio_is_sped_up())) {
             t_ph = eidos_prof_begin();
             boot_audio_push(run);
             eidos_prof_end(EIDOS_PROF_AUDIO, t_ph);
@@ -483,6 +473,5 @@ void boot_frame(void *user)
                           !(bw_io_read32(G2D_HW_DISPCAPCNT) & 0x80000000u));
     }
     eidos_prof_frame(eidos_frame_count(&run->loop));
-    boot_draw_go(run);
     g_game_since = eidos_prof_begin();  /* the game's own threads run from here */
 }

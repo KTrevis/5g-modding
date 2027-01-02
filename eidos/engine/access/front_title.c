@@ -13,7 +13,6 @@
 #include "title/light_page.h"
 #include "platform.h"
 #include "settings.h"
-#include "save_lock.h"
 
 #define SM_SUBSTATE 0x12Au
 #define SM_YESNO    0x7Cu
@@ -219,6 +218,16 @@ const AccScreen acc_screen_prepare = { "title prepare", prepare_match, prepare_p
 
 /* ---- the menu ---- */
 
+static int rows_of(const void *work, int kinds[8])
+{
+    int n;
+
+    for (n = 0; n < 8 && rd8(work, SM_ROWS + (u32)n) != 8u; n++) {
+        kinds[n] = (int)rd8(work, SM_ROWS + (u32)n);
+    }
+    return n;
+}
+
 static int menu_match(void)
 {
     int state;
@@ -303,37 +312,30 @@ static void quit_poll(void)
 
 static void menu_poll(int entering)
 {
-    static int wait, pending_entry, last_cur, last_n, last_slot;
-    int state, kinds[TITLE_MENU_MAX_ROWS], n, cur, slot, card;
+    static int wait, last_cur, last_n, last_slot;
+    int state, kinds[8], n, cur, slot, first, card;
     const void *work = menu_work(&state);
-    const char *label;
     AccLine l;
 
     quit_poll();
-    if (entering) {
-        /* Preserve the entry announcement until the first readable row. */
-        pending_entry = 1;
-        wait = 6;
-    }
     if (work == NULL || state != SM_STATE_SELECT) {
+        if (entering) {
+            wait = 6;
+        }
         return;
     }
-    (void)acc_front_settled(&wait, 0);
+    first = acc_front_settled(&wait, entering);
     if (wait > 0) {
         return;
     }
-    n = title_menu_rows(work, kinds);
+    n = rows_of(work, kinds);
     cur = (int)rd8(work, SM_CURSOR);
     slot = bw_slots_current != NULL ? bw_slots_current() : 0;
     if (cur >= n) {
         return;
     }
-    label = title_menu_label(kinds[cur]);
-    if (label[0] == '\0') {
-        return;
-    }
     card = kinds[cur] == 0;
-    if (!pending_entry && cur == last_cur && n == last_n && slot == last_slot) {
+    if (!first && cur == last_cur && n == last_n && slot == last_slot) {
         /* an arrow that does nothing on the card: say which one does */
         if (card && g_title_keys == 1 && (eidos_ui_keys_pressed() & (BW_KEY_UP | BW_KEY_DOWN)) != 0u
             && title_slot_count() <= 1) {
@@ -345,10 +347,10 @@ static void menu_poll(int entering)
     last_n = n;
     last_slot = slot;
     acc_line_start(&l);
-    if (pending_entry) {
+    if (first) {
         acc_part(&l, "%s", ui_tr("Main menu"));
     }
-    acc_part(&l, "%s", label);
+    acc_part(&l, "%s", title_menu_label(kinds[cur]));
     if (card) {
         EidosUiFrame at;
 
@@ -357,24 +359,23 @@ static void menu_poll(int entering)
         acc_title_card(&l, title_info_get((void *)work, &at, state), 0);
     }
     acc_position(&l, cur + 1, n);
-    if (pending_entry && card) {
+    if (first && card) {
         acc_part(&l, "%s", card_hint(title_slot_count()));
     }
-    pending_entry = 0;
     acc_line_say(&l, ACC_NOW);
 }
 
 /* The row; on CONTINUE the save on the card. */
 static void menu_lines(void)
 {
-    int state, kinds[TITLE_MENU_MAX_ROWS], n, cur;
+    int state, kinds[8], n, cur;
     const void *work = menu_work(&state);
     EidosUiFrame at;
 
     if (work == NULL || state != SM_STATE_SELECT) {
         return;
     }
-    n = title_menu_rows(work, kinds);
+    n = rows_of(work, kinds);
     cur = (int)rd8(work, SM_CURSOR);
     if (cur >= n) {
         return;
@@ -434,10 +435,7 @@ static void ask_poll(int entering)
     if (entering || state != last_state) {
         last_state = state;
         last_sel = -1;
-        if (state == 8 && bw_save_lock_asking()) {
-            acc_sayf(ACC_NOW, "%s %s", bw_save_lock_line(0), bw_save_lock_line(1));
-            acc_sayf(ACC_QUEUE, "%s. %s", bw_save_lock_line(2), bw_save_lock_line(3));
-        } else if (state == 8) {
+        if (state == 8) {
             /* a new game over a save: the game's own four lines */
             acc_sayf(ACC_NOW, "%s, %s %s %s", ui_game_line(2, SM_BANK, 0x16), ui_game_line(2, SM_BANK, 0x17),
                      ui_game_line(2, SM_BANK, 0x18), ui_game_line(2, SM_BANK, 0x19));
