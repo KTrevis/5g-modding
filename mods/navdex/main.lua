@@ -85,14 +85,6 @@ local function open(last)
     if not loaded or not Mod.SceneLock(true) then return end
     locked = true
     ui = {area=encounters.read(), tab=1, cursor=1}
-    -- Never expose unseen species through cells, totals or cursor positions.
-    for _, tab in ipairs(ui.area.tabs) do
-        local visible = {}
-        for _, entry in ipairs(tab.entries) do
-            if view.status(entry) then visible[#visible+1] = entry end
-        end
-        tab.entries = visible
-    end
     -- Come back to the Pokémon of the last search when it lives here.
     for t, tab in ipairs(last and ui.area.tabs or {}) do
         for i, entry in ipairs(tab.entries) do

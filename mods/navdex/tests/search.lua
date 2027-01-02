@@ -172,15 +172,17 @@ live, bag[665], bag[447] = regular, 1, 0
 assert(use({item=1}) == nil and use({item=ITEM}))
 frames(3)
 assert(locked and shown.take == nil and not shows("40%"))
-assert(#shown.icons == 0 and shows("No Pokémon seen yet"))
+assert(#shown.icons == 4 and shows("0/4") and shows("Unseen"))
+assert(shown.icons[4].species == 16 and not shows("Species16"))
+for _, icon in ipairs(shown.icons) do assert(icon.silhouette) end
 press("A") press("X") assert(not spot)
 press("B")
 
 -- Trainer and wild sightings both set seen, neither grants ownership.
 seen[16], seen[19] = true, true
 use({item=ITEM}) frames(3)
-assert(#shown.icons == 3 and shows("0/2") and not shows("40%"))
-for _, icon in ipairs(shown.icons) do assert(icon.silhouette and icon.species ~= 25) end
+assert(#shown.icons == 4 and shows("0/4") and shows("Seen") and not shows("40%"))
+for _, icon in ipairs(shown.icons) do assert(icon.silhouette) end
 assert(shows("Obtain this Pokémon") and not shows("Species16"))
 press("A") press("X") assert(not spot and not shows("Level rewards"))
 press("right")
@@ -258,7 +260,11 @@ topics.wild = "41 grass 111 0 25 25 20\n41 grass 111 0 26 26 30\n41 grass 32 0 2
 zone, seen[32], dex[32], battle = 41, true, true, nil
 area = encounters.read()
 assert(#area.tabs == 2 and area.tabs[1].owner == "kanto" and #area.tabs[1].entries == 2 and area.tabs[2].owner == "kanto")
-open() press("A") assert(spot) frames(30)
+open()
+assert(shows("Species32") and shows("1/3"))
+press("right") assert(shows("Unseen") and not shows("Search"))
+press("left") assert(shows("Species32"))
+press("A") assert(spot) frames(30)
 emit("player.step", {zone=41, x=10, z=20, mode=0}) frames(1)
 local n = {}
 for v in topics["navdex.battle"]:gmatch("%d+") do n[#n+1] = tonumber(v) end
