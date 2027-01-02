@@ -76,7 +76,7 @@ Mod.On("map.warp", function() reset() end)
 
 Mod.OnFieldItem(function(e)
     if e.item ~= ITEM then return end
-    if mode == "hunt" then reset() end
+    if mode == "hunt" then return true end
     wanted = true
     return true
 end)
