@@ -268,7 +268,7 @@ bridges.a_pp_up = a PP Up
 bridges.use_cut_on_this_tree = Use Cut on this tree?
 
 # cape.lua
-cape.bug_catcher = Bug Catcher
+cape.bug_catcher = Cale
 cape.welcome_to_nugget_bridge_im_the = Welcome to Nugget Bridge! I'm the first of five. Ready?
 cape.four_more_to_go_try_to = Four more to go! Try to save some energy.
 cape.ali = Ali
@@ -4543,15 +4543,15 @@ npc.kenon_forest_balls.text = I ran out of Poké Balls to catch Pokémon with! Y
 npc.kenon_bug_catcher_1.after = Ssh! You'll scare the bugs away!
 npc.kenon_bug_catcher_1.before = Hey! You have Pokémon! Come on! Let's battle 'em!
 npc.kenon_bug_catcher_1.defeat = No! Caterpie can't cut it!
-npc.kenon_bug_catcher_1.name = Bug Catcher
+npc.kenon_bug_catcher_1.name = Rick
 npc.kenon_bug_catcher_2.after = Darn! I'm going to catch some stronger ones!
 npc.kenon_bug_catcher_2.before = Yo! You can't jam out if you're a Pokémon trainer!
 npc.kenon_bug_catcher_2.defeat = Huh? I ran out of Pokémon!
-npc.kenon_bug_catcher_2.name = Bug Catcher
+npc.kenon_bug_catcher_2.name = Doug
 npc.kenon_bug_catcher_3.after = Sometimes, you can find stuff on the ground! I'm looking for the stuff I dropped!
 npc.kenon_bug_catcher_3.before = Hey, wait up! What's the hurry?
 npc.kenon_bug_catcher_3.defeat = I give! You're good at this!
-npc.kenon_bug_catcher_3.name = Bug Catcher
+npc.kenon_bug_catcher_3.name = Sammy
 
 # Trainer names. The original names also identify persistent NPCs.
 sevii_west.name.Amara = Amara
@@ -4767,6 +4767,7 @@ msg.191.123 = Team Rocket
 msg.191.124 = Team Rocket
 msg.191.125 = Team Rocket
 msg.191.126 = Hoenn Champion
+msg.191.127 = Bug Catcher
 
 # 279.msg
 msg.279.627 = Oak's Parcel

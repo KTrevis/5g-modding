@@ -135,7 +135,11 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class, theme)
             local key = name
-            if name == "Bug Catcher" then key = "Scout" .. ({[26]=1,[33]=2,[34]=3})[row] end
+            local scout = ({Sammy=1, Rick=2, Doug=3})[name]
+            if scout then
+                assert(class == 127) -- HeartGold's Bug Catcher
+                key = "Scout" .. scout
+            end
             if name == "Red" then
                 assert(music == 2157 and theme == 2158)
                 assert(row == 89 and class == 122 and heals == 0)

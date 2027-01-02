@@ -10,8 +10,9 @@ from ndspy.narc import NARC
 import numpy as np
 from PIL import Image
 
+import portraits
 import sprite_library as sprites
-from narc import decompress_lz77
+from narc import decompress_lz11, decompress_lz77
 
 RAW = Path(__file__).resolve().parents[2] / "extract/heartgold/raw"
 
@@ -68,6 +69,18 @@ class TestSpriteLibrary(unittest.TestCase):
             data = (root / "mods/kanto" / job["output"]).read_bytes()
             self.assertEqual(len(data), job["limit"])
             self.assertEqual(hashlib.sha256(data).hexdigest(), job["sha256"])
+
+    def test_bug_catcher_portrait(self):
+        root = RAW.parents[2]
+        source = dict(sprites.trainer(files("a/0/5/8"), 30, False))
+        for member in range(8):
+            data = (root / f"mods/kanto/a/0/7/2/{936 + member}").read_bytes()
+            if member in (0, 1):
+                self.assertEqual(decompress_lz11(data), decompress_lz77(source[member]))
+            elif member == 7:
+                self.assertEqual(data, source[7])
+            else:
+                self.assertEqual(data, portraits.rig()[member])
 
     def test_walk_directions(self):
         source = files("a/0/8/1")[165]

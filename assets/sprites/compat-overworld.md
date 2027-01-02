@@ -62,6 +62,10 @@ The [walking recipes](../heartgold/sprites.tsv) use members of HeartGold archive
 
 Keep indoor bikers on foot. Select sailors by role because Black's worker sprite also appears on delivery staff. Kenon and `maps/audit_people.py` recognize both swimmer sheets on water. Run `python3 maps/audit_people.py --all` to check the placements against the compiled terrain.
 
+## Bug Catchers
+
+The 18 Bug Catchers of Kanto and Pattern Bush use code 0x3129, `gsboy3.1` (member 116 of HeartGold's `a/0/8/1`), from the [sprite library](../heartgold/sprite_library.md). Their [class](../../mods/kanto/data/classes.lua) is 127. The [portrait generator](../../updates/generators/portrait.c) builds its picture from members 30 and 31 of `a/0/5/8`. The two residents near the south entrance of Viridian Forest stay Youngsters, as in FireRed.
+
 ## Mt. Silver characters
 
 Cameron (code 12567, `gsmiddleman1.1`, member 126) and the retired idol (code 12568, `gsgirl1.1`, member 117) use the HeartGold archive `a/0/8/1`. The [recipes](../heartgold/sprites.tsv) write their sheets and [mt_silver.lua](../../mods/kanto/zones/mt_silver/mt_silver.lua) places them.

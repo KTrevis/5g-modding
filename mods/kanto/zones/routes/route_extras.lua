@@ -2,6 +2,7 @@ local L = require("campaign.kanto_text")
 local actors, Trainer = require("characters.actors"), require("systems.trainers.trainer")
 local Q = require("mods.scenario-kit.quest")
 local caught = require("systems.services.kanto_caught")
+local classes = require("data.classes")
 
 local function resident(zone, id, sprite, x, z, dir, text)
     actors.place {zone=zone, id=id, sprite=sprite, x=x, z=z, dir=dir,
@@ -50,9 +51,9 @@ local function solo(zone, id, sprite, class, name, x, z, party, before, after)
         x=x, z=z, dir=1, sight=2, party=party, before=before, after=after}
 end
 
-solo(442, "forestLeaf", 11, 2, L("route_extras.ashwin"), 53,22, {{10,7,19,33,81}, {10,8,19,33,81}},
+solo(442, "forestLeaf", 0x3129, classes.bugCatcher, L("route_extras.ashwin"), 53,22, {{10,7,19,33,81}, {10,8,19,33,81}},
     L("route_extras.which_bug_got_to_that_leaf"), L("route_extras.look_theyve_eaten_the_finish_line"))
-solo(442, "forestSilk", 11, 2, L("route_extras.cory"), 21,21, {{11,7,61,106}, {10,7,19,33,81}, {11,7,61,106}},
+solo(442, "forestSilk", 0x3129, classes.bugCatcher, L("route_extras.cory"), 21,21, {{11,7,61,106}, {10,7,19,33,81}, {11,7,61,106}},
     L("route_extras.i_followed_a_silk_thread_all"), L("route_extras.i_can_follow_the_same_thread"))
 solo(495, "route8Spark", 73, 52, L("route_extras.ren"), 211,169, {{88,24,1,106,50,124,107}, {88,24,1,106,50,124,107}},
     L("route_extras.my_grimer_crawled_out_of_a"), L("route_extras.maybe_we_should_both_take_a"))

@@ -8,3 +8,4 @@
 0x3702 = sprites/pond-splash.png like 180
 0x3703 = hgss:65534 like 180
 0x3124 = hgss:187 like 0x0D
+0x3129 = hgss:116 like 0x0D

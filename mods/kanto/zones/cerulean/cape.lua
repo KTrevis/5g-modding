@@ -3,6 +3,7 @@ local World = require("mods.world-kit.world")
 local Patrol = require("mods.actors.patrol")
 local Trainer = require("systems.trainers.trainer")
 local rocket = require("characters.rocket")
+local classes = require("data.classes")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, player, M = Q.data, Q.player, Patrol.Move
 local actors, items = require("characters.actors"), require("data.items")
@@ -32,7 +33,7 @@ local function trainer(route, index, x, z, dir, range, sprite, class, name, part
 end
 
 -- The bridge has three walkable columns, from x = 167 to 169.
-trainer(24, 1, 169, 54, 2, 2, 11, 2, L("cape.bug_catcher"), {{10,10,19,33,81}, {13,10,19,40,81}, {11,10,61,106}, {14,10,61,106}},
+trainer(24, 1, 169, 54, 2, 2, 0x3129, classes.bugCatcher, L("cape.bug_catcher"), {{10,10,19,33,81}, {13,10,19,40,81}, {11,10,61,106}, {14,10,61,106}},
     L("cape.welcome_to_nugget_bridge_im_the"), L("cape.four_more_to_go_try_to"))
 trainer(24, 2, 167, 51, 3, 2, 15, 3, L("cape.ali"), {{16,12,51,33,28,16}, {43,12,34,71,230}, {69,12,34,22,74,35}},
     L("cape.im_number_two_lets_see_how"), L("cape.you_got_past_my_pidgey_in"))

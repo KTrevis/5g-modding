@@ -24,3 +24,4 @@
 124 = 12        # Archer
 125 = 12        # Petrel
 126 = 38        # Steven Stone
+127 = 2         # Bug Catcher
