@@ -73,13 +73,14 @@ fn land_grid(file: &str, column: usize) -> Vec<u8> {
                 let [a, b, w, d]: [usize; 4] = serde_json::from_value(p["bounds"].clone()).unwrap();
                 p["passable"] != true && (a..a + w).contains(&x) && (b..b + d).contains(&z)
             });
-            let flags = match plan["rows"][z][x].as_str().unwrap() {
-                _ if solid => 1,
-                "grass" => 128,
-                "blocked" => 1,
+            let (kind, flags) = match plan["rows"][z][x].as_str().unwrap() {
+                _ if solid => (0, 1),
+                "grass" => (0, 128),
+                "blocked" => (0, 1),
+                "ledge" => (0x75, 1),
                 _ => panic!("unexpected HGSS tile"),
             };
-            grid.extend([plane.0, 0, plane.1, 0, 0, 0, flags, 0]);
+            grid.extend([plane.0, 0, plane.1, 0, kind, 0, flags, 0]);
         }
     }
     grid

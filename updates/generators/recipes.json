@@ -219,7 +219,7 @@
     ],
     "output": "a/0/0/8/2291",
     "limit": 49152,
-    "sha256": "a3f572dcfe6cb6a073650fabf8e0b1614cdba6ba519e148237f93ba7a4ef883e"
+    "sha256": "7424d09b42fa84e41fcc609bd2c88995ad588e90795b72b17a5f4ed65ca6ee4c"
   },
   "moon_east": {
     "module": "station",
