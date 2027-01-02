@@ -84,9 +84,17 @@
 
 #define GLSL_SUN \
     "uniform sampler2DShadow u_shadow;\n" \
-    /* the light let through by what hangs over the map: clouds, or leaves that stir */ \
+    /* under a ceiling: 0 where the way to the sun goes through it, 1 where it leaves by a side of the room */ \
+    "float indoors(vec3 p) {\n" \
+    "    if (u_k[23].x <= 0.0) { return 1.0; }\n" \
+    "    vec2 h = p.xz + LOOK_SUN_DIR.xz * (max(u_k[23].x - p.y, 0.0) / max(LOOK_SUN_DIR.y, 0.05));\n" \
+    "    vec2 e = min(h - u_k[17].xy, u_k[17].zw - h);\n" \
+    "    return 1.0 - u_k[4].w * smoothstep(0.0, 1.0 + u_k[12].w, min(e.x, e.y));\n" \
+    "}\n" \
+    /* the light let through by what hangs over the map: a ceiling, clouds, or leaves that stir */ \
     "float cookie(vec3 p) {\n" \
-    "    if (u_k[7].w <= 0.0) { return 1.0; }\n" \
+    "    float open = indoors(p);\n" \
+    "    if (u_k[7].w <= 0.0) { return open; }\n" \
     "    vec2 q = (p.xz - LOOK_SUN_DIR.xz / max(LOOK_SUN_DIR.y, 0.2) * (p.y - GROUND)) / u_k[8].x;\n" \
     "    float t = TIME * u_k[8].y;\n" \
     "    float kind = u_k[8].z, wide = 1.0, leaf = 1.0, pane = 1.0;\n" \
@@ -102,7 +110,7 @@
     "        w = smoothstep(vec2(0.04), vec2(0.04) + e, w) * (1.0 - smoothstep(1.0 - e, vec2(1.0) + e, w));\n" \
     "        pane = w.x * w.y;\n" \
     "    }\n" \
-    "    return 1.0 - u_k[7].w * (1.0 - mix(mix(wide, leaf, min(kind, 1.0)), pane, max(kind - 1.0, 0.0)));\n" \
+    "    return open - open * u_k[7].w * (1.0 - mix(mix(wide, leaf, min(kind, 1.0)), pane, max(kind - 1.0, 0.0)));\n" \
     "}\n" \
     "vec3 sunspace(vec3 p) {\n" \
     "    vec4 q = vec4(p, 1.0);\n" \
@@ -183,7 +191,7 @@ static const char k_look_glsl[] =
     "    if (is_sign()) { return col; }\n"
     "    vec4 clip = v_clip / 4096.0;\n"
     "    vec3 toP = ray(clip.xy / clip.w) * clip.w, p = EYE + toP, view = normalize(toP);\n"
-    "    int code = int(v_look.w + 0.5), gi = (code >> 3) - 1;\n"
+    "    int code = int(v_look.w + 0.5), gi = (code >> 4) - 1;\n"
     "    bool sprite = (code & 1) != 0, water = (code & 2) != 0;\n"
     "    vec3 n = v_look.xyz;\n"
     "    vec3 own = textured ? tex * mix(vec3(luma(shade)), shade, u_k[6].w) : col;\n"
@@ -301,8 +309,8 @@ static const char k_vs_shadow[] =
     "    vec4 q = vec4(p, 1.0);\n"
     "    vec3 s = vec3(dot(u_k[14], q), dot(u_k[15], q), clamp(dot(u_k[16], q), 0.0, 1.0));\n"
     "    v_st = a_st;\n"
-    /* (a sign throws no shadow) */
-    "    gl_Position = (int(a_look.w + 0.5) & 4) != 0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(s * 2.0 - 1.0, 1.0);\n"
+    /* (a sign and a pane of glass throw no shadow) */
+    "    gl_Position = (int(a_look.w + 0.5) & 12) != 0 ? vec4(2.0, 2.0, 2.0, 1.0) : vec4(s * 2.0 - 1.0, 1.0);\n"
     "}\n";
 
 #define GLSL_WRAPC \
@@ -408,6 +416,28 @@ static const char k_fs_air[] =
     "        vec3 lit = texture(u_src, uv).rgb;\n"
     "        sum *= smoothstep(0.0, 0.08, max(lit.r, max(lit.g, lit.b)));\n"
     "        air += SUNCOL * u_k[18].w * sum * sum;\n"
+    "    }\n"
+    /* a beam from each window of the side the sun is on: an upright sheet along the sun's way through the middle of
+     * the glass, which the view crosses once.  The shadow map cuts it to the panes' height.  They fade out as the sun
+     * comes round to the other side. */
+    "    if (u_k[23].x > 0.0 && u_k[23].y > 0.0 && u_k[13].y > 0.5 && abs(LOOK_SUN_DIR.x) > 0.1) {\n"
+    "        float wall = LOOK_SUN_DIR.x > 0.0 ? u_k[17].z : u_k[17].x, slope = LOOK_SUN_DIR.z / LOOK_SUN_DIR.x;\n"
+    "        float a = EYE.z - (EYE.x - wall) * slope, b = dir.z - dir.x * slope, sum = 0.0;\n"
+    "        b = abs(b) < 0.001 ? 0.001 : b;\n"
+    "        for (int i = 0; i < 16; i++) {\n"
+    "            float at = u_k[23].z + float(i) * u_k[23].w, t = (at - a) / b;\n"
+    "            vec3 p = EYE + dir * t;\n"
+    "            if (at > u_k[17].w || t <= 0.0 || t >= len || p.x < u_k[17].x || p.x > u_k[17].z || p.y > u_k[23].x) { continue; }\n"
+    "            vec3 s = sunspace(p);\n"
+    "            float q = 2.5 * u_k[13].z, on = 0.0;\n"
+    "            for (int j = -1; j <= 1; j++) { on += texture(u_shadow, vec3(s.x, s.y + float(j) * q, s.z)) / 3.0; }\n"
+    "            float far = abs(p.x - wall) / max(abs(LOOK_SUN_DIR.x), 0.2);\n"
+    "            sum += on * indoors(p) * exp(-far / 110.0) * smoothstep(0.0, 10.0, len - t)\n"
+    "                 * (0.75 + 0.25 * noise(vec2(float(i) * 7.3, TIME * 0.25)));\n"
+    "        }\n"
+    "        vec3 lit = texture(u_src, uv).rgb;\n"
+    "        sum *= smoothstep(0.1, 0.35, abs(LOOK_SUN_DIR.x));\n"
+    "        air += SUNCOL * u_k[23].y * sum * smoothstep(0.0, 0.08, max(lit.r, max(lit.g, lit.b)));\n"
     "    }\n"
     "    float dark = 0.0;\n"
     "    if (w > 0.0 && u_k[19].z > 0.0) {\n"
@@ -1108,6 +1138,8 @@ static void pack(const G3dSnapshot *s)
     F(20, p->contrast[0], p->saturation[0], p->vignette[0], l->znear);
     V(21, p->gain, l->zfar);
     V(22, p->lift, 0.0f);
+    F(17, p->room[0], p->room[1], p->room[2], p->room[3]);
+    F(23, p->ceiling[0], p->beams[0], p->beamAt[0], p->beamStep[0] > 4.0f ? p->beamStep[0] : 4.0f);
     if (s->n_tex && backdrop(&s->tex[s->n_tex - 1]))
         k[22][3] = 1.0f;
     /* the sun's own view: across, up, and towards it; moved by whole texels, so the edges do not crawl */

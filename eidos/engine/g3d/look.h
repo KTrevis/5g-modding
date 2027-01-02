@@ -56,7 +56,13 @@
     X(gain, 3)          /* the colour of the light tones ... */ \
     X(lift, 3)          /* ... and of the dark ones */ \
     X(vignette, 1) \
-    X(water, 1)         /* the glints on the water */
+    X(water, 1)         /* the glints on the water */ \
+    X(room, 4)          /* a room under a ceiling: its west, north, east and south walls ... */ \
+    X(ceiling, 1)       /* ... and its height; 0: the open sky.  The sun then comes in by the sides alone, \
+                           through the panes (LOOK_PANE) or where the map has no wall */ \
+    X(beams, 1)         /* the light seen in the air of that room: a beam from each window of the sunny side ... */ \
+    X(beamAt, 1)        /* ... the middle of the first window, along z ... */ \
+    X(beamStep, 1)      /* ... and the way to the next */
 
 typedef struct LookParams {
 #define X(name, n) float name[n];
@@ -82,13 +88,14 @@ typedef struct LookGlow {
 /* One polygon of the frame. */
 typedef struct LookPoly {
     float n[3];                 /* its normal in the map, facing the camera */
-    float code;                 /* LOOK_SPRITE | LOOK_WATER | LOOK_SIGN | (LookGlow + 1) * LOOK_GLOW */
+    float code;                 /* LOOK_SPRITE | LOOK_WATER | LOOK_SIGN | LOOK_PANE | (LookGlow + 1) * LOOK_GLOW */
     float lights;               /* a bit for each of the frame's lights that reaches it (a float holds 24) */
 } LookPoly;
 #define LOOK_SPRITE 1
 #define LOOK_WATER 2
 #define LOOK_SIGN 4             /* a sign to the player, not a thing of the map: its own colours, sharp */
-#define LOOK_GLOW 8
+#define LOOK_PANE 8             /* glass: the sun shines through it, and only its frame has a shadow */
+#define LOOK_GLOW 16
 
 typedef struct G3dLook {
     u32 on;
