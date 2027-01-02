@@ -46,20 +46,22 @@ trainer(24, 6, 162, 44, 0, 4, 30, 50, L("cape.shane"), {{19,14,50,33,39,98,158},
     L("cape.i_came_here_to_train_where"), L("cape.someday_ill_be_up_there_on"))
 
 local function recruit(actor, onBridge)
-    if state.gotNugget then
+    if state.beatBridgeRocket then
         Q.say(L("cape.team_rocket_could_use_a_trainer"))
         return
     end
     local info = actor:Inspect()
     if not info then return end
-    Q.say(L("cape.you_made_it_across_heres_the"))
-    if not player:receiveItem(items.nugget) then
-        Q.say(L("cape.your_bag_is_full_make_room"))
-        if onBridge then player:walkTo(player:position().x, 39) end
-        return
+    if not state.gotNugget then
+        Q.say(L("cape.you_made_it_across_heres_the"))
+        if not player:receiveItem(items.nugget) then
+            Q.say(L("cape.your_bag_is_full_make_room"))
+            if onBridge then player:walkTo(player:position().x, 39) end
+            return
+        end
+        state.gotNugget = true
+        Q.reward(items.nugget, L("cape.nugget"), L("cape.nugget_bridge"))
     end
-    state.gotNugget = true
-    Q.reward(items.nugget, L("cape.nugget"), L("cape.nugget_bridge"))
     Q.say(L("cape.how_about_a_job_with_team"))
     if Trainer.fight(bridge:npc(info.object), L("cape.grunt"), rocket.male[2], {{23,15,22,35,43,40,44}, {41,15,39,141,310,48}}, {id = "bridge-rocket"}) then
         state.beatBridgeRocket = true

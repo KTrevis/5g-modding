@@ -219,10 +219,18 @@ step(167, 39)
 step(168, 38)
 assert(whiteouts == 2 and starts[8] == "Grunt" and state.gotNugget and not state.beatBridgeRocket)
 reload()
+step(167, 38)
+assert(#starts == 8)
+pos, facing = {x = 169, z = 39}, 0
+talk("bridge-rocket")
+assert(whiteouts == 3 and starts[9] == "Grunt" and not state.beatBridgeRocket)
+outcome = 0
+talk("bridge-rocket")
+assert(starts[10] == "Grunt" and state.beatBridgeRocket)
+reload()
 talk("bridge-rocket")
 step(167, 38)
-assert(#starts == 8 and bag[items.nugget] == 1)
-outcome = 0
+assert(#starts == 10 and bag[items.nugget] == 1 and rewards[items.nugget] == 1)
 talk("gotTM45")
 reload()
 assert(not actors.gotTM45 and bag[items.tm45] == 1)
@@ -233,7 +241,7 @@ for i, team in ipairs({{15,19,21}, {17,79}, {14,19,23}, {15,32,29}, {14,23,27},
     currentParty = team
     local id = "beatRoute25Trainer" .. i
     talk(id)
-    assert(state[id] and #starts == 8 + i)
+    assert(state[id] and #starts == 10 + i)
 end
 bag.full = true
 talk("gotTM19")
