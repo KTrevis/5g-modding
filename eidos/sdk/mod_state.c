@@ -488,6 +488,7 @@ void bw_mod_state_set_battle(void *battle_main)
 {
     g_battle_main = battle_main;
     if (battle_main == NULL) {
+        bw_mod_battle_context.active = 0u;
         g_battle_wild = -1;
         g_battle_static = 0;
         g_battle_trainers[0] = 0u;
@@ -2544,6 +2545,8 @@ static int state_whiteout(void)
 
 static int g_settled_zone = -1; /* the last zone seen with no event running */
 
+extern int ov021_FIELDMAP_IsReady(struct FieldMap *) __attribute__((weak));
+
 void bw_mod_state_frame(void)
 {
     struct GameSystem *gs;
@@ -2553,6 +2556,16 @@ void bw_mod_state_frame(void)
         return;
     }
     gs = *(struct GameSystem **)bw_dsref__GameSystemGlobal;
+    /* A whiteout can return to the field without the battle.end hook.
+     * Once the battle overlay is gone and the field owns control again,
+     * the old battle object is invalid. Never synthesize a result. */
+    if (g_battle_main && !bw_overlay_is_loaded(93u) && bw_overlay_is_loaded(21u) &&
+        gs && GAMESYSTEM_GetEvent && !GAMESYSTEM_GetEvent(gs) && ov021_FIELDMAP_IsReady) {
+        struct FieldMap *map = field_map_now();
+        if (map && ov021_FIELDMAP_IsReady(map)) {
+            bw_mod_state_set_battle(NULL);
+        }
+    }
     /* Fishing can end before battle.start, e.g. when the player misses
      * the bite. The native event owns this mode until the field is idle. */
     if (bw_battle.attached && gs && GAMESYSTEM_GetEvent &&
@@ -2622,8 +2635,6 @@ void *bw_mod_state_quiet_field(void)
     }
     return gs;
 }
-
-extern int ov021_FIELDMAP_IsReady(struct FieldMap *) __attribute__((weak));
 
 /* The game system while the field is loaded, with or without an event, else NULL. */
 void *bw_mod_state_ready_field(void)

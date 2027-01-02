@@ -1,6 +1,9 @@
 /* Exercise the native actor bridge without game assets. The game supplies
  * entity lookup, sight and the field pointer in a regular build. */
 #include "actors.h"
+#include "game.h"
+#include "mod_context.h"
+#include "mod_domains.h"
 #include "overlay.h"
 #include "mod_avatar.h"
 #include "mod_state.h"
@@ -27,7 +30,7 @@ extern u32 eidos_tile_move_attr(int, int, u32);
 
 extern BOOL FS_LoadOverlay(u32 target, u32 id);
 extern BOOL FS_UnloadOverlay(u32 target, u32 id);
-static int compiled(u32 id) { return id == 10; }
+static int compiled(u32 id) { return id == 10 || id == 21 || id == 93; }
 static void noop(const BwOverlayDesc *desc) { (void)desc; }
 static const BwOverlayProvider provider = {compiled, noop, noop};
 static int paused;
@@ -40,6 +43,7 @@ u32 FLDMMDL_GetObjCode(const struct Mmdl *m) { CHECK(m); return 42; }
 u32 FLDMMDL_GetEventId(const struct Mmdl *m) { CHECK(m); return 5; }
 
 static void *event;
+void GAMESYSTEM_SetEvent(struct GameSystem *s, struct GameEvent *ev) { CHECK(s == gs); event = ev; }
 static int map_ready;
 struct GameEvent *GAMESYSTEM_GetEvent(const struct GameSystem *s) { CHECK(s == gs); return event; }
 int ov021_FIELDMAP_IsReady(struct FieldMap *map) { CHECK(map); return map_ready; }
@@ -259,6 +263,46 @@ static void test_props(void)
     CHECK(!memcmp(placed, origins, sizeof placed));
 }
 
+static void test_whiteout_return(void)
+{
+    /* Simulate the field returning without a battle.end notification. */
+    CHECK(FS_LoadOverlay(0, 93));
+    bw_mod_state_set_battle(&system_stub);
+    bw_mod_state_set_battle_static(1);
+    bw_mod_battle_context.active = 1;
+    bw_mod_state_set_field_player(gs);
+    map_ready = 1;
+    bw_mod_state_frame();
+    CHECK(!bw_lua_field_ready() && bw_mod_state_battle_static());
+
+    CHECK(FS_UnloadOverlay(0, 93));
+    CHECK(FS_LoadOverlay(0, 21));
+    zone = 463;
+    event = gs;
+    bw_mod_state_frame();
+    CHECK(!bw_lua_field_ready() && bw_mod_state_battle_static());
+    event = NULL;
+    map_ready = 0;
+    bw_mod_state_frame();
+    CHECK(!bw_lua_field_ready() && bw_mod_state_battle_static());
+
+    map_ready = 1;
+    bw_mod_state_frame();
+    CHECK(bw_lua_field_ready() && bw_lua_field_zone() == 463);
+    CHECK(!bw_mod_battle_context.active && !bw_mod_state_battle_static());
+
+    const u16 destinations[] = {458, 464};
+    for (unsigned i = 0; i < 2; ++i) {
+        zone = destinations[i];
+        event = gs;
+        bw_mod_state_frame();
+        CHECK(!bw_lua_field_ready());
+        event = NULL;
+        bw_mod_state_frame();
+        CHECK(bw_lua_field_ready() && bw_lua_field_zone() == zone);
+    }
+}
+
 int main(void)
 {
     bw_overlay_set_provider(&provider);
@@ -305,5 +349,6 @@ int main(void)
     CHECK(!eidos_tile_blocked(9, 4) && barrier(1, 9, 1) == ACTOR_OK);
     bw_mod_avatar_reset();
     CHECK(!eidos_tile_blocked(9, 4));
+    test_whiteout_return();
     return 0;
 }
