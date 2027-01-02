@@ -155,6 +155,7 @@ void FLDMMDL_BLACT_CreateResTable(BlactSys *cont, u32 count)
     eidos_field_vram_reset();
     if (count < SHEETS_MAX) {
         count = SHEETS_MAX;
+        cont->resMax = SHEETS_MAX;
     }
     FLDMMDL_BLACT_InitResTable(&cont->resTable, count, FLDMMDL_SysGetHeapId(cont->mmdlSys));
 }

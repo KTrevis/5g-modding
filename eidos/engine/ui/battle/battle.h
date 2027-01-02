@@ -65,6 +65,7 @@
 #include "input.h"
 #include "overlay.h"
 #include "port.h"
+#include "preview.h"
 
 /* The game's own functions, resolved when the game is linked in. */
 struct PokemonParam;
@@ -521,6 +522,12 @@ void bt_draw_name_plates(EidosUiCtx *c, const Bt *b, const UiBattleLayout *l);
 
 /* plain.c */
 extern const EidosUiRecipe bt_recipe_plain;
+extern const EidosUiRecipe bt_recipe_preview;
+
+/* The preview's plates and words (sdk/preview.h): a battle view with no battle behind it. */
+void bt_preview_shell(EidosUiCtx *c, const BwPreviewPlate mon[2][2], int plates, const char *words);
+UiBattle *bt_page_preview(EidosUiCtx *c, const EidosUiFrame *in, const BwPreviewPlate mon[2][2], int plates,
+                          const char *words);
 void bt_say_page(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in, const Bt *b);
 
 /* gauges.c */
@@ -611,7 +618,7 @@ void bt_modal_frame(EidosUiCtx *c, const Modal *m, const char *title, const char
                         const char *right, u32 accent, u32 fill, u32 edge);
 
 /* bag.c */
-int bt_bag_theme_focus(int *which);
+int bt_bag_theme_focus(int *which, int *position);
 extern const EidosUiRecipe bt_recipe_bag;
 
 /* party.c */
@@ -641,6 +648,7 @@ void bt_page_draw(EidosUiCtx *c, EidosUiView *view, UiBattle *m, void (*page)(Ei
 int  bt_page_level_read(const Bt *b, UiBattleLevel *l, const u8 **poke);        /* levelup.c */
 void bt_page_ability(const Bt *b, UiBattle *m);
 int  bt_refusal_now(const Bt *b);                                               /* message.c */
+void bt_refusal_draw(EidosUiCtx *c, const Bt *b);                              /* plain.c */
 void bt_page_say(const Bt *b, UiBattleSay *say);                                /* message.c */
 int  bt_rot_turn_of(int vp);                                                    /* rotation.c */
 void bt_plates_under(EidosUiCtx *c, const Bt *b);                              /* shell.c */

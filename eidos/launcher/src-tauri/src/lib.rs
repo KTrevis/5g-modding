@@ -473,6 +473,9 @@ async fn start(
     .await
     .map_err(|e| e.to_string())??;
     app.refuse_if_running(&name)?;
+    if let Some(home) = &home {
+        make_borrowed(&v.exe, home, &s.roms, game, &mods::list_in(&dir, &p.language))?;
+    }
     // speech: once the switch was used, said to the game each time, on or off, so
     // what lies beside the program or stands in a profile's settings does not
     // decide it.  Who never touched it starts the game as before.
@@ -507,6 +510,40 @@ async fn start(
         }
     });
     Ok(Started { version: v.id })
+}
+
+/// A mod that is on may take files from another of the player's games. eidos
+/// reads them from that game's data folder, which is made at the game's first
+/// start: made here when the player has the ROM and has not played it yet.
+fn make_borrowed(exe: &Path, home: &Path, roms: &[rom::Entry], game: Game, list: &[mods::ModInfo]) -> R<()> {
+    for group in list.iter().filter(|m| m.enabled && m.games.iter().any(|g| g == game.id())).flat_map(|m| &m.uses) {
+        if group.iter().any(|g| g == game.id()) {
+            continue;
+        }
+        let theirs: Vec<&rom::Entry> = rom::playable(roms)
+            .into_iter()
+            .filter(|e| Game::from_code(&e.code).is_some_and(|g| group.iter().any(|k| k == g.id())))
+            .collect();
+        let made = |e: &&rom::Entry| {
+            let home = if Game::from_code(&e.code).is_some_and(Game::sequel) { home.join("bw2") } else { home.to_path_buf() };
+            let dir = datamove::own_folder(&home, &e.code).unwrap_or_else(|| home.join("extract"));
+            dir.join("eidos_manifest.json").is_file()
+        };
+        if let (false, Some(e)) = (theirs.iter().any(made), theirs.first()) {
+            let out = launch::command(exe)
+                .args(["--no-window", "--rom"])
+                .arg(&e.path)
+                .output()
+                .map_err(|e| format!("Could not start eidos: {e}"))?;
+            if !out.status.success() {
+                return Err(format!(
+                    "A mod uses files of {}, and eidos could not read them from that ROM. Check it in Settings, ROMs, or turn the mod off.",
+                    rom::describe(&e.code)
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 /// What went wrong with a start from a shortcut, in the system's own box:
@@ -594,7 +631,13 @@ fn tidy_saves(app: State<App>) -> R<Vec<String>> {
 #[tauri::command]
 fn mods_list(app: State<App>, profile: String) -> R<Vec<mods::ModInfo>> {
     let p = profile::get(&app.layout, &profile)?;
-    Ok(mods::list_in(&app.layout.profile(&profile), &p.language))
+    let roms = app.settings().roms;
+    let have: Vec<&str> = rom::playable(&roms).iter().filter_map(|e| Game::from_code(&e.code)).map(Game::id).collect();
+    let mut list = mods::list_in(&app.layout.profile(&profile), &p.language);
+    for m in &mut list {
+        m.lacks = mods::lacks(&m.uses, &p.game, &have);
+    }
+    Ok(list)
 }
 
 #[tauri::command]
@@ -822,10 +865,20 @@ fn place_names(path: &Path, game: Game) -> Option<Arc<Vec<String>>> {
 /// ROM of the save's game in the library.
 #[tauri::command]
 async fn saves(app: State<'_, App>, profile: String) -> R<Vec<saves::SaveView>> {
-    let dir = saves::folder(&profile_dir(&app, &profile)?);
+    let home = profile_dir(&app, &profile)?;
+    let dir = saves::folder(&home);
     let mut list = saves::list(&dir);
+    let plays = profile::get(&app.layout, &profile)?.game;
+    let layers = gamedata::layers(&home, &dir, &plays);
+    let off: Vec<_> = mods::list_in(&home, "")
+        .into_iter()
+        .map(|m| (m.name, home.join(if m.enabled { "mods" } else { "mods-disabled" }).join(m.folder)))
+        .filter(|(_, root)| !layers.iter().any(|l| l.root == *root))
+        .collect();
     for s in &mut list {
         let game = Game::parse(s.game).unwrap_or(Game::Black);
+        let bytes = std::fs::read(saves::slot_path(&dir, s.slot)).unwrap_or_default();
+        s.needs = gamedata::needs(bytes, &layers, &off, game);
         let place = roms_of(&app, game, language_letter(s.language))
             .iter()
             .find_map(|p| place_names(p, game))

@@ -711,7 +711,7 @@ python3 tests/lua_pokedex.py --game "$GAME" --save "$SAVE" --data "$DATA" --outp
   profile with release timing and a standard Ball. Instructor skin N requires
   a 256 × 128 LZ11 bitmap (4 bpp) at member 8N+1 of `a/0/7/3` and a 16-color
   palette at 8N+7. The instructor supplies the Ball and keeps the catch.
-- `Q.dexPage(species)` opens the one-screen Pokédex entry until A or B.
+- `Q.dexPage(species)` opens the one-screen Pokédex entry until the player taps the open entry or presses A or B.
   Reading this page changes neither seen nor caught flags.
 - `Q.choosePokemon(prompt, label, box?)` opens the game's party selector or
   lists members of one PC box. A nil label excludes a box slot and rejects a
