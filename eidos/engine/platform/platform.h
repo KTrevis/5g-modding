@@ -461,8 +461,6 @@ int  eidos_platform_gpu3d(const EidosPlatform *p);
  * The interface does not run then: its screens would take the keys and draw
  * nothing. */
 int  eidos_platform_presents_ui(const EidosPlatform *p);
-/* The frames shown a second, over the last half second. */
-int  eidos_platform_fps(void);
 
 /*
  * The one-screen layout (EIDOS_LAYOUT_ONE; engine/ui/ui.h).  Each frame,

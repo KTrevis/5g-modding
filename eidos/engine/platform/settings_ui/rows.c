@@ -2,6 +2,7 @@
  * engine/platform/settings_ui/rows.c -- the rows of each tab.
  */
 
+#include <stdlib.h>
 #include "sui.h"
 #include "discord_ipc.h"
 
@@ -163,10 +164,17 @@ u32 sui_modtab_sig(void)
 /* The renderer in use draws the sun's and the moon's shadows (engine/g3d/hw3d.h): no row where it does not. */
 extern int g3d_hw_gpu_draws(u32 snap_mask) __attribute__((weak));
 #define SNAP_SUN 0x40u          /* hw3d.h's G3D_SNAP_SUN */
+#define SNAP_AA  0x200u         /* hw3d.h's G3D_SNAP_AA */
 
 static int sui_shadows_drawn(void)
 {
     return g3d_hw_gpu_draws != NULL && g3d_hw_gpu_draws(SNAP_SUN);
+}
+
+/* ... and smooths the edges: not the Vita's, and not Native on a phone. */
+static int sui_aa_drawn(void)
+{
+    return g3d_hw_gpu_draws != NULL && g3d_hw_gpu_draws(SNAP_AA);
 }
 
 void sui_build_rows(void)
@@ -197,17 +205,21 @@ void sui_build_rows(void)
         sui_add_row(ROW_OPTION, EIDOS_OPT_OUTLINES, 0);
         if (eidos_settings_lighting_available()) {
             sui_add_row(ROW_OPTION, EIDOS_OPT_LOOK, 0);
-            sui_add_row(ROW_OPTION, EIDOS_OPT_FPS, 0);
             if (sui_shadows_drawn() && eidos_settings_get(EIDOS_OPT_LOOK) == EIDOS_LOOK_HD_2D) {
                 sui_add_row(ROW_OPTION, EIDOS_OPT_LIGHT_COLOUR, 0);
                 sui_add_row(ROW_OPTION, EIDOS_OPT_GLOW, 0);
             }
         }
-#ifdef EIDOS_PS4
-        sui_add_row(ROW_OPTION, EIDOS_OPT_AA, 0);
-#endif
+        if (sui_aa_drawn()) {
+            sui_add_row(ROW_OPTION, EIDOS_OPT_AA, 0);
+        }
+        if (eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT) == EIDOS_LAYOUT_ONE) {     /* (it is that layout's own) */
+            sui_add_row(ROW_OPTION, EIDOS_OPT_FPS, 0);
+        }
         sui_add_row(ROW_OPTION, EIDOS_OPT_GPU_2D, 0);
-        sui_add_row(ROW_OPTION, EIDOS_OPT_RENDERER, 0);
+        if (getenv("EIDOS_SWITCH2") == NULL) {     /* (Switch 2 has no choice: platform.c) */
+            sui_add_row(ROW_OPTION, EIDOS_OPT_RENDERER, 0);
+        }
         sui_add_row(ROW_OPTION, EIDOS_OPT_FRAME_RATE, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_VSYNC, 0);
         break;

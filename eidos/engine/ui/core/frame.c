@@ -1016,9 +1016,15 @@ static void world_side(EidosUiView *view, const EidosUiFrame *in)
     }
 }
 
-#ifdef EIDOS_PS4
-int eidos_ps4_fps(void);     /* engine/platform/plat_sdlgpu.c */
-#endif
+int eidos_shown_fps(void);   /* engine/platform/plat_fps.h */
+
+static int g_fps_seen;          /* this frame's screen shows the pictures a second in a bar of its own */
+
+void ui_fps_seen(void)
+{
+    g_fps_seen = 1;
+}
+
 static const char *const k_style_ids[] = { EIDOS_UI_STYLES(EIDOS_UI_STYLE_ID) };
 
 /* EIDOS_UI_THEME's style: one this game offers (ui_styles.h) or a test's own; NULL without the switch, or when there is
@@ -1100,6 +1106,8 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
     w = (in->win_w + g_ui_k - 1) / g_ui_k;
     h = (in->win_h + g_ui_k - 1) / g_ui_k;
     ui_touchpad_restore(&g_ui_canvas);  /* the canvas's own generation back */
+    ui_list_canvas(&g_ui_canvas);
+    bt_message_start();
     ui_begin_fine(&g_ui_ctx, &g_ui_canvas, w, h, g_ui_k, canvas_sub(w, h, g_ui_k));
     ui_hints_frame();
     set_safe(in);
@@ -1390,6 +1398,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
         if (ui_getenv("EIDOS_UI_BARE") != NULL) {
             /* For mock-ups only: the world alone, no interface and none of
              * the game's 2D, as a background to draw designs over. */
+            ui_paint_touch(&g_ui_canvas);
             memset(g_ui_canvas.rgba, 0, (size_t)ui_canvas_pw(&g_ui_canvas) * (size_t)ui_canvas_ph(&g_ui_canvas) * 4);
             view->hide_2d = 1;
         }
@@ -1421,7 +1430,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             /* the last picture of the interface too: an empty canvas would
              * show the game's own DS screen under it for those frames */
             if (g_ui_prev != NULL && g_ui_prev_w == ui_canvas_pw(&g_ui_canvas) && g_ui_prev_h == ui_canvas_ph(&g_ui_canvas)) {
-                memcpy(g_ui_canvas.rgba, g_ui_prev, (size_t)g_ui_prev_w * (size_t)g_ui_prev_h * 4);
+                eidos_ui_hold_canvas();
             }
             /* the game faded its screen to white (the flash before a
              * battle): the whole window takes it, not a DS-sized box of it
@@ -1540,15 +1549,17 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
      * with the frame's steady parts on the second canvas when the canvas
      * has the game's text scale */
     ui_steady_over(in, &g_ui_canvas);
-    if (eidos_settings_get(EIDOS_OPT_FPS) != 0) {
+    /* in the corner, unless the screen's own bar shows it (ui_fps_seen) */
+    if (eidos_settings_get(EIDOS_OPT_FPS) != 0 && !g_fps_seen) {
         char t[16];
         int w, x;
 
-        snprintf(t, sizeof t, "%d FPS", eidos_platform_fps());
+        snprintf(t, sizeof t, "%d FPS", eidos_shown_fps());
         w = ui_text_w(t, UI_FONT_LARGE) + 8;
         x = g_ui_canvas.w - g_ui_ctx.safe_r - w;
         ui_fill(&g_ui_ctx, x, g_ui_ctx.safe_t, w, 18, UI_RAW(0x000000u), 170);
         ui_text(&g_ui_ctx, x + 4, g_ui_ctx.safe_t + ui_text_y(18, UI_FONT_LARGE), t, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
     }
+    g_fps_seen = 0;
     *canvas = &g_ui_canvas;
 }

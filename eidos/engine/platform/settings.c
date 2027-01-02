@@ -75,9 +75,7 @@ static const char *const k_game_styles[] = { "shift", "set" };
 static const char *const k_game_sounds[] = { "stereo", "mono" };
 static const char *const k_game_ir[] = { "save", "no save" };
 
-#ifdef EIDOS_PS4
 static const char *const k_aa[] = { "auto", "always", "never" };
-#endif
 
 static EidosOption k_options[EIDOS_OPT_COUNT] = {
     { "Display", "mode", "Display mode", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
@@ -148,10 +146,8 @@ static EidosOption k_options[EIDOS_OPT_COUNT] = {
       0, k_light_colours, "", 0, NULL },
     { "Display", "glow", "Glow", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
       2, k_glows, "", 0, NULL },
-#ifdef EIDOS_PS4
-    { "Display", "antialiasing", "3D anti-aliasing", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
-      0, k_aa, "", 0, NULL },
-#endif
+    { "Display", "antialiasing", "3D anti-aliasing", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
+      1, k_offon, "", 0, NULL },
     { "Display", "fps_counter", "FPS counter", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
       0, k_offon, "", 0, NULL },
     { "Extras", "ev_iv_summary", "EV / IV summary", EIDOS_OPTKIND_CHOICE, 0, 1, 1,
@@ -191,6 +187,55 @@ static EidosOption k_options[EIDOS_OPT_COUNT] = {
     { "Campaign", "language", "LANGUAGE", EIDOS_OPTKIND_CHOICE, 0, 0, 1,
       BW_LANG_AUTO, bw_catalog_codes, "", 0, NULL },
 };
+
+/* The shadows on a console whose GPU cannot draw the sun's in time (EIDOS_LIGHT_SHADOWS, host/main.c): the game's own by
+ * default.  A key of its own: the files written before have the old default, soft, under "shadows" (a Sharp there was
+ * chosen, and is kept). */
+static const EidosOption k_light_shadows = {
+    "Display", "outdoor_shadows", "Shadows", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
+    EIDOS_SHADOWS_ORIGINAL, k_shadows, "", 0, NULL
+};
+
+/* EIDOS_LIGHT_SHADOWS as sun_lite reads it (engine/platform/plat_sun.c): set to
+ * anything but 0, as host/main.c sets it.  Read each time: the variable is set
+ * before the first frame, and a test changes it. */
+static int light_shadows(void)
+{
+    const char *v = getenv("EIDOS_LIGHT_SHADOWS");
+
+    return v != NULL && v[0] != '0';
+}
+
+/* The anti-aliasing on a console whose GPU has no time for it in a battle on the real map: the PS4, and the Switch
+ * (EIDOS_BACKDROP_AA=0, host/main.c). */
+static const EidosOption k_auto_aa = {
+    "Display", "antialiasing", "3D anti-aliasing", EIDOS_OPTKIND_CHOICE, 0, 2, 1,
+    0, k_aa, "", 0, NULL
+};
+
+int eidos_settings_aa_auto(void)
+{
+#ifdef EIDOS_PS4
+    return 1;
+#else
+    const char *v = getenv("EIDOS_BACKDROP_AA");
+
+    return v != NULL && v[0] == '0';
+#endif
+}
+
+int eidos_settings_aa(int backdrop)
+{
+    const int v = eidos_settings_get(EIDOS_OPT_AA);
+
+    return eidos_settings_aa_auto() ? v == 1 || (v == 0 && !backdrop) : v != 0;
+}
+
+static const EidosOption *option_row(int id)
+{
+    return id == EIDOS_OPT_SHADOWS && light_shadows() ? &k_light_shadows
+         : id == EIDOS_OPT_AA && eidos_settings_aa_auto() ? &k_auto_aa : &k_options[id];
+}
 
 /* sdk/game_options.c: the save's own block (not linked into a program without the game) */
 extern int bw_game_option_get(int which) __attribute__((weak));
@@ -415,8 +460,13 @@ static void model_defaults(Model *m)
 
     memset(m->languages, 0, sizeof m->languages);
     for (o = 0; o < EIDOS_OPT_COUNT; o++) {
-        m->v[o] = k_options[o].def;
         m->chosen[o] = 0;
+        m->v[o] = option_row(o)->def;
+    }
+    /* Switch 2 (host/main.c): the native renderer and the display's frame rate */
+    if (getenv("EIDOS_SWITCH2") != NULL) {
+        m->v[EIDOS_OPT_RENDERER] = 1;
+        m->v[EIDOS_OPT_FRAME_RATE] = 1;
     }
     for (b = 0; b < NBTN; b++) {
         for (s = 0; s < EIDOS_BIND_SLOTS; s++) {
@@ -639,7 +689,7 @@ int eidos_settings_option_count(void)
 
 const EidosOption *eidos_settings_option(int id)
 {
-    return id >= 0 && id < EIDOS_OPT_COUNT ? &k_options[id] : NULL;
+    return id >= 0 && id < EIDOS_OPT_COUNT ? option_row(id) : NULL;
 }
 
 int eidos_settings_get(int id)
@@ -654,11 +704,11 @@ int eidos_settings_get(int id)
             }
             /* Only the first three speeds are valid in the game's Config. */
             if (v >= EIDOS_TEXT_SPEED_INSTANT) {
-                return k_options[id].def;
+                return option_row(id)->def;
             }
         }
         /* the save's value; with no game (or no save yet) the game's default */
-        return v >= k_options[id].min && v <= k_options[id].max ? v : k_options[id].def;
+        return v >= option_row(id)->min && v <= option_row(id)->max ? v : option_row(id)->def;
     }
     if (id < 0 || id >= EIDOS_OPT_COUNT) return 0;
     if (!g_ovr[id] && !g_cur.chosen[id] && g_preset[id]) return g_preset[id] - 1;
@@ -667,8 +717,8 @@ int eidos_settings_get(int id)
 
 static int clamp_opt(int id, int v)
 {
-    return v < k_options[id].min ? k_options[id].min
-           : v > k_options[id].max ? k_options[id].max : v;
+    return v < option_row(id)->min ? option_row(id)->min
+           : v > option_row(id)->max ? option_row(id)->max : v;
 }
 
 static void remember_language(Model *m, const char *id, const char *code)
@@ -788,8 +838,8 @@ const char *eidos_settings_value_text(int id, char *buf, size_t n)
         return buf;
     }
     v = eidos_settings_get(id);
-    if (k_options[id].kind == EIDOS_OPTKIND_CHOICE) {
-        snprintf(buf, n, "%s", k_options[id].choices[v]);
+    if (option_row(id)->kind == EIDOS_OPTKIND_CHOICE) {
+        snprintf(buf, n, "%s", option_row(id)->choices[v]);
     } else {
         if (v == 0 && k_options[id].zero_name != NULL) {
             snprintf(buf, n, "%s", k_options[id].zero_name);
@@ -2479,7 +2529,7 @@ static int parse_switch(const char *text)
 /* Parse an option's text into a value.  0 on success. */
 static int parse_value(int id, const char *text, int *out)
 {
-    const EidosOption *o = &k_options[id];
+    const EidosOption *o = option_row(id);
     char low[64];
     char *end = NULL;
     long n;
@@ -2628,6 +2678,7 @@ static void parse_file(FILE *fp, Model *m, const char *root)
     char line[2048];
     char section[32] = "";
     int lineno = 0;
+    int shadows_own = 0, shadows_old_sharp = 0;
 
     while (fgets(line, sizeof(line), fp) != NULL) {
         char *s = line, *eq, *key, *val;
@@ -2818,7 +2869,7 @@ static void parse_file(FILE *fp, Model *m, const char *root)
                 continue;               /* the save's, never the file's */
             }
             lower_into(grp, sizeof(grp), k_options[id].group);
-            if (strcmp(grp, section) == 0 && strcmp(k_options[id].key, key) == 0) {
+            if (strcmp(grp, section) == 0 && strcmp(option_row(id)->key, key) == 0) {
                 int v;
 
                 found = 1;
@@ -2827,6 +2878,9 @@ static void parse_file(FILE *fp, Model *m, const char *root)
                 }
                 if (id == EIDOS_OPT_SPEECH) {
                     m->speech_chosen = 1;
+                }
+                if (id == EIDOS_OPT_SHADOWS) {
+                    shadows_own = 1;           /* the shadows' own key is in the file */
                 }
                 if (parse_value(id, val, &v) == 0) {
                     m->v[id] = v;
@@ -2841,6 +2895,17 @@ static void parse_file(FILE *fp, Model *m, const char *root)
                 }
                 break;
             }
+        }
+        /* the shadows' key where k_light_shadows has its own: a Sharp saved
+         * before is kept, unless the file has the own key too.  It is applied
+         * after the file, so that key wins wherever it is in it. */
+        if (!found && strcmp(section, "display") == 0 && strcmp(key, k_options[EIDOS_OPT_SHADOWS].key) == 0) {
+            int v;
+
+            if (parse_value(EIDOS_OPT_SHADOWS, val, &v) == 0 && v == EIDOS_SHADOWS_SHARP) {
+                shadows_old_sharp = 1;
+            }
+            continue;
         }
         if (!found && strcmp(section, "layout") == 0
             && strncmp(key, EIDOS_UI_STYLE_KEYS, sizeof EIDOS_UI_STYLE_KEYS - 1) == 0) {
@@ -2860,6 +2925,9 @@ static void parse_file(FILE *fp, Model *m, const char *root)
             fprintf(stderr, "eidos: settings.ini:%d: unknown key '%s' in "
                     "[%s], ignored\n", lineno, key, section);
         }
+    }
+    if (m && !shadows_own && shadows_old_sharp) {
+        m->v[EIDOS_OPT_SHADOWS] = EIDOS_SHADOWS_SHARP;
     }
     if (m) model_dedupe(m);
 }
@@ -2889,7 +2957,7 @@ static int write_file(FILE *fp, const Model *m)
     fprintf(fp, "# eidos settings.  Edit by hand or from the settings screen.\n"
                 "# Lists are separated with '|'.  Unknown keys are ignored.\n");
     for (id = 0; id < EIDOS_OPT_COUNT; id++) {
-        const EidosOption *o = &k_options[id];
+        const EidosOption *o = option_row(id);
         char grp[32];
 
         if (id == EIDOS_OPT_CAMPAIGN_LANGUAGE) continue;

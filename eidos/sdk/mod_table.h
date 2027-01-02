@@ -68,6 +68,10 @@ int bw_mod_table_exists(const char *ns, const char *name);
 
 /* Explicit keys of shared data profiles, last loaded mod first. */
 int bw_mod_table_overlay(const char *name, int key, int fallback);
+/* The tables of a mod that is only looked at (sdk/mod_check.c): until the next
+ * call, `names` are there for every namespace, without a value.  count 0:
+ * none.  The names are not copied. */
+void bw_mod_table_checked(const char *const *names, u32 count);
 
 /*
  * The value of `key` in the table `name` of the mod `ns`.  0 when the key

@@ -51,8 +51,12 @@ export type ModInfo = {
   games: string[];
   /** The oldest eidos it works on (its eidos line, "0.2.8"), "" for none. */
   eidos: string;
+  /** The games one of which it takes files from and the player has no ROM of; empty when nothing is missing. */
+  lacks: string[];
   /** The mod brings its own help page (help.md). */
   help: boolean;
+  /** It adds Pokemon or moves, so a save that holds them needs it. */
+  adds: boolean;
 };
 
 /// A mod's icon: a game item's or a species' picture from the player's ROM,
@@ -136,6 +140,9 @@ export type Save = {
   saved: number;
   game: Game;
   language: number;
+  /// Its Pokemon that need a mod that is off or removed: how many, the first
+  /// three names, and that mod's name when it is still in the profile.
+  needs: { count: number; names: string[]; from: string } | null;
 };
 export const saves = (profile: string) => invoke<Save[]>("saves", { profile });
 export const setCurrentSave = (profile: string, slot: number) => invoke<void>("set_current_save", { profile, slot });
