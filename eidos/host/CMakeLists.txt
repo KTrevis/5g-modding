@@ -406,6 +406,10 @@ if(NOT ANDROID AND NOT IOS AND (APPLE OR WIN32 OR CMAKE_SYSTEM_NAME STREQUAL "Li
     target_link_libraries(test_nintendo_bridge PRIVATE ${_sdl3})
 endif()
 
+# The embedded updater and the portable Windows launcher use the same ROM importer.
+set(_kanto_import_sources
+    kanto_import.c ${_root}/install/ndsrom.c ${_root}/install/family.c
+    ${_root}/install/blz.c ${_root}/install/sha1.c ${_root}/install/fsutil.c)
 set(EIDOS_KANTO_CHANNEL "" CACHE FILEPATH "Public Kanto channel.json, empty for vanilla Eidos")
 if(EIDOS_KANTO_CHANNEL)
     set(EIDOS_LUA_BRIDGE ON)
@@ -478,9 +482,8 @@ if(EIDOS_KANTO_PORTABLE)
     target_sources(eidos PRIVATE kanto_win.c)
     target_include_directories(eidos PRIVATE "${_kanto_core}")
     # Separate SDL instance so the updater can replace the game's SDL3.dll.
-    add_library(kanto_launcher SHARED kanto_win.c kanto_ui.c kanto_notes.c kanto_update.c kanto_import.c
-        ${_root}/install/picker.c ${_root}/install/ndsrom.c ${_root}/install/blz.c
-        ${_root}/install/sha1.c ${_root}/install/fsutil.c)
+    add_library(kanto_launcher SHARED kanto_win.c kanto_ui.c kanto_notes.c kanto_update.c
+        ${_root}/install/picker.c ${_kanto_import_sources})
     set_target_properties(kanto_launcher PROPERTIES PREFIX "" OUTPUT_NAME "launcher")
     target_include_directories(kanto_launcher PRIVATE "${_kanto_core}" ${_root}/install ${_root}/sdk ${_sdl_include})
     target_compile_definitions(kanto_launcher PRIVATE KANTO_LAUNCHER_DLL)

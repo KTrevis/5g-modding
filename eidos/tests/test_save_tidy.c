@@ -288,6 +288,52 @@ static u32 save_check_of(int kind, const char *mark)
     return c;
 }
 
+static void check_restore_recovery(void)
+{
+    const char *host = "multiplayer/games/Game A/host.sav";
+    const char *backup = "multiplayer/games/Game A/host-before-restore-1.sav";
+    char name[64], other[64], current[120], previous[120], env[16];
+    u32 size, check = save_check_of(SAVE, "new");
+    u8 *img = image(SAVE, "new", &size);
+    int step;
+
+    printf("an interrupted multiplayer restore keeps both images and both sets of mod files\n");
+    BW_CHECK_EQ("the game's name", bw_save_state_name(host, name, sizeof name), 0);
+    BW_CHECK_EQ("the other spelling", bw_save_state_name("multiplayer/games/Game_A/host.sav", other, sizeof other), 0);
+    BW_CHECK_EQ("the two names are distinct", strcmp(name, other) != 0, 1);
+    snprintf(current, sizeof current, "mods/quests/%s.bin", name);
+    BW_CHECK_EQ("the backup's name", bw_save_state_name(backup, other, sizeof other), 0);
+    snprintf(previous, sizeof previous, "mods/quests/%s.bin", other);
+    /* Two moves to the backup and three installs (state, marker, image). */
+    for (step = 0; step < 5; step++) {
+        (void)bw_plat_remove_tree(T_DIR);
+        BW_CHECK_EQ("the old pair", put_file(host, SAVE, "old") |
+                    put_state(current, save_check_of(SAVE, "old"), "old quests"), 0);
+        BW_CHECK_EQ("the new pair", put_file("pokeblack.sav", SAVE, "new") |
+                    put_state("mods/quests/pokeblack.bin", check, "new quests"), 0);
+        snprintf(env, sizeof env, "%d", step);
+#ifdef _WIN32
+        _putenv_s("EIDOS_TIDY_STOP_AFTER", env);
+#else
+        setenv("EIDOS_TIDY_STOP_AFTER", env, 1);
+#endif
+        BW_CHECK_EQ("an interrupted restore", bw_save_restore_game(T_DIR, "pokeblack.sav", "Game A", img, size), -1);
+#ifdef _WIN32
+        _putenv_s("EIDOS_TIDY_STOP_AFTER", "");
+#else
+        unsetenv("EIDOS_TIDY_STOP_AFTER");
+#endif
+        BW_CHECK_EQ("the next start completes it", bw_saves_tidy(T_DIR, NULL, 0), 1);
+        BW_CHECK_EQ("the host's new pair", is_file(host, SAVE, "new") && state_is(current, "new quests"), 1);
+        BW_CHECK_EQ("the old pair under the same backup number", is_file(backup, SAVE, "old") &&
+                    state_is(previous, "old quests"), 1);
+        BW_CHECK_EQ("the player's original pair", is_file("pokeblack.sav", SAVE, "new") &&
+                    state_is("mods/quests/pokeblack.bin", "new quests"), 1);
+        BW_CHECK_EQ("the journal is retired", gone("tidy.txt") && gone("tidy.step"), 1);
+    }
+    free(img);
+}
+
 static void check_report_folder_done(const char *when)
 {
     char label[96];
@@ -397,6 +443,7 @@ int main(int argc, char **argv)
                     && strcmp(name, "games-game3") == 0, 1);
     }
 
+    check_restore_recovery();
     printf("a crash after each move, then the next start\n");
     {
         int stop;

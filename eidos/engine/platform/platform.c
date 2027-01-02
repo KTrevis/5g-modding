@@ -2753,11 +2753,13 @@ int eidos_platform_init(EidosPlatform **out, const EidosPlatformConfig *cfg)
                 SDL_GetError());
     }
 
-    /* A hidden window is a test run: it stays silent (EIDOS_NO_AUDIO does
-     * the same for a visible one), but for SDL's driver that writes the sound
-     * into a file (SDL_AUDIO_DRIVER=disk). */
-    if (cfg->audio && (getenv("EIDOS_WINDOW_HIDDEN") == NULL
-                       || (getenv("SDL_AUDIO_DRIVER") != NULL && strcmp(getenv("SDL_AUDIO_DRIVER"), "disk") == 0))
+    if (cfg->audio
+#ifndef EIDOS_WEB
+        /* The browser presents a hidden SDL window on a canvas. Only native
+         * hidden runs stay silent, except when recording to SDL's disk driver. */
+        && (getenv("EIDOS_WINDOW_HIDDEN") == NULL
+            || (getenv("SDL_AUDIO_DRIVER") != NULL && strcmp(getenv("SDL_AUDIO_DRIVER"), "disk") == 0))
+#endif
         && getenv("EIDOS_NO_AUDIO") == NULL) {
         p->audio_push = cfg->audio_push;
         VITA_STEP("game window: sound");

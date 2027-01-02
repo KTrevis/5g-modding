@@ -158,6 +158,7 @@ int  bw_mod_savedata_in_step(void);
 
 /* The checksum the port and the layer share. */
 u32  bw_mod_savedata_crc(const void *data, u32 size);
+u32  bw_mod_savedata_image_check(const void *save, u32 len, u32 chip_size);
 
 /*
  * The port's own save state: the game's save as the port holds it, the
@@ -348,7 +349,7 @@ u32 bw_mod_savedata_crc(const void *data, u32 size)
  * `chip_size` is the chip's size.  Zero means there is no chip to cut the
  * save at: the save is exactly the bytes given.
  */
-static u32 save_check_of(const void *save, u32 len, u32 chip_size)
+u32 bw_mod_savedata_image_check(const void *save, u32 len, u32 chip_size)
 {
     u8 erased[256];                /* the erased cells of a flash chip */
     u32 crc;
@@ -391,7 +392,7 @@ static u32 save_check_of(const void *save, u32 len, u32 chip_size)
  * playing.
  *
  * The image is the chip's own bytes, so the rule takes its checksum
- * (save_check_of) and the answer is the same one the handoff's answer
+ * (bw_mod_savedata_image_check) and the answer is the same one the handoff's answer
  * is: one source for the checksum of the save in force.
  *
  * 0 when the state could be read, -1 when there is none: a link without
@@ -409,7 +410,7 @@ static int save_state_check(u32 *out)
     if (image == NULL || size == 0) {
         return -1;
     }
-    *out = save_check_of(image, size, size);
+    *out = bw_mod_savedata_image_check(image, size, size);
     return 0;
 }
 
@@ -1007,7 +1008,7 @@ void bw_mod_savedata_set_save_check(u32 check)
  * The save in force is the save that was just installed: the handoff wrote
  * it and dropped the chip's image, so the image is not there to be read.
  * The layer takes the checksum of the bytes the handoff wrote the one way
- * it takes every checksum (save_check_of): the save's bytes as the chip
+ * it takes every checksum (bw_mod_savedata_image_check): the save's bytes as the chip
  * holds them.  The chip's image that the port reads after the reload is
  * those bytes, so the layer's answer and the handoff's answer are one
  * answer.
@@ -1017,7 +1018,7 @@ void bw_mod_savedata_set_save_check(u32 check)
  */
 void bw_mod_savedata_set_save_bytes(const void *save, u32 len, u32 chip_size)
 {
-    g_save_check = save_check_of(save, len, chip_size);
+    g_save_check = bw_mod_savedata_image_check(save, len, chip_size);
     g_save_check_known = 1;
 }
 

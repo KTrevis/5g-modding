@@ -1,4 +1,5 @@
 """Export the private compiler inputs once, then restore them on clean runners."""
+from contextlib import ExitStack
 import hashlib
 import io
 import json
@@ -56,12 +57,21 @@ def export(dest):
 
 
 def restore(raw, dest):
-    with zipfile.ZipFile(io.BytesIO(raw)) as z:
-        if z.read("fingerprint").decode() != fingerprint():
+    expected = fingerprint()
+    # Keep the flat archive usable by the currently released runner while a
+    # new recipe is staged. Only one nested, independently checked set is read.
+    with ExitStack() as stack:
+        z = stack.enter_context(zipfile.ZipFile(io.BytesIO(raw)))
+        candidate = f"inputs-{expected}.zip"
+        if z.read("fingerprint").decode() != expected and candidate in z.namelist():
+            z = stack.enter_context(zipfile.ZipFile(io.BytesIO(z.read(candidate))))
+        if z.read("fingerprint").decode() != expected:
             raise ValueError("Refresh the private inputs with scripts/release/configure")
         for name in z.namelist():
             if Path(name).name != name or name in (".", ".."):
                 raise ValueError("Invalid input path")
+            if name.startswith("inputs-") and name.endswith(".zip"):
+                continue
             folder = dest
             if name.endswith(".inc"):
                 folder = ROOT / "aletheia/build/gen"

@@ -66,14 +66,21 @@ int bw_saves_tidy_aside(void);
  * mods/<namespace>/<name>.bin), from the save file's path in the saves
  * folder: ".sav" dropped and "/" made "-" (pokeblack.sav "pokeblack",
  * slots/save2.sav "slots-save2", games/game3.sav "games-game3"); any other
- * character the layer does not take becomes '_'.  0, or -1 when it does not
- * fit. */
+ * character the layer does not take becomes '_'. Multiplayer game names
+ * that could collide use a separate hex encoding. 0, or -1 on overflow. */
 int bw_save_state_name(const char *rel, char *out, size_t size);
 
 /* A multiplayer game's save used the mods' files of the player's own save until it had its own.  Each mod's file that
  * was written with the save `rel` (its save_check says so) is copied to the save's own name, where it has none.
- * Returns how many were copied. */
-int bw_save_state_claim(const char *saves, const char *rel);
+ * Returns how many were copied, or -1 on failure. */
+int bw_save_state_claim(const char *saves, const char *rel, const char *name);
+
+/* Copy a solo save (relative path src) and its mod files to the named
+ * multiplayer game. Keep the previous pair under a free backup number.
+ * The tidy journal completes an interrupted restore. 0, or -1 on failure. */
+int bw_save_restore_game(const char *saves, const char *src, const char *game, const u8 *image, u32 size);
+/* Put aside the previous mod files when a new game has no save. */
+int bw_save_state_new_game(const char *saves, const char *name);
 
 #ifdef __cplusplus
 }

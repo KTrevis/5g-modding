@@ -2,6 +2,7 @@ import { checkDashboard } from './check-dashboard.mjs';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { gunzipSync } from 'node:zlib';
 
 const root = join(import.meta.dirname, '../dist-beta');
@@ -39,5 +40,19 @@ for (const member of ['2/4/676', '2/5/1011', '2/5/1012']) {
 }
 assert.ok(ids.every(id => id.startsWith('mods/') && !/\.(sav|nds|followers)$/i.test(id)));
 assert.equal(gunzipSync(await read('play/mods.bin')).length, ids.reduce((n, id) => n + index[id], 0));
-await WebAssembly.compile(await read('play/game.wasm'));
+const game = await WebAssembly.compile(await read('play/game.wasm'));
+// Build the actual worker's import table without starting the game. Node
+// versions without JSPI only need a placeholder for suspended callbacks.
+const worker = {
+  importScripts() {}, TextEncoder, TextDecoder,
+  WebAssembly: { Suspending: WebAssembly.Suspending ?? class {} },
+};
+runInNewContext(String(await read('play/worker.js')), worker);
+worker.eidosImports(WebAssembly.Module.imports(game));
+// A missing weak hook still links, but NavDex closes as soon as it tries to draw.
+const [names] = WebAssembly.Module.customSections(game, 'name');
+assert.ok(names, 'Expected function names from the web build');
+const symbols = Buffer.from(names);
+assert.ok(symbols.includes('eidos_ui_field_panel'), 'Missing field panel renderer');
+assert.ok(!symbols.includes('undefined_weak:eidos_ui_field_panel'), 'Unresolved field panel renderer');
 console.log('Verified launch worker, pages, WebAssembly and %d mod files.', ids.length);

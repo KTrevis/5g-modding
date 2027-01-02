@@ -58,6 +58,17 @@ int  bw_follow_check_line(const char *line, const char *root, char *why, int why
 /* Once a frame, after the game's own work. */
 void bw_follow_frame(void);
 
+/* The visible follower's destination for multiplayer. The receiving game
+ * selects its own picture from the species, sex, form and shiny flag. */
+typedef struct BwFollowPosition {
+    u32 species;
+    int shiny;
+    s16 x, y, z;
+    u8 dir, sex, form;
+} BwFollowPosition;
+
+int bw_follow_position(u16 zone, BwFollowPosition *out);
+
 /* The game writes its people into the save: this one stays out of it. */
 void bw_follow_save(struct SaveControl *save);
 

@@ -66,6 +66,14 @@ The archive contains compiler tables, launcher artwork, existing wiki sprites, i
 and conversion recipes. No ROM is uploaded. Re-run the installer after changes
 to the conversion recipes, source tables, Pokédex species, imported overworld sheets or local
 artwork. The workflow rejects mismatching recipe fingerprints and input hashes.
+
+To stage a recipe before changing the release branch, keep the current flat
+archive intact and add the complete new export as `inputs-<fingerprint>.zip`
+at its root. Use the fingerprint inside the new export. Pin the SHA-256 of
+the combined private archive in `KANTO_CONFIG.inputs`. Check both revisions
+on clean runners. Each reads only its own inputs. Once the new recipe is
+the release baseline, a normal install returns to a single flat archive.
+
 To revoke access remove the two kanto-INPUTS and kanto-PUBLISH key entries
 from the server and delete the corresponding secrets.
 

@@ -234,6 +234,8 @@ static struct {
     int   event;                    /* and an event ran in it */
     u32   tick;
     u32   code;                     /* the picture that is wanted */
+    BwFollowPosition position;
+    u16   zone;                     /* the field of the last visible position */
     int   out;                      /* it walks; else it waits, unseen */
     int   fade;                     /* the frames left of its going */
     int   have_last;
@@ -298,7 +300,7 @@ static int script_runs(void *event)
 
 /* The picture of the first Pokemon that is no egg and has not fainted, 0
  * when it has none: no other member steps in. */
-static u32 wanted(void *gd, u32 *species)
+static u32 wanted(void *gd, BwFollowPosition *p)
 {
     void *party = GAME_DATA_GetMyParty != NULL ? GAME_DATA_GetMyParty(gd) : NULL;
     u32 n = party != NULL ? POKEPARTY_GetCount(party) : 0, i;
@@ -308,11 +310,11 @@ static u32 wanted(void *gd, u32 *species)
 
         if (mon != NULL && POKE_TOOL_GetPartyValue(mon, MON_IS_EGG, 0) == 0
             && POKE_TOOL_GetPartyValue(mon, MON_HP, 0) != 0) {
-            *species = POKE_TOOL_GetPartyValue(mon, MON_SPECIES, 0);
-            return bw_follow_code(*species,
-                                  POKE_TOOL_GetPartyValue(mon, MON_GENDER, 0),
-                                  POKE_TOOL_GetPartyValue(mon, MON_FORM, 0),
-                                  POKE_TOOL_IsShiny != NULL && POKE_TOOL_IsShiny(mon) != 0);
+            p->species = POKE_TOOL_GetPartyValue(mon, MON_SPECIES, 0);
+            p->sex = (u8)POKE_TOOL_GetPartyValue(mon, MON_GENDER, 0);
+            p->form = (u8)POKE_TOOL_GetPartyValue(mon, MON_FORM, 0);
+            p->shiny = POKE_TOOL_IsShiny != NULL && POKE_TOOL_IsShiny(mon) != 0;
+            return bw_follow_code(p->species, p->sex, p->form, p->shiny);
         }
     }
     return 0;
@@ -806,11 +808,10 @@ void bw_follow_frame(void)
     m = FLDMMDL_SysSearchObjId(sys, OBJ_ID);
     opened = !g.field;
     if (opened || (ev == NULL && (g.event || g.tick++ % 16u == 0))) {
-        u32 species = 0;
-        const u32 code = wanted(gd, &species);
+        const u32 code = wanted(gd, &g.position);
 
         if (code != g.code) {
-            g.flies = code != 0 && bw_follow_flies(species, code);
+            g.flies = code != 0 && bw_follow_flies(g.position.species, code);
             note("picture", (int)code, FIELD_PLAYER_GetFormCode(fp));
         }
         g.code = code;
@@ -889,7 +890,25 @@ void bw_follow_frame(void)
     }
     gap(m, player);
     splash(fm, m);
+    if (g.out) {
+        struct BwPortVecFx32 pos;
+        FLDMMDL_GetPos(m, &pos);
+        g.zone = (u16)zone;
+        g.position.x = g.at.on_rail ? (s16)(pos.x >> 16) : g.at.x;
+        g.position.y = (s16)(pos.y >> 16);
+        g.position.z = g.at.on_rail ? (s16)(pos.z >> 16) : g.at.z;
+        g.position.dir = (u8)FLDMMDL_GetDirDisp(m);
+    }
     FLDMMDL_GetPos(player, &g.pos);
+}
+
+/* The field may already have changed when the next network frame runs.
+ * Read the last displayed position without touching the old model. */
+int bw_follow_position(u16 zone, BwFollowPosition *out)
+{
+    if (!g.field || !g.out || zone != g.zone) return 0;
+    *out = g.position;
+    return 1;
 }
 
 void bw_follow_save(struct SaveControl *save)

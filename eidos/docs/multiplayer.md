@@ -170,6 +170,18 @@ use multiplayer for now (SPEC section 17).
   the name. A joiner cannot learn the new code by itself: its session ends
   with "the relay restarted: ask the host for the new code", its game goes
   back to the title, and the player joins the new code.
+- An active game treats a relay `E shutdown` like a lost connection. It
+  requests a local save immediately and finishes an in-progress disconnect
+  save before retrying the code or ending the session on timeout.
+  Losing the host also requests a local save.
+  When the grace expires, the remaining games also save on pause. Each game
+  uses its multiplayer file and flushes it to disk while held. A joiner
+  keeps the unconfirmed save and uploads it after reconnecting, or when
+  joining the same host again (see below).
+- Saving requires a loaded field with no event running. During a battle,
+  menu or script, the request waits for the field to become idle after
+  play resumes. If the session ends first, or the process crashes before
+  writing the file, only the previous save is available.
 - The timers are `#ifndef` in `sdk/mp.h`, so a test build can shorten them.
 
 ## The saves (built, first part)
@@ -223,13 +235,22 @@ use multiplayer for now (SPEC section 17).
 
 ## Saving (built)
 
-- Only the host saves. A joiner's field menu has no Save (the label stays,
+- Only the host can save manually. A joiner's field menu has no Save (the label stays,
   the button does nothing). When the host's game writes its save, the host
   sends `savenow`; each joiner's game runs the game's own save at its next
   quiet moment (the first frame where the field runs and no field event
   does) and the file goes to the host.
 - The host's own game in a multiplayer game is the game folder's
   `host.sav`, not one of the single-player slots.
+- A mod keeps its progress for each hosted game and each guest session
+  under `mods/<namespace>/`. Guest files use `multiplayer-guest-<host id>.bin`
+  even though the chip reuses `session.sav`. Host names that could collide
+  (for example `Game A` and `Game_A`) use the game name's bytes in hex.
+  On first load, each mod keeps its own data or copies the matching files
+  from the game's former name. A solo slot is a fallback only if it is
+  the sole match. The committed and pending files always come from the
+  same source. The originals stay in place. A `.claimed` marker in `mods/` prevents an old
+  file from returning after the player clears the game's progress.
 - Which file a game saves to is chosen only at the title, and it never
   changes while a game runs. While a multiplayer game owns the title (it is
   in play, its session lives, and nobody pressed Leave), the title starts
@@ -254,9 +275,14 @@ use multiplayer for now (SPEC section 17).
   save on the title's Continue card becomes a chosen game's `host.sav`, then
   that game is hosted. The player's save is only read; the game's own
   `host.sav` is kept beside it as `host-before-restore-<n>.sav`; the
-  joiners' saves in the game stay. A file that is not a save the game loads
-  is refused and nothing is written. Code: `bw_mp_game_restore` in
-  `sdk/mp.c`, test `test_restore` in `tests/test_mp.c`.
+  joiners' saves in the game stay. The old mod files use the same backup
+  number. Only mod data that matches the selected image goes with it.
+  The port stages all copies before moving the old files. After an
+  interruption, the next start resumes the moves from `tidy.txt` and
+  `tidy.step`. The port refuses an invalid save before writing any file.
+  See `bw_mp_game_restore` in `sdk/mp.c`, `bw_save_restore_game` in
+  `sdk/save_tidy.c` and the tests in `tests/test_mp.c` and
+  `tests/test_save_tidy.c`.
 - A link trade saves both games at once (the game's own net save). On a
   joiner the trade then keeps "Stopping communications... Please wait" up
   until the host says `savekept`, so the player cannot close the game
@@ -304,8 +330,18 @@ use multiplayer for now (SPEC section 17).
 ## Positions (built)
 
 - Each game sends its player's place to every other player
-  (`pos <zone> <x> <y> <z> <dir> <mode> <sprite>`) when it changes, and
+  (`pos <zone> <x> <y> <z> <dir> <mode> <sprite> [<pose>]`) when it changes, and
   every 2 seconds when it does not.
+- A visible follower adds `f <species> <shiny> <x> <y> <z> <dir>` after
+  the sprite or pose. The marker lets a pose-only client ignore the
+  follower. Receivers also accept the earlier six-number follower suffix
+  without a marker. A single number after the sprite remains a pose.
+- Each receiver uses its own follower table and the transmitted trail
+  cell. When `followers.txt` enables the game's follower, it takes
+  precedence over `overworld.txt` on both ends. The sender can append
+  `<sex> <form>` to the tagged suffix for a specific picture.
+  A position without a follower hides it. Changing zones or losing a
+  peer removes that peer's pair and leaves local actors alone.
 - Each game shows the players in its own zone as field avatars
   (sdk/mod_avatar.h): the hero or the heroine. Only a player who is
   connected now is shown; the roster of the host's game keeps players who

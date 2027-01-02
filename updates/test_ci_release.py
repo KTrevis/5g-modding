@@ -428,30 +428,104 @@ class HostedRelease(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Refresh"):
             ci_inputs.restore(buf.getvalue(), self.root)
 
+    def test_staged_inputs_are_selected_by_recipe_and_never_merged(self):
+        def archive(recipe, files):
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as z:
+                z.writestr("fingerprint", recipe)
+                for name, value in files.items():
+                    z.writestr(name, value)
+            return buf.getvalue()
+
+        old, new = "a" * 64, "b" * 64
+        member = f"inputs-{new}.zip"
+        current = archive(old, {"old": b"old", member: archive(new, {"new": b"new"})})
+        for recipe, name in ((old, "old"), (new, "new")):
+            dest = self.root / name
+            with patch.object(ci_inputs, "fingerprint", return_value=recipe):
+                ci_inputs.restore(current, dest)
+            self.assertEqual({f.name: f.read_text() for f in dest.iterdir()},
+                             {"fingerprint": recipe, name: name})
+        for nested, reason in ((archive(old, {}), "Refresh"),
+                               (archive(new, {"../escape": b""}), "Invalid input path")):
+            with patch.object(ci_inputs, "fingerprint", return_value=new):
+                with self.assertRaisesRegex(ValueError, reason):
+                    ci_inputs.restore(archive(old, {member: nested}), self.root / "bad")
+            self.assertFalse((self.root / "escape").exists())
+
+    @patch.dict(os.environ, GITHUB_REF_NAME="v1.0", GITHUB_SHA="tested", GITHUB_REPOSITORY="owner/game")
     def test_release_upload_resumes_and_rejects_replacement(self):
         import contextlib
+        import json
         upload = runpy.run_path(str(SCRIPTS / "upload"))["upload"]
-        with contextlib.chdir(self.root), patch.dict(os.environ, GITHUB_REF_NAME="v1.0"):
+        event = self.root / "event.json"
+        event.write_text(json.dumps({"release": {"id": 19, "tag_name": "v1.0"}}))
+        notes = "Maintainer notes\n\n[Previous source](https://github.com/owner/game/archive/older.zip)\n"
+        url = "https://github.com/owner/game/archive/tested.zip"
+        target = dict(id=19, tag_name="v1.0", draft=False, prerelease=False, body=notes)
+        commit = {"sha": "tested"}
+        edits = []
+        with contextlib.chdir(self.root), patch.dict(os.environ, GITHUB_EVENT_PATH=str(event)):
             for name in ci_release.NAMES:
                 Path(name).write_bytes(name.encode())
             assets = {}
 
+            def api(path, *args):
+                if path == "commits/v1.0":
+                    return commit
+                self.assertEqual(path, "releases/19")
+                if args:
+                    self.assertEqual(args[:3], ("-X", "PATCH", "-f"))
+                    self.assertEqual(len(args), 4)
+                    self.assertTrue(args[3].startswith("body="))
+                    target["body"] = args[3][5:]
+                    edits.append(target["body"])
+                return dict(target, assets=[dict(name=k, digest=v) for k, v in assets.items()])
+
             def send(command, **kwargs):
+                self.assertIn(url, target["body"])
                 for name in command[4:]:
                     assets[name] = "sha256:" + hashlib.sha256(Path(name).read_bytes()).hexdigest()
 
-            with patch.dict(upload.__globals__, assets=lambda: assets), patch("subprocess.run", side_effect=send) as run:
+            with patch.dict(upload.__globals__, api=api), patch("subprocess.run", side_effect=send) as run:
+                for obj, change in [(target, dict(id=20)), (target, dict(tag_name="v2.0")),
+                                    (target, dict(draft=True)), (target, dict(prerelease=True)),
+                                    (commit, dict(sha="moved"))]:
+                    with patch.dict(obj, change), self.assertRaises(ValueError):
+                        upload()
+                run.assert_not_called()
+                self.assertEqual(edits, [])
                 upload()
                 self.assertEqual(set(assets), set(ci_release.NAMES + ["SHA256SUMS"]))
+                self.assertTrue(target["body"].startswith(notes))
+                self.assertEqual(target["body"].count(url), 1)
                 upload()
                 self.assertEqual(run.call_count, 1)
+                self.assertEqual(len(edits), 1)
+                target["body"] = None
+                upload()
+                self.assertIn(url, target["body"])
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(len(edits), 2)
                 del assets["ios.ipa"]
+                target["body"] = f"[Custom label]({url})"
+                def retag(command, **kwargs):
+                    send(command, **kwargs)
+                    commit["sha"] = "moved"
+
+                with patch.dict(commit), patch.object(run, "side_effect", retag):
+                    with self.assertRaisesRegex(ValueError, "tag"):
+                        upload()
                 upload()
                 self.assertEqual(run.call_args.args[0][4:], ["ios.ipa"])
+                self.assertEqual(len(edits), 2)
+                target["body"] = notes
                 Path("macos.zip").write_bytes(b"changed")
                 with self.assertRaisesRegex(ValueError, "different content"):
                     upload()
+                self.assertEqual(len(edits), 2)
 
+    @patch.dict(os.environ, GITHUB_REF_NAME="v1.0.1", GITHUB_SHA="tested", GITHUB_REPOSITORY="owner/game")
     def test_latest_switch_requires_unchanged_complete_upload(self):
         script = runpy.run_path(str(SCRIPTS / "upload"))
         latest = script["latest"]
@@ -461,9 +535,12 @@ class HostedRelease(unittest.TestCase):
                    draft=False, prerelease=False)
         new = dict(old, id=2, tag_name="v1.0.1", published_at="2027-01-02", assets=[])
         current = new
+        commit = {"sha": "tested"}
 
         def api(path, *args):
             nonlocal current
+            if path == "commits/v1.0.1":
+                return commit
             if path == "releases/latest":
                 return current
             if path == "releases?per_page=100":
@@ -487,6 +564,13 @@ class HostedRelease(unittest.TestCase):
                     latest(new, expected)
                 self.assertIs(current, old)
             new["assets"] = files
+            with self.assertRaisesRegex(ValueError, "source"):
+                latest(new, expected)
+            self.assertIs(current, old)
+            new["body"] = "[Source](https://github.com/owner/game/archive/tested.zip)"
+            with patch.dict(commit, sha="moved"), self.assertRaisesRegex(ValueError, "tag"):
+                latest(new, expected)
+            self.assertIs(current, old)
             latest(new, expected)
             latest(new, expected)
             self.assertIs(current, new)
@@ -578,6 +662,7 @@ class HostedRelease(unittest.TestCase):
         import json
         first = runpy.run_path(str(SCRIPTS / "upload"))["first_release"]
         draft = dict(id=19, tag_name="v1.0.0", target_commitish="tested", draft=True,
+                     body="[Source](https://github.com/owner/game/archive/tested.zip)",
                      prerelease=False, assets=[dict(name="ios.ipa", digest="sha256:abc")])
         history = [{"commit": {"sha": "tested"}}, [], [], [draft], [], {"draft": False},
                    {"object": {"sha": "tested"}}]
@@ -585,6 +670,8 @@ class HostedRelease(unittest.TestCase):
                 patch("subprocess.run") as create:
             first({"ios.ipa": "abc"})
             self.assertIn("--draft", create.call_args.args[0])
+            self.assertIn("https://github.com/owner/game/archive/tested.zip",
+                          create.call_args.args[0][create.call_args.args[0].index("--notes") + 1])
             self.assertIn("draft=false", api.call_args_list[-2].args[0])
         for replies in [[{"commit": {"sha": "changed"}}], history[:2] + [[{"ref": "existing"}]],
                         [history[0], [draft]]]:
@@ -594,3 +681,37 @@ class HostedRelease(unittest.TestCase):
                     first({"ios.ipa": "different"})
                 create.assert_not_called()
                 self.assertTrue(all("PATCH" not in call.args[0] for call in api.call_args_list))
+
+    @patch.dict(os.environ, GITHUB_SHA="tested", GITHUB_REPOSITORY="owner/game")
+    def test_first_release_resume_keeps_notes_and_checks_source_before_publish(self):
+        first = runpy.run_path(str(SCRIPTS / "upload"))["first_release"]
+        draft = dict(id=19, tag_name="v1.0.0", target_commitish="tested", draft=True, body="My notes  \n",
+                     prerelease=False, assets=[dict(name="ios.ipa", digest="sha256:abc")])
+        url = "https://github.com/owner/game/archive/tested.zip"
+        prefix = [{"commit": {"sha": "tested"}}, [draft], []]
+        with patch("subprocess.run") as create, patch.dict(first.__globals__, api=Mock(side_effect=prefix + [draft])):
+            with self.assertRaisesRegex(ValueError, "source"):
+                first({"ios.ipa": "abc"})
+            create.assert_not_called()
+        linked = dict(draft, body=draft["body"] + f"\n\n[Source]({url})")
+        api = Mock(side_effect=prefix + [linked, dict(linked, draft=False), {"object": {"sha": "tested"}}])
+        with patch("subprocess.run") as create, patch.dict(first.__globals__, api=api):
+            first({"ios.ipa": "abc"})
+            create.assert_not_called()
+            edit = api.call_args_list[3].args
+            self.assertEqual(edit[:-1], ("releases/19", "-X", "PATCH", "-f"))
+            self.assertTrue(edit[-1].startswith("body=" + draft["body"]))
+            self.assertIn(url, edit[-1])
+            self.assertIn("draft=false", api.call_args_list[4].args)
+
+        published = dict(draft, draft=False)
+        prefix = [prefix[0], [published]]
+        api = Mock(side_effect=prefix + [{"object": {"sha": "moved"}}])
+        with patch.dict(first.__globals__, api=api), self.assertRaisesRegex(ValueError, "tag target"):
+            first({"ios.ipa": "abc"})
+        self.assertFalse(any("PATCH" in call.args for call in api.call_args_list))
+        api = Mock(side_effect=prefix + [{"object": {"sha": "tested"}}, dict(linked, draft=False)])
+        with patch.dict(first.__globals__, api=api):
+            first({"ios.ipa": "abc"})
+            self.assertEqual(api.call_args.args[:-1], ("releases/19", "-X", "PATCH", "-f"))
+            self.assertIn(url, api.call_args.args[-1])

@@ -99,10 +99,14 @@ int main(void)
 {
     /* Loaded facing right: behind, looking at the player. */
     stand(8, 8, 3); bw_mod_avatar_loaded(); follower_frame(); at(7, 8, 3);
+    int shiny; s16 x, y, z; u8 dir;
+    assert(bw_mod_follower_position(&shiny, &x, &y, &z, &dir) == 25);
+    assert(!shiny && x == 7 && y == 0 && z == 8 && dir == 3);
     /* Already there while the screen hides the map, but not after a warp. */
     quiet = 0;
     stand(8, 8, 3); bw_mod_avatar_loaded(); eidos_follower_load(); at(7, 8, 3);
     stand(8, 8, 3); eidos_follower_load(); assert(!live);
+    assert(!bw_mod_follower_position(&shiny, &x, &y, &z, &dir));
     /* No room yet, as before the ground is in: tried again later. */
     bw_mod_avatar_loaded(); memset(wall, 1, sizeof wall); eidos_follower_load(); assert(!live);
     memset(wall, 0, sizeof wall); quiet = 1; follower_frame(); at(7, 8, 3);

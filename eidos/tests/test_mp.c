@@ -731,6 +731,11 @@ static void test_save_safety(void)
     bw_mp_set_boot(t_boot);
     (void)bw_mp_join("ABC234");
     say(1, "hostid " T_HB);
+    BW_CHECK_EQ("a blocked backup path", bw_plat_mkdirs("test_mp_tmp/multiplayer/unsent-" T_HA ".sav"), 0);
+    t_send_save(1, "B's copy");
+    BW_CHECK_EQ("a failed switch keeps the unsent save and note", !bw_mp_started_pending() &&
+                t_holds("session.sav", "played at A") && t_holds("session.unsent", note), 1);
+    t_gone("unsent-" T_HA ".sav");
     t_send_save(1, "B's copy");
     BW_CHECK_EQ("B's game plays B's copy", t_holds("session.sav", "B's copy"), 1);
     bw_mp_leave();
@@ -990,6 +995,234 @@ static const char *r_mark(const char *path)
     return m;
 }
 
+/* The backup chip is absent in this test. Hand its image to the real
+ * mod layer just as an imported save does. */
+extern void bw_mod_savedata_set_namespace(const char *ns);
+extern const char *bw_mod_savedata_save_name(void);
+extern void bw_mod_savedata_set_save_bytes(const void *data, u32 size, u32 chip_size);
+extern int bw_mod_savedata_store(const void *data, u32 size);
+extern s32 bw_mod_savedata_load(void *data, u32 size);
+extern int bw_mod_savedata_in_step(void);
+extern int bw_mod_savedata_clear(void);
+
+static void r_select(const char *path)
+{
+    u8 *image = (u8 *)malloc(R_IMAGE);
+    long n = image != NULL ? bw_save_read(path, image, R_IMAGE) : -1;
+
+    BW_CHECK_EQ("a readable image", n > 0 && n <= R_IMAGE, 1);
+    if (n > 0 && n <= R_IMAGE) {
+        bw_mod_savedata_set_save_bytes(image, (u32)n, R_IMAGE);
+    }
+    free(image);
+}
+
+static int r_state_is(const char *mark)
+{
+    char data[32];
+    s32 n = bw_mod_savedata_load(data, sizeof data);
+
+    return mark == NULL ? n == 0 && bw_mod_savedata_in_step() == -1 :
+        n == (s32)strlen(mark) && memcmp(data, mark, (size_t)n) == 0 && bw_mod_savedata_in_step() == 1;
+}
+
+static void test_existing_state(void)
+{
+    const char *own = "test_mp_tmp/pokeblack.sav";
+    const char *bin = "test_mp_tmp/mods/quests/pokeblack.bin";
+    const char *pending = "test_mp_tmp/mods/quests/pokeblack.bin.pending";
+    const char *legacy = "test_mp_tmp/mods/quests/multiplayer-games-Game_A-host.bin";
+    const char *a = "test_mp_tmp/multiplayer/games/Game A/host.sav";
+    const char *b = "test_mp_tmp/multiplayer/games/Game_A/host.sav";
+    char why[96];
+
+    printf("existing multiplayer profiles, including a save between writing and renaming its mod file\n");
+    bw_slots_own();
+    (void)bw_plat_remove_tree("test_mp_tmp/mods");
+    (void)bw_plat_remove_tree("test_mp_tmp/multiplayer/games/Game A");
+    (void)bw_plat_remove_tree("test_mp_tmp/multiplayer/games/Game_A");
+    bw_mod_savedata_set_namespace("quests");
+    BW_CHECK_EQ("the old host", r_write(a, "old", 1), 0);
+    BW_CHECK_EQ("the other host", r_write(b, "other", 1), 0);
+    r_select(a);
+    BW_CHECK_EQ("one quest file with the old shared name", bw_mod_savedata_store("legacy", 6) ||
+                bw_plat_move_new(bin, legacy), 0);
+    BW_CHECK_EQ("a solo clone has a different pending quest", bw_mod_savedata_store("solo", 4) ||
+                bw_plat_move_new(bin, pending), 0);
+    BW_CHECK_EQ("the other host opens first", bw_slots_load_file(b), 1);
+    r_select(b);
+    BW_CHECK_EQ("the old quests do not match that image", r_state_is(NULL), 1);
+    BW_CHECK_EQ("open the matching host", bw_slots_load_file(a), 1);
+    r_select(a);
+    BW_CHECK_EQ("the matching quests migrated", r_state_is("legacy"), 1);
+    BW_CHECK_EQ("the solo clone retains its pending quest", bw_plat_path_kind(pending), BW_PATH_FILE);
+    BW_CHECK_EQ("the shared file remains intact", bw_plat_path_kind(legacy), BW_PATH_FILE);
+    BW_CHECK_EQ("clear the migrated data", bw_mod_savedata_clear(), 0);
+    BW_CHECK_EQ("open again", bw_slots_load_file(a), 1);
+    BW_CHECK_EQ("the cleared data stays cleared", r_state_is(NULL), 1);
+    bw_slots_own();
+    (void)bw_plat_remove_tree("test_mp_tmp/mods");
+    r_select(a);
+    {
+        const char *other = "test_mp_tmp/mods/quests/slots-save2.bin";
+
+        BW_CHECK_EQ("the same chip has quests from two solo slots", bw_mod_savedata_store("TWO", 3) ||
+                    bw_plat_move_new(bin, other) || bw_mod_savedata_store("ONE", 3), 0);
+        BW_CHECK_EQ("the host with ambiguous solo progress opens", bw_slots_load_file(a), 1);
+        r_select(a);
+        BW_CHECK_EQ("directory order cannot choose a solo donor", r_state_is(NULL), 1);
+        BW_CHECK_EQ("both solo files survive", bw_plat_path_kind(bin) == BW_PATH_FILE &&
+                    bw_plat_path_kind(other) == BW_PATH_FILE, 1);
+        bw_slots_own();
+    }
+    (void)bw_plat_remove_tree("test_mp_tmp/mods");
+    BW_CHECK_EQ("a solo save without mods", r_write(own, "new", 1), 0);
+    BW_CHECK_EQ("restore with no mods folder", bw_mp_game_restore("Game A", why, sizeof why), 0);
+    BW_CHECK_EQ("the save is installed", strcmp(r_mark(a), "new"), 0);
+    r_select(own);
+    BW_CHECK_EQ("the solo save has a pending update", bw_mod_savedata_store("pending", 7) ||
+                bw_plat_move_new(bin, pending), 0);
+    BW_CHECK_EQ("restore the interrupted save", bw_mp_game_restore("Game A", why, sizeof why), 0);
+    BW_CHECK_EQ("open the host after the interrupted save", bw_slots_load_file(a), 1);
+    r_select(a);
+    BW_CHECK_EQ("recover its matching update", r_state_is("pending"), 1);
+    BW_CHECK_EQ("the solo pending file is untouched", bw_plat_path_kind(pending), BW_PATH_FILE);
+    bw_slots_own();
+}
+
+static void test_restore_state(void)
+{
+    const char *games[] = {"Game A", "Game_A"};
+    const char *own = "test_mp_tmp/pokeblack.sav";
+    char host[2][128], tmp[160], why[96], backup[160], state_tmp[160];
+    int i;
+
+    printf("the host's mods follow a restore, including games with formerly identical names\n");
+    bw_slots_own();
+    (void)bw_plat_remove_tree("test_mp_tmp/mods");
+    bw_mod_savedata_set_namespace("quests");
+    for (i = 0; i < 2; i++) {
+        const char *mark = i == 0 ? "ONE" : "TWO";
+
+        snprintf(host[i], sizeof host[i], "test_mp_tmp/multiplayer/games/%s", games[i]);
+        (void)bw_plat_remove_tree(host[i]);
+        BW_CHECK_EQ("the named game is ready", bw_mp_game_create(games[i], NULL, 0), 0);
+        strcat(host[i], "/host.sav");
+        BW_CHECK_EQ("an image on the Continue card", r_write(own, mark, 1), 0);
+        r_select(own);
+        BW_CHECK_EQ("the player's quests", bw_mod_savedata_store(mark, 3), 0);
+        BW_CHECK_EQ("restored with its quests", bw_mp_game_restore(games[i], why, sizeof why), 0);
+        BW_CHECK_EQ("the host loads", bw_slots_load_file(host[i]), 1);
+        r_select(host[i]);
+        BW_CHECK_EQ("the matching quests", r_state_is(mark), 1);
+        bw_slots_own();
+    }
+    BW_CHECK_EQ("open the first game after writing the second", bw_slots_load_file(host[0]), 1);
+    r_select(host[0]);
+    BW_CHECK_EQ("the first game's quests stayed put", r_state_is("ONE"), 1);
+    snprintf(state_tmp, sizeof state_tmp, "test_mp_tmp/mods/quests/%s.bin.tmp", bw_mod_savedata_save_name());
+    bw_slots_own();
+    BW_CHECK_EQ("the mod destination is blocked", bw_plat_mkdirs(state_tmp), 0);
+    BW_CHECK_EQ("a mod write error refuses the restore", bw_mp_game_restore(games[0], why, sizeof why), -1);
+    BW_CHECK_EQ("the old image has not moved", strcmp(r_mark(host[0]), "ONE"), 0);
+    (void)T_RMDIR(state_tmp);
+    snprintf(tmp, sizeof tmp, "%s.tmp", host[0]);
+    BW_CHECK_EQ("the new image cannot be written", bw_plat_mkdirs(tmp), 0);
+    BW_CHECK_EQ("the restore fails", bw_mp_game_restore(games[0], why, sizeof why), -1);
+    BW_CHECK_EQ("the old image is still there", strcmp(r_mark(host[0]), "ONE"), 0);
+    BW_CHECK_EQ("the first game still opens", bw_slots_load_file(host[0]), 1);
+    r_select(host[0]);
+    BW_CHECK_EQ("and still has its quests", r_state_is("ONE"), 1);
+    bw_slots_own();
+    (void)T_RMDIR(tmp);
+    BW_CHECK_EQ("an earlier write left a temporary file", bw_save_write_atomic(state_tmp, "stray", 5), 0);
+    BW_CHECK_EQ("a second restore to the same game", bw_mp_game_restore(games[0], why, sizeof why), 0);
+    BW_CHECK_EQ("the new image loads", bw_slots_load_file(host[0]), 1);
+    r_select(host[0]);
+    BW_CHECK_EQ("the quests changed with it", r_state_is("TWO"), 1);
+    snprintf(backup, sizeof backup, "test_mp_tmp/multiplayer/games/Game A/host-before-restore-1.sav");
+    BW_CHECK_EQ("the backup loads", bw_slots_load_file(backup), 1);
+    r_select(backup);
+    BW_CHECK_EQ("the backup has its own quests", r_state_is("ONE"), 1);
+    bw_slots_own();
+    r_select(own);
+    BW_CHECK_EQ("the original is unchanged", r_state_is("TWO"), 1);
+    BW_CHECK_EQ("clear only the solo quests", bw_mod_savedata_clear(), 0);
+    BW_CHECK_EQ("restore a save with no quests", bw_mp_game_restore(games[0], why, sizeof why), 0);
+    BW_CHECK_EQ("the host still loads", bw_slots_load_file(host[0]), 1);
+    r_select(host[0]);
+    BW_CHECK_EQ("no earlier quests, even with an identical image", r_state_is(NULL), 1);
+    bw_slots_own();
+    (void)remove(own);
+}
+
+static void test_guest_state(void)
+{
+    const char *path = "test_mp_tmp/multiplayer/session.sav";
+    const char *legacy = "test_mp_tmp/mods/quests/multiplayer-session.bin";
+    const char *pending = "test_mp_tmp/mods/quests/multiplayer-session.bin.pending";
+    int i;
+
+    printf("one session file, separate guest progress in each host's game\n");
+    (void)bw_plat_remove_tree("test_mp_tmp/mods");
+    t_gone("session.unsent");
+    t_gone("unsent-" T_HA ".sav");
+    t_gone("unsent-" T_HB ".sav");
+    bw_mod_savedata_set_namespace("quests");
+    BW_CHECK_EQ("a guest from an earlier port", t_write("session.sav", "old", 3), 0);
+    BW_CHECK_EQ("the old common file", bw_slots_load_file(path), 1);
+    r_select(path);
+    BW_CHECK_EQ("the old common progress", bw_mod_savedata_store("legacy", 6), 0);
+    BW_CHECK_EQ("its last write stopped before the rename", bw_plat_move_new(legacy, pending), 0);
+    bw_slots_own();
+    for (i = -1; i < 4; i++) {
+        const char *mark = i == 1 ? "TWO" : "ONE";
+
+        bw_mp_reset();
+        bw_mp_set_net(&k_test_net);
+        bw_mp_set_local('B', "");
+        bw_mp_set_boot(t_boot);
+        (void)bw_mp_join("ABC234");
+        say(1, i == 1 ? "hostid " T_HB : "hostid " T_HA);
+        t_send_save(1, i == -1 ? "old" : i == 2 ? "ONE" : "");
+        BW_CHECK_EQ("the title selects the guest's save", bw_mp_started_pending() && bw_mp_title_file(), 1);
+        if (i == -1) {
+            r_select(path);
+            BW_CHECK_EQ("the guest's original quests migrated", r_state_is("legacy"), 1);
+            BW_CHECK_EQ("the original pending file remains", bw_plat_path_kind(pending), BW_PATH_FILE);
+        } else if (i != 2) {
+            BW_CHECK_EQ("a fresh game has no old quests", r_state_is(NULL), 1);
+        }
+        if (i == 0 || i == 1) {
+            BW_CHECK_EQ("the guest saves", t_write("session.sav", mark, 3), 0);
+            r_select(path);
+            BW_CHECK_EQ("the guest's quests", bw_mod_savedata_store(mark, 3), 0);
+        } else if (i == 2) {
+            r_select(path);
+            BW_CHECK_EQ("back at A, the guest has A's image and quests", t_holds("session.sav", mark) &&
+                        r_state_is(mark), 1);
+        }
+        bw_mp_leave();
+        (void)bw_mp_title_file();
+    }
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    bw_mp_set_boot(t_boot);
+    (void)bw_mp_join("ABC234");
+    say(1, "hostid ../not-a-host");
+    t_send_save(1, "bad");
+    BW_CHECK_EQ("an invalid host cannot select the guest's files", bw_mp_started_pending(), 0);
+    say(1, "hostid " T_HA);
+    BW_CHECK_EQ("the session path cannot be removed as a file", bw_plat_mkdirs(path), 0);
+    t_send_save(1, "");
+    BW_CHECK_EQ("a failed removal never starts on stale progress", bw_mp_started_pending(), 0);
+    BW_CHECK_EQ("the directory is intact", bw_plat_path_kind(path), BW_PATH_DIR);
+    (void)T_RMDIR(path);
+    bw_mp_leave();
+    bw_mp_reset();
+    (void)bw_plat_remove_tree("test_mp_tmp/mods");
+}
+
 /* Restore: a kept game goes on from the player's own save.  The player's
  * save is only read, the game's own save is kept beside it, the other
  * players' saves stay, and nothing is written when there is no save. */
@@ -1040,6 +1273,185 @@ static void test_restore(void)
     (void)bw_plat_remove_tree(g);
 }
 
+/* Stand in for a loaded field and a two-step game save. The multiplayer
+ * files, recovery note, network callbacks and timers are the real ones. */
+extern void *bw_dsref__GameSystemGlobal;
+static int field_busy, save_starts, save_step;
+static void *test_system;
+
+void *GAMESYSTEM_GetGameData(const void *gs) { return (void *)gs; }
+void *GAMESYSTEM_GetFieldMap(const void *gs) { return (void *)gs; }
+void *GAMESYSTEM_GetEvent(const void *gs) { return field_busy ? (void *)gs : NULL; }
+
+int GAME_DATA_SaveStart(void *gd)
+{
+    (void)gd;
+    save_starts++;
+    save_step = 0;
+    return 0;
+}
+
+int GAME_DATA_SaveMain(void *gd)
+{
+    (void)gd;
+    if (!save_step++) return 1;
+    if (!bw_mp_is_host() && t_write("session.sav", "checkpoint", 10)) return 3;
+    return 2;
+}
+
+static void test_drop_save(void)
+{
+    char code[16], note[64];
+
+    printf("disconnect saves on the multiplayer file only\n");
+    t_gone("session.unsent");
+    t_gone("unsent-" T_HA ".sav");
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_join("ABC234");
+    say(1, "hostid " T_HA);
+    t_send_save(1, "old");
+    say(1, "start");
+    test_system = &field_busy;
+    bw_dsref__GameSystemGlobal = &test_system;
+    bw_mp_on_net(1, BW_SESSION_LEAVE, NULL, 0);
+    bw_mp_frame_at(100);
+    BW_CHECK_EQ("no save before the title switches files", save_starts, 0);
+    BW_CHECK_EQ("switch to multiplayer", bw_mp_title_file(), 1);
+    say(1, "start");
+    field_busy = 1;
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, "lost", 4);
+    sent_reset();
+    bw_mp_frame_at(101);
+    BW_CHECK_EQ("no save during an event", save_starts, 0);
+    field_busy = 0;
+    bw_mp_frame_at(102);
+    bw_mp_frame_at(103);
+    bw_mp_frame_at(104);
+    BW_CHECK_EQ("one save while disconnected", save_starts, 1);
+    snprintf(note, sizeof note, T_HA " %08x", (unsigned)t_crc("checkpoint", 10));
+    BW_CHECK_EQ("the offline save is marked immediately", t_holds("session.unsent", note), 1);
+    bw_mp_frame_at(100 + BW_MP_REJOIN_EVERY_MS);
+    BW_CHECK_EQ("no offline upload", sent_has("save "), 0);
+    say(1, "start");
+    bw_mp_frame_at(20000);
+    bw_mp_frame_at(20001);
+    BW_CHECK_EQ("send the new save on reconnect", sent_has("save 10 0 "), 1);
+
+    bw_mp_on_net(1, BW_SESSION_LEAVE, NULL, 0);
+    bw_mp_frame_at(20002);
+    bw_mp_frame_at(20003);
+    BW_CHECK_EQ("host loss saves too", save_starts, 2);
+    sent_reset();
+    say(1, "pause");
+    bw_mp_frame_at(30000);
+    bw_mp_frame_at(30001);
+    BW_CHECK_EQ("an unacknowledged upload restarts", sent_has("save 10 0 "), 1);
+    BW_CHECK_EQ("rejoining does not save twice", save_starts, 2);
+    say(1, "start");
+    bw_mp_on_net(1, BW_SESSION_LEAVE, NULL, 0);
+    /* A suspended app may first pump the save at the host deadline. */
+    bw_mp_frame_at(30001 + BW_MP_HOST_WAIT_MS);
+    BW_CHECK_EQ("host timeout waits for the active save", bw_mp_state(), BW_MP_HOST_GONE);
+    bw_mp_frame_at(30002 + BW_MP_HOST_WAIT_MS);
+    BW_CHECK_EQ("timeout ends the session", bw_mp_state(), BW_MP_ENDED);
+    bw_mp_leave();
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_join("ABC234");
+    say(1, "hostid " T_HA);
+    t_send_save(1, "old");
+    BW_CHECK_EQ("the local checkpoint survives timeout and rejoin", t_holds("session.sav", "checkpoint"), 1);
+    bw_mp_leave();
+    t_gone("session.unsent");
+
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_host(code, sizeof code);
+    bw_mp_on_net(2, BW_SESSION_JOIN, NULL, 0);
+    hello(2, "W -");
+    BW_CHECK_EQ("host starts", bw_mp_start(), 0);
+    (void)bw_mp_title_file();
+    bw_mp_frame_at(0);
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, "lost", 4);
+    bw_mp_frame_at(1);
+    bw_mp_frame_at(2);
+    BW_CHECK_EQ("host saves on relay loss", save_starts, 4);
+    bw_mp_frame_at(2 + BW_MP_REJOIN_EVERY_MS);
+    BW_CHECK_EQ("host resumes", bw_mp_start(), 0);
+    bw_mp_on_net(2, BW_SESSION_LEAVE, NULL, 0);
+    bw_mp_frame_at(2 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    bw_mp_frame_at(3 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    bw_mp_frame_at(4 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    BW_CHECK_EQ("host saves at the group pause", save_starts, 5);
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, "shutdown", 8);
+    BW_CHECK_EQ("host reconnects on shutdown", bw_mp_state(), BW_MP_RECONNECTING);
+    bw_mp_frame_at(5 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    bw_mp_frame_at(6 + BW_MP_REJOIN_EVERY_MS + BW_MP_GRACE_MS);
+    BW_CHECK_EQ("host saves on shutdown", save_starts, 6);
+    bw_dsref__GameSystemGlobal = NULL;
+    bw_mp_leave();
+    (void)bw_mp_title_file();
+    bw_mp_reset();
+}
+
+static void test_shutdown_save(void)
+{
+    const char shutdown[] = "shutdown the relay is stopping";
+    int before = save_starts;
+
+    printf("a guest recovers after a clean relay restart with a new code\n");
+    t_gone("session.unsent");
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_join("ABC234");
+    say(1, "hostid " T_HA);
+    t_send_save(1, "old");
+    say(1, "start");
+    BW_CHECK_EQ("guest uses multiplayer file", bw_mp_title_file(), 1);
+    bw_dsref__GameSystemGlobal = &test_system;
+    bw_mp_frame_at(0);
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, shutdown, sizeof shutdown - 1);
+    BW_CHECK_EQ("guest reconnects on shutdown", bw_mp_state(), BW_MP_RECONNECTING);
+    g_join_fails = 1;
+    g_error = "unknown-code";
+    /* The first frame after a stall can already be due to reconnect. */
+    bw_mp_frame_at(BW_MP_REJOIN_EVERY_MS);
+    BW_CHECK_EQ("finish saving before returning to title", bw_mp_state(), BW_MP_RECONNECTING);
+    bw_mp_frame_at(BW_MP_REJOIN_EVERY_MS + 1);
+    BW_CHECK_EQ("guest saved once", save_starts, before + 1);
+    BW_CHECK_EQ("old code expired", bw_mp_state(), BW_MP_ENDED);
+    g_join_fails = 0;
+    g_error = "";
+    bw_mp_leave();
+    bw_mp_reset();
+    bw_mp_set_net(&k_test_net);
+    (void)bw_mp_join("NEW567");
+    say(1, "hostid " T_HA);
+    t_send_save(1, "old");
+    BW_CHECK_EQ("same host keeps guest checkpoint", t_holds("session.sav", "checkpoint"), 1);
+    say(1, "start");
+    BW_CHECK_EQ("new code uses multiplayer file", bw_mp_title_file(), 1);
+    say(1, "savenow");
+    bw_mp_frame_at(0);
+    say(1, "pause");
+    bw_mp_frame_at(1);
+    bw_mp_frame_at(2);
+    BW_CHECK_EQ("a group pause reuses an active save", save_starts, before + 2);
+    say(1, "start");
+    bw_mp_on_net(0, BW_MOD_NET_PORT_ENDED, shutdown, sizeof shutdown - 1);
+    bw_mp_frame_at(2 + BW_MP_HOST_WAIT_MS);
+    BW_CHECK_EQ("relay timeout waits for the active save", bw_mp_state(), BW_MP_RECONNECTING);
+    bw_mp_frame_at(3 + BW_MP_HOST_WAIT_MS);
+    BW_CHECK_EQ("the save finishes before relay timeout", save_starts, before + 3);
+    BW_CHECK_EQ("relay timeout ends the session", bw_mp_state(), BW_MP_ENDED);
+    bw_dsref__GameSystemGlobal = NULL;
+    bw_mp_leave();
+    (void)bw_mp_title_file();
+    t_gone("session.unsent");
+    bw_mp_reset();
+}
+
 int main(void)
 {
     /* every file the layer writes goes to the test's own folder */
@@ -1050,8 +1462,13 @@ int main(void)
     test_letter();
     test_saves();
     test_save_safety();
+    test_drop_save();
+    test_shutdown_save();
     test_games();
     test_restore();
+    test_existing_state();
+    test_restore_state();
+    test_guest_state();
     test_shared();
     test_delta();
     BW_REPORT("test_mp");

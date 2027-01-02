@@ -105,6 +105,38 @@ CHECK(pick_save)
 }
 CHECK(console_open) { bw_host_console_open(); return 1; }
 
+CHECK(single_module)
+{
+    return bw_host_game_given() == 0 && bw_host_game_next(1, 1) == 0;
+}
+CHECK(single_thread)
+{
+    return bw_host_cpu_count() == 1 && bw_host_cores() == 1 && bw_host_carried() == 1
+        && bw_host_crew_give(0, 0, NULL, 0) == 0;
+}
+CHECK(discord)
+{
+    bw_host_discord_set("{}");
+    bw_host_discord_stop();
+    return bw_host_discord_available() == 0;
+}
+CHECK(speech)
+{
+    bw_host_speech_say("Hello", 1);
+    bw_host_speech_hush();
+    return bw_host_speech_there() == 0 && bw_host_speech_asked() == 0 && bw_host_speech_open() == 0;
+}
+CHECK(pad)
+{
+    char name[128] = {0};
+    return bw_host_pad_learn(BW_PAD_LEARN_LOOK, name, sizeof name) == 0 && bw_host_test_pad("add") == -1;
+}
+CHECK(sun_data)
+{
+    uint8_t out = 42;
+    return bw_host_sun_data(0, &out, sizeof out) == -1 && out == 42;
+}
+
 static void record(void *ctx, unsigned i)
 {
     ((unsigned *)ctx)[i]++;
