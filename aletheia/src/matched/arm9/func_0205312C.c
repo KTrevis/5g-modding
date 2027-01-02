@@ -1,5 +1,5 @@
 /*
- * function: SPL_EMITTER_UpdateSubB
+ * function: SPL_EMITTER_DrawParticles
  * address:  0x0205312C
  * packet:   pkt_02053044
  * region:   arm9
@@ -12,12 +12,12 @@
  * symbols:
  *   SPL_EMITTER_Noop  0x02053D2C  arm
  *   SPL_EMITTER_SetTextureParam  0x02053D30  arm
- *   SPL_EMITTER_UpdateFrameMain  0x0205429C  arm
- *   SPL_EMITTER_UpdateFrameA68  0x02054A68  arm
- *   SPL_EMITTER_UpdateParticleMotion  0x02055498  arm
- *   SPL_EMITTER_UpdateFrame  0x02055FD4  arm
+ *   SPL_EMITTER_DrawDirectionalPolygon  0x0205429C  arm
+ *   SPL_EMITTER_DrawPolygon  0x02054A68  arm
+ *   SPL_EMITTER_DrawDirectionalBillboard  0x02055498  arm
+ *   SPL_EMITTER_DrawBillboard  0x02055FD4  arm
  *
- * The sibling of SPL_EMITTER_UpdateSubX in the same file: the same per-frame dispatch
+ * The sibling of SPL_EMITTER_DrawChildParticles in the same file: the same per-frame dispatch
  * over a render list, but on the block's OTHER list (+0x08 rather than +0x14)
  * and with a disjoint handler set.  Unconditionally calls SPL_EMITTER_SetTextureParam on the
  * 0x14-byte row the descriptor's byte at +0x47 selects, picks the per-node
@@ -25,7 +25,7 @@
  * `lsr #30` pair), and picks a SECOND per-node function from bit 11 of the
  * same word (`lsl #20` / `lsrs #31`, materialised as the `ldrne`/`ldreq`
  * pair at 0x020531B8/0x020531BC), then walks the list calling both.
- * Cases 3 and 4 share SPL_EMITTER_UpdateFrameMain, exactly as cases 3/4 do in the sibling.
+ * Cases 3 and 4 share SPL_EMITTER_DrawDirectionalPolygon, exactly as cases 3/4 do in the sibling.
  *
  * The descriptor's first word is READ TWICE, once for the switch field and
  * once for the bit-11 test (`ldr r0, [r5]` at 0x02053158 and again at
@@ -43,17 +43,17 @@
  *
  * BLOCKER: capped at MATCH for lack of an outside witness, not for codegen;
  * 236 bytes, ZERO concrete mismatches.  Three of seven relocation sites are
- * ABS32 pool words at +0x00D4/D8/E8 naming SPL_EMITTER_UpdateFrame, SPL_EMITTER_UpdateParticleMotion and
+ * ABS32 pool words at +0x00D4/D8/E8 naming SPL_EMITTER_DrawBillboard, SPL_EMITTER_DrawDirectionalBillboard and
  * SPL_EMITTER_Noop, and this function's own pool at 0x02053200 is the only place
- * in the image those three words appear.  SPL_EMITTER_UpdateFrameA68 and SPL_EMITTER_UpdateFrameMain
+ * in the image those three words appear.  SPL_EMITTER_DrawPolygon and SPL_EMITTER_DrawDirectionalPolygon
  * already resolve `matched x1`; filing any one of the remaining three
- * promotes this file toward EXACT with no change to the C.  SPL_EMITTER_UpdateParticleMotion and
- * SPL_EMITTER_UpdateFrame are unfiled 3D-rig rows (docs/FRONTEND-PINS.md); SPL_EMITTER_Noop
+ * promotes this file toward EXACT with no change to the C.  SPL_EMITTER_DrawDirectionalBillboard and
+ * SPL_EMITTER_DrawBillboard are unfiled 3D-rig rows (docs/FRONTEND-PINS.md); SPL_EMITTER_Noop
  * is an unlabelled leaf four bytes below SPL_EMITTER_SetTextureParam.
  *
  * Verified with:
- *   python tools/match.py one --src src/pending/SPL_EMITTER_UpdateSubB.c \
- *       --func SPL_EMITTER_UpdateSubB --addr 0x0205312C --cc ../1.2/sp2 --arm
+ *   python tools/match.py one --src src/pending/SPL_EMITTER_DrawParticles.c \
+ *       --func SPL_EMITTER_DrawParticles --addr 0x0205312C --cc ../1.2/sp2 --arm
  */
 
 typedef unsigned char u8;
@@ -98,12 +98,12 @@ struct SPLManager;
 struct SPLParticle;
 struct SPLTexture;
 extern void SPL_EMITTER_SetTextureParam(struct SPLTexture *tex);
-extern void SPL_EMITTER_UpdateFrameMain(struct Obj *obj, struct S *s);
-extern void SPL_EMITTER_UpdateFrameA68(struct Obj *obj, struct S *s);
-extern void SPL_EMITTER_UpdateParticleMotion(struct SPLManager *mgr, struct SPLParticle *ptcl);
-extern void SPL_EMITTER_UpdateFrame(struct Obj *obj, struct S *s);
+extern void SPL_EMITTER_DrawDirectionalPolygon(struct Obj *obj, struct S *s);
+extern void SPL_EMITTER_DrawPolygon(struct Obj *obj, struct S *s);
+extern void SPL_EMITTER_DrawDirectionalBillboard(struct SPLManager *mgr, struct SPLParticle *ptcl);
+extern void SPL_EMITTER_DrawBillboard(struct Obj *obj, struct S *s);
 
-void SPL_EMITTER_UpdateSubB(struct Obj *o)
+void SPL_EMITTER_DrawParticles(struct Obj *o)
 {
     struct Blk *b = o->f40;
     struct Desc *d = b->f20->f00;
@@ -115,19 +115,19 @@ void SPL_EMITTER_UpdateSubB(struct Obj *o)
 
     switch ((u32)(*(volatile u32 *)&d->flags << 26) >> 30) {
     case 0:
-        fn = (Fn)SPL_EMITTER_UpdateFrame;
+        fn = (Fn)SPL_EMITTER_DrawBillboard;
         break;
     case 1:
-        fn = (Fn)SPL_EMITTER_UpdateParticleMotion;
+        fn = (Fn)SPL_EMITTER_DrawDirectionalBillboard;
         break;
     case 2:
-        fn = (Fn)SPL_EMITTER_UpdateFrameA68;
+        fn = (Fn)SPL_EMITTER_DrawPolygon;
         break;
     case 3:
-        fn = (Fn)SPL_EMITTER_UpdateFrameMain;
+        fn = (Fn)SPL_EMITTER_DrawDirectionalPolygon;
         break;
     case 4:
-        fn = (Fn)SPL_EMITTER_UpdateFrameMain;
+        fn = (Fn)SPL_EMITTER_DrawDirectionalPolygon;
         break;
     }
 

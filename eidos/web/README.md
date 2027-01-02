@@ -42,6 +42,13 @@ another file selection. Attempt to replace a working cartridge with a damaged
 file and check that the previous library still launches. Confirm that network
 requests are local GETs and that the player reaches map 428 at (48, 268).
 
+## Keyboard
+
+In Options > Controls, select A and press Escape to cancel. Select A again
+and press K. Leave Options, reload the same test profile and confirm with K.
+Hold an arrow key, press Ctrl, then release the arrow before Ctrl. Movement
+must stop. At the title menu, Right Shift and Backspace both open Style.
+
 ## Mouse and touch
 
 Click or tap the menu and its entries. On the map, drag with the mouse
@@ -54,6 +61,8 @@ For a pointer smoke test in Pallet Town, drag along the horizontal path
 and check that the reported cell changes and stops after release. Open
 Menu, select Options, go back, toggle Show controller and use B to close
 the menu. Move with the on-screen stick. Repeat at a reduced canvas width.
+On the Play page, expand the game in both orientations. Tap SELECT and START.
+Both must reach the canvas. The exit button and save status stay below it.
 
 ## Sound and saves
 
@@ -71,6 +80,11 @@ The base game and Kanto use separate profiles. Append `&test` to a scripted
 URL to isolate test runs. Use `&test=intro` for a separate opening check.
 With a save, both shortcuts try Continue and
 leave movement to the player. Use the normal title menu for manual selection.
+
+To test a conflict, load the same disposable profile in two tabs. Move and
+save in the second tab. Once the browser confirms the save, try to save in
+the first tab. Expect a failure in the game and a persistent warning on the
+page, including in expanded view. Reload to recover the second tab's save.
 
 ### Interrupted save regression
 
@@ -147,7 +161,7 @@ A dedicated worker runs the resulting module directly. Lua 5.4 runs inside
 the module using WASI exception support for protected calls. JSPI suspends
 the Wasm call stack while the worker switches Eidos linear stack pointers.
 The worker uses synchronous loopback reads on cache misses. The main thread
-forwards keyboard state and draws transferred images on a canvas.
+forwards both held keys and individual key events, and draws frames on a canvas.
 
 ## WebGL 2 and HD-2D
 
@@ -176,13 +190,18 @@ first 3D snapshot is normal.
 Without WebGL 2, EXT_color_buffer_float or OES_draw_buffers_indexed, the
 worker falls back to the 512 × 384 software path. Append `&software` to
 test it. The fallback blends the two Eidos canvases over the world and
-approximates menu blur and tint without HD-2D. If the context is lost,
-reload to resume from the last save.
+approximates menu blur and tint without HD-2D. If WebGL loses its context,
+the worker skips the lost frame and continues the same game in software.
+Save before reloading to re-enable WebGL.
 
-Networking is absent. Optional
-SDL calls return zero and log their first use. Other unsupported imports stop
-the worker when called. The counter measures worker presentations, including
-repeated frames. It does not measure displayed frames or game simulation speed.
+The multiplayer client opens a WebSocket to the K5 relay. Test with an
+isolated local relay and disposable profiles. Copy and Paste ask the focused
+page for clipboard access. If the browser denies access, enter the code by hand.
+
+Unsupported optional SDL calls return zero and log their first use. Other
+unsupported imports stop the worker when called. The counter measures worker
+presentations, including repeated frames. It does not measure displayed frames
+or game simulation speed.
 
 Before a wiki or PWA trial, replace the server file mount with private local
 imports and a browser filesystem. Verify JSPI, Wasm exceptions, peak memory

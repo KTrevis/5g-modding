@@ -55,12 +55,12 @@ void GFL_USE_OnPreExit(void);
 
 extern char g_EnvModule[];
 
-/* What the two matched functions call, recorded. */
-static void *g_ovl, *g_proc, *g_arg;
+/* The matched driver passes three 32-bit words even on an LP64 host. */
+static u32   g_ovl, g_proc, g_arg;
 static int   g_calls;
 
-void PROCSYS_PushGlobal(void *ovl, void *proc, void *arg);
-void PROCSYS_PushGlobal(void *ovl, void *proc, void *arg)
+void PROCSYS_PushGlobal(u32 ovl, u32 proc, u32 arg);
+void PROCSYS_PushGlobal(u32 ovl, u32 proc, u32 arg)
 {
     g_ovl = ovl;
     g_proc = proc;
@@ -186,17 +186,24 @@ int main(int argc, char **argv)
     }
 
     /* --- OVERLAY_LAUNCH_Driver as written ------------------------------------ */
+    /* Check full host bindings separately from the words passed by the driver. */
+    CHECK_PTR("d_021BD8E8 bound", bound("d_021BD8E8"), bw_ds_ptr(0x021BD8E8u));
+    CHECK_PTR("d_021B68D8 bound", bound("d_021B68D8"), bw_ds_ptr(0x021B68D8u));
+    CHECK_PTR("g_02146948 bound", bound("g_02146948"), bw_ds_ptr(0x02146948u));
+    CHECK_PTR("g_02146948_arg bound", bound("g_02146948_arg"), bw_ds_ptr(0x02146948u));
     state = 0;
     OVERLAY_LAUNCH_Driver(NULL, &state);
     BW_CHECK_EQ("state 0 -> 1", state, 1);
     BW_CHECK_EQ("one call", g_calls, 1);
-    CHECK_PTR("ov088_id is the constant 88", g_ovl, (void *)(uintptr_t)88u);
-    CHECK_PTR("d_021BD8E8 at its DS address", g_proc, bw_ds_ptr(0x021BD8E8u));
-    CHECK_PTR("&g_02146948.f04", g_arg, (u8 *)bw_ds_ptr(0x02146948u) + 4);
+    BW_CHECK_EQ("ov088_id is the constant 88", g_ovl, 88u);
+    BW_CHECK_EQ("d_021BD8E8 passed", g_proc, (u32)(uintptr_t)bw_ds_ptr(0x021BD8E8u));
+    BW_CHECK_EQ("&g_02146948.f04", g_arg, (u32)(uintptr_t)bw_ds_ptr(0x0214694Cu));
     OVERLAY_LAUNCH_Driver(NULL, &state);
     BW_CHECK_EQ("state 1 -> 2", state, 2);
-    CHECK_PTR("g_02146948_arg is g_02146948", g_arg, bw_ds_ptr(0x02146948u));
-    CHECK_PTR("ov179_id is the constant 179", g_ovl, (void *)(uintptr_t)179u);
+    BW_CHECK_EQ("two calls", g_calls, 2);
+    BW_CHECK_EQ("g_02146948_arg is g_02146948", g_arg, (u32)(uintptr_t)bw_ds_ptr(0x02146948u));
+    BW_CHECK_EQ("d_021B68D8 passed", g_proc, (u32)(uintptr_t)bw_ds_ptr(0x021B68D8u));
+    BW_CHECK_EQ("ov179_id is the constant 179", g_ovl, 179u);
     BW_CHECK_EQ("g_02146948.f04 stored at 0x0214694C", word_at(0x0214694Cu), 1);
     BW_CHECK_EQ("g_02146948.f02 stored at 0x0214694A", *(u8 *)bw_ds_ptr(0x0214694Au), 1);
 

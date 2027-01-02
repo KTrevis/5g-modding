@@ -76,7 +76,8 @@ struct StatStages {
 
 /*
  * One damage taken: the move that hit, the damage, the move type (byte +4), the attacker
- * (byte +5) and a halfword of hit flags. The two bytes are also copied as one halfword.
+ * (byte +5) and a halfword of hit flags whose low byte is the position of the attacker.
+ * The two bytes are also copied as one halfword.
  */
 struct BtlHitRecord {
     u16 moveId;
@@ -129,7 +130,7 @@ struct BtlPokeParam {
     u16 baseAbility;                    /* 0x16 */
     u8 level;                           /* 0x18 */
     u8 partyIndex;                      /* 0x19 battle-wide id of the Pokemon */
-    u8 genderRatio;                     /* 0x1a */
+    u8 baseAttack;                     /* 0x1a */
     u8 baseForm : 5;                    /* 0x1b form to restore after the battle */
     u8 isTransformed : 1;
     u8 illusionActive : 1;

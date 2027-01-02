@@ -34,8 +34,8 @@ struct Obj;
 typedef struct DungeonSoundRecord {
     u16 areaId;
     u8 pad02[2];
-    s16 trackValue[4];
-    u16 trackSlot[4];
+    s16 trackPitch[4];
+    u16 tempo[4];
     u8 pad14[8];
 } DungeonSoundRecord;
 
@@ -110,8 +110,9 @@ void ISS_DUNGEON_SYS_Deactivate(IssDungeonSys *dungeon);
 void ISS_DUNGEON_SYS_SelectRecord(IssDungeonSys *dungeon, u16 areaId);
 
 /*
- * Applies one track of a sound record: its trackSlot entry to the tile/VRAM
- * helper, and its signed trackValue entry to the second helper.
+ * Applies one track of a sound record: its tempo entry goes to
+ * GFL_USE_SetBgmTrackParams and its signed trackPitch entry to
+ * NNS_SndHandleSetTrackPitch.
  */
 void ISS_DUNGEON_SYS_ApplyTrack(DungeonSoundRecord *record, u32 trackIndex)
 {
@@ -322,7 +323,7 @@ void ISS_DUNGEON_SYS_Deactivate(IssDungeonSys *dungeon)
 
 /*
  * Looks the area id up in the table, stores the found record, and when one
- * exists applies the track selected by the game data area index through
+ * exists applies the column of the current season (GAME_DATA_GetSeason) through
  * ISS_DUNGEON_SYS_ApplyTrack.
  */
 void ISS_DUNGEON_SYS_SelectRecord(IssDungeonSys *dungeon, u16 areaId)

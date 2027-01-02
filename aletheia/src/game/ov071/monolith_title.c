@@ -237,7 +237,7 @@
  *   d_021BAB28     0x021BAB28  data  ov071  a4
  *   d_021BAB48     0x021BAB48  data  ov071  a4
  *   d_021BAB68     0x021BAB68  data  a4
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb
  *   TOWN_MAP_SPOT_Classify  0x0216FE2C  thumb  ov010
  *   PRINTSYS_PrintColor  0x0201C7D0  thumb
  *   d_021BAAF8     0x021BAAF8  data  a2
@@ -1433,7 +1433,7 @@ void MONOLITH_TOOL_STATS_Draw(MonolithToolProcArgs *args, MonolithToolWork *work
         minutes = seconds / 60;
     }
     MSGDATA_ReadString(work->msgBank[3], 0xb, labelText);
-    WORDSET_SetSlotNumber(work->wordSet, 0, hours, 3, 1, PM_LANG_HALF_WIDTH_DIGITS);
+    WORDSET_SetSlotNumber(work->wordSet, 0, hours, 3, PM_LANG_KO(1, 0), PM_LANG_HALF_WIDTH_DIGITS);
     WORDSET_SetSlotNumber(work->wordSet, 1, minutes, 2, 2, PM_LANG_HALF_WIDTH_DIGITS);
     WORDSET_CopyTaggedText(work->wordSet, lineText, labelText);
     drawText(work, screen->text[3].window, 0, 0, lineText);

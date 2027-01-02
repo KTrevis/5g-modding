@@ -1,5 +1,5 @@
 /*
- * patches: src/game/ov010/move_pokemon.c MOVE_POKEMON_StartSkillOnTarget
+ * patches: src/game/ov010/move_pokemon.c MOVE_POKEMON_CreateFlyEvent
  * keeps declarations
  *
  * symbols:
@@ -31,7 +31,7 @@ extern struct GameEvent *FLD_WIPE_3DOBJ_CreateMapChangeEvent(struct GameSystem *
 extern void *GAME_EVENT_GetWork(struct GameEvent *);
 extern int bw_region_landing(int zone, int *x, int *z);
 
-struct GameEvent *MOVE_POKEMON_StartSkillOnTarget(const FlyTarget *target, const FlyContext *ctx, int unused)
+struct GameEvent *MOVE_POKEMON_CreateFlyEvent(const FlyTarget *target, const FlyContext *ctx, int unused)
 {
     (void)unused;
     GAME_BEACON_SEARCH_SetCountValue(0x13);

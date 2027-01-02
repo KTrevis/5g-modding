@@ -11,6 +11,8 @@ local amber, sky_glass = {0xffb45c, .8}, {0x9cccff, .38}
 -- Windows of houses, shops and gatehouses.
 look.texture({0x743EA104, 0x04E0B48D, 0x515E2B4D, 0x97710B7F}, {emit=amber, keep=.15, radius=4, halo=.16})
 look.texture({0xDAEB0E31}, {emit=amber, keep=.2, from=0xdcdcf4, range=.32, radius=4, halo=.16})
+-- A soft reflection on the lab window's dark metal trim. Only the glass casts light.
+look.texture({0x75B50B8D}, {emit={0xb8daff, .24}, keep=.35})
 -- The Pokémon Tower's windows.
 look.texture({0xA82FBD25}, {emit=amber, from=0xffd500, range=.25, radius=3.5, halo=.2})
 -- Street lamps, by the halo the game draws round them.

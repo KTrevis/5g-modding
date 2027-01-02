@@ -51,7 +51,7 @@
  *   GAME_DATA_GetSeason  0x02012984  thumb
  *   FIELD_G3D_MAPPER_Create  0x0218C9E8  thumb
  *   GFL_USE_AddMainTask  0x020056A0  thumb
- *   TCB_GetTaskOffset  0x02030CB0  arm
+ *   TCB_GetSystemSize  0x02030CB0  arm
  *   TCB_Init  0x02030CBC  arm
  *   FIELD_TASK_MANAGER_Create  0x021C6D10  thumb
  *   FLD_VREQ_Create  0x021D317C  thumb
@@ -72,7 +72,7 @@
  *   FIELD_NOGRID_MAPPER_Create  0x021BB1F4  thumb  ov021
  *   FIELD_PALACE_SYS_Create  0x021D33A8  thumb  ov021
  *   FIELD_G3D_MAPPER_GetBuildModel  0x0218DC6C  thumb  ov021
- *   GAME_DATA_GetFieldWork  0x02012974  thumb
+ *   GAME_DATA_GetMapMatrix  0x02012974  thumb
  *   FIELD_PALACE_SYS_GetPalTable  0x021D33F8  thumb  ov021
  *   FIELD_BUILDMODEL_LoadArea  0x0218B8AC  thumb  ov021
  *   FIELD_G3DOBJ_SetPalTable  0x021C6534  thumb  ov021
@@ -219,7 +219,7 @@
  *   BG_SYS_Create  0x0203F8F4  arm
  *   BG_SYS_LoadPltt  0x02040E78  arm
  *   BG_SYS_SetLcdSwap  0x0204363C  arm
- *   BG_SYS_ResetSubDisplay  0x0204361C  arm
+ *   BG_SYS_DispOn  0x0204361C  arm
  *   sClearPalette     0x021D3620  data
  *   BG_SYS_SetGraphicsMode  0x0203FC28  arm
  *   BUTTON_MAN_RotScaleMtx22  0x02051E74  arm
@@ -370,7 +370,7 @@
  *   FIELD_SUBPROC_MGR_RunDraw    0x021BB954  thumb  ov021
  *   WEATHER_Draw    0x021A1B38  thumb  ov021
  *   FLD_EXP_OBJ_Draw    0x021BE4F8  thumb  ov021
- *   FLD_PARTICLE_Exit    0x021C1AEC  thumb  ov021
+ *   FLD_PARTICLE_Main    0x021C1AEC  thumb  ov021
  *   FLD3D_CI_DrawEffect    0x021C1C4C  thumb  ov021
  *   g_DefaultProjectionMtx       0x02148B54  data
  *   SCREENTEX_CameraState       0x02148BCC  data
@@ -868,7 +868,7 @@ int FIELDMAP_SeqInitSystem(struct GameSystem *gameSystem, FieldMap *fieldMap)
     FIELDMAP_CreateG3dResources(fieldMap);
     fieldMap->g3dMapper = FIELD_G3D_MAPPER_Create(fieldMap->heapId, GAME_DATA_GetSeason(fieldMap->gameData));
     fieldMap->vblankTcb = (struct TcbTask *)GFL_USE_AddMainTask(FIELDMAP_VBlankTask, fieldMap, 0);
-    fieldMap->tcblWork = GFL_HEAP_Alloc(heapId, TCB_GetTaskOffset(0x20), 0, sFieldMapSourceName, 0x26B);
+    fieldMap->tcblWork = GFL_HEAP_Alloc(heapId, TCB_GetSystemSize(0x20), 0, sFieldMapSourceName, 0x26B);
     fieldMap->tcblSys = TCB_Init(0x20, fieldMap->tcblWork);
     fieldMap->taskManager = FIELD_TASK_MANAGER_Create(0xA, fieldMap->heapId);
     fieldMap->vreq = FLD_VREQ_Create(fieldMap->heapId);
@@ -901,7 +901,7 @@ int FIELDMAP_SeqCreateSubsystems(struct GameSystem *gameSystem, FieldMap *fieldM
         fieldMap->nogridMapper = FIELD_NOGRID_MAPPER_Create((u32)fieldMap->heapId, fieldMap->camera, fieldMap->sceneArea, fieldMap->sceneAreaLoader);
         fieldMap->palaceSys = FIELD_PALACE_SYS_Create(fieldMap->heapId, gameSystem, fieldMap, fieldMap->zoneId);
         buildModel = FIELD_G3D_MAPPER_GetBuildModel(fieldMap->g3dMapper);
-        FIELDMAP_SetupMapperParam(fieldMap->zoneId, fieldMap->areaData, &fieldMap->mapperParam, GAME_DATA_GetFieldWork(fieldMap->gameData));
+        FIELDMAP_SetupMapperParam(fieldMap->zoneId, fieldMap->areaData, &fieldMap->mapperParam, GAME_DATA_GetMapMatrix(fieldMap->gameData));
         GAMESYSTEM_GetGameComm(fieldMap->gameSystem);
         palTable = FIELD_PALACE_SYS_GetPalTable(fieldMap->palaceSys);
         FIELD_BUILDMODEL_LoadArea(buildModel, (s32)fieldMap->zoneId, fieldMap->areaData, palTable);
@@ -1436,7 +1436,7 @@ void FIELDMAP_InitBgSystem(FieldMap *fieldMap)
     BG_SYS_LoadPltt(0, sClearPalette, 0x20, 0);
     BG_SYS_LoadPltt(4, sClearPalette, 0x20, 0);
     BG_SYS_SetLcdSwap(1);
-    BG_SYS_ResetSubDisplay();
+    BG_SYS_DispOn();
     REG_DISPCNT &= ~0xE000;
 }
 
@@ -1694,7 +1694,7 @@ u32 FIELDMAP_CheckZoneBoundary(FieldMap *fieldMap)
     int zoneId;
 
     location = &fieldMap->location;
-    mapMatrix = GAME_DATA_GetFieldWork(fieldMap->gameData);
+    mapMatrix = GAME_DATA_GetMapMatrix(fieldMap->gameData);
     ZONEDATA_GetLocationVec((Location *)location, &pos);
     if (MAP_MATRIX_IsInRangeByPos(mapMatrix, pos.x, pos.z) == 1) {
         zoneId = MAP_MATRIX_GetZoneIdByPos(mapMatrix, pos.x, pos.z);
@@ -1717,7 +1717,7 @@ void FIELDMAP_ChangeZone(FieldMap *fieldMap)
     gameData = GAMESYSTEM_GetGameData(fieldMap->gameSystem);
     eventData = GAME_DATA_GetEventData(gameData);
     mmdlSys = fieldMap->mmdlSys;
-    mapMatrix = GAME_DATA_GetFieldWork(fieldMap->gameData);
+    mapMatrix = GAME_DATA_GetMapMatrix(fieldMap->gameData);
     GFL_NET_SetDeviceModeIfRunning(2);
     EFFECT_ENCOUNT_Reset(fieldMap->encount);
     ZONEDATA_GetLocationVec((Location *)location, &pos);
@@ -1970,14 +1970,14 @@ void FIELDMAP_Draw3dNormal(FieldMap *fieldMap)
     FIELD_SUBPROC_MGR_RunDraw((struct FieldSubprocMgr *)fieldMap->mapFunc);
     WEATHER_Draw(fieldMap->weather);
     FLD_EXP_OBJ_Draw(fieldMap->expObj);
-    FLD_PARTICLE_Exit();
+    FLD_PARTICLE_Main();
     FLD3D_CI_DrawEffect(fieldMap->fld3dCi);
 }
 
 void FIELDMAP_Draw3dParticle(FieldMap *fieldMap)
 {
     G3X_SetClearColor(0, 0, 0x7FFF, 0, 0);
-    FLD_PARTICLE_Exit();
+    FLD_PARTICLE_Main();
     FLD3D_CI_DrawEffect(fieldMap->fld3dCi);
 }
 

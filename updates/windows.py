@@ -101,6 +101,8 @@ def write_runtime(out, host, release):
     for path, name in installer_resources(release):
         out.write(path, "K5/." + name)
     out.write(EIDOS / "LICENSE", "K5/licenses/Eidos")
+    for notice in ("LICENSE-MIT", "LEGAL.md", "GAMESPY-LICENSE.txt"):
+        out.write(EIDOS / notice, f"K5/licenses/{notice}")
     out.write(ROOT / "kenon/LICENSE", "K5/licenses/Kenon")
     if isinstance(host, zipfile.ZipFile):
         # The previous release supplies only the third-party notices, never game data.

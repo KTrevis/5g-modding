@@ -3,7 +3,7 @@
 -- Never redirect mail, records, the storage commands or a native region.
 local registry = require("mods.regions.registry")
 
-return function(profiles, regions)
+local function install(profiles, regions)
     local active = {}
     for _, region in ipairs(regions) do
         local profile = profiles[region.id]
@@ -50,3 +50,5 @@ return function(profiles, regions)
         end
     end)
 end
+
+return install --[[@as InstallRegionalPC]]

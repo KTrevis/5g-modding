@@ -40,7 +40,7 @@ int field_reward_show(EidosUiCtx *c, const FieldNow *f)
     case REWARD_BADGE: icon = ui_region_badge(r->id, 1); break;
     case REWARD_ITEM: icon = ui_item_icon(r->id); break;
     case REWARD_POKEDEX: icon = field_pokedex_icon(); break;
-    case REWARD_POKEMON: icon = ui_mon_icon(r->id, 0, 0); break;
+    case REWARD_POKEMON: icon = ui_mon_icon(r->id, 0, 0, 0); break;
     default: icon = item_show_rgba(r->width, r->height, r->pixels, serial); break;
     }
     int cw = c->canvas->w, ch = c->canvas->h;
@@ -110,6 +110,62 @@ static int badge_of_sequence(int seq)
     return bw_badge_of_sequence != NULL ? bw_badge_of_sequence(seq) : -1;
 }
 
+/*
+ * A theme with a page for it (field_note) draws the card itself, over what
+ * the game says and after it: what there is to show is kept here until
+ * field_note_page.  The large moment of a key item is the same note, from the
+ * cut-in's flash on; the card it ends as goes on standing on the message.
+ */
+#define NOTE_GOES 12u                   /* frames a card has to leave */
+
+static UiFieldNote g_note;
+static u32 g_note_from, g_note_wanted;  /* the frames it began at, and was last there */
+static char g_note_name[48], g_note_sort[48];
+
+static int note_want(int kind, const UiImage *icon, const char *name, const char *sort, u32 count, int large)
+{
+    const u32 now = eidos_ui_frame_in()->frame;
+    UiFieldNote *m = &g_note;
+
+    if (!UI_THEME_PAGE(field_note)) {
+        return 0;
+    }
+    if (now - g_note_wanted > 2u || strcmp(g_note_name, name) != 0) {
+        memset(m, 0, sizeof *m);
+        g_note_from = now;
+        snprintf(g_note_name, sizeof g_note_name, "%s", name);
+    }
+    g_note_wanted = now;
+    snprintf(g_note_sort, sizeof g_note_sort, "%s", sort != NULL ? sort : "");
+    m->kind = kind;
+    m->icon = icon;
+    m->name = g_note_name;
+    m->sort = g_note_sort;
+    m->count = (int)count;
+    m->large |= large;
+    return 1;
+}
+
+void field_note_page(EidosUiCtx *c, const EidosUiFrame *in, int foot)
+{
+    UiFieldNote *m = &g_note;
+    const u32 gone = in->frame - g_note_wanted;
+
+    if (!UI_THEME_PAGE(field_note) || m->name == NULL || gone > NOTE_GOES) {
+        return;
+    }
+    ui_page_in(c, in, &m->in);
+    m->in.age = in->frame - g_note_from;
+    m->in.closing = gone != 0u ? gone - 1u : UI_NEVER;
+    m->foot = foot;
+    ui_theme_pages()->field_note(c, m);
+}
+
+static int item_kind(u32 pocket)
+{
+    return pocket == 2u ? UI_GOT_TM : pocket == 4u ? UI_GOT_KEY_ITEM : UI_GOT_ITEM;
+}
+
 static void badge_name(int badge, char *out, int cap)
 {
     const char *own = bw_badge_card_title != NULL ? bw_badge_card_title(badge) : NULL;
@@ -141,6 +197,9 @@ static int badge_card(EidosUiCtx *c, int text_up)
     }
     g_badge_card_text = 1;
     badge_name(g_badge_card - 1, name, (int)sizeof name);
+    if (note_want(UI_GOT_BADGE, ui_badge_image(g_badge_card - 1), name, pocket, 1, 0)) {
+        return 1;
+    }
     w = item_card_width(name, pocket);
     item_card_draw(c, (cw - w) / 2, ITEM_CARD_Y(ch), w, ui_badge_image(g_badge_card - 1), name, pocket);
     return 1;
@@ -148,7 +207,7 @@ static int badge_card(EidosUiCtx *c, int text_up)
 
 void field_item_card(EidosUiCtx *c, const FieldNow *f, int text_up)
 {
-    u32 serial = 0, item;
+    u32 serial = 0, item, count = 1;
     int cw = c->canvas->w, ch = c->canvas->h, w, x, y;
     const UiImage *ic;
     const char *pocket;
@@ -161,7 +220,7 @@ void field_item_card(EidosUiCtx *c, const FieldNow *f, int text_up)
     if (bw_ui_item_last == NULL) {
         return;
     }
-    item = bw_ui_item_last(NULL, &serial);
+    item = bw_ui_item_last(&count, &serial);
     /* the item's message is the one that opens soon after the item went
      * into the Bag (the script prints it next) */
     if (serial != g_item_seen) {
@@ -193,6 +252,10 @@ void field_item_card(EidosUiCtx *c, const FieldNow *f, int text_up)
     }
     pocket = g_item_card.pocket < 5 ? ui_game_text(2, 0x37, g_item_card.pocket) : "";
     ic = ui_item_icon((u16)item);
+    if (note_want(item_kind(g_item_card.pocket), ic, g_item_card.name, pocket, count, 0)) {
+        g_field_item_card_drawn = 1;
+        return;
+    }
     w = item_card_width(g_item_card.name, pocket);
     x = (cw - w) / 2;
     y = ITEM_CARD_Y(ch);
@@ -279,7 +342,7 @@ extern void *ov021_FIELDMAP_GetFld3dCi(void *fieldMap) WEAK;
 static struct {
     int on;
     u32 start;              /* the game frame the cut-in began at           */
-    int species, shiny;
+    int species, form, gender, shiny;
 } g_mon_show;
 
 /* The running cut-in's sequence id, -1 when none. */
@@ -318,6 +381,8 @@ int field_mon_show(EidosUiCtx *c, const FieldNow *f)
         g_mon_show.on = 1;
         g_mon_show.start = now;
         g_mon_show.species = (int)rd32(ci, 0x9C);
+        g_mon_show.form = (int)rd32(ci, 0xA0);
+        g_mon_show.gender = (int)rd32(ci, 0xA4);
         g_mon_show.shiny = rd32(ci, 0xA8) != 0;
     }
     t = (int)(now - g_mon_show.start);
@@ -365,7 +430,7 @@ int field_mon_show(EidosUiCtx *c, const FieldNow *f)
         int mx = (int)((float)cw - k * (float)(cw + size)) ;
         int my = ch / 2 - size / 2;
 
-        ui_mon_front_draw(c, (u16)g_mon_show.species, g_mon_show.shiny, now, mx, my, size, size);
+        ui_mon_front_form_draw(c, (u16)g_mon_show.species, (u8)g_mon_show.form, g_mon_show.gender, g_mon_show.shiny, now, mx, my, size, size);
     }
     return 1;
 }
@@ -430,6 +495,17 @@ int field_item_show(EidosUiCtx *c, const FieldNow *f)
         g_show.ended = (int)(now - g_show.end) + 1;
     }
     if (!g_show.card.ready) {
+        return 1;
+    }
+    if (UI_THEME_PAGE(field_note)) {
+        /* from the game's flash until its message is up, which has the card from then on */
+        if (g_show.t > 7) {
+            (void)note_want(item_kind(g_show.card.pocket), ui_item_icon((u16)g_show.card.item), g_show.card.name,
+                            g_show.card.pocket < 5 ? ui_game_text(2, 0x37, g_show.card.pocket) : "", 1, 1);
+        }
+        if (g_show.ended > 0 && (g_item_text || g_show.ended > 30)) {
+            g_show.on = 0;
+        }
         return 1;
     }
     /* the mock-up's frame: the game's flash comes 7 frames into the

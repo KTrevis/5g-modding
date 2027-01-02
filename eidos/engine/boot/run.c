@@ -4,6 +4,7 @@
  */
 
 #include "boot.h"
+#include "vita_step.h"
 #include "game_addr.h"
 #include "mod_manifest_file.h"
 
@@ -358,6 +359,7 @@ void boot_start_game(BootRunNext next)
                             "this build; the game stays at the title\n");
             return;
         }
+        boot_menu_dark();
         boot_proc_set(BOOT_MENU_OVERLAY, menu, NULL);
         return;
     }
@@ -616,6 +618,8 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
      * extended to match (sdk/limits.h): the mod list is final and the
      * game's data is bound, and nothing of the game has run yet. */
     (void)bw_limits_apply();
+    /* the Pokemon that follows the player, when a mod turns it on (sdk/follow.h) */
+    bw_follow_load();
     /* The mods' moves, abilities and items that work like a built-in one
      * (sdk/battle_handlers.h), read with the same final mod list. */
     bw_bh_load();
@@ -625,7 +629,8 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
     bw_text_from_apply();
     /* (the move a preview plays is one there is, now the mods' limit is known) */
     if (bw_preview_move() > bw_limit_get(BW_PORT_LIMIT_MOVE_LAST)) {
-        fprintf(stderr, "eidos: --preview-move: no move %u (the moves are 1 to %u)\n", (unsigned)bw_preview_move(),
+        fprintf(stderr, "eidos: --preview-move: no move %u (with the mods that loaded the moves are 1 to %u; "
+                "a mod left out has a line above that says why)\n", (unsigned)bw_preview_move(),
                 (unsigned)bw_limit_get(BW_PORT_LIMIT_MOVE_LAST));
         exit(2);
     }
@@ -671,6 +676,7 @@ static int boot_run_start(EidosFrameHooks *hooks, int own_thread)
     }
     commit_main_ram();
 
+    VITA_STEP("game: its own start");
     eidos_frame_init(&g_boot_run.loop, hooks, g_boot_run.top, g_boot_run.bottom);
     eidos_frame_set_current(&g_boot_run.loop);
     bw_os_set_halt_hook(boot_frame, &g_boot_run);
@@ -750,6 +756,7 @@ int boot_run_game(u64 frames, int window, unsigned watchdog)
     g_boot_run.hooks.user = &g_boot_run;
     boot_window(&g_boot_run.hooks, window);
 
+    VITA_STEP("game: its program and memory");
     /* The image is installed before the first reset, which copies it into
      * main RAM, binds the names and relocates the pointers. */
     bw_data_install(&bw_arm9_data, sizeof(void *) > 4 ? BW_DATA_ALLOW_UNRELOCATED : 0);
@@ -764,6 +771,7 @@ int boot_run_game(u64 frames, int window, unsigned watchdog)
     /* The run's start-up: the input, the 3D, the link-time constants, the
      * mods, the frame loop and the game.  A restart does the same again,
      * after the port's own reset (boot_run_restart). */
+    VITA_STEP("game: saves and mods");
     if (boot_run_start(&g_boot_run.hooks, 0) != 0) {
         return 2;
     }

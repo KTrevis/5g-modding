@@ -9,7 +9,7 @@ static int state;
 
 void __wrap_bw_mod_savedata_save_start(void)
 {
-    state = 1;
+    if (state >= 0) state = 1;
     __real_bw_mod_savedata_save_start();
 }
 
@@ -24,4 +24,12 @@ __attribute__((export_name("web_save_state")))
 int web_save_state(void)
 {
     return state;
+}
+
+/* A rejected browser transaction disables writes for the rest of the
+ * session. The in-memory flash image is no longer a saved game. */
+__attribute__((export_name("web_save_failed")))
+void web_save_failed(void)
+{
+    state = -1;
 }

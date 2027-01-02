@@ -1,13 +1,12 @@
 """Exercise regional Pokédex switching on a disposable demo save."""
 import argparse
-import os
 from pathlib import Path
 import shutil
 import struct
 import subprocess
 import tempfile
 
-from lua_fixtures import kanto_mods
+from lua_fixtures import game_command, game_env, kanto_mods
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -94,11 +93,9 @@ end)
 """)
         script = root / "steps.txt"
         script.write_text(DEX_STEPS)
-        cmd = [args.game.resolve(), "--profile-dir", profile, "--data-root", args.data.resolve(),
-               "--mod", kanto_mods(mod), "--volume", "0", "--window", "--windowed", "--layout", "one",
-               "--screenshot-dir", root]
-        env = dict(os.environ, EIDOS_WINDOW_HIDDEN="1", SDL_MAC_BACKGROUND_APP="1", EIDOS_UI_SCREEN_LOG="1", EIDOS_UI_SCRIPT=str(script), EIDOS_FAST_FORWARD="max")
+        env = game_env(EIDOS_UI_SCREEN_LOG="1", EIDOS_UI_SCRIPT=str(script), EIDOS_FAST_FORWARD="max")
         env.pop("EIDOS_DEBUG_WARP", None)
+        cmd = game_command(args, profile, kanto_mods(mod), env, "--screenshot-dir", root)
         with (output / "game.log").open("wb") as stream:
             result = subprocess.run(cmd, env=env, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=100)
         trace = (output / "game.log").read_text(errors="replace")
@@ -119,9 +116,9 @@ end)
                             for row in range(height * 88 // 100, height * 95 // 100))
         if header("list") != header("again") or (header("list") != header("next")) != (args.state == "regions"):
             raise RuntimeError("Unexpected regional Dex switch")
-        # Before the page subtitle, list, detail and search name the same region.
+        # Compare the region name only. The page subtitle starts near 23% of the width.
         for page in ("detail", "search"):
-            if header(page, 25) != header("list", 25):
+            if header(page, 20) != header("list", 20):
                 raise RuntimeError(f"Unexpected region heading on {page}")
         print("Pokédex captures", output)
 

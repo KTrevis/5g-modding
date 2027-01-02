@@ -27,7 +27,7 @@ Measured against the English cartridge of the same game:
 | Name | Meaning |
 |---|---|
 | `VERSION` | `VERSION_BLACK` (default) or `VERSION_WHITE` |
-| `LANGUAGE` | `LANGUAGE_ENGLISH` (default), `_FRENCH` 3, `_ITALIAN` 4, `_GERMAN` 5, `_SPANISH` 7 (`_JAPANESE` 1) |
+| `LANGUAGE` | `LANGUAGE_ENGLISH` (default), `_FRENCH` 3, `_ITALIAN` 4, `_GERMAN` 5, `_SPANISH` 7 (`_JAPANESE` 1, `_KOREAN` 8) |
 | `PM_LANG_ID` | the cartridge's language id, stored in the player record, profiles, mail and Wi-Fi data |
 | `PM_LANG_MONTH_AS_NAME` | French, Italian and German write a month as its name in dates |
 | `PM_LANG_VERSION_KEY` | the Wi-Fi match key: language and version |
@@ -121,11 +121,40 @@ is declared as `<prefix>_ja_<address>` with its Japanese Black address, under
 `#if LANGUAGE == LANGUAGE_JAPANESE`. The link places these names in both Japanese targets.
 A function that only one language has is guarded with its callers.
 
-The data after the code is placed by content (`tools/jatail.py`): each object of English Black
-is searched in the target's tail. An object that the code references is pinned first, by the
-literal pools of the functions whose code matches (`white_map.ja_pool_map`). The ARM9 data
-(`tools/arm9data.py`) is placed the same way. A few objects that no pool of the listings places
-are found from a first data-mode link: where the linked code loads another address than the
-target's code at the same place, `tools/jafix.py` records the target's address, and the next
-link uses it. `romlink.py --relink` runs these passes itself for the Japanese targets.
+The address of every data object of a Japanese or Korean target is written down in
+`layout/langaddrs/<target>.tsv`: English Black address, target address and size, plus the few
+names that stand away from their object there. The build reads the table (`tools/langaddrs.py`).
+An object that no row covers stops the build with its address. The link also fails when the data
+of an overlay covers its code.
 
+`python tools/langaddrs.py extract --target <target>` writes the table again from links that
+equal the original. A target without a table is placed by content for its first build
+(`tools/jatail.py`, repaired by `tools/jafix.py`).
+
+## Korean
+
+The Korean cartridges (`black_ko`, `white_ko`) are a build of the same program as the European
+ones, with a text system of their own:
+
+- Hangul is composed while the player types. `arm9/hangul_input.c` splits a syllable into its
+  jamo, combines them again and keeps the syllable being typed. Name entry (`ov194`) and the
+  easy-chat search (`ov110`) use it, and their key tables are Korean.
+- A Korean particle (josa) has two forms, for a word that ends in a vowel or in a consonant.
+  The word set picks the form from the last character of the word (`arm9/wordset.c`). A list
+  read from a message archive holds the exceptions.
+- The species lists of the GTS have 14 entries, one per initial consonant. A name is 5
+  characters, as in Japanese.
+
+`version.h` has two more names for these sites:
+
+| Name | Meaning |
+|---|---|
+| `PM_LANG_KO(other, korean)` | a value that differs only in Korean |
+| `PM_LANG_JA_KO(other, japanese_korean)` | a value that Japanese and Korean share |
+
+Data that only Korean has is declared as `<prefix>_ko_<address>` with its Korean Black address.
+A function that only Korean has gets a `symbols:` row that ends in `ko`, with that address. A
+file that only the Korean cartridges have carries `cartridge: ko` in its header block, and its
+`address:` is the Korean Black one. The tools leave the file out of every other target.
+
+The data addresses are in a table, as described under Japanese.

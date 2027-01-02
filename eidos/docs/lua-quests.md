@@ -625,7 +625,7 @@ python3 tests/lua_quest.py --game "$GAME" --save "$SAVE" --data "$DATA"
 
 Run these single-screen checks from Eidos with the same demo save and
 FFmpeg on PATH. The journey uses two processes on one temporary profile.
-It checks a trainer win, a scripted badge award, a native Hall of Fame save,
+It checks a saved trainer flag, a scripted badge award, a native Hall of Fame save,
 a restart, Fly and the badge case. The round-trip pilot and the final command register Unova
 in the test copy.
 

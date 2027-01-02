@@ -30,6 +30,72 @@ function suspend(f) {
 }
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// Older workers renamed only the campaign directory. Recover its orphaned
+// children only if they still match the whole copy made by bw_profile_campaign.
+function recoverKantoCopy(entries) {
+  const root = "profile/saves/",
+    dest = root + "campaign-kanto",
+    stage = dest + ".tmp";
+  const orphans = entries.filter(([path]) => path.startsWith(stage + "/"));
+  if (!orphans.length) return false;
+  const files = new Map(entries);
+  if (
+    files.size !== entries.length ||
+    files.has(stage) ||
+    !files.get(dest)?.dir
+  )
+    return false;
+  const copied = /^(pokeblack\.sav|slot\.txt|games\.ini|(slots|mods|games|multiplayer)(\/.*)?)$/;
+  const save = /^(pokeblack|(slots\/save|games\/game)[1-9]\d*|multiplayer\/(host|session|games\/[^/]+\/host))\.sav$/;
+  const valid = (file) =>
+    ArrayBuffer.isView(file.data) &&
+    file.data.BYTES_PER_ELEMENT === 1 &&
+    file.data.length === file.size;
+  let count = 0;
+  let hasSave = false;
+  for (const [path, original] of entries) {
+    if (!path.startsWith(root)) continue;
+    const name = path.slice(root.length);
+    if (!copied.test(name)) continue;
+    if (name.includes("/") && !files.get(path.slice(0, path.lastIndexOf("/")))?.dir)
+      return false;
+    const copy = files.get(stage + "/" + name);
+    if (!copy || !!copy.dir !== !!original.dir) return false;
+    if (!original.dir && (!valid(copy) || !valid(original) ||
+      copy.size !== original.size ||
+      !copy.data.every((byte, i) => byte === original.data[i])))
+      return false;
+    if (!original.dir && original.size > 0 && save.test(name)) hasSave = true;
+    count++;
+  }
+  if (!hasSave || count !== orphans.length) return false;
+  // The failed migration may have reached the field before the first
+  // manual save. Keep its firmware and put its new-game mod files aside.
+  // Any native save, pending write or other unexpected file takes priority.
+  const active = entries.filter(([path]) => path.startsWith(dest + "/"));
+  if (active.length) {
+    const firmware = dest + "/firmware.bin",
+      mods = dest + "/mods",
+      backup = dest + ".previous-mods";
+    if (files.get(firmware)?.size !== 0x40000 || !valid(files.get(firmware)) ||
+        entries.some(([path]) => path === backup || path.startsWith(backup + "/")))
+      return false;
+    for (const [path, file] of active) {
+      if (path === firmware) continue;
+      const name = path.slice(dest.length + 1);
+      if (file.dir ? !/^mods(\/[^/]+)?$/.test(name) :
+          !/^mods\/[^/]+\/pokeblack\.bin$/.test(name) || !valid(file))
+        return false;
+      if (!files.get(path.slice(0, path.lastIndexOf("/")))?.dir) return false;
+    }
+    for (const entry of active) {
+      if (entry[0] !== firmware) entry[0] = backup + entry[0].slice(mods.length);
+    }
+  }
+  for (const entry of orphans) entry[0] = dest + entry[0].slice(stage.length);
+  return true;
+}
+
 // Commit the save tree and mod sidecars together. Compare revisions inside
 // the same transaction so a stale tab cannot replace another tab's save.
 async function openProfile(key) {
@@ -44,8 +110,9 @@ async function openProfile(key) {
     req.onsuccess = () => resolve(req.result ?? { entries: [], revision: 0 });
     req.onerror = () => reject(req.error);
   });
+  const kanto = key === "kanto" || (key.startsWith("test-") && key.endsWith("-kanto"));
   let version = revision,
-    dirty = false,
+    dirty = kanto && recoverKantoCopy(entries),
     saveChanged = false,
     saving = false,
     failed = false;
@@ -53,7 +120,12 @@ async function openProfile(key) {
     path === "profile/settings.ini" ||
     path === "profile/touch_controls.txt" ||
     (path.startsWith("profile/saves/") && !path.endsWith(".tmp"));
-  const status = (save) => postMessage({ save, profile: key });
+  const status = (save) => postMessage({ save, profile: key, failed });
+  function failSave(message) {
+    failed = true;
+    game.web_save_failed();
+    status("NOT SAVED · " + message);
+  }
   const saved = entries.some(([path, f]) => path.endsWith(".sav") && f.size);
   status(saved ? "Save loaded" : "No save yet");
   return {
@@ -68,10 +140,7 @@ async function openProfile(key) {
       if (failed) return;
       const state = game.web_save_state();
       if (state < 0) {
-        failed = true;
-        status(
-          "NOT SAVED · Game or mod write failed. Reload the previous save.",
-        );
+        failSave("Game or mod write failed. Reload the previous save.");
         return;
       }
       if (state > 0) {
@@ -114,8 +183,7 @@ async function openProfile(key) {
           status("Saved in this browser · " + new Date().toLocaleTimeString());
         saveChanged = false;
       } catch (e) {
-        failed = true;
-        status("NOT SAVED · " + e.message);
+        failSave(e.message);
         log(String(e));
       }
     },
@@ -426,11 +494,42 @@ function wasi(index, ids, args, walkthrough, profile, gpu, local) {
       const src = name(d, p, n),
         dst = name(d2, q, m);
       if (![src, dst].every((x) => x.startsWith("profile/"))) return 69;
-      if (!files.has(src)) return 44;
-      files.set(dst, files.get(src));
-      files.delete(src);
-      profile.change(src);
-      profile.change(dst);
+      const from = files.get(src),
+        to = files.get(dst);
+      if (!from) return 44;
+      if (src === dst) return 0;
+      if (from.dir && dst.startsWith(src + "/")) return 28; // EINVAL
+      const oldParent = src.slice(0, src.lastIndexOf("/")),
+        newParent = dst.slice(0, dst.lastIndexOf("/"));
+      if (!files.has(newParent)) return 44;
+      if (!files.get(newParent).dir) return 54;
+
+      // Campaign setup publishes a whole staged tree in one rename.
+      // Check every destination before moving any of the save or mod files.
+      const paths = [src];
+      if (from.dir) {
+        if (to && !to.dir) return 54; // ENOTDIR
+        for (const key of files.keys()) {
+          if (key.startsWith(dst + "/")) return 55; // ENOTEMPTY
+          if (key.startsWith(src + "/")) paths.push(key);
+        }
+      } else if (to?.dir) return 31; // EISDIR
+      for (const path of paths) {
+        const target = dst + path.slice(src.length);
+        files.set(target, files.get(path));
+        files.delete(path);
+        profile.change(path);
+        profile.change(target);
+      }
+      for (const entry of fd.values()) {
+        if (entry.path === src || (from.dir && entry.path.startsWith(src + "/"))) {
+          entry.path = dst + entry.path.slice(src.length);
+          delete entry.list;
+        } else if (entry.path === oldParent || entry.path === newParent) {
+          // fd_readdir caches full paths, including the renamed child.
+          delete entry.list;
+        }
+      }
       return 0;
     },
     // WASI libc remove() also tries rmdir when a cache file is absent.
@@ -560,6 +659,17 @@ function relaySockets() {
   };
 }
 
+// Only the document can access the clipboard. Suspend the calling game
+// action until it succeeds or the browser declines the request.
+let clipboardReply;
+function clipboard(request) {
+  if (clipboardReply) return null;
+  return new Promise((resolve) => {
+    clipboardReply = resolve;
+    postMessage({ clipboard: request });
+  });
+}
+
 // JSPI preserves the Wasm call stack. Eidos uses a separate linear stack
 // per fiber, so restore its exported stack pointer before resuming.
 function fibers() {
@@ -609,6 +719,24 @@ function fibers() {
     job_start: () => 0,
     job_join: () => {},
     cpu_count: () => 1,
+    cores: () => 1,
+    crew_give: () => 0,
+    // Match EIDOS_PHONE above. Avoid speculative work on the game thread.
+    carried: () => 1,
+    // This worker runs one game module and has no native host services.
+    game_given: () => 0,
+    game_next: () => 0,
+    discord_available: () => 0,
+    discord_set: () => {},
+    discord_stop: () => {},
+    speech_there: () => 0,
+    speech_asked: () => 0,
+    speech_open: () => 0,
+    speech_say: () => {},
+    speech_hush: () => {},
+    pad_learn: () => 0,
+    test_pad: () => -1,
+    sun_data: () => -1,
     tz_offset: () => BigInt(-new Date().getTimezoneOffset() * 60),
     os_path: (kind, p, n) => {
       if (n < 15) return -1;
@@ -616,8 +744,32 @@ function fibers() {
       return 0;
     },
     ...relaySockets(),
-    clipboard_get: () => -1,
+    clipboard_get: suspend(async (out, size) => {
+      if (!out || size < 2) return -1;
+      const text = await clipboard({ read: size });
+      if (!text || text.includes("\0") || enc.encode(text).length >= size)
+        return -1;
+      refresh();
+      copy(out, text);
+      return 0;
+    }),
   };
+}
+
+// Check even rarely called imports before starting the game. The beta
+// package check runs this same lookup against the shipped module.
+function eidosImports(required) {
+  const host = { ...fibers(), view: presentView };
+  for (const { module, name, kind } of required) {
+    if (module !== "eidos") continue;
+    if (
+      kind !== "function" ||
+      !Object.hasOwn(host, name) ||
+      (typeof host[name] !== "function" && !suspending.has(host[name]))
+    )
+      throw Error("Unhandled import: eidos." + name);
+  }
+  return host;
 }
 
 const keys = new Set(),
@@ -631,6 +783,7 @@ let pendingSize;
 const width = 512,
   height = 384;
 const textQueue = [],
+  keyEvents = [],
   events = [];
 let textMode = false,
   holdWorld = false,
@@ -823,6 +976,17 @@ function sdl(report, flush, gpu) {
   const textures = new Map();
   const drawn = [];
   const keyNames = new Map();
+  const names = {
+    40: "Return", 41: "Escape", 42: "Backspace", 43: "Tab", 44: "Space",
+    45: "-", 46: "=", 47: "[", 48: "]", 49: "\\", 51: ";", 52: "'",
+    53: "`", 54: ",", 55: ".", 56: "/",
+    73: "Insert", 74: "Home", 75: "PageUp", 76: "Delete", 77: "End",
+    78: "PageDown", 79: "Right", 80: "Left", 81: "Down", 82: "Up",
+    225: "Left Shift", 229: "Right Shift",
+  };
+  for (let i = 0; i < 26; i++) names[4 + i] = String.fromCharCode(65 + i);
+  for (let i = 0; i < 10; i++) names[30 + i] = String((i + 1) % 10);
+  const codes = new Map(Object.entries(names).map(([k, v]) => [v, Number(k)]));
   let keyboard,
     software,
     frame = 0,
@@ -846,8 +1010,12 @@ function sdl(report, flush, gpu) {
       await flush();
       updatePosition();
       const selected = drawn[world] || drawn[0];
-      if (useGL || selected?.p) {
-        const { bitmap, label } = useGL ? gpu.frame() : { label: "Software" };
+      const output = useGL ? gpu.frame() : { label: "Software" };
+      if (!output) {
+        log("WebGL context lost. Continuing with software rendering.");
+        gpu = null;
+      } else if (useGL || selected?.p) {
+        const { bitmap, label } = output;
         const pixels = useGL ? null : compose(selected),
           w = bitmap?.width ?? width,
           h = bitmap?.height ?? height;
@@ -891,16 +1059,21 @@ function sdl(report, flush, gpu) {
     // WAMR checks the return code before creating a threaded timer.
     os_cond_init: () => -1,
     os_cond_destroy: () => -1,
+    SDL_SetClipboardText: suspend(async (p) => {
+      refresh();
+      return (await clipboard({ write: str(p) })) ? 1 : 0;
+    }),
     SDL_GetScancodeName(code) {
-      if (code < 4 || code > 29) return 0;
+      const name = names[code];
+      if (!name) return 0;
       if (!keyNames.has(code)) {
-        const p = alloc(2);
-        copy(p, String.fromCharCode(65 + code - 4));
+        const p = alloc(name.length + 1);
+        copy(p, name);
         keyNames.set(code, p);
       }
       return keyNames.get(code);
     },
-    SDL_GetScancodeFromName: (p) => (str(p) === "Return" ? 40 : 0),
+    SDL_GetScancodeFromName: (p) => codes.get(str(p)) ?? 0,
     SDL_StartTextInput() {
       keys.clear();
       tapped.clear();
@@ -929,13 +1102,17 @@ function sdl(report, flush, gpu) {
         mem.set(events.shift(), p);
         return 1;
       }
+      if (p && keyEvents.length) {
+        const [code, down] = keyEvents.shift();
+        game.web_key(p, code, down);
+        return 1;
+      }
       if (!textMode || !textQueue.length || !p) return 0;
       const key = textQueue.shift();
-      mem.fill(0, p, p + 128);
       if (key === "Enter" || key === "Backspace") {
-        put(p, 0x300);
-        put(p + 24, key === "Enter" ? 40 : 42);
+        game.web_key(p, key === "Enter" ? 40 : 42, true);
       } else {
+        mem.fill(0, p, p + 128);
         put(p, 0x303);
         put(p + 20, p + 64);
         copy(p + 64, key);
@@ -999,6 +1176,7 @@ function sdl(report, flush, gpu) {
       return 1;
     },
     SDL_RenderPresent: present(false),
+    webgl_lost: () => gpu === null,
     ...(gpu
       ? { ...gpu.api, SDL_GL_SwapWindow: present(true) }
       : { SDL_GL_CreateContext: () => 0 }),
@@ -1070,14 +1248,15 @@ async function boot(query) {
     local,
   );
   log(gpu ? "WebGL 2 ready" : "Using software renderer");
+  const required = WebAssembly.Module.imports(module);
   const host = {
     wasi_snapshot_preview1: system,
     env: sdl(report, flush, gpu),
-    eidos: { ...fibers(), view: presentView },
+    eidos: eidosImports(required),
   };
   const imports = {},
     seen = new Set();
-  for (const { module: m, name: n } of WebAssembly.Module.imports(module)) {
+  for (const { module: m, name: n } of required) {
     const fn = host[m]?.[n];
     imports[m] ??= {};
     if (suspending.has(fn)) imports[m][n] = fn;
@@ -1104,7 +1283,10 @@ onmessage = ({ data }) => {
   if (typeof data === "string") boot(data).catch(fail);
   else if (data.size) pendingSize = data.size;
   else if ("playing" in data) playing = data.playing;
-  else if (data.pointer) {
+  else if ("clipboardResult" in data) {
+    clipboardReply?.(data.clipboardResult);
+    clipboardReply = null;
+  } else if (data.pointer) {
     const p = data.pointer;
     if (waypoint >= 0) {
       if (p.kind !== 0 || !position) return;
@@ -1120,8 +1302,14 @@ onmessage = ({ data }) => {
   } else if (!data[0]) {
     keys.clear();
     tapped.clear();
-  } else if (data[1]) {
-    keys.add(data[0]);
-    tapped.add(data[0]);
-  } else keys.delete(data[0]);
+    keyEvents.length = 0;
+  } else {
+    const [code, down] = data;
+    if (keys.has(code) === down) return;
+    keyEvents.push(data);
+    if (down) {
+      keys.add(code);
+      tapped.add(code);
+    } else keys.delete(code);
+  }
 };

@@ -5,8 +5,10 @@
 
 #include "menus.h"
 #include "dex_data.h"
+#include "theme_pages.h"
 
 extern u32    POKE_TOOL_GetPartyValue(void *pp, u32 param, u32 arg) MN_WEAK;
+#include "../core/hooked.h"  /* a mod's hook on these, as on the game's own screen */
 /* (a party Pokemon starts with its box record: the box's test reads both) */
 extern u32 POKE_TOOL_IsBoxShiny(void *boxMon) MN_WEAK;
 /* sdk/ui_catch.c: the card draws, so the registration does not fade between its two DS screens
@@ -126,7 +128,9 @@ static int catch_box_gap(const u8 *tw, int *bh)
 
 static int catch_lit(const u8 *nk)
 {
+    static u32 last;
     int cur = catch_cursor(nk);
+    u32 k;
 
     if (!catch_asking(nk)) {
         g_catch_taken = -1;
@@ -135,9 +139,8 @@ static int catch_lit(const u8 *nk)
     if (g_catch_taken >= 0 && bw_input_frame_number() - g_catch_taken_at > CATCH_TAKEN_FRAMES) {
         g_catch_taken = -1;             /* (the game did not take it: its cursor again) */
     }
+    k = eidos_ui_keys_seen(&last);
     if (g_catch_taken < 0) {
-        u32 k = eidos_ui_keys_pressed();
-
         if (k & BW_KEY_B) {
             catch_take(1);
         } else if ((k & BW_KEY_A) && cur >= 0) {
@@ -145,6 +148,26 @@ static int catch_lit(const u8 *nk)
         }
     }
     return g_catch_taken >= 0 ? g_catch_taken : cur;
+}
+
+/* For the speech (engine/access/battle_catch.c): 0 the screen is not up; 1 the
+ * Pokedex registration, 2 the question's side.  `mon`: the caught Pokemon;
+ * `answer`: 0 YES, 1 NO, -1 while the game does not ask. */
+int eidos_ui_catch_now(const void **mon, int *answer)
+{
+    const u8 *rw, *tw = catch_work(&rw), *nk = tw != NULL ? rdp(tw, 0x24) : NULL;
+
+    *mon = NULL;
+    *answer = -1;
+    if (nk == NULL) {
+        return 0;
+    }
+    *mon = rdp(rw, 0x08);
+    if (rd32(tw, 0x10) == 0u) {
+        return 1;
+    }
+    *answer = catch_lit(nk);
+    return 2;
 }
 
 /*
@@ -167,13 +190,29 @@ static u32 g_reg_from;          /* the frame the registration began (0: not begu
 static u32 g_reg_close;         /* the frame the Pokedex began to close (0: it has not) */
 static int g_reg_gone;          /* it has closed: the question's ground shows */
 
+/* The facts that are known by now (kit.h's bits), and whether the species counts as owned. */
+static int catch_facts(const u8 *zi, int *owned)
+{
+    const u32 as = rd32(zi, 0x54);
+    const int reveal = as <= 1u ? 0 : as == 2u ? (0x88 - (int)rd32(zi, 0x68)) * 256 / (0x88 - 16) : 256;
+    int facts = 0;
+
+    facts |= reveal >= 96 ? 1 : 0;      /* the category */
+    facts |= reveal >= 128 ? 2 : 0;     /* the type */
+    facts |= reveal >= 160 ? 4 : 0;     /* the height */
+    facts |= reveal >= 192 ? 8 : 0;     /* the weight */
+    facts |= reveal >= 224 ? 16 : 0;    /* the entry */
+    *owned = reveal >= 240;
+    return facts;
+}
+
 /* 1 when the Pokedex drew this frame (the registration's own screen); 0: the question's ground is to be drawn. */
 static int catch_registration(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in, const u8 *tw, int species,
-                              int form, int shiny)
+                              int form, int gender, int shiny)
 {
     const u8 *zi = (const u8 *)rdp(tw, 0x20);
     u32 as, e;
-    int open, reveal, facts = 0;
+    int open, facts, owned;
 
     if (rd32(tw, 0x10) != 0u || zi == NULL || species <= 0) {
         return 0;
@@ -184,12 +223,7 @@ static int catch_registration(EidosUiCtx *c, EidosUiView *view, const EidosUiFra
     }
     e = in->frame - g_reg_from;
     open = e < 26u ? (int)e * 200 / 26 : e < 36u ? 200 + (int)(e - 26u) * 56 / 10 : 256;
-    reveal = as <= 1u ? 0 : as == 2u ? (0x88 - (int)rd32(zi, 0x68)) * 256 / (0x88 - 16) : 256;
-    facts |= reveal >= 96 ? 1 : 0;      /* the category */
-    facts |= reveal >= 128 ? 2 : 0;     /* the type */
-    facts |= reveal >= 160 ? 4 : 0;     /* the height */
-    facts |= reveal >= 192 ? 8 : 0;     /* the weight */
-    facts |= reveal >= 224 ? 16 : 0;    /* the entry */
+    facts = catch_facts(zi, &owned);
     if (as >= 4u) {
         u32 d;
 
@@ -206,8 +240,45 @@ static int catch_registration(EidosUiCtx *c, EidosUiView *view, const EidosUiFra
         }
         open = d < 10u ? 256 - (int)d * 56 / 10 : 200 - (int)(d - 10u) * 200 / 26;
     }
-    ui_dex_registration(c, view, in, species, form, shiny, open, facts, reveal >= 240, catch_takes_key(tw));
+    ui_dex_registration(c, view, in, species, form, gender, shiny, open, facts, owned, catch_takes_key(tw));
     return 1;
+}
+
+/* The registration and the question on the theme's own Pokedex page: it stands from the one to the other. */
+static void catch_page(EidosUiCtx *c, const EidosUiFrame *in, const u8 *rw, const u8 *tw, const u8 *nk, int species, int form,
+                       int gender, int shiny)
+{
+    static const int tap_y[2] = { 56, 104 };
+    const u8 *zi = (const u8 *)rdp(tw, 0x20);
+    UiDexCatch k;
+    int taken;
+
+    memset(&k, 0, sizeof k);
+    k.species = species;
+    k.form = form;
+    k.gender = gender;
+    k.shiny = shiny;
+    k.fresh = rd32(rw, 0x0C) == 0u;
+    k.question = rd32(tw, 0x10) != 0u;
+    k.answer = -2;
+    k.facts = 31;
+    k.owned = 1;
+    k.takes_key = catch_takes_key(tw);
+    if (!k.question && zi != NULL) {
+        k.facts = catch_facts(zi, &k.owned);
+    } else if (k.question) {
+        const void *win = rdp(nk, 0x24);
+
+        k.asks = win != NULL && ui_textbox_h(win) > 0 ? ui_bmpwin_bmp(win) : NULL;
+        if (k.asks != NULL && catch_asking(nk)) {
+            k.answer = catch_lit(nk);
+        }
+    }
+    taken = ui_dex_new(c, in, &k);
+    if (taken >= 0) {
+        catch_take(taken);
+        eidos_ui_tap(127, tap_y[taken], 3);
+    }
 }
 
 static void catch_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
@@ -217,7 +288,7 @@ static void catch_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     static const char *const hints_next[] = { "A", "Next" };
     static const u32 keys_next[] = { BW_KEY_A };
     const u8 *rw, *tw = catch_work(&rw), *nk;
-    int cw = c->canvas->w, ch = c->canvas->h, species = 0, form = 0, shiny = 0, t1 = -1, t2 = -1;
+    int cw = c->canvas->w, ch = c->canvas->h, species = 0, form = 0, gender = 0, shiny = 0, t1 = -1, t2 = -1;
     int px, py, pw = 280, ph = 136, bx, by, bw, bh, i, gap;
     char name[32] = "", num[16];
     void *mon;
@@ -247,8 +318,8 @@ static void catch_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
     if (getenv("EIDOS_CATCH_LOG") != NULL) {
         /* (research: the registration's state, step and fade level as they change, and each A or B pressed) */
-        static u32 last = 0xFFFFFFFFu;
-        const u32 now = (rd32(tw, 0x10) << 16) | (rd32(tw, 0x14) << 8) | (rd32(tw, 0x18) & 0xFFu), k = eidos_ui_keys_pressed();
+        static u32 last = 0xFFFFFFFFu, seen;
+        const u32 now = (rd32(tw, 0x10) << 16) | (rd32(tw, 0x14) << 8) | (rd32(tw, 0x18) & 0xFFu), k = eidos_ui_keys_seen(&seen);
 
         if (now != last || (k & (BW_KEY_A | BW_KEY_B)) != 0u) {
             fprintf(stderr, "eidos: catch: frame %u state %u step %u fade %u asking %d%s\n", (unsigned)in->frame, (unsigned)rd32(tw, 0x10),
@@ -260,9 +331,14 @@ static void catch_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     if (mon != NULL && POKE_TOOL_GetPartyValue != NULL) {
         species = (int)POKE_TOOL_GetPartyValue(mon, 5, 0);
         form = (int)POKE_TOOL_GetPartyValue(mon, 0x6F, 0);      /* (arm9 poke_tool_param.h POKE_TOOL_PARAM_FORM) */
+        gender = (int)POKE_TOOL_GetPartyValue(mon, PARAM_GENDER, 0);
         shiny = POKE_TOOL_IsBoxShiny != NULL && POKE_TOOL_IsBoxShiny(mon) != 0;
     }
-    if (catch_registration(c, view, in, tw, species, form, shiny)) {
+    if (species > 0 && UI_THEME_PAGE(dex)) {
+        catch_page(c, in, rw, tw, nk, species, form, gender, shiny);
+        return;
+    }
+    if (catch_registration(c, view, in, tw, species, form, gender, shiny)) {
         return;
     }
     {
@@ -275,7 +351,7 @@ static void catch_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
             int ny = sy + sz + 6, tw2;
 
             if (bw_dex_species_exists((u32)species)) {
-                ui_mon_front_form_draw(c, (u16)species, (u8)form, shiny, in->frame, sx, sy, sz, sz);
+                ui_mon_front_form_draw(c, (u16)species, (u8)form, gender, shiny, in->frame, sx, sy, sz, sz);
                 ui_species_name(species, name, (int)sizeof name);
                 ui_species_form_types(species, form, &t1, &t2);
                 snprintf(num, sizeof num, ui_trf("No. %03d"), species);
@@ -349,7 +425,7 @@ static void catch_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     }
     ui_fill(c, px + 8, py + 17, pw - 16, 1, IN_MEDGE, 255);
     if (bw_dex_species_exists((u32)species)) {
-        ui_mon_front_form_draw(c, (u16)species, (u8)form, shiny, in->frame, px + 8, py + 20, 110, 110);
+        ui_mon_front_form_draw(c, (u16)species, (u8)form, gender, shiny, in->frame, px + 8, py + 20, 110, 110);
         ui_species_name(species, name, (int)sizeof name);
         ui_species_form_types(species, form, &t1, &t2);
         snprintf(num, sizeof num, ui_trf("No. %03d"), species);

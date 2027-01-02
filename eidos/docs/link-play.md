@@ -9,6 +9,8 @@ other player ("C-Gear Detected: YES" in its Wireless app).
 Status (2026-11-29): two players of one multiplayer game meet in the Union
 Room, trade a Pokemon (the game's link save on both sides) and fight a
 Single Battle in the Colosseum to its end, in scripted runs of two games.
+Status (2026-12-25): the same battle works between two games that met over the
+public air, with no multiplayer game.
 Not run yet: more than two players in the room, Double, Triple, Rotation
 and Multi Battles, the Japanese game.
 
@@ -155,6 +157,8 @@ player whose radio is off does not hear the others' frames.
   both at once. The host's game writes its own save; a joiner's save goes to
   the host as any save does, and the joiner keeps a note until the host
   says it has kept it (`docs/multiplayer.md`, "The saves").
+
+Next: IR paired the same way.
 
 ## Phases
 

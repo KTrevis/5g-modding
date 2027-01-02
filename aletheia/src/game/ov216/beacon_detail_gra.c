@@ -103,7 +103,7 @@
  *   BG_SYS_ClearGraphicsMemory 0x0204335C arm
  *   BG_SYS_SetVramBanks 0x020433E0 arm
  *   BG_SYS_SetLcdSwap 0x0204363C arm
- *   BG_SYS_ResetSubDisplay 0x0204361C arm
+ *   BG_SYS_DispOn 0x0204361C arm
  *   BG_SYS_ClearMainPlanes 0x020434CC arm
  *   BG_SYS_ClearSubPlanes 0x02043588 arm
  *   GF_FONT_InitTextColor 0x0201DD60 thumb
@@ -251,6 +251,9 @@ struct Tcbl;
 #if LANGUAGE == LANGUAGE_JAPANESE
 #define BEACON_DETAIL_PLAYTIME_TILE_X 9
 #define BEACON_DETAIL_PLAYTIME_TEXT_X 0
+#define BEACON_DETAIL_PLAYTIME_WIDTH 10
+#elif LANGUAGE == LANGUAGE_KOREAN
+#define BEACON_DETAIL_PLAYTIME_TILE_X 9
 #define BEACON_DETAIL_PLAYTIME_WIDTH 10
 #else
 #define BEACON_DETAIL_PLAYTIME_TILE_X PM_LANG_EU(6, 10, 9, 12, 7)
@@ -483,7 +486,7 @@ extern u32 BMP_WIN_Delete(struct BmpWin *win);
 extern void BG_SYS_ClearGraphicsMemory(u32 keep);
 extern void BG_SYS_SetVramBanks(const struct DispVram *c);
 extern void BG_SYS_SetLcdSwap(u32 swap);
-extern void BG_SYS_ResetSubDisplay(void);
+extern void BG_SYS_DispOn(void);
 extern void BG_SYS_ClearMainPlanes(void);
 extern void BG_SYS_ClearSubPlanes(void);
 struct TcbTask;
@@ -1026,7 +1029,7 @@ void *BEACON_DETAIL_GRA_Create(int a,int heap)
     BG_SYS_ClearGraphicsMemory(0);
     BG_SYS_SetVramBanks((const struct DispVram *)d_021BDBD8);
     BG_SYS_SetLcdSwap(a);
-    BG_SYS_ResetSubDisplay();
+    BG_SYS_DispOn();
     BG_SYS_ClearMainPlanes();
     BG_SYS_ClearSubPlanes();
     GF_FONT_InitTextColor();
@@ -1490,7 +1493,7 @@ void BEACON_DETAIL_GRA_UpdateSlotInfo(char *p)
     }
     BMP_Clear((struct Bmp *)((struct BeaconDetailGraWork *)p)->infoWindow.buffer,15);
     high=(u8)(((struct BeaconDetailGraWork *)p)->level>>8);
-    WORDSET_SetSlotNumber(*(struct WordSet * *)&((struct BeaconDetailGraWork *)p)->wordSet,0,PM_LANG_JA(high,high%12),2,0,PM_LANG_HALF_WIDTH_DIGITS);
+    WORDSET_SetSlotNumber(*(struct WordSet * *)&((struct BeaconDetailGraWork *)p)->wordSet,0,PM_LANG_JA_KO(high,high%12),2,0,PM_LANG_HALF_WIDTH_DIGITS);
     WORDSET_SetSlotNumber(*(struct WordSet * *)&((struct BeaconDetailGraWork *)p)->wordSet,1,(u8)((struct BeaconDetailGraWork *)p)->level,2,2,PM_LANG_HALF_WIDTH_DIGITS);
     BEACON_DETAIL_GRA_PrintMsg((u8 *)p,(high/12)+13);
     BEACON_DETAIL_GRA_DrawRecord(p,(char *)&((struct BeaconDetailGraWork *)p)->infoWindow,0,0,((struct BeaconDetailGraWork *)p)->textBuf2,0x1d0f);

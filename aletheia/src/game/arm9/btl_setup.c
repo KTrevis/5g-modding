@@ -47,7 +47,7 @@
  *   GFL_NET_GetHandleNetID  0x0203D1A4  arm
  *   STRBUF_Create  0x020457B0  arm
  *   STRBUF_Delete  0x02045808  arm
- *   GAME_DATA_GetMapMatrix 0x02012924 thumb arm9
+ *   GAME_DATA_GetBagCursor 0x02012924 thumb arm9
  *   GAME_DATA_GetMyItem 0x0201292C thumb arm9
  *   GAME_DATA_GetMyParty 0x02012934 thumb arm9
  *   GAME_DATA_GetBoxManager 0x0201293C thumb arm9
@@ -296,9 +296,10 @@ int BTL_SETUP_CheckStatusFlag(struct BattleSetupParam *param, int mask)
 }
 
 /*
- * btl_setup.c.  The per-battle settings copier: two timer fields in seconds,
- * a name block, a three-way flag decision, and a pass over the four +0x24
- * slots binding each to the caller's third argument.
+ * btl_setup.c.  Applies a regulation to the battle setup: the two time limits
+ * in seconds, the Wonder Launcher settings (REGULATION_GetShooterSettings), a
+ * three-way flag decision, and a pass over the four parties that resets
+ * nicknames (with the caller's third argument) and adjusts levels.
  *
  * This closes the near miss in docs/notes/pkt_02013160.c.txt, which compiled
  * 162 bytes against 172 with 77 concrete bytes out.  Three findings, in
@@ -520,14 +521,14 @@ void BTL_SETUP_SetPlayerParty(struct BattleSetupParam *param, struct GameData *g
 
 /*
  * btl_setup.c.  The shared setup-object initialiser every builder of the
- * family calls with (o, a1, sub): reset the flag and slot fields, read the
- * per-battle values out of the game-data object a1, and copy the 0x10-byte
- * sub-block a2 to +8.
+ * family calls with (param, gd, sit): reset the flag and slot fields, read
+ * the per-battle values out of the game data gd, and copy the 0x10-byte
+ * field situation sit to +8.
  *
  * Two facts closed it (docs/notes/pkt_02013360.c.txt had it at 266 bytes
  * out, every line phase-shifted from the head):
  *  - 0x02082D44 is MI_CpuCopy8 (layout/symbols_sdk.txt), whose order is
- *    (src, dst, size): the image computes o + 8 into r1 and a2 into r0.
+ *    (src, dst, size): the image computes param + 8 into r1 and sit into r0.
  *    With that order the whole body is byte-exact and only the head differs.
  *  - The first loop counter is initialised at its declaration, ahead of the
  *    store run.  That puts the constant 0 (shared by the zero stores and the
@@ -570,7 +571,7 @@ void BTL_SETUP_InitCommon(struct BattleSetupParam *param, struct GameData *gd, c
     }
     param->playerStatus[0] = GAME_DATA_GetMyStatus(gd);
     param->myItem = GAME_DATA_GetMyItem(gd);
-    param->mapMatrix = GAME_DATA_GetMapMatrix(gd);
+    param->bagCursor = GAME_DATA_GetBagCursor(gd);
     param->zukanWork = ZUKAN_SAVE_GetFromGameData(gd);
     param->pmsWork = GAME_DATA_GetPmsWork(gd);
     param->trainerRecord = GAME_DATA_GetTrainerRecord(gd);
@@ -588,10 +589,11 @@ void BTL_SETUP_InitCommon(struct BattleSetupParam *param, struct GameData *gd, c
 }
 
 /*
- * btl_setup.c.  The link-battle variant of the setup builder: the same
- * three shared writers as BTL_SETUP_SetupDemo, then the object is put in mode 0
- * and a consistency check on the +0x24 slot decides whether flag 0x40 is
- * set.
+ * btl_setup.c.  The wild battle setup: the same three shared writers as
+ * BTL_SETUP_SetupDemo, a copy of the wild party as party[1], the rule, and
+ * no competitor.  When the player's party is full and the boxes have no
+ * free slot either (BOX_SAVEDATA_FindFreeSlot), flag 0x40 is set: a caught
+ * Pokemon would have nowhere to go.
  *
  * The documented near miss in docs/notes/pkt_02013360.c.txt compiled 122
  * bytes against 120 and missed on 108 of them.  Two leftover-register

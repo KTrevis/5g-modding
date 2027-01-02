@@ -255,6 +255,20 @@ static void test_wire(void)
     BW_CHECK_EQ("wire: notification command 0x10",
                 (g_rec[3].data >> 8) & 0x7F, 0x10);
 
+    /* Windowed input commits the samples once, at the late read. */
+    g_nrec = 0;
+    bw_input_publish_late();
+    safe_point();
+    BW_CHECK_EQ("wire: four samples at the late read", g_nrec, 4);
+    g_nrec = 0;
+    bw_input_frame();
+    bw_input_publish_refresh();
+    safe_point();
+    BW_CHECK_EQ("wire: no extra samples during a refresh", g_nrec, 0);
+    bw_input_publish_late();
+    safe_point();
+    BW_CHECK_EQ("wire: four samples on the next step", g_nrec, 4);
+
     /* Errors: start while on, stop twice, bad frequency, bad line.        */
     g_nrec = 0;
     (void)PXI_SendWordByFifo(TP_TAG, 0x02000100ul | 1, 0);

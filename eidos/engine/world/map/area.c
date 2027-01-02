@@ -66,6 +66,10 @@ Area *bmap_area_get(Ctx *c, unsigned area)
             a->ita.bta[0] = bb_of(&a->ita_file);
             a->ita.n = 1u;
         }
+        if (index < AREA_RECORDS && (size_t)(index + 1u) * 10u <= f.n && f.p[index * 10u + 5u] != 0xFFu &&
+            bmap_arc_load(c, "a/0/7/0", f.p[index * 10u + 5u], &a->itp_file) == 0 && a->itp_file.n >= 12u) {
+            a->ita.itp = bb_of(&a->itp_file);
+        }
     }
     arc = a->indoor ? "a/2/2/9" : "a/2/3/0";
     tarc = a->indoor ? "a/1/7/6" : "a/1/7/7";
@@ -113,6 +117,9 @@ Area *bmap_area_get(Ctx *c, unsigned area)
                         memcmp(m.p + at + off, "BTA0", 4) == 0) {
                         an->bta[an->n++] = sub(m, at + (size_t)off);
                     }
+                    if (off != -1 && at + (size_t)off + 4u <= m.n && memcmp(m.p + at + off, "BTP0", 4) == 0) {
+                        an->btp[an->nbtp++] = sub(m, at + (size_t)off);
+                    }
                 }
             }
             a->nb++;
@@ -136,6 +143,7 @@ void bmap_area_free(Area *a)
     blob_free(&a->btex);
     blob_free(&a->bfile);
     blob_free(&a->ita_file);
+    blob_free(&a->itp_file);
 }
 
 /* ------------------------------------------------------------------ */
@@ -151,6 +159,7 @@ void bmap_area_free(Area *a)
  *   gake01a     the rock wall of 212 of the 282 ground texture sets
  *   ga_s01a     the Desert Resort's rock
  *   d0gake_001  the caves' rock (a black slit along the foot of every wall)
+ *   out57_gake01a  Black 2's Reversal Mountain and the end of its Route 13: gake01a in red
  *
  * The shape of the picture is no rule.  28 pictures of the ground sets have
  * their see-through pixels in their last rows only, and most are no wall on
@@ -169,7 +178,7 @@ void bmap_area_free(Area *a)
  */
 static float ragged_foot(const Image *img, const char *name)
 {
-    static const char *const k_rock[] = { "gake01a", "ga_s01a", "d0gake_001" };
+    static const char *const k_rock[] = { "gake01a", "ga_s01a", "d0gake_001", "out57_gake01a" };
     size_t k;
     int x, y, first = -1;
 

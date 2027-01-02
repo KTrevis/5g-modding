@@ -60,7 +60,7 @@
  *   BG_SYS_ClearGraphicsMemory  0x0204335C  arm
  *   BG_SYS_SetVramBanks  0x020433E0  arm
  *   BG_SYS_SetLcdSwap  0x0204363C  arm
- *   BG_SYS_ResetSubDisplay  0x0204361C  arm
+ *   BG_SYS_DispOn  0x0204361C  arm
  *   BG_SYS_ClearMainPlanes  0x020434CC  arm
  *   GF_FONT_InitTextColor  0x0201DD60  thumb
  *   BG_SYS_Create  0x0203F8F4  arm
@@ -72,7 +72,7 @@
  *   ARC_UTIL_UploadBgCharFromHandle  0x02049658  arm
  *   ARC_UTIL_UploadBgPaletteFromHandle  0x020498F4  arm
  *   ARC_UTIL_UploadPaletteFromArchiveWhole  0x02049B40  arm
- *   BG_SYS_Init  0x02040C14  arm
+ *   BG_SYS_FillTiles  0x02040C14  arm
  *   sTownMapGrhDispConfig     0x021BBBCC  data  a4
  *   BG_SYS_FreeTiles  0x02040DA8  arm
  *   BG_SYS_FreeSlot  0x020414AC  arm
@@ -413,7 +413,7 @@ void TOWNMAP_GRH_ResetDisplay(void)
     BG_SYS_ClearGraphicsMemory(0);
     BG_SYS_SetVramBanks(&sTownMapGrhVramBanks);
     BG_SYS_SetLcdSwap(0);
-    BG_SYS_ResetSubDisplay();
+    BG_SYS_DispOn();
     BG_SYS_ClearMainPlanes();
     GF_FONT_InitTextColor();
 }
@@ -454,7 +454,7 @@ void TOWNMAP_GRH_InitBgLayers(TownMapGfx *gfx, u16 heapId)
     ARC_UTIL_UploadBgPaletteFromHandle(arc, 0xf, 5, 0, 0, 0, heapId);
     ARC_UTIL_UploadPaletteFromArchiveWhole(0x17, 5, 0, 0x1c0, 0x20, heapId);
     ARC_UTIL_UploadPaletteFromArchiveWhole(0x17, 5, 4, 0x1c0, 0x20, heapId);
-    BG_SYS_Init(1, 0, 1, 0);
+    BG_SYS_FillTiles(1, 0, 1, 0);
     ARC_TOOL_DeleteHandle(arc);
 }
 

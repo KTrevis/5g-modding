@@ -1,7 +1,7 @@
 /*
  * file:     battle_examination.c
  * unit:     yes
- * function: BATTLE_EXAMINATION_GetBlockSize, BATTLE_EXAMINATION_ClearBlock, BATTLE_EXAMINATION_IsDeliveryValid, BATTLE_EXAMINATION_IsDeliveryUnused, BATTLE_EXAMINATION_GetDeliveryId, BATTLE_EXAMINATION_GetTrainerSlot, BATTLE_EXAMINATION_LoadDelivery, BATTLE_EXAMINATION_RefreshMarker
+ * function: BATTLE_EXAMINATION_GetBlockSize, BATTLE_EXAMINATION_ClearBlock, BATTLE_EXAMINATION_IsDeliveryValid, BATTLE_EXAMINATION_IsDeliveryUnused, BATTLE_EXAMINATION_GetDeliveryId, BATTLE_EXAMINATION_GetTrainerSlot, BATTLE_EXAMINATION_SaveDelivery, BATTLE_EXAMINATION_RefreshMarker
  * address:  0x0200E588
  * region:   arm9
  * compiler: dsi/1.1p1
@@ -80,7 +80,7 @@ u16 BATTLE_EXAMINATION_GetDeliveryId(void *p);
 
 void *BATTLE_EXAMINATION_GetTrainerSlot(void *p, u32 idx);
 
-void BATTLE_EXAMINATION_LoadDelivery(void *sys, void *dst, u32 heap);
+void BATTLE_EXAMINATION_SaveDelivery(void *sys, void *src, u32 heap);
 
 void BATTLE_EXAMINATION_RefreshMarker(void *obj);
 
@@ -156,17 +156,17 @@ void *BATTLE_EXAMINATION_GetTrainerSlot(void *base, u32 index)
 
 /*
  * Unlabelled arm9 function: loads save block 5 into a 0x1000 byte heap buffer,
- * copies its first 0x5C8 bytes to dst, then starts a save of block 5 and spins
+ * copies the 0x5C8-byte delivery at src over its start, then starts a save of block 5 and spins
  * on OS_WaitIrq until it reports done. Filed as the relocation witness for
  * ov021 TRIAL_HOUSE_DeliveryTaskMain (wave A1).
  */
-void BATTLE_EXAMINATION_LoadDelivery(void *gameData, void *dst, u32 heap)
+void BATTLE_EXAMINATION_SaveDelivery(void *gameData, void *src, u32 heap)
 {
     struct SaveControl *sv = GAME_DATA_GetSaveControl(gameData);
     void *buf = GFL_HEAP_Alloc(heap, 0x1000, 0, data_020A721C, 0x99);
 
     SAVE_CONTROL_LoadExtraSaveWithBuffer(sv, 5, heap, buf, 0x1000);
-    MI_CpuCopy8(dst, buf, 0x5C8);
+    MI_CpuCopy8(src, buf, 0x5C8);
     GAME_DATA_PartSaveStart(gameData, 5);
     for (;;) {
         if (GAME_DATA_PartSaveMain(gameData, 5) == 2) {
@@ -181,11 +181,9 @@ void BATTLE_EXAMINATION_LoadDelivery(void *gameData, void *dst, u32 heap)
 /*
  * A whole translation unit, matched as one byte range.
  *
- * alias: BATTLE_EXAMINATION_RefreshMarker toggles one flag half of a caller object's field pair
- * addressed by the constant id 0x5c6: it looks the field up through
- * GF_STANDARD_SetupCalc, and if the stored halfword at +0x5c6 already equals the
- * looked-up value, rewrites the paired halfword at +0x5c2 with the constant
- * 0x7da and refreshes +0x5c6 with a second lookup.  GREETING_SAVEDATA_GetSize is an
+ * alias: BATTLE_EXAMINATION_RefreshMarker is a CRC-16 check: when the halfword at
+ * +0x5c6 equals GF_STANDARD_CalcCrc16 of the first 0x5c6 bytes, it writes 0x7da
+ * to the halfword at +0x5c2 and stores the new CRC at +0x5c6.  GREETING_SAVEDATA_GetSize is an
  * unlabelled getter returning the constant 0x28, sitting in what disasm.py
  * printed as trailing data after BATTLE_EXAMINATION_RefreshMarker because it carries no
  * register-saving prologue; see

@@ -13,7 +13,7 @@ from kanto_window import prepare, window
 SETUP = """
 local registry = require("mods.regions.registry")
 local G, state = Mod.Game, Q.data
-local region = require("region")
+local region = require("campaign.region")
 local stage = 0
 Mod.On("menu.open", function() if stage == 2 then stage = 3 end end)
 Mod.OnFrame(function(t)

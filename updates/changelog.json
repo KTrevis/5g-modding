@@ -1,5 +1,13 @@
 [
   {
+    "date": "2027-01-02",
+    "changes": [
+      "See other players' Pokémon follow them online.",
+      "Multiplayer saves on disconnect when possible.",
+      "Fixed NavDex and controls in the browser."
+    ]
+  },
+  {
     "date": "2027-01-01",
     "changes": [
       "Shiny Chains and the Shiny Charm boost shiny odds.",
@@ -29,13 +37,6 @@
       "Snorlax now lies down at the Route 11 junction.",
       "HD-2D battles run faster in fast-forward mode.",
       "Fixed flickering shop and dialogue boxes."
-    ]
-  },
-  {
-    "date": "2026-12-31",
-    "changes": [
-      "Explore the refreshed streets of Vermilion City.",
-      "Fixed windows aboard the S.S. Anne."
     ]
   }
 ]

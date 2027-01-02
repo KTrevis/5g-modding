@@ -1,7 +1,7 @@
 /*
  * file:     field_event_check.c
  * unit:     yes
- * function: FIELDMAP_GetHeapSizeForMapType, FIELD_EVENT_CHECK_CheckGridEvents, FIELD_EVENT_CHECK_RunGrid, FIELD_EVENT_CHECK_CheckCommEvents, FIELD_EVENT_CHECK_RunRail, FIELD_EVENT_CHECK_CheckRailEvents, FIELD_EVENT_CHECK_Run, FIELD_EVENT_CHECK_InitInput, FIELD_EVENT_CHECK_StopSoundAfterEvent, FIELD_EVENT_CHECK_AddStepRecord, FIELD_EVENT_CHECK_StartPendingScript, FIELD_EVENT_CHECK_CheckPosEventAtPlayer, FIELD_EVENT_CHECK_CheckPosEventForDir, FIELD_EVENT_CHECK_CheckPosEventFacing, FIELD_EVENT_CHECK_CheckPosEventHeldDir, FIELD_EVENT_CHECK_CheckIntrudeEdge, FIELD_EVENT_CHECK_CheckPosEventCenterTile, FIELD_EVENT_CHECK_CheckStepEvents, FIELD_EVENT_CHECK_GetEggCycleDecrement, FIELD_EVENT_CHECK_DecrementEggCycles, FIELD_EVENT_CHECK_UpdateEggStepCounter, FIELD_EVENT_CHECK_IsEggReadyToHatch, FIELD_EVENT_CHECK_CheckEggHatch, FIELD_EVENT_CHECK_UpdateWalkFriendship, FIELD_EVENT_CHECK_CheckZoneStepMessage, FIELD_EVENT_CHECK_CheckMovePokemonCooldown, FIELD_EVENT_CHECK_CheckStepEncount, FIELD_EVENT_CHECK_CreateGPowerExpireEvent, FIELD_EVENT_CHECK_CheckGridConnect, FIELD_EVENT_CHECK_CheckTileMoveTask, FIELD_EVENT_CHECK_StartConnectEvent, FIELD_EVENT_CHECK_SetEntranceFromGridConnect, FIELD_EVENT_CHECK_FindGridConnectId, FIELD_EVENT_CHECK_GetFrontPos, FIELD_EVENT_CHECK_IsConnectOnFootType, FIELD_EVENT_CHECK_IsConnectExitDir, FIELD_EVENT_CHECK_CheckGridConnectFront, FIELD_EVENT_CHECK_CheckFrontTileEvents, FIELD_EVENT_CHECK_CheckRailConnect, FIELD_EVENT_CHECK_CheckRailConnectFront, FIELD_EVENT_CHECK_CheckWildEncount, FIELD_EVENT_CHECK_CheckRailSignBoard, FIELD_EVENT_CHECK_SetEntranceFromRailConnect, FIELD_EVENT_CHECK_StartRailConnectEvent, FIELD_EVENT_CHECK_IsRailFrontFree, FIELD_EVENT_CHECK_LedgeJumpTaskMain, FIELD_EVENT_CHECK_CreateLedgeJumpTask, FIELD_EVENT_CHECK_CheckLedgeJump, FIELD_EVENT_CHECK_SearchGridFrontMmdl, FIELD_EVENT_CHECK_SearchRailFrontMmdl, FIELD_EVENT_CHECK_GetFrontTileMessage, FIELD_EVENT_CHECK_FindPartyMemberWithMove, FIELD_EVENT_CHECK_CountAlivePartyMembers, FIELD_EVENT_CHECK_IsLedgePathClear
+ * function: FIELDMAP_GetHeapSizeForMapType, FIELD_EVENT_CHECK_CheckGridEvents, FIELD_EVENT_CHECK_RunGrid, FIELD_EVENT_CHECK_CheckCommEvents, FIELD_EVENT_CHECK_RunRail, FIELD_EVENT_CHECK_CheckRailEvents, FIELD_EVENT_CHECK_Run, FIELD_EVENT_CHECK_InitInput, FIELD_EVENT_CHECK_StopSoundAfterEvent, FIELD_EVENT_CHECK_AddStepRecord, FIELD_EVENT_CHECK_StartPendingScript, FIELD_EVENT_CHECK_CheckPosEventAtPlayer, FIELD_EVENT_CHECK_CheckPosEventForDir, FIELD_EVENT_CHECK_CheckPosEventFacing, FIELD_EVENT_CHECK_CheckPosEventHeldDir, FIELD_EVENT_CHECK_CheckIntrudeEdge, FIELD_EVENT_CHECK_CheckPosEventCenterTile, FIELD_EVENT_CHECK_CheckStepEvents, FIELD_EVENT_CHECK_GetEggCycleDecrement, FIELD_EVENT_CHECK_DecrementEggCycles, FIELD_EVENT_CHECK_UpdateEggStepCounter, FIELD_EVENT_CHECK_IsEggReadyToHatch, FIELD_EVENT_CHECK_CheckEggHatch, FIELD_EVENT_CHECK_UpdateWalkFriendship, FIELD_EVENT_CHECK_CheckZoneStepMessage, FIELD_EVENT_CHECK_CheckRepel, FIELD_EVENT_CHECK_CheckStepEncount, FIELD_EVENT_CHECK_CreateGPowerExpireEvent, FIELD_EVENT_CHECK_CheckGridConnect, FIELD_EVENT_CHECK_CheckTileMoveTask, FIELD_EVENT_CHECK_StartConnectEvent, FIELD_EVENT_CHECK_SetEntranceFromGridConnect, FIELD_EVENT_CHECK_FindGridConnectId, FIELD_EVENT_CHECK_GetFrontPos, FIELD_EVENT_CHECK_IsConnectOnFootType, FIELD_EVENT_CHECK_IsConnectExitDir, FIELD_EVENT_CHECK_CheckGridConnectFront, FIELD_EVENT_CHECK_CheckFrontTileEvents, FIELD_EVENT_CHECK_CheckRailConnect, FIELD_EVENT_CHECK_CheckRailConnectFront, FIELD_EVENT_CHECK_CheckWildEncount, FIELD_EVENT_CHECK_CheckRailSignBoard, FIELD_EVENT_CHECK_SetEntranceFromRailConnect, FIELD_EVENT_CHECK_StartRailConnectEvent, FIELD_EVENT_CHECK_IsRailFrontFree, FIELD_EVENT_CHECK_LedgeJumpTaskMain, FIELD_EVENT_CHECK_CreateLedgeJumpTask, FIELD_EVENT_CHECK_CheckLedgeJump, FIELD_EVENT_CHECK_SearchGridFrontMmdl, FIELD_EVENT_CHECK_SearchRailFrontMmdl, FIELD_EVENT_CHECK_GetFrontTileMessage, FIELD_EVENT_CHECK_FindPartyMemberWithMove, FIELD_EVENT_CHECK_CountAlivePartyMembers, FIELD_EVENT_CHECK_IsLedgePathClear
  * address:  0x02189BBC
  * region:   ov021
  * compiler: dsi/1.1p1
@@ -139,7 +139,7 @@
  *   SCRCMD_ShowStepMilestoneMessage  0x021D220C  thumb
  *   PLAYER_LOCATION_GetStepMessageCount  0x02008990  thumb
  *   PLAYER_LOCATION_SetStepMessageCount  0x02008988  thumb
- *   MOVE_POKEMON_SAVE_TickCooldown  0x0200D564  thumb
+ *   MOVE_POKEMON_SAVE_TickRepelStepCount  0x0200D564  thumb
  *   EFFECT_ENCOUNT_TriggerSpot  0x021AA944  thumb
  *   EFFECT_ENCOUNT_OnPlayerStep  0x021AA80C  thumb
  *   GPOWER_GetExpiringPowerId  0x02010F18  thumb
@@ -567,7 +567,7 @@ int FIELD_EVENT_CHECK_IsEggReadyToHatch(void *party);
 struct GameEvent *FIELD_EVENT_CHECK_CheckEggHatch(FieldEventInput *input, FieldMap *fieldMap, void *gameSystem, void *gameData);
 void FIELD_EVENT_CHECK_UpdateWalkFriendship(void *gameData, FieldMap *fieldMap);
 struct GameEvent *FIELD_EVENT_CHECK_CheckZoneStepMessage(void *gameSystem, FieldMap *fieldMap, u16 zoneId);
-struct GameEvent *FIELD_EVENT_CHECK_CheckMovePokemonCooldown(FieldMap *fieldMap, void *gameSystem, void *gameData);
+struct GameEvent *FIELD_EVENT_CHECK_CheckRepel(FieldMap *fieldMap, void *gameSystem, void *gameData);
 struct GameEvent *FIELD_EVENT_CHECK_CheckStepEncount(FieldMap *fieldMap, void *gameSystem, void *gameData);
 struct GameEvent *FIELD_EVENT_CHECK_CreateGPowerExpireEvent(void *gameSystem);
 struct GameEvent *FIELD_EVENT_CHECK_CheckGridConnect(FieldEventInput *input, FieldMap *fieldMap, VecFx32 *pos);
@@ -604,8 +604,12 @@ int FIELDMAP_GetHeapSizeForMapType(int zoneId)
 
 /*
  * Root of the field input tree: builds the field input record on the stack
- * and runs the talk / step / menu / surf / script checks in order,
- * returning the first non-zero result.  The u16 local at sp+0x28 is the
+ * and runs the checks in order, returning the first event one gives: a
+ * pending script, the pleasure boat, trainer sight, position events and
+ * map connections, step events and wild encounters, a boulder push, the
+ * Entralink events, talking and examining, ledge jumps and front tiles,
+ * the shortcut and field menus, a lower screen request, the end of a
+ * G Power, and last the Entralink tile event.  The u16 local at sp+0x28 is the
  * out slot of FIELD_GetPlayerAreaZoneId; its address doubles as the base for the
  * in.heapId / in.zoneId loads, which is why `add r1, sp, #0x28` sits above the
  * beq after the INTRUDE_FindOfferSlotAt test.
@@ -1120,8 +1124,8 @@ struct GameEvent *FIELD_EVENT_CHECK_CheckPosEventAtPlayer(FieldEventInput *input
 
 /*
  * Unless the tile attribute under the object's position blocks it
- * (MAP_ATTR_IsNoInteract), asks ov010 EVENTDATA_SYSTEM_GetPosEventScriptId for a message id and shows it
- * through SCRIPT_SYS_CreateScriptEventSimple; returns 0 otherwise.
+ * (MAP_ATTR_IsNoInteract), asks ov010 EVENTDATA_SYSTEM_GetPosEventScriptId for the script id of the
+ * position event and starts that script through SCRIPT_SYS_CreateScriptEventSimple; returns 0 otherwise.
  */
 struct GameEvent *FIELD_EVENT_CHECK_CheckPosEventForDir(FieldEventInput *input, int dir)
 {
@@ -1191,7 +1195,7 @@ struct GameEvent *FIELD_EVENT_CHECK_CheckPosEventHeldDir(FieldEventInput *input)
 }
 
 /*
- * When flag field 0x10 is set and FIELD_PLAYER_ChooseMoveDirFromKeys does not report 9, forwards
+ * In the Entralink (ZONEDATA_IsEntralink), when FIELD_PLAYER_ChooseMoveDirFromKeys does not report 9, forwards
  * the object to ov018 INTRUDE_FIELD_CreateEdgeTask; returns 0 otherwise.
  */
 struct GameEvent *FIELD_EVENT_CHECK_CheckIntrudeEdge(FieldEventInput *input, void *gameSystem, FieldMap *fieldMap)
@@ -1207,9 +1211,10 @@ struct GameEvent *FIELD_EVENT_CHECK_CheckIntrudeEdge(FieldEventInput *input, voi
 }
 
 /*
- * Checks the background event in front of the player: shows its message when
- * the player stands at the event's centre tile, or when the tile behaviour is
- * one of 0x58..0x5B or 0xA3..0xA6 (range test spelled as the add of the
+ * Checks the position event at the player's own place, only on a tile with
+ * MAP_ATTR_TERRAIN_NO_INTERACT (MAP_ATTR_IsNoInteract is 1): starts its script when the player stands at the
+ * event's centre tile, or when the player's animation command
+ * (FLDMMDL_GetAcmdCode) is one of 0x58..0x5B or 0xA3..0xA6 (range test spelled as the add of the
  * complement,
  * docs/idioms/a-masked-byte-subtract-in-a-range-test-is-an-add-of-the-complement.md)
  * or FIELD_PLAYER_GetFormCode allows it.
@@ -1221,7 +1226,7 @@ struct GameEvent *FIELD_EVENT_CHECK_CheckPosEventCenterTile(FieldEventInput *inp
     VecFx32 playerPos;
     PosEvent *posEvent;
     int canTrigger;
-    u16 tileBehavior;
+    u16 acmdCode;
     u32 centerX;
     u16 *area;
     u32 centerZ;
@@ -1240,9 +1245,9 @@ struct GameEvent *FIELD_EVENT_CHECK_CheckPosEventCenterTile(FieldEventInput *inp
     if (centerX == (playerPos.x >> 12) / 16 && centerZ == (playerPos.z >> 12) / 16)
         return SCRIPT_SYS_CreateScriptEventSimple(input->gameSystem, posEvent->scriptId, 0, input->heapId);
     canTrigger = FIELD_PLAYER_GetFormCode(player);
-    tileBehavior = FLDMMDL_GetAcmdCode(FIELD_PLAYER_GetMmdl(player));
-    if (canTrigger != 0 || tileBehavior == 0x58 || tileBehavior == 0x59 || tileBehavior == 0x5A || tileBehavior == 0x5B || (u16)(tileBehavior + 0xFF5D) <= 3)   /*
-tileBehavior - 0xA3
+    acmdCode = FLDMMDL_GetAcmdCode(FIELD_PLAYER_GetMmdl(player));
+    if (canTrigger != 0 || acmdCode == 0x58 || acmdCode == 0x59 || acmdCode == 0x5A || acmdCode == 0x5B || (u16)(acmdCode + 0xFF5D) <= 3)   /*
+acmdCode - 0xA3
  */
         return SCRIPT_SYS_CreateScriptEventSimple(input->gameSystem, posEvent->scriptId, 0, input->heapId);
     return 0;
@@ -1277,7 +1282,7 @@ struct GameEvent *FIELD_EVENT_CHECK_CheckStepEvents(FieldEventInput *input, Fiel
     result = FIELD_EVENT_CHECK_CheckEggHatch(input, fieldMap, gameSystem, gameData);
     if (result != 0)
         return result;
-    result = FIELD_EVENT_CHECK_CheckMovePokemonCooldown(fieldMap, gameSystem, gameData);
+    result = FIELD_EVENT_CHECK_CheckRepel(fieldMap, gameSystem, gameData);
     if (result == 0)
         return 0;
     return result;
@@ -1301,8 +1306,9 @@ int FIELD_EVENT_CHECK_GetEggCycleDecrement(void *party)
 }
 
 /*
- * For every egg in the party, lowers field 9 (the step counter) by the amount
- * from FIELD_EVENT_CHECK_GetEggCycleDecrement, clamping at zero.
+ * For every egg in the party, lowers the friendship value (9), which holds an
+ * egg's cycles to hatch, by the amount from FIELD_EVENT_CHECK_GetEggCycleDecrement,
+ * not below zero.
  */
 void FIELD_EVENT_CHECK_DecrementEggCycles(void *party)
 {
@@ -1343,8 +1349,8 @@ void FIELD_EVENT_CHECK_UpdateEggStepCounter(void *gameData, void *party)
 }
 
 /*
- * Returns 1 when some egg in the party has field 9 (the step counter) at
- * zero.
+ * Returns 1 when an egg in the party has no cycles left to hatch (friendship
+ * value 9 at zero).
  */
 int FIELD_EVENT_CHECK_IsEggReadyToHatch(void *party)
 {
@@ -1379,9 +1385,9 @@ struct GameEvent *FIELD_EVENT_CHECK_CheckEggHatch(FieldEventInput *input, FieldM
 }
 
 /*
- * Bumps a 7-bit counter in the save block; when it wraps, calls NATSUKI_CalcWalk
- * on every party member with the two coordinates read from the position
- * object.
+ * Counts the walked steps in the save block; every 128 steps it calls
+ * NATSUKI_CalcWalk on every party member with the zone id and the heap id of
+ * the field map.
  */
 void FIELD_EVENT_CHECK_UpdateWalkFriendship(void *gameData, FieldMap *fieldMap)
 {
@@ -1426,9 +1432,9 @@ struct GameEvent *FIELD_EVENT_CHECK_CheckZoneStepMessage(void *gameSystem, Field
     return result;
 }
 
-struct GameEvent *FIELD_EVENT_CHECK_CheckMovePokemonCooldown(FieldMap *fieldMap, void *gameSystem, void *gameData)
+struct GameEvent *FIELD_EVENT_CHECK_CheckRepel(FieldMap *fieldMap, void *gameSystem, void *gameData)
 {
-    if ((u8)MOVE_POKEMON_SAVE_TickCooldown(MOVE_POKEMON_SAVE_GetBlock(GAME_DATA_GetSaveControl(gameData))))
+    if ((u8)MOVE_POKEMON_SAVE_TickRepelStepCount(MOVE_POKEMON_SAVE_GetBlock(GAME_DATA_GetSaveControl(gameData))))
         return SCRIPT_SYS_CreateScriptEventSimple(gameSystem, 0x2792, 0, FIELDMAP_GetHeapId(fieldMap));
     return 0;
 }

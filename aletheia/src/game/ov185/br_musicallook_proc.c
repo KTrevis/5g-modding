@@ -1,7 +1,7 @@
 /*
  * file:     br_musicallook_proc.c
  * unit:     yes
- * function: BR_POKESEARCH_CreateWork, BR_POKESEARCH_DestroyWork, BR_POKESEARCH_Update, BR_POKESEARCH_OpenTask, BR_POKESEARCH_CloseTask, BR_POKESEARCH_MainTask, BR_POKESEARCH_HandleTouch, BR_POKESEARCH_NetworkTask, BR_POKESEARCH_DownloadDoneTask, BR_POKESEARCH_ExitTask, BR_POKESEARCH_RefreshTask, BR_POKESEARCH_EnterListTask, BR_POKESEARCH_ChangePageTask, BR_POKESEARCH_ChangeCategoryTask, BR_POKESEARCH_CreateSidebar, BR_POKESEARCH_ShowBg, BR_POKESEARCH_CreateDetail, BR_POKESEARCH_DestroyDetail, BR_POKESEARCH_CreateText, BR_POKESEARCH_DestroyText, BR_POKESEARCH_CreateSearch, BR_POKESEARCH_DestroySearch, BR_POKESEARCH_CreateMsgbox, BR_POKESEARCH_DestroyMsgbox, BR_POKESEARCH_HitTab, BR_POKESEARCH_HitPrev, BR_POKESEARCH_HitNext
+ * function: BR_POKESEARCH_CreateWork, BR_POKESEARCH_DestroyWork, BR_POKESEARCH_Update, BR_POKESEARCH_OpenTask, BR_POKESEARCH_CloseTask, BR_POKESEARCH_MainTask, BR_POKESEARCH_HandleTouch, BR_POKESEARCH_NetworkTask, BR_POKESEARCH_DownloadDoneTask, BR_POKESEARCH_ExitTask, BR_POKESEARCH_RefreshTask, BR_POKESEARCH_EnterListTask, BR_POKESEARCH_ChangePageTask, BR_POKESEARCH_ChangeCategoryTask, BR_POKESEARCH_CreateScene, BR_POKESEARCH_ShowBg, BR_POKESEARCH_CreateDetail, BR_POKESEARCH_DestroyDetail, BR_POKESEARCH_CreateText, BR_POKESEARCH_DestroyText, BR_POKESEARCH_CreateSearch, BR_POKESEARCH_DestroySearch, BR_POKESEARCH_CreateMsgbox, BR_POKESEARCH_DestroyMsgbox, BR_POKESEARCH_HitTab, BR_POKESEARCH_HitPrev, BR_POKESEARCH_HitNext
  * address:  0x021F8480
  * region:   ov185
  * compiler: dsi/1.1p1
@@ -97,10 +97,6 @@ struct PrintSys;
 struct BrPokesearchPair;
 #include "../types.h"
 #include "../version.h"
-#if LANGUAGE == LANGUAGE_JAPANESE
-extern const char str_ja_021F8F00[];
-extern const char str_ja_021F8F18[];
-#endif
 
 typedef struct BrPokesearchCfg {u16 heap;unsigned char rest[6];} BrPokesearchCfg;
 
@@ -311,7 +307,7 @@ void BR_POKESEARCH_DownloadDoneTask(struct BrUtilTask *task,int *state,struct Br
     switch (*state) {
     case 0: BR_FADE_Start((void *)((struct BrDownloadOwner *)work->owner)->fade,4,3,1); *state=1; break;
     case 1: if (BR_FADE_GetResult((struct BrFade *)((struct BrDownloadOwner *)work->owner)->fade)) *state=2; break;
-    case 2: BR_POKESEARCH_DestroyMsgbox(work,work->owner); BR_POKESEARCH_CreateSidebar(work,work->owner); BR_POKESEARCH_CreateDetail(work,work->owner); *state=3; break;
+    case 2: BR_POKESEARCH_DestroyMsgbox(work,work->owner); BR_POKESEARCH_CreateScene(work,work->owner); BR_POKESEARCH_CreateDetail(work,work->owner); *state=3; break;
     case 3: BR_FADE_Start((void *)((struct BrDownloadOwner *)work->owner)->fade,4,3,0); *state=4; break;
     case 4: if (BR_FADE_GetResult((struct BrFade *)((struct BrDownloadOwner *)work->owner)->fade)) *state=5; break;
     case 5: work->sidebarShown=1; BR_UTIL_SetTaskStep(task,BR_POKESEARCH_HandleTouch); break;
@@ -385,7 +381,7 @@ void BR_POKESEARCH_ChangePageTask(struct BrUtilTask *task,int *state,struct BrPo
         if (work->sidebarShown) {
             BR_POKESEARCH_DestroyText(work,work->owner);
             BR_POKESEARCH_ShowBg(work,work->owner);
-            BR_POKESEARCH_CreateSidebar(work,work->owner);
+            BR_POKESEARCH_CreateScene(work,work->owner);
         } else {
             BR_POKESEARCH_DestroyText(work,work->owner);
             BR_POKESEARCH_ShowBg(work,work->owner);
@@ -418,7 +414,7 @@ void BR_POKESEARCH_ChangeCategoryTask(struct BrUtilTask *task,int *state,struct 
             BR_POKESEARCH_CreateText(work,work->owner);
         } else {
             BR_POKESEARCH_DestroyText(work,work->owner);
-            BR_POKESEARCH_CreateSidebar(work,work->owner);
+            BR_POKESEARCH_CreateScene(work,work->owner);
         }
         font=BR_RES_GetFont((struct BrRes *)(((struct BrDownloadOwner *)(*(char * *)&work->owner))->res));
         msgData=BR_RES_GetMsgData((struct BrRes *)(((struct BrDownloadOwner *)(*(char * *)&work->owner))->res));
@@ -436,7 +432,7 @@ void BR_POKESEARCH_ChangeCategoryTask(struct BrUtilTask *task,int *state,struct 
  * Build the scene handle once: flush the three sub-resources and start
  *   0x21F3AF0 on the indexed table entry.
  */
-void BR_POKESEARCH_CreateSidebar(struct BrPokeSearchWork *work, struct BrDownloadOwner *owner)
+void BR_POKESEARCH_CreateScene(struct BrPokeSearchWork *work, struct BrDownloadOwner *owner)
 {
     if (work->scene == 0) {
         BR_SIDEBAR_SetVisibleBySpace((struct BrSidebar *)((struct BrDownloadOwner *)owner)->sidebar, 0, 0);
@@ -465,7 +461,7 @@ void BR_POKESEARCH_CreateDetail(struct BrPokeSearchWork *work,struct BrDownloadO
         MI_CpuFill8(&pos,0,8);
         pos.x=0x50;pos.y=0xa8;pos.z=0;pos.a=1;
         graphic=(void *)BR_GRAPHIC_GetActorUnit((struct BrGraphic *)(owner->graphic));
-        if (!BR_RES_GetSprite((struct BrRes *)(owner->res),6,(void *)&sprite)) GF_PANIC_Fail((const char *)PM_LANG_JA("", str_ja_021F8F00),PM_SRC_LINE(0, 0x450),(const char *)PM_LANG_JA("", str_ja_021F8F18));
+        if (!BR_RES_GetSprite((struct BrRes *)(owner->res),6,(void *)&sprite)) GF_PANIC_Fail((const char *)PM_LANG_JA("", "br_musicallook_proc.c"),PM_SRC_LINE(0, 0x450),(const char *)PM_LANG_JA("", "ret"));
         work->backButton=BR_BTN_CreateFromMessage((void *)(&pos),4,0x60,1,(void *)(graphic),(void *)(work->oamData),(void *)font,(struct MsgBank *)msgData,(void *)&sprite,work->heapId);
         work->detailWin=BR_UTIL_Create(4,8,3,0x10,2,0xe,work->printQue,work->heapId);
         BR_UTIL_SetTextFromMessage(*(char * *)&work->detailWin,(void *)msgData,0x71,(void *)font,0x3da0);

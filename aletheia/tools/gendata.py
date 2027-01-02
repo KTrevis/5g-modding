@@ -31,6 +31,8 @@ OUT_DIR = os.path.join(ROOT, "build", "gen")
 # name -> (address, size in bytes, region)
 SPECS = {
     "twl_0272EB9C": (0x0272EB9C, 64, "twl"),
+    # os_reset.c: the HMAC-SHA1 key behind OSi_VerifyStaticSegmentHash
+    "itcm_01FF8328": (0x01FF8328, 64, "arm9_autoload0_ITCM"),
     "microcode_02004F94": (0x02004F94, 28, "arm9"),
     "microcode_02004FD4": (0x02004FD4, 40, "arm9"),
     "microcode_02004FFC": (0x02004FFC, 52, "arm9"),
@@ -72,10 +74,13 @@ def generate(name, addr, size, region, out=None):
     return path
 
 
-def generate_all(missing_only=True):
-    """Write every SPECS entry (only the missing ones by default)."""
+def generate_all(missing_only=True, text=None):
+    """Write every SPECS entry (only the missing ones by default).  With `text`, a source file, only
+    the entries it includes: the twl one needs the DSi key, and no other file may ask for it."""
     out = []
     for n in sorted(SPECS):
+        if text is not None and "build/gen/%s.inc" % n not in text:
+            continue
         path = os.path.join(OUT_DIR, n + ".inc")
         if missing_only and os.path.exists(path):
             continue

@@ -48,7 +48,7 @@
 ---@field dest_x integer Writable.
 ---@field dest_z integer Writable.
 
----The player finished a step on the field.
+---The player stands or walks on the field.
 ---@class EidosPlayerStep
 ---@field zone integer Read only.
 ---@field x integer Read only.
@@ -97,18 +97,20 @@
 ---@field level2 integer Writable.
 ---@field species2 integer Writable.
 
----A story or fixed battle with a wild Pokemon is about to start (a legendary, a gift battle); species and level can be changed.
+---A story or fixed battle with a wild Pokemon is about to start (a legendary, a gift battle); species, level and the battle's song can be changed.
 ---@class EidosEncounterStatic
 ---@field zone integer Read only.
 ---@field species integer Writable.
 ---@field level integer Writable.
 ---@field kind integer Read only.
+---@field music integer Writable.
 
----A trainer battle is about to be set up.
+---A trainer battle is about to be set up; the battle's song can be changed.
 ---@class EidosEncounterTrainer
 ---@field trainer_id integer Read only.
 ---@field partner_id integer Read only.
 ---@field format integer Read only.
+---@field music integer Writable.
 
 ---The game creates a Pokemon (wild, gift, egg, a trainer's); species, level, shiny and nature can be changed.
 ---@class EidosMonCreate
@@ -262,7 +264,7 @@
 ---@class EidosBattleEscape
 ---@field mon EidosMonRef Read only.
 
----A Pokemon used a move.
+---A move is about to deal its damage.
 ---@class EidosBattleMove
 ---@field user EidosMonRef Read only.
 ---@field move integer Read only.
@@ -942,6 +944,12 @@ Mod.Game = {
     BC_STATUS_MOVE_ALL = 161,
     BC_MOVE_TYPE = 162,
     BC_LEAVE = 163,
+    BC_TERRAIN = 256,
+    TERRAIN_NONE = 0,
+    TERRAIN_MISTY = 1,
+    TERRAIN_GRASSY = 2,
+    TERRAIN_ELECTRIC = 3,
+    TERRAIN_PSYCHIC = 4,
     BVAR_POKE = 2,
     BVAR_ATTACKER = 3,
     BVAR_DEFENDER = 4,
@@ -976,6 +984,8 @@ Mod.Game = {
     BVAR_SUBSTITUTE = 70,
     BVAR_IMMUNITY_OFF = 75,
     BVAR_RESULT = 81,
+    BVAR_TERRAIN = 256,
+    BVAR_TERRAIN_OLD = 257,
     GAME_HASH_RA = 1,
     POPUP_NONE = 0,
     POPUP_TROPHY = 1,

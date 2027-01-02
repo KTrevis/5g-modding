@@ -8,6 +8,12 @@
  * lang:     c99
  * isa:      arm
  * status:   EXACT
+ *
+ * Writes one character at the cursor while there is room left, and
+ * always moves the cursor by one so the full length is still counted.
+ *
+ * Written from the ROM listing. Field and local names come from the debug
+ * info of the library object.
  */
 
 struct dst_string_tag {
@@ -18,9 +24,9 @@ struct dst_string_tag {
 
 void string_put_char(struct dst_string_tag *p, char c)
 {
-    if (p->len > 0) {
+    if (p->len != 0) {
         *p->cur = c;
-        --p->len;
+        p->len--;
     }
-    ++p->cur;
+    p->cur++;
 }

@@ -10,6 +10,9 @@
  *
  * Both tables are frozen within an interface version, like the rest of
  * sdk/mod_api.h.
+ *
+ * This file is under the MIT License (LICENSE-MIT), so that a mod may have any
+ * license (LEGAL.md).
  */
 
 #ifndef BW_PORT_MOD_STATE_H
@@ -694,6 +697,25 @@ typedef struct BwModServices {
      * battle.code under `id`, until battle_field_remove: 0, or -1. */
     s32 (*battle_field_add)(u32 kind, u32 side, u32 id, const u16 *points, u32 count);
     s32 (*battle_field_remove)(u32 kind, u32 side, u32 id);
+    /* The terrain that is up (BW_TERRAIN_*, 0 none) and the turns it has
+     * left: 0, or -1. */
+    s32 (*battle_terrain_get)(s32 *terrain, s32 *turns);
+    /* The weather as the game counts it, so 0 while Cloud Nine or Air Lock
+     * switch it off (1 sun, 2 rain, 3 hail, 4 sand), and the turns it has
+     * left, 0 for one with no end: 0, or -1. */
+    s32 (*battle_weather_get)(s32 *weather, s32 *turns);
+    /* Whether a Pokemon is on the ground as the terrains count it, *out 1
+     * or 0 (a Flying type, Levitate, Magnet Rise and Air Balloon are not;
+     * Gravity, Ingrain and Smack Down put it there): 0, or -1. */
+    s32 (*battle_grounded)(u32 battle_id, s32 *out);
+    /* Starts a terrain with its line, in place of another that is up:
+     * `turns`, `ratio` (4096ths) and `hp` (a divisor, Grassy's heal), each 0
+     * for the terrain's own number.  0, or -1 when that terrain is up
+     * already or a number is out of range.  Fires BW_BC_TERRAIN. */
+    s32 (*battle_terrain_start)(u32 terrain, u32 turns, u32 ratio, u32 hp);
+    /* Ends the terrain that is up, with its line: 0, or -1 when none is.
+     * Fires BW_BC_TERRAIN. */
+    s32 (*battle_terrain_end)(void);
 } BwModServices;
 
 /* ------------------------------------------------------------------ */
@@ -719,6 +741,9 @@ void bw_mod_state_set_battle(void *battle_main);
 /* Keep the species seen so far. Called as the battle's setup is created: the
  * battle registers its own foes as seen while it starts. */
 void bw_mod_state_keep_seen(void);
+/* The server's copy of the Pokemon in the battle `battle_main` (NULL for
+ * NULL): the one the battle calls above read. */
+void *bw_battle_server_side(void *battle_main);
 void bw_mod_state_set_field_player(void *field_player);
 
 /* Whether the battle that is starting is a wild one (1) or a trainer's

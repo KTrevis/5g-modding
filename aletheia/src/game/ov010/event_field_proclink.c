@@ -1,7 +1,7 @@
 /*
  * file:     event_field_proclink.c
  * unit:     yes
- * function: EVENT_FIELD_PROCLINK_CreatePokeListParam, EVENT_FIELD_PROCLINK_ReturnPokeList, EVENT_FIELD_PROCLINK_CreateZukanParam, EVENT_FIELD_PROCLINK_ReturnZukan, EVENT_FIELD_PROCLINK_CreatePokeStatusParam, EVENT_FIELD_PROCLINK_ReturnPokeStatus, EVENT_FIELD_PROCLINK_IsSpecialZone, EVENT_FIELD_PROCLINK_CreateBagParam, EVENT_FIELD_PROCLINK_ReturnBag, EVENT_FIELD_PROCLINK_CreateTrainerCardView, EVENT_FIELD_PROCLINK_ReturnTrainerCardView, EVENT_FIELD_PROCLINK_CreateTownMapParam, EVENT_FIELD_PROCLINK_ReturnTownMapSelect, EVENT_FIELD_PROCLINK_CreateConfigParam, EVENT_FIELD_PROCLINK_ReturnConfig, EVENT_FIELD_PROCLINK_StartConfigEvent, EVENT_FIELD_PROCLINK_CreateTrainerCardParam, EVENT_FIELD_PROCLINK_ReturnTrainerCard, EVENT_FIELD_PROCLINK_CreateMailParam, EVENT_FIELD_PROCLINK_ReturnMail, EVENT_FIELD_PROCLINK_UnloadMailOverlay, EVENT_FIELD_PROCLINK_CreateEvolutionParam, EVENT_FIELD_PROCLINK_ReturnEvolution, EVENT_FIELD_PROCLINK_CreateReportParam, EVENT_FIELD_PROCLINK_ReturnReport, EVENT_FIELD_PROCLINK_CreateFreeEvent, EVENT_FIELD_PROCLINK_FreeEventMain, EVENT_FIELD_PROCLINK_FreeAnimWork, EVENT_FIELD_PROCLINK_AnimEventMain, EVENT_FIELD_PROCLINK_CreateAnimEvent, EVENT_FIELD_PROCLINK_ObjAnimEventMain, EVENT_FIELD_PROCLINK_CreateObjAnimEvent, EVENT_FIELD_PROCLINK_StartObjAnim, EVENT_FIELD_PROCLINK_InitAnimNode, EVENT_FIELD_PROCLINK_ClearAnimNode, EVENT_FIELD_PROCLINK_IsAnimNodeDone, EVENT_FIELD_PROCLINK_UpdateAnimNode, EVENT_FIELD_PROCLINK_HopEventMain, EVENT_FIELD_PROCLINK_CreateHopEvent, EVENT_FIELD_PROCLINK_StartHopAnim, EVENT_FIELD_PROCLINK_IsHopAnimDone, EVENT_FIELD_PROCLINK_CreateCommExitEvent, EVENT_FIELD_PROCLINK_CommExitEventMain, EVENT_FIELD_PROCLINK_SetCommProcParam, EVENT_FIELD_PROCLINK_StartCommProc, EVENT_FIELD_PROCLINK_StartSeasonCommProc, EVENT_FIELD_PROCLINK_ApplyZoneChangeEnable, EVENT_FIELD_PROCLINK_InitEventdataSystem, EVENT_FIELD_PROCLINK_GetEventdataEntry
+ * function: EVENT_FIELD_PROCLINK_CreatePokeListParam, EVENT_FIELD_PROCLINK_ReturnPokeList, EVENT_FIELD_PROCLINK_CreateZukanParam, EVENT_FIELD_PROCLINK_ReturnZukan, EVENT_FIELD_PROCLINK_CreatePokeStatusParam, EVENT_FIELD_PROCLINK_ReturnPokeStatus, EVENT_FIELD_PROCLINK_IsSpecialZone, EVENT_FIELD_PROCLINK_CreateBagParam, EVENT_FIELD_PROCLINK_ReturnBag, EVENT_FIELD_PROCLINK_CreateTrainerCardView, EVENT_FIELD_PROCLINK_ReturnTrainerCardView, EVENT_FIELD_PROCLINK_CreateTownMapParam, EVENT_FIELD_PROCLINK_ReturnTownMapSelect, EVENT_FIELD_PROCLINK_CreateConfigParam, EVENT_FIELD_PROCLINK_ReturnConfig, EVENT_FIELD_PROCLINK_StartConfigEvent, EVENT_FIELD_PROCLINK_CreateTrainerCardParam, EVENT_FIELD_PROCLINK_ReturnTrainerCard, EVENT_FIELD_PROCLINK_CreateMailParam, EVENT_FIELD_PROCLINK_ReturnMail, EVENT_FIELD_PROCLINK_UnloadMailOverlay, EVENT_FIELD_PROCLINK_CreateEvolutionParam, EVENT_FIELD_PROCLINK_ReturnEvolution, EVENT_FIELD_PROCLINK_CreateReportParam, EVENT_FIELD_PROCLINK_ReturnReport, EVENT_FIELD_PROCLINK_CreateFreeEvent, EVENT_FIELD_PROCLINK_FreeEventMain, EVENT_FIELD_PROCLINK_FreeAnimWork, EVENT_FIELD_PROCLINK_PauseObjectsEventMain, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent, EVENT_FIELD_PROCLINK_ObjAnimEventMain, EVENT_FIELD_PROCLINK_CreateObjAnimEvent, EVENT_FIELD_PROCLINK_StartObjAnim, EVENT_FIELD_PROCLINK_InitAnimNode, EVENT_FIELD_PROCLINK_ClearAnimNode, EVENT_FIELD_PROCLINK_AddAnimNode, EVENT_FIELD_PROCLINK_UpdateAnimNode, EVENT_FIELD_PROCLINK_HopEventMain, EVENT_FIELD_PROCLINK_CreateHopEvent, EVENT_FIELD_PROCLINK_StartHopAnim, EVENT_FIELD_PROCLINK_IsHopAnimDone, EVENT_FIELD_PROCLINK_CreateCommExitEvent, EVENT_FIELD_PROCLINK_CommExitEventMain, EVENT_FIELD_PROCLINK_SetCommProcParam, EVENT_FIELD_PROCLINK_StartCommProc, EVENT_FIELD_PROCLINK_StartSeasonCommProc, EVENT_FIELD_PROCLINK_ApplyZoneChangeEnable, EVENT_FIELD_PROCLINK_InitEventdataSystem, EVENT_FIELD_PROCLINK_GetEventdataEntry
  * address:  0x02160A94
  * region:   ov010
  * compiler: dsi/1.1p1
@@ -202,13 +202,13 @@ typedef struct ObjAnimWork {
 /* Evolution demo request (0x14 bytes, read by the evolution overlay); same record as event_wificlub_types.h. */
 #include "evolution_request_types.h"
 
-/* Work of the map animation event: which map animations it started. */
-typedef struct MapAnimWork {
+/* Work of the pause-objects event: which objects still run an action command list. */
+typedef struct PauseObjectsWork {
     GameSystem *gameSystem;     /* 0x00 */
     void *fieldMap;             /* 0x04 */
     GameData *gameData;         /* 0x08 */
-    u8 busyMask;                /* 0x0C: bit 0, 1, 2 = animation of the main, third, second object running */
-} MapAnimWork;
+    u8 busyMask;                /* 0x0C: bit 0, 1, 2 = main, third, second object still running its commands */
+} PauseObjectsWork;
 
 /* Parameter block (0x18 bytes) for the comm proc started by the comm exit event. */
 typedef struct CommProcParam {
@@ -348,14 +348,14 @@ int EVENT_FIELD_PROCLINK_ReturnReport(ProcLinkWork *work, ReportParam *param);
 GameEvent *EVENT_FIELD_PROCLINK_CreateFreeEvent(GameSystem *gameSystem, void *fieldObject, u32 heapId, void *objectModel, u32 *resultOut);
 int EVENT_FIELD_PROCLINK_FreeEventMain(struct GameEvent *event, int *state, void *work);
 void EVENT_FIELD_PROCLINK_FreeAnimWork(void *work);
-int EVENT_FIELD_PROCLINK_AnimEventMain(struct GameEvent *event, int *seq, void *work);
-GameEvent *EVENT_FIELD_PROCLINK_CreateAnimEvent(GameSystem *gameSystem, void *fieldMap);
+int EVENT_FIELD_PROCLINK_PauseObjectsEventMain(struct GameEvent *event, int *seq, void *work);
+GameEvent *EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(GameSystem *gameSystem, void *fieldMap);
 int EVENT_FIELD_PROCLINK_ObjAnimEventMain(struct GameEvent *task, int *state, void *work);
 GameEvent *EVENT_FIELD_PROCLINK_CreateObjAnimEvent(GameSystem *gameSystem, void *source, int fieldObjectId, const char *animName);
 GameEvent *EVENT_FIELD_PROCLINK_StartObjAnim(GameSystem *gameSystem, void *source);
 void *EVENT_FIELD_PROCLINK_InitAnimNode(void *fieldObjects, unsigned int objectId);
 void EVENT_FIELD_PROCLINK_ClearAnimNode(ObjAnimWork *work);
-ObjAnimWork *EVENT_FIELD_PROCLINK_IsAnimNodeDone(ObjAnimWork *work, void *handle);
+ObjAnimWork *EVENT_FIELD_PROCLINK_AddAnimNode(ObjAnimWork *work, void *handle);
 int EVENT_FIELD_PROCLINK_UpdateAnimNode(ObjAnimWork *work);
 int EVENT_FIELD_PROCLINK_HopEventMain(struct GameEvent *event, int *seq, void *work);
 GameEvent *EVENT_FIELD_PROCLINK_CreateHopEvent(GameSystem *gameSystem, void *object, VecFx32 *start, VecFx32 *target);
@@ -1204,18 +1204,19 @@ void EVENT_FIELD_PROCLINK_FreeAnimWork(void *work)
 }
 
 /*
- * Three-step sequence over the field map's objects: step 0 starts the
- * animations that are not yet running and records them in work->busyMask, step
- * 1 waits until every recorded one has finished, step 2 answers done.
+ * Three-step sequence over the field map's objects: step 0 pauses every object
+ * (FLDMMDL_SysPauseMove) and lets those that still run an action command list
+ * go on, recording them in work->busyMask; step 1 pauses each recorded one once
+ * it has finished; step 2 answers done.
  *
  * The image keeps a second object that is always NULL (`movs r6, #0;
  * beq` reuses the movs flags, and the NULL is still passed to
  * FLDMMDL_CheckMoveBitMove in step 1): written as a pointer local set to 0 and
  * tested. work->fieldMap is read into a local before the switch.
  */
-int EVENT_FIELD_PROCLINK_AnimEventMain(struct GameEvent *event, int *seq, void *workPtr)
+int EVENT_FIELD_PROCLINK_PauseObjectsEventMain(struct GameEvent *event, int *seq, void *workPtr)
 {
-    MapAnimWork *work = workPtr;
+    PauseObjectsWork *work = workPtr;
     void *fieldObjects;
     void *mainObject;
     void *unusedObject;
@@ -1272,12 +1273,12 @@ int EVENT_FIELD_PROCLINK_AnimEventMain(struct GameEvent *event, int *seq, void *
     return 0;
 }
 
-GameEvent *EVENT_FIELD_PROCLINK_CreateAnimEvent(GameSystem *gameSystem, void *fieldMap)
+GameEvent *EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(GameSystem *gameSystem, void *fieldMap)
 {
     GameEvent *event;
-    MapAnimWork *work;
+    PauseObjectsWork *work;
 
-    event = GAME_EVENT_Create(gameSystem, 0, EVENT_FIELD_PROCLINK_AnimEventMain, sizeof(MapAnimWork));
+    event = GAME_EVENT_Create(gameSystem, 0, EVENT_FIELD_PROCLINK_PauseObjectsEventMain, sizeof(PauseObjectsWork));
     work = GAME_EVENT_GetWork(event);
     work->gameSystem = gameSystem;
     work->fieldMap = fieldMap;
@@ -1296,7 +1297,7 @@ int EVENT_FIELD_PROCLINK_ObjAnimEventMain(struct GameEvent *task, int *state, vo
         fieldObjects = EVENT_FIELD_PROCLINK_InitAnimNode(fieldObjects, work->fieldObjectId);
         if (fieldObjects == 0)
             return 1;
-        EVENT_FIELD_PROCLINK_IsAnimNodeDone(work, FLDMMDL_ACMD_ListCreate(fieldObjects, (struct MmdlAcmdListEntry *)work->animName));
+        EVENT_FIELD_PROCLINK_AddAnimNode(work, FLDMMDL_ACMD_ListCreate(fieldObjects, (struct MmdlAcmdListEntry *)work->animName));
         *state = *state + 1;
         break;
     case 1:
@@ -1363,7 +1364,7 @@ void EVENT_FIELD_PROCLINK_ClearAnimNode(ObjAnimWork *work)
         work->handles[i] = zero;
 }
 
-ObjAnimWork *EVENT_FIELD_PROCLINK_IsAnimNodeDone(ObjAnimWork *work, void *handle)
+ObjAnimWork *EVENT_FIELD_PROCLINK_AddAnimNode(ObjAnimWork *work, void *handle)
 {
     int i;
 

@@ -82,7 +82,7 @@
  *   POKE_PERSONAL_Create 0x0201ADE4 thumb
  *   POKE_PERSONAL_GetParam 0x0201AE1C thumb
  *   POKE_PERSONAL_Delete 0x0201AE14 thumb
- *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_MENUWORK_ClearWindowBorder 0x0201F7A8 thumb
  *   WORLDTRADE_ADAPTER_PrintQueColor  0x022028C8  thumb
  *   tbl_02202EB0   0x02202EB0  data
  *   WORLDTRADE_ADAPTER_CreateString  0x02202670  thumb
@@ -555,7 +555,7 @@ void WORLDTRADE_DEPOSIT_SetupBgPlanes(void)
 }
 
 /*
- * Poke the channel-selection helper with 2, 1, 0, 3 in turn.
+ * Free the buffers of BG layers 2, 1, 0 and 3.
  */
 void WORLDTRADE_DEPOSIT_ExitBgPlanes(void)
 {
@@ -653,7 +653,7 @@ void WORLDTRADE_DEPOSIT_DeleteStrings(WorldtradeWork *p) { GFL_HEAP_Free(((Depos
 int WORLDTRADE_DEPOSIT_WaitWipeIn(WorldtradeWork *p) { if(WIPE_SYS_EndCheck()){WORLDTRADE_DEPOSIT_PrintMessage(p,9,1,0,0xf0f);WORLDTRADE_SetNextState(p,16,1);}return 2; }
 
 /*
- * Test bit 1 of the callee result; the odd branch re-latches state 2 before state 3.
+ * On the B button (bit 1 of KEY_GetTrg) set the states 5/5 and state 2; state 3 is then written in every case.
  */
 int WORLDTRADE_DEPOSIT_StateWaitCancel(WorldtradeWork *p)
 {
@@ -668,7 +668,7 @@ int WORLDTRADE_DEPOSIT_StateWaitCancel(WorldtradeWork *p)
 }
 
 /*
- * Hand the buffer at +0xde4 to the writer and stamp state 6.
+ * Open the menu in mode 0 (WORLDTRADE_INPUT_MenuSetMode) and go to state 6.
  */
 int WORLDTRADE_DEPOSIT_StateOpenCategoryMenu(WorldtradeWork *p)
 {
@@ -690,7 +690,7 @@ int WORLDTRADE_DEPOSIT_StateCategoryMenuInput(WorldtradeWork *p)
         BMP_MENULIST_Delete(p->speciesMenuList, &((DepositState *)p->st)->menuScroll, &((DepositState *)p->st)->menuRow);
         BMP_MENUWORK_Delete(p->de8);
         WORLDTRADE_ADAPTER_ClearWindowScreen((p->side_p2[0]), 0);
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         BMP_WIN_Delete(p->side_p2[0]);
         BMP_WIN_Delete(p->win3);
         WORLDTRADE_SetStateAndReturn(p, 5, 5);
@@ -741,7 +741,7 @@ int WORLDTRADE_DEPOSIT_StateSpeciesMenuInput(WorldtradeWork *p)
     DepositState *target;
     switch(result) {
     case (u32)-2:
-        BMP_MENUWORK_DrawWindowBorder(p->d40,0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40,0);
         WORLDTRADE_SetStateAndReturn(p,5,5);
         p->state=2;
         target=(DepositState *)p->st;
@@ -781,7 +781,7 @@ int WORLDTRADE_DEPOSIT_StatePrintGenderPrompt(WorldtradeWork *p)
 }
 
 /*
- * Publish the 0xffff sentinel at +0xbc and the u32 at +0xde4, then latch state 9.
+ * Clear the menu choice (0xffff at +0xbc), open the menu in mode 1 (WORLDTRADE_INPUT_MenuSetMode) and go to state 9.
  */
 int WORLDTRADE_DEPOSIT_StateOpenGenderMenu(WorldtradeWork *p)
 {
@@ -796,7 +796,7 @@ int WORLDTRADE_DEPOSIT_StateGenderMenuInput(WorldtradeWork *p)
     unsigned result = WORLDTRADE_INPUT_MenuUpdate(p->menu);
     switch (result) {
     case (unsigned)-2:
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         p->state = 0;
         break;
     case 0: case 1: case 2:
@@ -816,7 +816,7 @@ int WORLDTRADE_DEPOSIT_StatePrintLevelPrompt(WorldtradeWork *p)
 }
 
 /*
- * Publish the u32 at +0xde4, the 0xffff sentinel at +0xbc and latch state 0xc.
+ * Open the menu in mode 2 (WORLDTRADE_INPUT_MenuSetMode), clear the menu choice (0xffff at +0xbc) and go to state 0xc.
  */
 int WORLDTRADE_DEPOSIT_StateOpenLevelMenu(WorldtradeWork *p)
 {
@@ -831,7 +831,7 @@ int WORLDTRADE_DEPOSIT_StateLevelMenuInput(WorldtradeWork *p)
     unsigned result = WORLDTRADE_INPUT_MenuUpdate(p->menu);
     switch (result) {
     case 12: case (unsigned)-2:
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         if (WORLDTRADE_DEPOSIT_SetGenderFromEvent((u8 *)&((struct WorldtradeWork *)p)->wantSpecies, ((DepositState *)p->st)->genderEvent)) {
             p->state = 0;
         } else {
@@ -898,7 +898,7 @@ int WORLDTRADE_DEPOSIT_StateStartWipeOut(WorldtradeWork *p)
 }
 
 /*
- * When the sub-object at +0xfa0 is idle, re-arm the state word from +0x2c.
+ * Once the message has printed (the print stream at +0xfa0 is idle), go to returnState (+0x2c).
  */
 int WORLDTRADE_DEPOSIT_StateWaitMessage(WorldtradeWork *p)
 {
@@ -1024,7 +1024,7 @@ void WORLDTRADE_DEPOSIT_DrawRequestWindow(void *bank, void *names, int unused, v
     void *str;
     int show = 1;
     str = MSGDATA_AllocString(bank, 0x6b);
-    WORLDTRADE_INPUT_PrintStringAlignedLine(win[0], str, PM_LANG_JA(1, 0), 0, 0, 0x440, printer);
+    WORLDTRADE_INPUT_PrintStringAlignedLine(win[0], str, PM_LANG_JA_KO(1, 0), 0, 0, 0x440, printer);
     for (i = 1; i < 3; i++)
         BMP_Clear(BMP_WIN_GetBmp(win[i]), 0);
     WORLDTRADE_DEPOSIT_PrintName(win[1], names, index, 0, 0, 0x440, printer);
@@ -1088,7 +1088,7 @@ void WORLDTRADE_DEPOSIT_PrintMonSummary(void *bank, void *ws, void **win, void *
     for (i = 0; i < 3; i++) {
         BMP_Clear(BMP_WIN_GetBmp(win[i]), 0);
     }
-    WORLDTRADE_INPUT_PrintStringAlignedLine(win[0], title, PM_LANG_JA(1, 0), 0, 0, 0x3C40, printer);
+    WORLDTRADE_INPUT_PrintStringAlignedLine(win[0], title, PM_LANG_JA_KO(1, 0), 0, 0, 0x3C40, printer);
     WORLDTRADE_INPUT_PrintStringAlignedLine(win[1], name, 0, 0, 0, 0x3C40, printer);
     WORLDTRADE_INPUT_PrintStringAlignedLine(win[2], place, 0, 0, 2, 0x3C40, printer);
     if (form != 3 && has != 0) {
@@ -1115,7 +1115,7 @@ u16 *WORLDTRADE_DEPOSIT_LoadSpeciesList(u32 heap, u32 unused, u32 *count)
 
 void WORLDTRADE_DEPOSIT_GetSpeciesRange(u32 kind, int *start, int *end)
 {
-    if (kind >= PM_LANG_JA(0x1B, 0x2D)) {
+    if (kind >= PM_LANG_KO(PM_LANG_JA(0x1B, 0x2D), 0xF)) {
         GF_PANIC_Fail(PM_LANG_JA((void *)0x02203C18, str_ja_02203D54), PM_SRC_LINE(0, 0x74A), PM_LANG_JA((void *)0x02203C18, str_ja_02203D6C));
     }
     *start = tbl_0220307C[kind];
@@ -1301,7 +1301,7 @@ int WORLDTRADE_DEPOSIT_GetListRange(u32 id, u32 *start)
 {
     int i;
 
-    for (i = 0; i < PM_LANG_JA(28, 35); i++) {
+    for (i = 0; i < PM_LANG_KO(PM_LANG_JA(28, 35), 16); i++) {
         if (id == tbl_02202F0C[i].id) {
             *start = tbl_02202F0C[i].start;
             return tbl_02202F0C[i + 1].start - tbl_02202F0C[i].start;

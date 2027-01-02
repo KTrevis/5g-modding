@@ -12,22 +12,20 @@ from kanto_card import case_pixels, check_portraits
 PLAY = """
 local registry = require("mods.regions.registry")
 local G, s = Mod.Game, Q.data
-local region = require("region")
+local region = require("campaign.region")
 local stage = 0
 Mod.OnFrame(function(t)
     if stage==4 or Q.active() or not G.FieldReady() then return end
     if stage==0 then
         s.metChen, s.starterChoice1g, s.blueBattleCompleted = true, 1, true
-        s.chenParcel, s.flyTowns = "delivered", 1025
+        s.chenParcel, s.flyTowns, s.moonRoute3_6 = "delivered", 1025, true
         assert(G.GivePokemon(150,90))
         G.GetPartyMember(1).move1 = 85
         G.GetPartyMember(1).move2 = 19
         assert(G.GetInventory():Add(421) and G.GivePokedex())
-        assert(G.Warp(451,98,47,0))
+        assert(G.Warp(428,46,270,1))
         stage=1
-    elseif stage==1 and G.Zone()==451 and not s.moonRoute3_6 then
-        G.HoldDirections(0)
-    elseif stage==1 and s.moonRoute3_6 then
+    elseif stage==1 and G.Zone()==428 then
         stage=2
         Q.run("journey-badge", function()
             local ok, fresh = registry.receiveBadge(region,2)
@@ -73,6 +71,20 @@ end)
 """
 
 
+def check_menu_labels(frame):
+    # Sample the text of each Kosmos button, excluding its icon and border.
+    rgb = subprocess.check_output([
+        'ffmpeg', '-v', 'error', '-i', frame, '-vf', 'scale=640:360',
+        '-pix_fmt', 'rgb24', '-f', 'rawvideo', '-',
+    ])
+    for row, name in enumerate(('party', 'dex', 'bag', 'trainer', 'save', 'options')):
+        top = 50 + 44 * row
+        offsets = (3 * (640*y + x) for y in range(top, top+22) for x in range(505, 616))
+        ink = sum(min(rgb[p:p+3]) >= 175 for p in offsets)
+        if ink < 8:
+            raise AssertionError(f'Expected a visible {name} label, found {ink} light text pixels')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('game', 'save', 'data'):
@@ -81,11 +93,12 @@ def main():
     with tempfile.TemporaryDirectory(prefix='kanto-journey-') as name:
         work = Path(name)
         entry = prepare(args, work) / 'main.lua'
+        (work / 'profile/settings.ini').write_text('[layout]\nui_theme = kosmos\n[extras]\nbattle_models = 2\n')
         original = entry.read_text()
 
         def run(script, steps, marker):
             entry.write_text(original + script)
-            cmd, env = window(args, work, steps=steps)
+            cmd, env = window(args, work, steps=steps, reuse_profile=True)
             cmd.extend(['--screenshot-dir', work])
             result = subprocess.run(cmd, cwd=work, env=env, stdout=subprocess.PIPE,
                                     stderr=subprocess.STDOUT, text=True, errors='replace', timeout=480)
@@ -100,6 +113,8 @@ wait ready_field-menu 1
 key DOWN
 key DOWN
 key DOWN
+wait ready_field-menu 1
+shot menu
 key A
 wait ready_card 1
 shot before
@@ -110,10 +125,11 @@ key B
 wait ready_field-menu 1
 quit""", 'journey-arrived')
 
+        check_menu_labels(work / 'menu.bmp')
         before, after = [case_pixels(work / f'{name}.bmp') for name in ('before', 'after')]
         check_portraits(before, 4)
         assert before == after, 'R should keep the restored Kanto badge case'
-        print('journey-card-ok')
+        print('journey-menu-ok journey-card-ok')
 
 
 if __name__ == '__main__':

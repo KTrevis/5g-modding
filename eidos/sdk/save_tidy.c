@@ -8,9 +8,11 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "mod_state.h"
 #include "save.h"
 #include "plat_dir.h"
 #include "plat_save.h"
+#include "save_layout.h"
 #include "save_tidy.h"
 
 #define PATH_MAX_LEN 600
@@ -20,25 +22,8 @@
 /* Whether an image holds a save                                       */
 /* ------------------------------------------------------------------ */
 
-/*
- * The backup image as the game writes it (aletheia src/game/arm9/
- * backup_system.c, savedata.c, save_control.c; the launcher reads it the
- * same way, morphe crates/nds/src/save.rs): two copies of the save data,
- * at 0 and 0x24000, each 0x23F9C bytes.  A copy ends with the table of its
- * blocks' CRCs at 0x23F00 and a footer in its last 0x10 bytes: u32 save
- * count, u32 data size (0x23F9C), u32 id, u16 pad, u16 CRC of the table.
- * A block is its payload, then u16 count and u16 CRC.  The system block
- * (id 0x1B at 0x19400, 0x68 bytes) has the active flag at 0x2C: set while
- * a new game runs, cleared by its first save.
- */
-#define COPY_SIZE    0x23F9Cu
-#define SECOND_COPY  0x24000u
-#define CRC_TABLE    0x23F00u
+/* The backup image as the game writes it: save_layout.h. */
 #define FOOTER       (COPY_SIZE - 0x10u)
-#define SYSTEM_ID    0x1Bu
-#define SYSTEM_AT    0x19400u
-#define SYSTEM_SIZE  0x68u
-#define SYSTEM_ACTIVE 0x2Cu
 
 /* CRC-16/CCITT from 0xFFFF (the game's MATH_CalcCRC16CCITT). */
 static unsigned crc16(const u8 *p, size_t n)
@@ -432,7 +417,7 @@ static int read_records(const char *saves, const char *rel, Rec **out, int *coun
 /* The saves' per-save mod files                                       */
 /* ------------------------------------------------------------------ */
 
-int bw_save_state_name(const char *rel, char *out, size_t size)
+static int legacy_state_name(const char *rel, char *out, size_t size)
 {
     size_t n = strlen(rel), i;
 
@@ -451,6 +436,43 @@ int bw_save_state_name(const char *rel, char *out, size_t size)
     }
     out[n] = '\0';
     return 0;
+}
+
+int bw_save_state_name(const char *rel, char *out, size_t size)
+{
+    const char prefix[] = "multiplayer/games/";
+    const char *game, *end;
+
+    /* A space and an underscore both used to become '_'. Leave the old,
+     * potentially shared file alone and give BOTH spellings new names.
+     * Hex also fits a full 23-byte game name and its backup number. */
+    if (strncmp(rel, prefix, sizeof prefix - 1) == 0 &&
+        (end = strchr(game = rel + sizeof prefix - 1, '/')) != NULL &&
+        (strcmp(end, "/host.sav") == 0 || number_in(end, "/host-before-restore-", ".sav") > 0) &&
+        (strspn(game, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") < (size_t)(end - game)
+         || strlen(rel) - 4 >= 64)) {
+        static const char hex[] = "0123456789abcdef";
+        char key[64] = "mp-";
+        size_t used = 3;
+        int k = number_in(end, "/host-before-restore-", ".sav"), n;
+
+        for (; game < end; game++) {
+            unsigned c = (unsigned char)*game;
+
+            if (used + 2 >= sizeof key) {
+                return -1;
+            }
+            key[used++] = hex[c >> 4];
+            key[used++] = hex[c & 15];
+        }
+        n = snprintf(key + used, sizeof key - used, "-host-%d", k);
+        if (n < 0 || used + (size_t)n >= sizeof key || used + (size_t)n >= size) {
+            return -1;
+        }
+        memcpy(out, key, used + (size_t)n + 1);
+        return 0;
+    }
+    return legacy_state_name(rel, out, size);
 }
 
 /*
@@ -502,8 +524,8 @@ static int list_state_file(void *ctx, const char *name)
 {
     StateFiles *l = (StateFiles *)ctx;
 
-    if (strstr(name, ".bin") != NULL) {
-        (void)state_file_add(l, l->ns, name);
+    if (strstr(name, ".bin") != NULL && strpbrk(name, "\t\r\n") == NULL) {
+        return state_file_add(l, l->ns, name);
     }
     return 0;
 }
@@ -518,13 +540,28 @@ static int list_state_dir(void *ctx, const char *name)
     StateDirs *d = (StateDirs *)ctx;
     char p[PATH_MAX_LEN];
 
-    if (name[0] == '.' || snprintf(p, sizeof p, "%s/mods/%s", d->saves, name) >= (int)sizeof p
-        || bw_plat_path_kind(p) != BW_PATH_DIR) {
+    if (strpbrk(name, "\t\r\n") != NULL) {
+        return 0;
+    }
+    if (snprintf(p, sizeof p, "%s/mods/%s", d->saves, name) >= (int)sizeof p) {
+        return -1;
+    }
+    if (bw_plat_path_kind(p) != BW_PATH_DIR) {
         return 0;
     }
     d->files->ns = name;
-    (void)bw_plat_list_dir(p, list_state_file, d->files);
-    return 0;
+    return bw_plat_list_dir(p, list_state_file, d->files);
+}
+
+static int state_files(const char *saves, StateFiles *files)
+{
+    StateDirs dirs = {saves, files};
+    char path[PATH_MAX_LEN];
+
+    if (join(path, sizeof path, saves, "mods") != 0) {
+        return -1;
+    }
+    return bw_plat_path_kind(path) == BW_PATH_NONE ? 0 : bw_plat_list_dir(path, list_state_dir, &dirs);
 }
 
 static int state_file_at(const StateFiles *l, const char *ns, const char *name)
@@ -602,6 +639,11 @@ extern u32 bw_mod_savedata_crc(const void *data, u32 size)
     __attribute__((weak))
 #endif
     ;
+extern u32 bw_mod_savedata_image_check(const void *save, u32 len, u32 chip_size)
+#if defined(__GNUC__) || defined(__clang__)
+    __attribute__((weak))
+#endif
+    ;
 
 #define CHIP_SIZE 0x80000u
 
@@ -614,14 +656,14 @@ static u32 save_file_check(const char *saves, const char *rel)
     FILE *f;
     u32 crc = 0;
 
-    if (bw_mod_savedata_crc == NULL || join(path, sizeof path, saves, rel) != 0 || (f = fopen(path, "rb")) == NULL) {
+    if (bw_mod_savedata_image_check == NULL || join(path, sizeof path, saves, rel) != 0 ||
+        (f = fopen(path, "rb")) == NULL) {
         return 0;
     }
     if ((chip = (u8 *)malloc(CHIP_SIZE)) != NULL) {
         size_t got = fread(chip, 1, CHIP_SIZE, f);
 
-        memset(chip + got, 0xFF, CHIP_SIZE - got);
-        crc = got > 0 ? bw_mod_savedata_crc(chip, CHIP_SIZE) : 0;
+        crc = got > 0 && !ferror(f) ? bw_mod_savedata_image_check(chip, (u32)got, CHIP_SIZE) : 0;
         free(chip);
     }
     fclose(f);
@@ -633,7 +675,7 @@ static u32 save_file_check(const char *saves, const char *rel)
 static u32 state_file_check(const char *saves, const char *ns, const char *name)
 {
     char path[PATH_MAX_LEN];
-    u8 head[24];
+    u8 head[BW_MOD_STATE_HEADER_SIZE];
     FILE *f;
     u32 check = 0;
 
@@ -641,11 +683,153 @@ static u32 state_file_check(const char *saves, const char *ns, const char *name)
         || (f = fopen(path, "rb")) == NULL) {
         return 0;
     }
-    if (fread(head, 1, sizeof head, f) == sizeof head && le32(head) == 0x534D5742u) {  /* "BWMS", BW_MOD_STATE_MAGIC */
+    if (fread(head, 1, sizeof head, f) == sizeof head && le32(head) == BW_MOD_STATE_MAGIC) {
         check = le32(head + 20);
     }
     fclose(f);
     return check;
+}
+
+/* A successful migration (even one with no mod data) is final. In
+ * particular, clearing a game's progress must not cause another copy of
+ * the same image in a solo slot to donate its progress on every load. */
+static void claim_marker(const char *name, char *out, size_t size)
+{
+    snprintf(out, size, "mods/.%s.claimed", name);
+}
+
+static int copy_state_file(const char *saves, const StateFile *file, const char *dest, u32 check)
+{
+    char path[PATH_MAX_LEN];
+    long len;
+    u8 *data;
+    int ok;
+
+    if (snprintf(path, sizeof path, "%s/mods/%s/%s", saves, file->ns, file->name) >= (int)sizeof path ||
+        (len = bw_save_read(path, NULL, 0)) < BW_MOD_STATE_HEADER_SIZE ||
+        len > BW_MOD_STATE_HEADER_SIZE + BW_MOD_SAVEDATA_MAX_PAYLOAD ||
+        (data = (u8 *)malloc((size_t)len)) == NULL) {
+        return -1;
+    }
+    ok = bw_save_read(path, data, (u32)len) == len && le32(data) == BW_MOD_STATE_MAGIC && le32(data + 20) == check &&
+         le32(data + 8) <= (u32)len - BW_MOD_STATE_HEADER_SIZE && bw_mod_savedata_crc != NULL &&
+         bw_mod_savedata_crc(data + BW_MOD_STATE_HEADER_SIZE, le32(data + 8)) == le32(data + 12) &&
+         join(path, sizeof path, saves, dest) == 0 &&
+         bw_save_write_atomic(path, data, (u32)len) == 0;
+    free(data);
+    return ok ? 0 : -1;
+}
+
+/* A pending write is recovered over the committed file. Select one source
+ * for both, even if several saves have byte-for-byte identical chips. */
+static int claim_namespace(const char *saves, const StateFile *files, int count,
+                           const char *name, const char *legacy, u32 check)
+{
+    const StateFile *selected[2] = {NULL, NULL};
+    char source[64] = "";
+    int i, ambiguous = 0, copied = 0;
+
+    for (i = 0; i < count; i++) {
+        const StateFile *f = &files[i];
+        const char *suffix = strchr(f->name, '.');
+        char stem[64];
+        int pending, specific;
+
+        if (!suffix || (size_t)(suffix - f->name) >= sizeof stem) {
+            continue;
+        }
+        pending = strcmp(suffix, ".bin.pending") == 0;
+        if (!pending && strcmp(suffix, ".bin") != 0) {
+            continue;
+        }
+        snprintf(stem, sizeof stem, "%.*s", (int)(suffix - f->name), f->name);
+        if (strcmp(stem, name) == 0) {
+            return 0;   /* never augment the game's own files from another save */
+        }
+        specific = strcmp(stem, legacy) == 0;
+        if (!specific && (strcmp(source, legacy) == 0 ||
+            (strcmp(stem, "pokeblack") != 0 && !number_in(stem, "slots-save", "") &&
+             !number_in(stem, "games-game", "")))) {
+            continue;
+        }
+        if (state_file_check(saves, f->ns, f->name) != check) {
+            continue;
+        }
+        if (strcmp(source, stem) != 0) {
+            if (*source && !specific) {
+                ambiguous = 1;
+                continue;
+            }
+            snprintf(source, sizeof source, "%s", stem);
+            selected[0] = selected[1] = NULL;
+            ambiguous = 0;
+        }
+        selected[pending] = f;
+    }
+    if (ambiguous) {
+        fprintf(stderr, "eidos: save: multiple solo matches for %s/%s, keeping them separate\n", files->ns, name);
+        return 0;
+    }
+    /* Preserve the newest write first if a migration is interrupted. */
+    for (i = 1; i >= 0; i--) {
+        const StateFile *f = selected[i];
+        char to[180];
+
+        if (f != NULL) {
+            snprintf(to, sizeof to, "mods/%s/%s.bin%s", f->ns, name, i ? ".pending" : "");
+            if (!exists(saves, to)) {
+                if (copy_state_file(saves, f, to, check) != 0) {
+                    return -1;
+                }
+                copied++;
+            }
+        }
+    }
+    return copied;
+}
+
+static int claim_state(const char *saves, const char *rel, const char *name, int mark)
+{
+    StateFiles l = {0};
+    char path[PATH_MAX_LEN], legacy[80], marker[96];
+    u32 check = 0;
+    int i, end, copied = 0;
+
+    if (exists(saves, "tidy.txt")) {
+        return -1;    /* a pending move must finish before the game opens */
+    }
+    claim_marker(name, marker, sizeof marker);
+    if (exists(saves, marker) || strstr(rel, "/host-before-restore-") != NULL ||
+        (check = save_file_check(saves, rel)) == 0) {
+        return 0;
+    }
+    if (legacy_state_name(rel, legacy, sizeof legacy) != 0 || state_files(saves, &l) != 0) {
+        free(l.v);
+        return -1;
+    }
+    /* list_state_dir appends one complete namespace at a time. */
+    for (i = 0; i < l.n; i = end) {
+        int moved;
+
+        for (end = i + 1; end < l.n && strcmp(l.v[end].ns, l.v[i].ns) == 0; end++) {
+        }
+        moved = claim_namespace(saves, l.v + i, end - i, name, legacy, check);
+        if (moved < 0) {
+            free(l.v);
+            return -1;
+        }
+        copied += moved;
+    }
+    free(l.v);
+    if (mark && (join(path, sizeof path, saves, marker) != 0 || bw_save_write_atomic(path, "", 0) != 0)) {
+        return -1;
+    }
+    return copied;
+}
+
+int bw_save_state_claim(const char *saves, const char *rel, const char *name)
+{
+    return claim_state(saves, rel, name, 1);
 }
 
 static int plan_state_files(const char *saves, Plan *p, const Ints *solo, const Ints *pool)
@@ -768,7 +952,7 @@ static int make_plan(const char *saves, Plan *p)
 {
     Ints solo = {0}, pool = {0}, keep = {0}, gone = {0};
     Rec *old = NULL, *have = NULL;
-    int nold = 0, nhave = 0, i, k_next = 0, cur, cur_to = 0, newest = 0;
+    int nold = 0, nhave = 0, i, k_next = 0, cur, cur_to = 0, newest = 0, stray = 0, first = 0;
     long newest_t = -1;
     char rel[96], to[96], line[LINE_MAX_LEN + 16];
 
@@ -777,7 +961,11 @@ static int make_plan(const char *saves, Plan *p)
     scan_numbers(saves, "slots", "save", ".sav", &solo);
     for (i = 0; i < solo.n; i++) {
         if (solo.v[i] == 1) {
-            solo.v[i] = solo.v[--solo.n];   /* (slots/save1.sav is not slot 1's) */
+            char abs_path[PATH_MAX_LEN];
+
+            /* slots/save1.sav is no slot's file: a save the player put there */
+            stray = join(abs_path, sizeof abs_path, saves, "slots/save1.sav") == 0 && bw_save_image_loadable(abs_path) == 1;
+            solo.v[i] = solo.v[--solo.n];
             i--;
         }
     }
@@ -849,9 +1037,20 @@ static int make_plan(const char *saves, Plan *p)
         }
         p->set_aside++;
     }
-    /* 3. the saves left close up in their order */
+    /* 3. the player's slots/save1.sav: slot 1 when that is free, else after the others (4) */
+    if (stray && !ints_has(&keep, 1)) {
+        if (plan_move(p, "slots/save1.sav", "pokeblack.sav") != 0) {
+            goto fail;
+        }
+        first = 1;
+        newest = 1;
+        newest_t = mtime_of(saves, "slots/save1.sav");
+        cur_to = cur == 1 ? 1 : cur_to;
+        p->renumbered++;
+    }
+    /* the saves left close up in their order */
     for (i = 0; i < keep.n; i++) {
-        int n = keep.v[i], t = i + 1;
+        int n = keep.v[i], t = i + 1 + first;
         long mt;
 
         slot_rel(n, rel, sizeof rel);
@@ -872,13 +1071,24 @@ static int make_plan(const char *saves, Plan *p)
         }
         p->renumbered++;
     }
+    /* 4. */
+    if (stray && !first) {
+        slot_rel(keep.n + 1, to, sizeof to);
+        if (plan_move(p, "slots/save1.sav", to) != 0) {
+            goto fail;
+        }
+        if (mtime_of(saves, "slots/save1.sav") > newest_t) {
+            newest = keep.n + 1;
+        }
+        p->renumbered++;
+    }
     /* slot.txt: the save it named, where it went */
     if (cur_to != 0) {
         p->slot = cur_to;
     } else if (ints_has(&gone, cur)) {
         p->slot = newest != 0 ? newest : 1;     /* its file was set aside */
-    } else if (cur > 0 && !ints_has(&solo, cur) && p->nmoves > 0) {
-        p->slot = keep.n + 1;           /* a free slot stays a free slot */
+    } else if (newest != 0 && (cur > 0 ? !ints_has(&solo, cur) : !ints_has(&pool, -cur))) {
+        p->slot = newest;               /* its file is gone (the player deleted it) */
     }
     if (p->slot == cur) {
         p->slot = 0;
@@ -924,7 +1134,12 @@ static int plan_write(const char *saves, const Plan *p)
     }
     n += (size_t)snprintf(text + n, cap - n, "# the saves folder put in order (sdk/save_tidy.h)\n");
     for (i = 0; i < p->nmoves; i++) {
-        n += (size_t)snprintf(text + n, cap - n, "move %s %s\n", p->moves[i].from, p->moves[i].to);
+        /* Multiplayer game names can contain spaces. A tab separates
+         * those paths, while older plans still use a single space. */
+        const Move *m = &p->moves[i];
+        char sep = strchr(m->from, ' ') || strchr(m->to, ' ') ? '\t' : ' ';
+
+        n += (size_t)snprintf(text + n, cap - n, "move %s%c%s\n", m->from, sep, m->to);
     }
     for (g = p->games; g != NULL && *g != '\0';) {
         size_t len = strcspn(g, "\n");
@@ -956,11 +1171,21 @@ static int plan_read(const char *saves, Plan *p)
         return 0;
     }
     while (fgets(line, sizeof line, f) != NULL) {
-        char a[200], b[200];
-
         line[strcspn(line, "\r\n")] = '\0';
-        if (strncmp(line, "move ", 5) == 0 && sscanf(line + 5, "%199s %199s", a, b) == 2) {
-            (void)plan_move(p, a, b);
+        if (strncmp(line, "move ", 5) == 0) {
+            char *from = line + 5, *to = strchr(from, '\t');
+
+            if (to == NULL) {
+                to = strchr(from, ' ');
+            }
+            if (to == NULL) {
+                break;
+            }
+            *to++ = '\0';
+            if (strlen(from) >= sizeof p->moves[0].from || strlen(to) >= sizeof p->moves[0].to ||
+                plan_move(p, from, to) != 0) {
+                break;
+            }
         } else if (strncmp(line, "games ", 6) == 0) {
             (void)plan_games_line(p, line + 6);
         } else if (strncmp(line, "slot ", 5) == 0) {
@@ -1118,6 +1343,8 @@ static int plan_run(const char *saves, const Plan *p, char *note, size_t note_si
     return 0;
 }
 
+static int g_aside;             /* files the last tidying put into unreadable/ */
+
 static int tidy_locked(const char *saves, char *note, size_t note_size)
 {
     char path[PATH_MAX_LEN];
@@ -1162,8 +1389,14 @@ static int tidy_locked(const char *saves, char *note, size_t note_size)
         "The saves in %s were put in order: %d Multiplayer screen game(s) to games/, %d file(s) with no save "
         "set aside in unreadable/, %d save(s) numbered again.",
         saves, p.to_pool, p.set_aside, p.renumbered);
+    g_aside = p.set_aside;
     plan_free(&p);
     return 1;
+}
+
+int bw_saves_tidy_aside(void)
+{
+    return g_aside;
 }
 
 int bw_saves_tidy(const char *saves, char *note, size_t note_size)
@@ -1184,4 +1417,175 @@ int bw_saves_tidy(const char *saves, char *note, size_t note_size)
     r = tidy_locked(saves, note, note_size);
     bw_plat_unlock_folder(lock);
     return r;
+}
+
+/* A restore uses the same restartable sequence of non-overwriting moves
+ * as the slot tidy. Stage every copy first, including the native image.
+ * The old image leaves first and the new one arrives last, so a restart
+ * can never open a new image while the old mod files are still in place. */
+static int stage_copy(const char *saves, Plan *p, const char *to, const StateFile *file, u32 check,
+                      const u8 *data, u32 size)
+{
+    char tmp[200], path[PATH_MAX_LEN];
+    int k;
+
+    /* A previous interrupted write may have left its own .tmp beside
+     * the save. Its move to the backup must not consume our new copy. */
+    for (k = 1; k < 1000; k++) {
+        if (snprintf(tmp, sizeof tmp, k == 1 ? "%s.tmp" : "%s.tmp-%d", to, k) >= (int)sizeof tmp ||
+            join(path, sizeof path, saves, tmp) != 0) {
+            return -1;
+        }
+        if (bw_plat_path_kind(path) != BW_PATH_FILE) {
+            break;
+        }
+    }
+    if (k == 1000 || (file != NULL ? copy_state_file(saves, file, tmp, check) :
+                                    bw_save_write_atomic(path, data, size)) != 0) {
+        return -1;
+    }
+    if (plan_move(p, tmp, to) != 0) {
+        (void)remove(path);
+        return -1;
+    }
+    return 0;
+}
+
+static int has_state(const StateFiles *files, const char *name)
+{
+    int i;
+    size_t n = strlen(name);
+
+    for (i = 0; i < files->n; i++) {
+        if (strncmp(files->v[i].name, name, n) == 0 && strncmp(files->v[i].name + n, ".bin", 4) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* With no image, retire a new game's leftover state (e.g. a host sent
+ * "no save" after the guest's save was removed). Never delete it. */
+static int replace_game(const char *saves, const char *name, const char *dst, const char *src,
+                        const u8 *image, u32 size)
+{
+    StateFiles files = {0};
+    Plan p = {0};
+    char old[128], backup[96], marker[96], path[PATH_MAX_LEN], source[80];
+    int i, k, stage = -1, rc = -1;
+    void *lock = bw_plat_lock_folder(saves);
+
+    if (lock == NULL) {
+        return -1;
+    }
+    if (exists(saves, "tidy.txt") || (dst != NULL && exists(saves, dst) && claim_state(saves, dst, name, 0) < 0) ||
+        state_files(saves, &files) != 0) {
+        goto done;
+    }
+    for (k = 1; k < 1000; k++) {
+        if (dst != NULL) {
+            snprintf(old, sizeof old, "%.*s-before-restore-%d.sav", (int)strlen(dst) - 4, dst, k);
+            if (bw_save_state_name(old, backup, sizeof backup) != 0) {
+                goto done;
+            }
+            if (exists(saves, old)) {
+                continue;
+            }
+        } else {
+            snprintf(backup, sizeof backup, "aside-%d-%s", k, name);
+        }
+        if (!has_state(&files, backup)) {
+            break;
+        }
+    }
+    if (k == 1000) {
+        goto done;
+    }
+    if (dst != NULL && exists(saves, dst)) {
+        if (join(path, sizeof path, saves, dst) != 0 || bw_plat_path_kind(path) != BW_PATH_FILE ||
+            plan_move(&p, dst, old) != 0) {
+            goto done;
+        }
+    }
+    if (plan_state_follow(&p, &files, name, backup) != 0) {
+        goto done;
+    }
+    for (i = 0; i < p.nmoves; i++) {
+        if (join(path, sizeof path, saves, p.moves[i].from) != 0 || bw_plat_path_kind(path) != BW_PATH_FILE) {
+            goto done;
+        }
+    }
+    stage = p.nmoves;
+    if (src != NULL) {
+        /* Match the exact bytes staged below, even if the source slot
+         * has changed on disk since the Continue card was read. */
+        u32 check = bw_mod_savedata_image_check != NULL ? bw_mod_savedata_image_check(image, size, CHIP_SIZE) : 0;
+        size_t n;
+
+        if (bw_save_state_name(src, source, sizeof source) != 0) {
+            goto done;
+        }
+        n = strlen(source);
+        for (i = 0; i < files.n; i++) {
+            const StateFile *f = &files.v[i];
+            char to[180];
+            u32 stored;
+
+            if (strncmp(f->name, source, n) != 0 ||
+                (strcmp(f->name + n, ".bin") != 0 && strcmp(f->name + n, ".bin.pending") != 0)) {
+                continue;
+            }
+            stored = state_file_check(saves, f->ns, f->name);
+            if (!stored || !check) {
+                goto done;
+            }
+            if (stored != check) {
+                continue;   /* a file left by a different image of this slot */
+            }
+            snprintf(to, sizeof to, "mods/%s/%s%s", f->ns, name, f->name + n);
+            if (stage_copy(saves, &p, to, f, check, NULL, 0) != 0) {
+                goto done;
+            }
+        }
+    }
+    claim_marker(name, marker, sizeof marker);
+    if ((!exists(saves, marker) && stage_copy(saves, &p, marker, NULL, 0, NULL, 0) != 0) ||
+        (dst != NULL && stage_copy(saves, &p, dst, NULL, 0, image, size) != 0)) {
+        goto done;
+    }
+    if (p.nmoves == 0) {
+        rc = 0;
+    } else if (write_step(saves, 0) == 0 && plan_write(saves, &p) == 0) {
+        stage = -1;     /* the journal now owns the staged files */
+        rc = tidy_locked(saves, NULL, 0) < 0 ? -1 : 0;
+    }
+done:
+    if (stage >= 0) {
+        for (i = stage; i < p.nmoves; i++) {
+            if (join(path, sizeof path, saves, p.moves[i].from) == 0) {
+                (void)remove(path);
+            }
+        }
+    }
+    plan_free(&p);
+    free(files.v);
+    bw_plat_unlock_folder(lock);
+    return rc;
+}
+
+int bw_save_restore_game(const char *saves, const char *src, const char *game, const u8 *image, u32 size)
+{
+    char dst[96], name[64];
+
+    if (strpbrk(game, "/\\\t\r\n") != NULL || strcmp(game, ".") == 0 || strcmp(game, "..") == 0 ||
+        snprintf(dst, sizeof dst, "multiplayer/games/%s/host.sav", game) >= (int)sizeof dst ||
+        bw_save_state_name(dst, name, sizeof name) != 0) {
+        return -1;
+    }
+    return replace_game(saves, name, dst, src, image, size);
+}
+
+int bw_save_state_new_game(const char *saves, const char *name)
+{
+    return replace_game(saves, name, NULL, NULL, NULL, 0);
 }

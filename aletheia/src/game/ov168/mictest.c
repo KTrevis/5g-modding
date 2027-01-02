@@ -16,7 +16,7 @@
  *   GFL_HEAP_CreateChildHeap 0x0203064C arm
  *   PROCSYS_AllocProcWork 0x0203159C arm
  *   MI_CpuFill8 0x02082BCC arm
- *   TCB_GetTaskOffset 0x02030CB0 arm
+ *   TCB_GetSystemSize 0x02030CB0 arm
  *   GFL_HEAP_Alloc 0x02030734 arm
  *   TCB_Init 0x02030CBC arm
  *   GFL_USE_AddMainTask 0x020056A0 thumb
@@ -404,7 +404,7 @@ enum Result MICTEST_Create(struct Proc *proc)
     p->heapId=73;
     MICTEST_ResetDisplay(73);
     MICTEST_SetupVramBanks();
-    p->heapHandle=GFL_HEAP_Alloc((u16)p->heapId,TCB_GetTaskOffset(5),0,d_02184A20,PM_SRC_LINE(0x21d, 0x21c));
+    p->heapHandle=GFL_HEAP_Alloc((u16)p->heapId,TCB_GetSystemSize(5),0,d_02184A20,PM_SRC_LINE(0x21d, 0x21c));
     p->taskCtx=TCB_Init(5,p->heapHandle);
     p->node=(struct Node *)GFL_USE_AddMainTask(MICTEST_VBlank, p,1);
     MICTEST_InitBg(&p->render,p->heapId);
@@ -440,8 +440,8 @@ int MICTEST_Exit(struct Proc *a, int b, int c, MictestWork *p)
 }
 
 /*
- * Gate on p->state, then run the four init/teardown helpers and the
- *   task context through TCB_Main.
+ * Each frame runs the state machine, the actors, the microphone and the task list;
+ *   returns 1 when the machine is done.
  */
 int MICTEST_Main(int a, int b, int c, MictestWork *p)
 {
@@ -544,8 +544,8 @@ void MICTEST_StepWaitAnim(MictestState *self, int *state)
 }
 
 /*
- * Step a two-slot state machine: publish through WIPE_SYS_Start on state 0,
- *   poll WIPE_SYS_EndCheck on 1, install MICTEST_StepFinish on 2.
+ * Starts the wipe on state 0, waits for it (WIPE_SYS_EndCheck) on 1, goes to
+ *   MICTEST_StepFinish on 2.
  */
 void MICTEST_StepWipeOut(MictestState *self, int *state)
 {

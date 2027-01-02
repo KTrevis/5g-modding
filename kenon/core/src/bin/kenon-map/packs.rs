@@ -908,9 +908,9 @@ pub fn tree_sheets(b: &Bridge) -> Result<BTreeMap<(usize, bool), Vec<u8>>> {
 }
 
 impl Resources {
-    /// Keep the distributed import intact. The WASM generator extends these
-    /// three banks after import, including the Champion room in its shared bank.
-    pub fn outdoor_banks(&mut self, b: &Bridge, plans: &BTreeMap<usize, Plan>, generated: Option<&Path>) -> Result<()> {
+    /// Keep the distributed import intact. The WASM generators update the
+    /// shared terrain and furniture banks after import.
+    pub fn generated_banks(&mut self, b: &Bridge, plans: &BTreeMap<usize, Plan>, generated: Option<&Path>) -> Result<()> {
         use kenon_core::{champion, trees};
         let champion_area = plans.values().find(|p| p.league_land() == Some(mesh::CHAMPION))
             .map(|p| self.areas[&p.zone] as usize);
@@ -937,6 +937,18 @@ impl Resources {
         }
         let sources = tree_sheets(b)?;
         for (arc, area, bank) in &mut self.files {
+            if *arc == 229 && self.ids.keys().any(|(zone, code, _, _)| {
+                *code == POKEDEX_MODEL && self.areas[zone] as usize == *area + 210
+            }) {
+                let bytes = props::unlit_quads(bank, btx::POKEDEX).ok_or("Unexpected Pokédex model")?;
+                if let Some(dir) = generated {
+                    fs::create_dir_all(dir.join("a/2/2/9"))?;
+                    save(&dir.join(format!("a/2/2/9/{area}")), &bytes)?;
+                } else {
+                    *bank = bytes;
+                }
+                continue;
+            }
             if *arc != 14 || !(282..=284).contains(area) {
                 continue;
             }
@@ -1074,7 +1086,7 @@ pub fn prepare(
             .filter(|p| !p.cycling_road)
             .flat_map(|p| p.textures().filter(move |id| !p.hgss_interior() || *id == btx::TOWER))
             .chain(former.iter().copied())
-            // `outdoor_banks` adds it to the bank players already hold.
+            // `generated_banks` adds it to the bank players already hold.
             .filter(|id| *id != mesh::DOOR_FRAME)
             .filter(|id| btx::is_generated(*id) || nitro3d::terrain(id).is_some() || maprender::ground_slot(id).is_some())
             .collect();
@@ -1530,6 +1542,35 @@ mod tests {
         for i in 0..4 {
             assert!((1..clip.frames).any(|frame| clip.at(i, frame) != clip.at(i, 0)));
         }
+        Ok(())
+    }
+
+    #[test]
+    fn lab_pokedex_uses_texture_colours_without_a_light() -> Result<()> {
+        let b = black();
+        let mut buildings = Buildings::for_area(282);
+        buildings.add_hgss(&b, 0xd000 + 139, hgss(0xd000 + 139).unwrap())?;
+        let device = buildings.add_hgss(&b, POKEDEX_MODEL, hgss(POKEDEX_MODEL).unwrap())?;
+        let base = buildings.encode()?;
+        let lit = props::unlit_quads(&base, btx::POKEDEX).unwrap();
+        assert_eq!(base.len(), lit.len());
+        let mut found = false;
+        for ((_, id, before), (_, after_id, after)) in props::model_files(&base).zip(props::model_files(&lit)) {
+            assert_eq!(id, after_id);
+            if id != device {
+                assert_eq!(before, after);
+                continue;
+            }
+            found = true;
+            let model = nsbmd::parse(after).unwrap();
+            assert_eq!(model.materials[0].light_mask, 0);
+            let old = nsbmd::model_lists(before).unwrap();
+            let new = nsbmd::model_lists(after).unwrap();
+            assert_eq!(&new[0][12..], &old[0][12..]);
+            assert_eq!(new[0][1], 0x20);
+            assert_eq!(&new[0][8..12], &0x7fffu32.to_le_bytes());
+        }
+        assert!(found);
         Ok(())
     }
 

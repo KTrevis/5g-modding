@@ -1,7 +1,7 @@
 /*
  * file:     box2_ui.c
  * unit:     yes
- * function: BOX2_UI_CreatePartyActors, BOX2_UI_ToggleSlotPair, BOX2_UI_LayoutPartySlots, BOX2_UI_RefreshBoxName, BOX2_UI_MoveSlotIcon, BOX2_UI_SetCloseButtonPos, BOX2_UI_RefreshBoxHeader, BOX2_UI_FindSlotPos, BOX2_UI_DrawSlot, BOX2_UI_DrawAllSlots, BOX2_UI_DrawSlotByName, BOX2_UI_UploadSlotChar, BOX2_UI_FindAndDrawSlot, BOX2_UI_ReplaceColorIndex, BOX2_UI_LoadMonIcon, BOX2_UI_AddSlotIcon, BOX2_UI_HideSlotIcon, BOX2_UI_UpdateCurrentBoxMarker, BOX2_UI_ShowMiniIcon, BOX2_UI_SetMiniIconVisible, BOX2_UI_DeleteSlotObjects, BOX2_UI_HideSlots678, BOX2_UI_CreateBmpOam, BOX2_UI_DeleteBmpOam, BOX2_UI_SetSlotOamEnabled, BOX2_UI_GetSlotOamEnabled, BOX2_UI_MoveSlotOam, BOX2_UI_ShiftSlotOams, BOX2_UI_CreateCursor, BOX2_UI_MoveCursor, BOX2_UI_DeleteCursorMove, BOX2_UI_SetCursorPos, BOX2_UI_UpdateCursor, BOX2_UI_ShowCursor, BOX2_UI_HideCursor, BOX2_UI_SetCursorSeq, BOX2_UI_PlayAndUpdateCursor, BOX2_UI_Dummy, BOX2_UI_UpdateCursorInputA, BOX2_UI_CursorTagA, BOX2_UI_PlaceCursorAtIcon, BOX2_UI_PlaceCursorAtMon, BOX2_UI_UpdateCursorInputB, BOX2_UI_CursorTagB, BOX2_UI_UpdateCursorInputC, BOX2_UI_SetCursorSeqB, BOX2_UI_CursorTagC, BOX2_UI_SelectSlot, BOX2_UI_PickSlot, BOX2_UI_ConfirmSlot, BOX2_UI_CursorInputLeft, BOX2_UI_UpdateCursorInputD, BOX2_UI_SetCursorSeqC, BOX2_UI_CursorTagD, BOX2_UI_CursorInputRight, BOX2_UI_PickSlotB, BOX2_UI_ConfirmSlotB, BOX2_UI_UpdateCursorInputE, BOX2_UI_SetCursorSeqD, BOX2_UI_CursorTagE, BOX2_UI_UpdateCursorInputF, BOX2_UI_SetCursorSeqE, BOX2_UI_CursorTagF, BOX2_UI_SetCursorSeqF, BOX2_UI_PlayAndUpdateCursorB, BOX2_UI_SetCursorSeqG, BOX2_UI_PlayAndUpdateCursorC, BOX2_UI_PickIconSlot, BOX2_UI_MoveCursorToHeld, BOX2_UI_UpdateCursorInputG, BOX2_UI_SetCursorSeqH, BOX2_UI_CursorTagG, BOX2_UI_UpdateCursorInputH, BOX2_UI_SetCursorSeqI, BOX2_UI_CursorTagH, BOX2_UI_CursorInputPage, BOX2_UI_SetCursorSeqJ, BOX2_UI_CursorTagI, BOX2_UI_MoveCursorBetweenIcons, BOX2_UI_PlaceCursorBetween, BOX2_UI_HitTableTrg, BOX2_UI_HitTableCont, BOX2_UI_HitTablePoint, BOX2_UI_GetPartySlotHit, BOX2_UI_GetPartySlotPoint, BOX2_UI_GetHandSlotHit, BOX2_UI_GetBodySlotHit, BOX2_UI_GetCloseButtonHit, BOX2_UI_GetExitButtonHit, BOX2_UI_GetExitButtonPoint, BOX2_UI_GetBackButtonPoint, BOX2_UI_GetGridSlotPoint, BOX2_UI_GetPageButtonHit, BOX2_UI_GetPageButtonHit2, BOX2_UI_InitWindowFrames, BOX2_UI_DeleteWindowFrames, BOX2_UI_SetFrameData, BOX2_UI_PutTopBarOpen, BOX2_UI_PutTopBarClosed, BOX2_UI_PutBottomBarOpen, BOX2_UI_PutBottomBarClosed, BOX2_UI_CloseBar, BOX2_UI_OpenBar, BOX2_UI_SlideBarIn, BOX2_UI_SlideBarOut, BOX2_UI_UpdateBarMove, BOX2_UI_IsTopBarOpen, BOX2_UI_IsTopBarClosed, BOX2_UI_IsTopBarMid, BOX2_UI_PutSlotFrames, BOX2_UI_PutListFrames, BOX2_UI_ResetSlotFrames, BOX2_UI_CloseListPack, BOX2_UI_OpenListPack, BOX2_UI_UpdateListPacks, BOX2_UI_IsListOpen, BOX2_UI_IsListClosed, BOX2_UI_AddFadeFrame, BOX2_UI_PutFadeFrame, BOX2_UI_ShowWindowA, BOX2_UI_HideWindowA, BOX2_UI_ShowWindowB, BOX2_UI_HideWindowB, BOX2_UI_PutTopBarThenClose, BOX2_UI_RepenTopBar, BOX2_UI_UpdateTopBarMove, BOX2_UI_PutInfoBar, BOX2_UI_CloseInfoBar, BOX2_UI_IsInfoBarOpen
+ * function: BOX2_UI_CreatePartyActors, BOX2_UI_ToggleSlotPair, BOX2_UI_PlaceMarkFrameIcons, BOX2_UI_RefreshBoxName, BOX2_UI_MoveSlotIcon, BOX2_UI_SetCloseButtonPos, BOX2_UI_RefreshBoxHeader, BOX2_UI_FindSlotPos, BOX2_UI_DrawSlot, BOX2_UI_DrawAllSlots, BOX2_UI_DrawSlotByName, BOX2_UI_UploadSlotChar, BOX2_UI_FindAndDrawSlot, BOX2_UI_ReplaceColorIndex, BOX2_UI_LoadMonIcon, BOX2_UI_AddSlotIcon, BOX2_UI_HideSlotIcon, BOX2_UI_UpdateCurrentBoxMarker, BOX2_UI_ShowMiniIcon, BOX2_UI_SetMiniIconVisible, BOX2_UI_SetActors678Mode, BOX2_UI_HideActors678, BOX2_UI_CreateBmpOam, BOX2_UI_DeleteBmpOam, BOX2_UI_SetSlotOamEnabled, BOX2_UI_GetSlotOamEnabled, BOX2_UI_MoveSlotOam, BOX2_UI_ShiftSlotOams, BOX2_UI_CreateCursor, BOX2_UI_MoveCursor, BOX2_UI_DeleteCursorMove, BOX2_UI_SetCursorPos, BOX2_UI_UpdateCursor, BOX2_UI_ShowCursor, BOX2_UI_HideCursor, BOX2_UI_SetCursorSeq, BOX2_UI_PlayAndUpdateCursor, BOX2_UI_Dummy, BOX2_UI_UpdateCursorInputA, BOX2_UI_CursorTagA, BOX2_UI_PlaceCursorAtIcon, BOX2_UI_PlaceCursorAtMon, BOX2_UI_UpdateCursorInputB, BOX2_UI_CursorTagB, BOX2_UI_UpdateCursorInputC, BOX2_UI_SetCursorSeqB, BOX2_UI_CursorTagC, BOX2_UI_SelectSlot, BOX2_UI_PickSlot, BOX2_UI_ConfirmSlot, BOX2_UI_CursorInputLeft, BOX2_UI_UpdateCursorInputD, BOX2_UI_SetCursorSeqC, BOX2_UI_CursorTagD, BOX2_UI_CursorInputRight, BOX2_UI_PickSlotB, BOX2_UI_ConfirmSlotB, BOX2_UI_UpdateCursorInputE, BOX2_UI_SetCursorSeqD, BOX2_UI_CursorTagE, BOX2_UI_UpdateCursorInputF, BOX2_UI_SetCursorSeqE, BOX2_UI_CursorTagF, BOX2_UI_SetCursorSeqF, BOX2_UI_PlayAndUpdateCursorB, BOX2_UI_SetCursorSeqG, BOX2_UI_PlayAndUpdateCursorC, BOX2_UI_PickIconSlot, BOX2_UI_MoveCursorToHeld, BOX2_UI_UpdateCursorInputG, BOX2_UI_SetCursorSeqH, BOX2_UI_CursorTagG, BOX2_UI_UpdateCursorInputH, BOX2_UI_SetCursorSeqI, BOX2_UI_CursorTagH, BOX2_UI_CursorInputPage, BOX2_UI_SetCursorSeqJ, BOX2_UI_CursorTagI, BOX2_UI_MoveCursorBetweenIcons, BOX2_UI_PlaceCursorBetween, BOX2_UI_HitTableTrg, BOX2_UI_HitTableCont, BOX2_UI_HitTablePoint, BOX2_UI_GetBoxSlotHit, BOX2_UI_GetBoxSlotPoint, BOX2_UI_GetHandSlotHit, BOX2_UI_GetBodySlotHit, BOX2_UI_GetCloseButtonHit, BOX2_UI_GetExitButtonHit, BOX2_UI_GetExitButtonPoint, BOX2_UI_GetBackButtonPoint, BOX2_UI_GetGridSlotPoint, BOX2_UI_GetPageButtonHit, BOX2_UI_GetPageButtonHit2, BOX2_UI_InitWindowFrames, BOX2_UI_DeleteWindowFrames, BOX2_UI_SetFrameData, BOX2_UI_PutPartyFrameLeft, BOX2_UI_PutPartyFrameRight, BOX2_UI_PutPartyFrameLeftLow, BOX2_UI_PutPartyFrameRightLow, BOX2_UI_RaisePartyFrame, BOX2_UI_LowerPartyFrame, BOX2_UI_SlidePartyFrameRight, BOX2_UI_SlidePartyFrameLeft, BOX2_UI_StepPartyFrame, BOX2_UI_IsPartyFrameRight, BOX2_UI_IsPartyFrameLeft, BOX2_UI_IsPartyFrameRaised, BOX2_UI_PutSlotFrames, BOX2_UI_PutListFrames, BOX2_UI_ResetSlotFrames, BOX2_UI_SlideListIn, BOX2_UI_SlideListOut, BOX2_UI_StepListMove, BOX2_UI_IsListOpen, BOX2_UI_IsListInPlace, BOX2_UI_AddFadeFrame, BOX2_UI_PutFadeFrame, BOX2_UI_ShowWindowA, BOX2_UI_HideWindowA, BOX2_UI_ShowWindowB, BOX2_UI_HideWindowB, BOX2_UI_RaiseMarkFrame, BOX2_UI_LowerMarkFrame, BOX2_UI_StepMarkFrame, BOX2_UI_PutInfoBar, BOX2_UI_CloseInfoBar, BOX2_UI_IsInfoBarOpen
  * address:  0x021ED824
  * region:   ov170
  * compiler: dsi/1.1p1
@@ -184,7 +184,7 @@ struct BoxTask;
 #include "../arm9/bg_sys.h"
 void BOX2_UI_CreatePartyActors(BoxWork *p);
 void BOX2_UI_ToggleSlotPair(BoxWork *p, int a);
-void BOX2_UI_LayoutPartySlots(BoxTask *p);
+void BOX2_UI_PlaceMarkFrameIcons(BoxTask *p);
 void BOX2_UI_RefreshBoxName(unsigned char *p);
 void BOX2_UI_MoveSlotIcon(BoxTask *p, int d);
 void BOX2_UI_SetCloseButtonPos(BoxWork *a);
@@ -202,8 +202,8 @@ void BOX2_UI_HideSlotIcon(BoxTask *p, int d);
 void BOX2_UI_UpdateCurrentBoxMarker(BoxTask *p);
 void BOX2_UI_ShowMiniIcon(BoxTask *p, int i);
 void BOX2_UI_SetMiniIconVisible(BoxTask *p, int a, int b);
-void BOX2_UI_DeleteSlotObjects(BoxTask *p, int a, int b, int c);
-void BOX2_UI_HideSlots678(BoxTask *p);
+void BOX2_UI_SetActors678Mode(BoxTask *p, int a, int b, int c);
+void BOX2_UI_HideActors678(BoxTask *p);
 void BOX2_UI_CreateBmpOam(BoxWork *p);
 void BOX2_UI_DeleteBmpOam(char *p);
 void BOX2_UI_SetSlotOamEnabled(BoxWork *p, int i, int v);
@@ -265,8 +265,8 @@ void BOX2_UI_PlaceCursorBetween(BoxWork *p, unsigned char x, unsigned char y, un
 int BOX2_UI_HitTableTrg(const char *p, unsigned n);
 int BOX2_UI_HitTableCont(const char *p, unsigned n);
 int BOX2_UI_HitTablePoint(const char *p, unsigned n, int a, int b);
-u32 BOX2_UI_GetPartySlotHit(void);
-int BOX2_UI_GetPartySlotPoint(int a, int b);
+u32 BOX2_UI_GetBoxSlotHit(void);
+int BOX2_UI_GetBoxSlotPoint(int a, int b);
 u32 BOX2_UI_GetHandSlotHit(void);
 u32 BOX2_UI_GetBodySlotHit(void);
 int BOX2_UI_GetCloseButtonHit(void);
@@ -279,35 +279,35 @@ int BOX2_UI_GetPageButtonHit2(void);
 void BOX2_UI_InitWindowFrames(BoxTask *p);
 void BOX2_UI_DeleteWindowFrames(BoxWork *p);
 void BOX2_UI_SetFrameData(struct BgWinFrmWork *mgr, int frameIndex, int dataId);
-void BOX2_UI_PutTopBarOpen(struct BgWinFrmWork *mgr);
-void BOX2_UI_PutTopBarClosed(struct BgWinFrmWork *mgr);
-void BOX2_UI_PutBottomBarOpen(struct BgWinFrmWork *mgr);
-void BOX2_UI_PutBottomBarClosed(struct BgWinFrmWork *mgr);
-void BOX2_UI_CloseBar(struct BgWinFrmWork *mgr);
-void BOX2_UI_OpenBar(struct BgWinFrmWork *mgr);
-void BOX2_UI_SlideBarIn(struct BgWinFrmWork *mgr);
-void BOX2_UI_SlideBarOut(struct BgWinFrmWork *mgr);
-int BOX2_UI_UpdateBarMove(BoxTask *p);
-int BOX2_UI_IsTopBarOpen(struct BgWinFrmWork *mgr);
-int BOX2_UI_IsTopBarClosed(struct BgWinFrmWork *mgr);
-int BOX2_UI_IsTopBarMid(struct BgWinFrmWork *mgr);
+void BOX2_UI_PutPartyFrameLeft(struct BgWinFrmWork *mgr);
+void BOX2_UI_PutPartyFrameRight(struct BgWinFrmWork *mgr);
+void BOX2_UI_PutPartyFrameLeftLow(struct BgWinFrmWork *mgr);
+void BOX2_UI_PutPartyFrameRightLow(struct BgWinFrmWork *mgr);
+void BOX2_UI_RaisePartyFrame(struct BgWinFrmWork *mgr);
+void BOX2_UI_LowerPartyFrame(struct BgWinFrmWork *mgr);
+void BOX2_UI_SlidePartyFrameRight(struct BgWinFrmWork *mgr);
+void BOX2_UI_SlidePartyFrameLeft(struct BgWinFrmWork *mgr);
+int BOX2_UI_StepPartyFrame(BoxTask *p);
+int BOX2_UI_IsPartyFrameRight(struct BgWinFrmWork *mgr);
+int BOX2_UI_IsPartyFrameLeft(struct BgWinFrmWork *mgr);
+int BOX2_UI_IsPartyFrameRaised(struct BgWinFrmWork *mgr);
 void BOX2_UI_PutSlotFrames(struct BgWinFrmWork *mgr);
 void BOX2_UI_PutListFrames(struct BgWinFrmWork *mgr);
 void BOX2_UI_ResetSlotFrames(struct BgWinFrmWork *mgr);
-void BOX2_UI_CloseListPack(struct BgWinFrmWork *mgr);
-void BOX2_UI_OpenListPack(struct BgWinFrmWork *mgr);
-int BOX2_UI_UpdateListPacks(struct BgWinFrmWork *mgr);
+void BOX2_UI_SlideListIn(struct BgWinFrmWork *mgr);
+void BOX2_UI_SlideListOut(struct BgWinFrmWork *mgr);
+int BOX2_UI_StepListMove(struct BgWinFrmWork *mgr);
 int BOX2_UI_IsListOpen(struct BgWinFrmWork *mgr);
-int BOX2_UI_IsListClosed(struct BgWinFrmWork *mgr);
+int BOX2_UI_IsListInPlace(struct BgWinFrmWork *mgr);
 void BOX2_UI_AddFadeFrame(BoxTask *p);
 void BOX2_UI_PutFadeFrame(struct BgWinFrmWork *mgr);
 void BOX2_UI_ShowWindowA(BoxWork *p);
 void BOX2_UI_HideWindowA(BoxWork *p);
 void BOX2_UI_ShowWindowB(BoxWork *p);
 void BOX2_UI_HideWindowB(BoxWork *p);
-void BOX2_UI_PutTopBarThenClose(struct BgWinFrmWork *mgr);
-void BOX2_UI_RepenTopBar(struct BgWinFrmWork *mgr);
-unsigned BOX2_UI_UpdateTopBarMove(BoxTask *p);
+void BOX2_UI_RaiseMarkFrame(struct BgWinFrmWork *mgr);
+void BOX2_UI_LowerMarkFrame(struct BgWinFrmWork *mgr);
+unsigned BOX2_UI_StepMarkFrame(BoxTask *p);
 void BOX2_UI_PutInfoBar(struct BgWinFrmWork *mgr);
 void BOX2_UI_CloseInfoBar(struct BgWinFrmWork *mgr);
 extern const Box2SeqDesc d_021EFD1C;
@@ -340,7 +340,7 @@ void BOX2_UI_CreatePartyActors(BoxWork *work)
 }
 
 /*
- * Release slots 0 and 1 of the 0x9E74 array.
+ * Show or hide actors 0 and 1 of the 0x9E74 array.
  */
 void BOX2_UI_ToggleSlotPair(BoxWork *work, int a)
 {
@@ -348,7 +348,11 @@ void BOX2_UI_ToggleSlotPair(BoxWork *work, int a)
     BOX2_SEQ_SetActorDrawEnable((char *)work, 1, a);
 }
 
-void BOX2_UI_LayoutPartySlots(BoxTask *task)
+/*
+ * Place the six marking icons (actors 0xd on) in two columns beside the
+ * marking frame (window frame 7).
+ */
+void BOX2_UI_PlaceMarkFrameIcons(BoxTask *task)
 {
     signed char t[2];
     unsigned i;
@@ -362,7 +366,7 @@ void BOX2_UI_LayoutPartySlots(BoxTask *task)
 }
 
 /*
- * Seat one entry, then re-sort.
+ * Draw the current box (BOX2_UI_DrawSlot), then refresh the box header.
  */
 void BOX2_UI_RefreshBoxName(unsigned char *task)
 {
@@ -414,8 +418,9 @@ void BOX2_UI_RefreshBoxHeader(BoxTask *task)
 }
 
 /*
- * Scan six 0x2d-spaced panel rows for the (row+1)*0x22 key and clear
- *   both shorts when nothing matched.  The key must be written as an
+ * Look through the six actors 0x2D to 0x32 for the one whose y position
+ *   is (row+1)*0x22, leaving its position in *outX / *outY, and clear both
+ *   when none matched.  The key must be written as an
  *   ASSIGNMENT TO THE PARAMETER,
  *       row = (row + 1) * 0x22;
  *   then tested as `if (row == outY[0])`.  A separate `int k = ...` local
@@ -446,7 +451,7 @@ void BOX2_UI_DrawSlot(BoxTask *task, int i)
 }
 
 /*
- * Clear all 24 entries.
+ * Draw all 24 boxes.
  */
 void BOX2_UI_DrawAllSlots(u8 *task)
 {
@@ -456,8 +461,8 @@ void BOX2_UI_DrawAllSlots(u8 *task)
 }
 
 /*
- * Scan channels -1..4 for the one that reports a; on a hit run the
- *   sub-range call with the channel index.  The compared result must live in a
+ * Look through the boxes one before to four after the current one
+ *   (BOX2_MAIN_WrapOffset -1..4) for box `a`; on a hit draw it at that place.  The compared result must live in a
  *   LOCAL, or mwccarm emits `cmp r5,r0` where the image has `cmp r0,r5`.
  */
 void BOX2_UI_DrawSlotByName(char *task, int a)
@@ -473,8 +478,8 @@ void BOX2_UI_DrawSlotByName(char *task, int a)
 }
 
 /*
- * Detach slot i then hand the a*0x400 span of the 0x3E70 pool to
- *   the 0x400/0/0 emitter.
+ * Send box `a`'s 0x400 bytes of characters (charPool, the 0x3E70 pool) to
+ *   the VRAM characters of actor i (CLACT_TransferCharacterPart).
  */
 void BOX2_UI_UploadSlotChar(BoxTask *task, int a, int i)
 {
@@ -625,8 +630,8 @@ void BOX2_UI_ShowMiniIcon(BoxTask *task, int i)
 }
 
 /*
- * Two-way: with flag 1 run the pair update, otherwise release slot 3
- *   and post 0 to the p+0x2c+4 object.
+ * Two-way: with flag 1 draw the name and show the small icon, otherwise
+ *   hide actor 3 and the text on it (BMP_OAM_SetEnabled 0).
  */
 void BOX2_UI_SetMiniIconVisible(BoxTask *task, int a, int b)
 {
@@ -639,7 +644,7 @@ void BOX2_UI_SetMiniIconVisible(BoxTask *task, int a, int b)
     BMP_OAM_SetEnabled((struct BmpOam *)((task->work->oamSlots[0].obj)), 0);
 }
 
-void BOX2_UI_DeleteSlotObjects(BoxTask *task, int a, int b, int c)
+void BOX2_UI_SetActors678Mode(BoxTask *task, int a, int b, int c)
 {
     task->slot6Mode = a;
     task->slot7Mode = b;
@@ -674,9 +679,9 @@ void BOX2_UI_DeleteSlotObjects(BoxTask *task, int a, int b, int c)
 }
 
 /*
- * Release slots 6, 7 and 8 of the 0x9E74 array.
+ * Hide actors 6, 7 and 8 of the 0x9E74 array.
  */
-void BOX2_UI_HideSlots678(BoxTask *task)
+void BOX2_UI_HideActors678(BoxTask *task)
 {
     BOX2_SEQ_SetActorDrawEnable((char *)task->work, 6, 0);
     BOX2_SEQ_SetActorDrawEnable((char *)task->work, 7, 0);
@@ -809,7 +814,7 @@ void BOX2_UI_SetCursorPos(char **task, unsigned idx)
 }
 
 /*
- * Update the sub-object, then rebuild the panel.
+ * Set the cursor position, then refresh the hand slot.
  */
 void BOX2_UI_UpdateCursor(char *task, int v)
 {
@@ -818,7 +823,7 @@ void BOX2_UI_UpdateCursor(char *task, int v)
 }
 
 /*
- * Run the frame update, then release slot 4 with force 1.
+ * Update the cursor, then show it (actor 4).
  */
 void BOX2_UI_ShowCursor(BoxTask *task, int v)
 {
@@ -832,7 +837,7 @@ void BOX2_UI_HideCursor(BoxTask *task)
 }
 
 /*
- * Release the child at +0x2c and reset its field +0x5c to the handler.
+ * Start the cursor's move between two icons and set the sequence to BOX2_MAIN_SceneApplyScroll.
  */
 void BOX2_UI_SetCursorSeq(BoxTask *task, int a, int b)
 {
@@ -892,8 +897,8 @@ void BOX2_UI_CursorTagA(void *a, int tag)
 }
 
 /*
- * Hand the two tag bytes of the p+0x2c+0x70 object to the 0x54/0x10
- * emitter.
+ * Place the cursor between (0x54, 0x10) and the position of icon `idx`
+ * (CURSOR_MOVE_GetEntry).
  */
 void BOX2_UI_PlaceCursorAtIcon(BoxTask *task, unsigned idx)
 {
@@ -1017,18 +1022,18 @@ void BOX2_UI_SelectSlot(BoxTask *task, unsigned r)
     } else if (task->params->mode == 3) {
         f = 1;
     } else if (r >= 0x1E) {
-        if (BOX2_UI_IsTopBarOpen(task->work->winMgr) == 0 || BOX2_MAIN_GetPartyValueAt((void ***)task, r, task->curBox, 0xA9, a) == 0)
+        if (BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 0 || BOX2_MAIN_GetPartyValueAt((void ***)task, r, task->curBox, 0xA9, a) == 0)
             f = 2;
     } else {
         if (BOX2_MAIN_GetPartyValueAt((void ***)task, r, task->curBox, 0xA9, a) == 0)
             f = 2;
     }
-    BOX2_UI_DeleteSlotObjects((BoxTask *)task, a, 1, f);
+    BOX2_UI_SetActors678Mode((BoxTask *)task, a, 1, f);
 }
 
 /*
- * Stage the pair, forward it, re-key the queue with the
- *   0x021E066D selector and record the first argument at 0xA168.
+ * Select slot `a`, start the cursor's move from icon a to icon b, set
+ *   the sequence BOX2_MAIN_SceneApplyScroll (0x021E066D) and keep `a` as heldSlot (0xA168).
  */
 void BOX2_UI_PickSlot(BoxTask *task, int a, int b)
 {
@@ -1269,7 +1274,7 @@ void BOX2_UI_SetCursorSeqF(BoxTask *task, int a, int b)
 }
 
 /*
- * Queue the byte-narrowed index, then re-run the frame update.
+ * Make `a` the current cursor entry, then update the cursor.
  */
 void BOX2_UI_PlayAndUpdateCursorB(BoxTask *task, unsigned int a)
 {
@@ -1396,7 +1401,7 @@ unsigned BOX2_UI_UpdateCursorInputH(BoxTask *task)
 }
 
 /*
- * Detach the sub-object and seat the reset handler.
+ * Start the cursor's move between two icons and set the sequence BOX2_MAIN_SceneApplyScroll.
  */
 void BOX2_UI_SetCursorSeqI(BoxTask *task, int a, int b)
 {
@@ -1452,8 +1457,8 @@ void BOX2_UI_CursorTagI(char *a, int b)
 }
 
 /*
- * Pull the two tag records through the p+0x70 lookup and hand both
- * pairs to the 0x54/0x10 emitter.
+ * Look up the positions of icons a and b (CURSOR_MOVE_GetEntry) and
+ * place the cursor between them (BOX2_UI_PlaceCursorBetween).
  */
 void BOX2_UI_MoveCursorBetweenIcons(BoxWork *q, int a, int b)
 {
@@ -1515,14 +1520,14 @@ int BOX2_UI_HitTablePoint(const char *table, unsigned n, int a, int b)
 }
 
 /*
- * Register a table with the loader.
+ * Test the touch against the 0x1e-entry table at 0x021F0DCC (BOX2_UI_HitTableTrg) and return the place.
  */
-u32 BOX2_UI_GetPartySlotHit(void)
+u32 BOX2_UI_GetBoxSlotHit(void)
 {
     return BOX2_UI_HitTableTrg((const char *)0x021F0DCC, 0x1e);
 }
 
-int BOX2_UI_GetPartySlotPoint(int a, int b)
+int BOX2_UI_GetBoxSlotPoint(int a, int b)
 {
     return BOX2_UI_HitTablePoint((const char *)0x021F0DCC, 0x1e, a, b);
 }
@@ -1621,33 +1626,34 @@ void BOX2_UI_SetFrameData(struct BgWinFrmWork *mgr, int frameIndex, int dataId)
 }
 
 /*
- * Forward a plus constants to BGWINFRM_PutFrame.
+ * Put the party frame (window frame 8) at x 2, y 6.  The Right ones use x 0x15,
+ * the Low ones y 0x18, below the screen.
  */
-void BOX2_UI_PutTopBarOpen(struct BgWinFrmWork *mgr)
+void BOX2_UI_PutPartyFrameLeft(struct BgWinFrmWork *mgr)
 {
     BGWINFRM_PutFrame((struct BgWinFrmWork *)mgr, 8, 2, 6);
 }
 
-void BOX2_UI_PutTopBarClosed(struct BgWinFrmWork *mgr)
+void BOX2_UI_PutPartyFrameRight(struct BgWinFrmWork *mgr)
 {
     BGWINFRM_PutFrame((struct BgWinFrmWork *)mgr, 8, 0x15, 6);
 }
 
-void BOX2_UI_PutBottomBarOpen(struct BgWinFrmWork *mgr)
+void BOX2_UI_PutPartyFrameLeftLow(struct BgWinFrmWork *mgr)
 {
     BGWINFRM_PutFrame((struct BgWinFrmWork *)mgr, 8, 2, 0x18);
 }
 
-void BOX2_UI_PutBottomBarClosed(struct BgWinFrmWork *mgr)
+void BOX2_UI_PutPartyFrameRightLow(struct BgWinFrmWork *mgr)
 {
     BGWINFRM_PutFrame((struct BgWinFrmWork *)mgr, 8, 0x15, 0x18);
 }
 
 /*
- * Probe the 8-byte tag; unless the tag byte is 6, patch the row
- *   with (tag - 6) through channel 8.
+ * Read the position of window frame 8 (BGWINFRM_GetPos); unless its y is
+ *   6, start its move up by (y - 6).
  */
-void BOX2_UI_CloseBar(struct BgWinFrmWork *mgr)
+void BOX2_UI_RaisePartyFrame(struct BgWinFrmWork *mgr)
 {
     s8 buf[4];
     BGWINFRM_GetPos((struct BgWinFrmWork *)mgr, 8, buf + 1, buf);
@@ -1656,10 +1662,10 @@ void BOX2_UI_CloseBar(struct BgWinFrmWork *mgr)
 }
 
 /*
- * Probe the 8-byte tag; unless the tag byte is 0x18, patch the row
- *   with (0x18 - tag) as a flagged close.
+ * Read the position of window frame 8; unless its y is 0x18, start its
+ *   move down by (0x18 - y).
  */
-void BOX2_UI_OpenBar(struct BgWinFrmWork *mgr)
+void BOX2_UI_LowerPartyFrame(struct BgWinFrmWork *mgr)
 {
     s8 buf[4];
     BGWINFRM_GetPos((struct BgWinFrmWork *)mgr, 8, buf + 1, buf);
@@ -1668,19 +1674,19 @@ void BOX2_UI_OpenBar(struct BgWinFrmWork *mgr)
 }
 
 /*
- * Forward a plus constants to BGWINFRM_StartMove.
+ * Start a move of the party frame 0x13 tiles to the right (Left: to the left).
  */
-void BOX2_UI_SlideBarIn(struct BgWinFrmWork *mgr)
+void BOX2_UI_SlidePartyFrameRight(struct BgWinFrmWork *mgr)
 {
     BGWINFRM_StartMove((struct BgWinFrmWork *)mgr, 8, 1, 0, 0x13);
 }
 
-void BOX2_UI_SlideBarOut(struct BgWinFrmWork *mgr)
+void BOX2_UI_SlidePartyFrameLeft(struct BgWinFrmWork *mgr)
 {
     BGWINFRM_StartMove((struct BgWinFrmWork *)mgr, 8, -1, 0, 0x13);
 }
 
-int BOX2_UI_UpdateBarMove(BoxTask *task)
+int BOX2_UI_StepPartyFrame(BoxTask *task)
 {
     signed char a[2];
     signed char b[2];
@@ -1699,10 +1705,9 @@ int BOX2_UI_UpdateBarMove(BoxTask *task)
 }
 
 /*
- * Read the 8-byte tag at the top of the frame; 1 when byte 1 is
- *   0x15 and byte 0 is 6.
+ * 1 when window frame 8 is at x 0x15, y 6 (BGWINFRM_GetPos).
  */
-int BOX2_UI_IsTopBarOpen(struct BgWinFrmWork *mgr)
+int BOX2_UI_IsPartyFrameRight(struct BgWinFrmWork *mgr)
 {
     s8 buf[4];
     BGWINFRM_GetPos((struct BgWinFrmWork *)mgr, 8, buf + 1, buf);
@@ -1710,9 +1715,9 @@ int BOX2_UI_IsTopBarOpen(struct BgWinFrmWork *mgr)
 }
 
 /*
- * Same probe as BOX2_UI_IsTopBarOpen with tag byte 1 compared to 2.
+ * Same test as BOX2_UI_IsPartyFrameRight with x compared to 2.
  */
-int BOX2_UI_IsTopBarClosed(struct BgWinFrmWork *mgr)
+int BOX2_UI_IsPartyFrameLeft(struct BgWinFrmWork *mgr)
 {
     s8 buf[4];
     BGWINFRM_GetPos((struct BgWinFrmWork *)mgr, 8, buf + 1, buf);
@@ -1720,10 +1725,9 @@ int BOX2_UI_IsTopBarClosed(struct BgWinFrmWork *mgr)
 }
 
 /*
- * Probe the 8-byte tag at the top of the frame; 1 when its first
- *   byte is 6.
+ * 1 when window frame 8 is at y 6.
  */
-int BOX2_UI_IsTopBarMid(struct BgWinFrmWork *mgr)
+int BOX2_UI_IsPartyFrameRaised(struct BgWinFrmWork *mgr)
 {
     s8 buf[4];
     BGWINFRM_GetPos((struct BgWinFrmWork *)mgr, 8, buf + 1, buf);
@@ -1731,7 +1735,7 @@ int BOX2_UI_IsTopBarMid(struct BgWinFrmWork *mgr)
 }
 
 /*
- * Push tag rows 0x20 for six entries; element (i*3+2) is a
+ * Put window frames 0 to 5 at x 0x20, y i*3+2; the y is a
  *   signed char.  The counter is UNSIGNED or the image's blo becomes blt.
  */
 void BOX2_UI_PutSlotFrames(struct BgWinFrmWork *mgr)
@@ -1757,7 +1761,7 @@ void BOX2_UI_ResetSlotFrames(struct BgWinFrmWork *mgr)
     }
 }
 
-void BOX2_UI_CloseListPack(struct BgWinFrmWork *mgr)
+void BOX2_UI_SlideListIn(struct BgWinFrmWork *mgr)
 {
     signed char buf[2];
     unsigned short i = 0;
@@ -1768,7 +1772,7 @@ void BOX2_UI_CloseListPack(struct BgWinFrmWork *mgr)
         BGWINFRM_StartMove((struct BgWinFrmWork *)mgr, i, -1, 0, buf[1] - 0x15);
 }
 
-void BOX2_UI_OpenListPack(struct BgWinFrmWork *mgr)
+void BOX2_UI_SlideListOut(struct BgWinFrmWork *mgr)
 {
     signed char buf[2];
     unsigned short i = 0;
@@ -1780,9 +1784,9 @@ void BOX2_UI_OpenListPack(struct BgWinFrmWork *mgr)
 }
 
 /*
- * 1 when probe 1..6 reports 1.
+ * Step the moves of window frames 0 to 5; 1 when any of them still moves.
  */
-int BOX2_UI_UpdateListPacks(struct BgWinFrmWork *mgr)
+int BOX2_UI_StepListMove(struct BgWinFrmWork *mgr)
 {
     unsigned i;
     int found = 0;
@@ -1801,9 +1805,9 @@ int BOX2_UI_IsListOpen(struct BgWinFrmWork *mgr)
 }
 
 /*
- * 1 when the tag's byte 1 is 0x15.
+ * 1 when the list rows (window frames 0 to 5) are in place at x 0x15.
  */
-int BOX2_UI_IsListClosed(struct BgWinFrmWork *mgr)
+int BOX2_UI_IsListInPlace(struct BgWinFrmWork *mgr)
 {
     s8 buf[4];
     BGWINFRM_GetPos((struct BgWinFrmWork *)mgr, 0, buf + 1, buf);
@@ -1811,8 +1815,8 @@ int BOX2_UI_IsListClosed(struct BgWinFrmWork *mgr)
 }
 
 /*
- * Spin up the 0x0204162C resource, arm channel 6 with tag 0x20,
- *   then hand row 6 of the 0x540 span.
+ * Add window frame 6 (BGWINFRM_AddFrame, 0x20 by 3) and give it the BG 0
+ *   buffer from +0x540 as its data.
  */
 void BOX2_UI_AddFadeFrame(BoxTask *task)
 {
@@ -1855,13 +1859,17 @@ void BOX2_UI_HideWindowB(BoxWork *work)
     BGWINFRM_HideFrame((struct BgWinFrmWork *)(*(struct BgWinFrmWork * *)&work->winMgr), 0xb);
 }
 
-void BOX2_UI_PutTopBarThenClose(struct BgWinFrmWork *mgr)
+/*
+ * Put the marking frame (window frame 7) below the screen and start its move
+ * 0x13 tiles up.  BOX2_UI_LowerMarkFrame moves it down again.
+ */
+void BOX2_UI_RaiseMarkFrame(struct BgWinFrmWork *mgr)
 {
     BGWINFRM_PutFrame((struct BgWinFrmWork *)mgr, 7, 0x15, 0x18);
     BGWINFRM_StartMove((struct BgWinFrmWork *)mgr, 7, 0, -1, 0x13);
 }
 
-void BOX2_UI_RepenTopBar(struct BgWinFrmWork *mgr)
+void BOX2_UI_LowerMarkFrame(struct BgWinFrmWork *mgr)
 {
     BGWINFRM_StartMove((struct BgWinFrmWork *)mgr, 7, 0, 1, 0x13);
 }
@@ -1869,19 +1877,19 @@ void BOX2_UI_RepenTopBar(struct BgWinFrmWork *mgr)
 /*
  * trailing: two zero alignment bytes at 0x021EF736.
  */
-unsigned BOX2_UI_UpdateTopBarMove(BoxTask *task)
+unsigned BOX2_UI_StepMarkFrame(BoxTask *task)
 {
     signed char a[2], b[2];
     unsigned r;
     BGWINFRM_GetPos((struct BgWinFrmWork *)task->work->winMgr,7,&a[1],&a[0]);
     r=BGWINFRM_UpdateMove((struct BgWinFrmWork *)task->work->winMgr,7);
     BGWINFRM_GetPos((struct BgWinFrmWork *)task->work->winMgr,7,&b[1],&b[0]);
-    if(a[1]!=b[1] || a[0]!=b[0]) BOX2_UI_LayoutPartySlots((BoxTask *)task);
+    if(a[1]!=b[1] || a[0]!=b[0]) BOX2_UI_PlaceMarkFrameIcons((BoxTask *)task);
     return r;
 }
 
 /*
- * Stage row 0x20 at channel 9 then patch with -1.
+ * Put window frame 9 (the info bar) at x 0x20, then start its move left by 0xb.
  */
 void BOX2_UI_PutInfoBar(struct BgWinFrmWork *mgr)
 {

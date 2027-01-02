@@ -80,105 +80,80 @@ asm void MTX_Copy44To43_(MtxFx44 *pSrc, MtxFx43 *pDst)
 
 #define FX32_SHIFT 12
 
+/*
+ * sdk:      MTX_Concat44
+ *
+ * ab = a * b for 4x4 fixed-point matrices; a temporary takes the product when
+ * ab is b.  Elements go in the image's snake order, and the b column shared by
+ * two neighbouring rows is held in locals (see src/matched/arm9_sdk/MTX_Concat44.c).
+ */
 void MTX_Concat44(const MtxFx44 *a, const MtxFx44 *b, MtxFx44 *ab)
 {
     MtxFx44 tmp;
     MtxFx44 *p;
+    fx32 a0, a1, a2, a3;
+    fx32 b0, b1, b2, b3;
 
-    register fx32 x, y, z, w;
-    register fx32 xx, yy, zz, ww;
+    /* Writing into b while still reading it would spoil the result: use tmp then. */
+    p = (ab == b) ? &tmp : ab;
 
-    if (ab == b)
-    {
-        p = &tmp;
-    }
-    else
-    {
-        p = ab;
-    }
+    /* Row 0.  Column 2 goes last, so its b values carry over into row 1. */
+    a0 = a->_00;
+    a1 = a->_01;
+    a2 = a->_02;
+    a3 = a->_03;
+    p->_00 = (fx32)(((fx64)a0 * b->_00 + (fx64)a1 * b->_10 + (fx64)a2 * b->_20 + (fx64)a3 * b->_30) >> FX32_SHIFT);
+    p->_01 = (fx32)(((fx64)a0 * b->_01 + (fx64)a1 * b->_11 + (fx64)a2 * b->_21 + (fx64)a3 * b->_31) >> FX32_SHIFT);
+    p->_03 = (fx32)(((fx64)a0 * b->_03 + (fx64)a1 * b->_13 + (fx64)a2 * b->_23 + (fx64)a3 * b->_33) >> FX32_SHIFT);
 
-    x = a->_00;
-    y = a->_01;
-    z = a->_02;
-    w = a->_03;
+    b0 = b->_02;
+    b1 = b->_12;
+    b2 = b->_22;
+    b3 = b->_32;
+    p->_02 = (fx32)(((fx64)a0 * b0 + (fx64)a1 * b1 + (fx64)a2 * b2 + (fx64)a3 * b3) >> FX32_SHIFT);
 
-    p->_00 =
-        (fx32)(((fx64)x * b->_00 + (fx64)y * b->_10 + (fx64)z * b->_20 +
-                (fx64)w * b->_30) >> FX32_SHIFT);
-    p->_01 =
-        (fx32)(((fx64)x * b->_01 + (fx64)y * b->_11 + (fx64)z * b->_21 +
-                (fx64)w * b->_31) >> FX32_SHIFT);
-    p->_03 =
-        (fx32)(((fx64)x * b->_03 + (fx64)y * b->_13 + (fx64)z * b->_23 +
-                (fx64)w * b->_33) >> FX32_SHIFT);
+    /* Row 1, from column 2 back to column 0, which carries over into row 2. */
+    a0 = a->_10;
+    a1 = a->_11;
+    a2 = a->_12;
+    a3 = a->_13;
+    p->_12 = (fx32)(((fx64)a0 * b0 + (fx64)a1 * b1 + (fx64)a2 * b2 + (fx64)a3 * b3) >> FX32_SHIFT);
+    p->_11 = (fx32)(((fx64)a0 * b->_01 + (fx64)a1 * b->_11 + (fx64)a2 * b->_21 + (fx64)a3 * b->_31) >> FX32_SHIFT);
+    p->_13 = (fx32)(((fx64)a0 * b->_03 + (fx64)a1 * b->_13 + (fx64)a2 * b->_23 + (fx64)a3 * b->_33) >> FX32_SHIFT);
 
-    xx = b->_02;
-    yy = b->_12;
-    zz = b->_22;
-    ww = b->_32;
+    b0 = b->_00;
+    b1 = b->_10;
+    b2 = b->_20;
+    b3 = b->_30;
+    p->_10 = (fx32)(((fx64)a0 * b0 + (fx64)a1 * b1 + (fx64)a2 * b2 + (fx64)a3 * b3) >> FX32_SHIFT);
 
-    p->_02 = (fx32)(((fx64)x * xx + (fx64)y * yy + (fx64)z * zz + (fx64)w * ww) >> FX32_SHIFT);
+    /* Row 2, ending on column 2 again for row 3. */
+    a0 = a->_20;
+    a1 = a->_21;
+    a2 = a->_22;
+    a3 = a->_23;
+    p->_20 = (fx32)(((fx64)a0 * b0 + (fx64)a1 * b1 + (fx64)a2 * b2 + (fx64)a3 * b3) >> FX32_SHIFT);
+    p->_21 = (fx32)(((fx64)a0 * b->_01 + (fx64)a1 * b->_11 + (fx64)a2 * b->_21 + (fx64)a3 * b->_31) >> FX32_SHIFT);
+    p->_23 = (fx32)(((fx64)a0 * b->_03 + (fx64)a1 * b->_13 + (fx64)a2 * b->_23 + (fx64)a3 * b->_33) >> FX32_SHIFT);
 
-    x = a->_10;
-    y = a->_11;
-    z = a->_12;
-    w = a->_13;
+    b0 = b->_02;
+    b1 = b->_12;
+    b2 = b->_22;
+    b3 = b->_32;
+    p->_22 = (fx32)(((fx64)a0 * b0 + (fx64)a1 * b1 + (fx64)a2 * b2 + (fx64)a3 * b3) >> FX32_SHIFT);
 
-    p->_12 = (fx32)(((fx64)x * xx + (fx64)y * yy + (fx64)z * zz + (fx64)w * ww) >> FX32_SHIFT);
-    p->_11 =
-        (fx32)(((fx64)x * b->_01 + (fx64)y * b->_11 + (fx64)z * b->_21 +
-                (fx64)w * b->_31) >> FX32_SHIFT);
-    p->_13 =
-        (fx32)(((fx64)x * b->_03 + (fx64)y * b->_13 + (fx64)z * b->_23 +
-                (fx64)w * b->_33) >> FX32_SHIFT);
-
-    xx = b->_00;
-    yy = b->_10;
-    zz = b->_20;
-    ww = b->_30;
-
-    p->_10 = (fx32)(((fx64)x * xx + (fx64)y * yy + (fx64)z * zz + (fx64)w * ww) >> FX32_SHIFT);
-
-    x = a->_20;
-    y = a->_21;
-    z = a->_22;
-    w = a->_23;
-
-    p->_20 = (fx32)(((fx64)x * xx + (fx64)y * yy + (fx64)z * zz + (fx64)w * ww) >> FX32_SHIFT);
-    p->_21 =
-        (fx32)(((fx64)x * b->_01 + (fx64)y * b->_11 + (fx64)z * b->_21 +
-                (fx64)w * b->_31) >> FX32_SHIFT);
-    p->_23 =
-        (fx32)(((fx64)x * b->_03 + (fx64)y * b->_13 + (fx64)z * b->_23 +
-                (fx64)w * b->_33) >> FX32_SHIFT);
-
-    xx = b->_02;
-    yy = b->_12;
-    zz = b->_22;
-    ww = b->_32;
-
-    p->_22 = (fx32)(((fx64)x * xx + (fx64)y * yy + (fx64)z * zz + (fx64)w * ww) >> FX32_SHIFT);
-
-    x = a->_30;
-    y = a->_31;
-    z = a->_32;
-    w = a->_33;
-
-    p->_32 = (fx32)(((fx64)x * xx + (fx64)y * yy + (fx64)z * zz + (fx64)w * ww) >> FX32_SHIFT);
-    p->_31 =
-        (fx32)(((fx64)x * b->_01 + (fx64)y * b->_11 + (fx64)z * b->_21 +
-                (fx64)w * b->_31) >> FX32_SHIFT);
-    p->_30 =
-        (fx32)(((fx64)x * b->_00 + (fx64)y * b->_10 + (fx64)z * b->_20 +
-                (fx64)w * b->_30) >> FX32_SHIFT);
-    p->_33 =
-        (fx32)(((fx64)x * b->_03 + (fx64)y * b->_13 + (fx64)z * b->_23 +
-                (fx64)w * b->_33) >> FX32_SHIFT);
+    /* Row 3. */
+    a0 = a->_30;
+    a1 = a->_31;
+    a2 = a->_32;
+    a3 = a->_33;
+    p->_32 = (fx32)(((fx64)a0 * b0 + (fx64)a1 * b1 + (fx64)a2 * b2 + (fx64)a3 * b3) >> FX32_SHIFT);
+    p->_31 = (fx32)(((fx64)a0 * b->_01 + (fx64)a1 * b->_11 + (fx64)a2 * b->_21 + (fx64)a3 * b->_31) >> FX32_SHIFT);
+    p->_30 = (fx32)(((fx64)a0 * b->_00 + (fx64)a1 * b->_10 + (fx64)a2 * b->_20 + (fx64)a3 * b->_30) >> FX32_SHIFT);
+    p->_33 = (fx32)(((fx64)a0 * b->_03 + (fx64)a1 * b->_13 + (fx64)a2 * b->_23 + (fx64)a3 * b->_33) >> FX32_SHIFT);
 
     if (p == &tmp)
-    {
         *ab = tmp;
-    }
 }
 
 #define FX32_ONE 4096

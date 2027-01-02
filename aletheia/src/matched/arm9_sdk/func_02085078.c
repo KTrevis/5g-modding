@@ -9,7 +9,12 @@
  * isa:      arm
  * status:   EXACT
  *
- * sdk:      OSi_RemoveSpecifiedLinkFromQueue (os_thread.o)
+ * sdk:      OSi_RemoveSpecifiedLinkFromQueue
+ *
+ * Walks the queue from the head and unlinks the given thread wherever it
+ * sits, fixing the head or tail when it was at an end. Returns the thread,
+ * or 0 when it was not in the queue. Matched from the ROM listing. The
+ * local declaration order (t, next, head, prev) sets the register colours.
  *
  * symbols:
  *   gOsThreadBss  0x02150FD0  data
@@ -143,22 +148,22 @@ extern OSIntrMode OS_RestoreInterrupts(OSIntrMode state);
 
 OSThread *OSi_RemoveSpecifiedLinkFromQueue(OSThreadQueue *queue, OSThread *thread)
 {
-    OSThread *t = queue->head;
+    OSThread *t;
     OSThread *next;
+    OSThread *head;
     OSThread *prev;
 
+    head = queue->head;
+    t = head;
     while (t) {
         next = t->link.next;
-
         if (t == thread) {
             prev = t->link.prev;
-
-            if (queue->head == t) {
+            if (head == t) {
                 queue->head = next;
             } else {
                 prev->link.next = next;
             }
-
             if (queue->tail == t) {
                 queue->tail = prev;
             } else {

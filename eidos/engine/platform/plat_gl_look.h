@@ -15,13 +15,9 @@ const char *eidos_look_fragment(const char *fs3);
 const char *eidos_look_map_fragment(const char *fsb);
 /* The look's uniforms for the program in use, and the sun's shadows on texture unit 5. */
 void eidos_look_uniforms(EidosGl *g, GLuint prog, const G3dSnapshot *s);
-/* The polygons' normals and kinds as vertex attribute 4 of the bound vertex array, one a vertex in the order the
- * polygons' own vertices are sent (each a fan). */
-int eidos_look_vertices(EidosGl *g, const G3dSnapshot *s);
-/* The opaque polygons' depth, laid before they are lit, so that what another one hides is not lit first. Into the
- * bound target, with eidos_look_vertices's array bound. */
+/* Lay down opaque depth before lighting so hidden polygons need no shading. */
 void eidos_look_depth(EidosGl *g, const G3dSnapshot *s);
-/* The sun's shadow map, from the vertices bound (attributes 0 and 1).  Changes the framebuffer, the viewport, the
+/* The sun's shadow map, from the vertices bound (attributes 0, 1 and 4).  Changes the framebuffer, the viewport, the
  * program and the depth state. */
 void eidos_look_shadows(EidosGl *g, const G3dSnapshot *s);
 /* The camera's finish: `src` (sw x sh, light in half floats, its depth) to `dst`'s colour at w x h.  plain: the

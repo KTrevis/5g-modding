@@ -1,7 +1,7 @@
 /*
  * file:     billboard.c
  * unit:     yes
- * function: BILLBOARD_Create, BILLBOARD_Delete, BILLBOARD_SetFixedNormal, BILLBOARD_SetScale, BILLBOARD_SetDiffuse, BILLBOARD_SetAmbient, BILLBOARD_SetSpecular, BILLBOARD_SetEmission, BILLBOARD_SetPolyIdBase, BILLBOARD_SetQuadShape, BILLBOARD_SetImageOffset, BILLBOARD_GetImageSizeFromFlags, BILLBOARD_FindFreeImage, BILLBOARD_BindImageResource, BILLBOARD_SetImageFormat, BILLBOARD_AddImage, BILLBOARD_AddImageFromArchive, BILLBOARD_AddImageFromVramKeys, BILLBOARD_TrimImageResource, BILLBOARD_DeleteImage, BILLBOARD_ReleaseImageVramIfUsed, BILLBOARD_ReleaseImageVram, BILLBOARD_DeleteAllImages, BILLBOARD_GetImageVramAddr, BILLBOARD_GetImagePlttVramOffset, BILLBOARD_GetImageTexKey, BILLBOARD_SetImageTexAddr, BILLBOARD_GetImagePlttKey, BILLBOARD_CalcImageFrameRange, BILLBOARD_AddElem, BILLBOARD_FreeElem, BILLBOARD_GetElemId, BILLBOARD_SetElemId, BILLBOARD_SetElemPos, BILLBOARD_GetElemCell, BILLBOARD_SetElemCell, BILLBOARD_SetElemScale, BILLBOARD_SetElemAlpha, BILLBOARD_SetElemPolyId, BILLBOARD_GetElemVisible, BILLBOARD_SetElemVisible, BILLBOARD_GetElemFlipS, BILLBOARD_SetElemFlipS, BILLBOARD_SetElemFlipT, BILLBOARD_SetElemRotZ, BILLBOARD_Draw
+ * function: BILLBOARD_Create, BILLBOARD_Delete, BILLBOARD_SetFixedNormal, BILLBOARD_SetScale, BILLBOARD_SetDiffuse, BILLBOARD_SetAmbient, BILLBOARD_SetSpecular, BILLBOARD_SetEmission, BILLBOARD_SetPolyIdBase, BILLBOARD_SetQuadShape, BILLBOARD_SetImageOffset, BILLBOARD_GetImageSizeFromFlags, BILLBOARD_FindFreeImage, BILLBOARD_BindImageResource, BILLBOARD_SetImageFormat, BILLBOARD_AddImage, BILLBOARD_AddImageFromArchive, BILLBOARD_AddImageFromVramKeys, BILLBOARD_TrimImageResource, BILLBOARD_DeleteImage, BILLBOARD_ReleaseImageVramIfUsed, BILLBOARD_ReleaseImageVram, BILLBOARD_DeleteAllImages, BILLBOARD_GetImageVramAddr, BILLBOARD_GetImagePlttVramOffset, BILLBOARD_GetImageTexKey, BILLBOARD_SetImageTexAddr, BILLBOARD_GetImagePlttKey, BILLBOARD_CalcImageFrameRange, BILLBOARD_AddElem, BILLBOARD_FreeElem, BILLBOARD_GetElemImageIndex, BILLBOARD_SetElemImageIndex, BILLBOARD_SetElemPos, BILLBOARD_GetElemCell, BILLBOARD_SetElemCell, BILLBOARD_SetElemScale, BILLBOARD_SetElemAlpha, BILLBOARD_SetElemPolyId, BILLBOARD_GetElemVisible, BILLBOARD_SetElemVisible, BILLBOARD_GetElemFlipS, BILLBOARD_SetElemFlipS, BILLBOARD_SetElemFlipT, BILLBOARD_SetElemRotZ, BILLBOARD_Draw
  * address:  0x0204EBD4
  * region:   arm9
  * compiler: dsi/1.1p1
@@ -26,7 +26,7 @@
  *   G3D_SYSTEM_CreateResourceArc   0x02046DB8  arm
  *   G3D_SYSTEM_GetResourceFile  0x02046F48  arm
  *   G3D_SYSTEM_GetResourceTex  0x02047250  arm
- *   GFL_HEAP_CheckAllocator  0x020307E0  arm
+ *   GFL_HEAP_ResizeMemoryChecked  0x020307E0  arm
  *   G3D_SYSTEM_FreeVramTexture   0x020470D0  arm
  *   G3D_SYSTEM_DeleteResource   0x02046EFC  arm
  *   NNS_GfdDefaultFuncFreeTexVram  0x020A8144  data
@@ -472,9 +472,9 @@ s32 BILLBOARD_AddElem(struct BbBoard *board, u32 imageIndex, u16 scaleX, u16 sca
 
 void BILLBOARD_FreeElem(struct BbBoard *board, u32 elemIndex);
 
-void BILLBOARD_GetElemId(struct BbBoard *board, u32 elemIndex, u16 *outImageIndex);
+void BILLBOARD_GetElemImageIndex(struct BbBoard *board, u32 elemIndex, u16 *outImageIndex);
 
-void BILLBOARD_SetElemId(struct BbBoard *board, u32 elemIndex, u16 *imageIndex);
+void BILLBOARD_SetElemImageIndex(struct BbBoard *board, u32 elemIndex, u16 *imageIndex);
 
 void BILLBOARD_SetElemPos(struct BbBoard *board, int elemIndex, VecFx32 *pos);
 
@@ -670,7 +670,7 @@ int BILLBOARD_AddImageFromVramKeys(struct BbBoard *board, int texVramKey, int pl
 
 /*
  * Trim a record's resource buffer to the part the CPU still needs: the
- * texels are already in VRAM, so the buffer is shrunk (GFL_HEAP_CheckAllocator) to end
+ * texels are already in VRAM, so the buffer is shrunk (GFL_HEAP_ResizeMemoryChecked) to end
  * where the texel data starts.  The file pointer is a named local, not an
  * inline call argument, or the record pointer would have to stay live in a
  * third callee-saved register across both calls.  Same shape as
@@ -682,7 +682,7 @@ void BILLBOARD_TrimImageResource(struct BbBoard *board, u32 index)
     struct G3dResource  *resource = image->handle;
     void                *file     = G3D_SYSTEM_GetResourceFile(resource);
     struct NNSG3dResTex *texBlock = G3D_SYSTEM_GetResourceTex(resource);
-    GFL_HEAP_CheckAllocator(file, (u32)((u8 *)texBlock + texBlock->texInfo.ofsTex - (u8 *)file));
+    GFL_HEAP_ResizeMemoryChecked(file, (u32)((u8 *)texBlock + texBlock->texInfo.ofsTex - (u8 *)file));
 }
 
 /*
@@ -888,7 +888,7 @@ void BILLBOARD_FreeElem(struct BbBoard *board, u32 elemIndex)
  * equal `lsl #0x12` / `lsr #0x12`, and the stride is spelled as byte
  * arithmetic so it comes out as `mul` rather than `mla`.
  */
-void BILLBOARD_GetElemId(struct BbBoard *board, u32 elemIndex, u16 *outImageIndex)
+void BILLBOARD_GetElemImageIndex(struct BbBoard *board, u32 elemIndex, u16 *outImageIndex)
 {
     *outImageIndex = ((struct BbElem *)((u8 *)board->elems + elemIndex * sizeof(struct BbElem)))->imageIndex;
 }
@@ -898,7 +898,7 @@ void BILLBOARD_GetElemId(struct BbBoard *board, u32 elemIndex, u16 *outImageInde
  * from the caller's u16. The compiler reuses the inverted mask it already
  * needed as `lsr #18` rather than materialising 0x3fff twice.
  */
-void BILLBOARD_SetElemId(struct BbBoard *board, u32 elemIndex, u16 *imageIndex)
+void BILLBOARD_SetElemImageIndex(struct BbBoard *board, u32 elemIndex, u16 *imageIndex)
 {
     u16 *packed = (u16 *)((u8 *)board->elems + elemIndex * sizeof(struct BbElem));
 

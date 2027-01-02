@@ -20,11 +20,12 @@
 #include "mod_menu.h"
 #include "png.h"
 #include "port.h"
+#include "game_numbers.h"
 #include "vfs.h"
 
 #define ROW         0x1Cu
 #define ROW_LIMIT   2341u           /* rows the field can reach: its record offset is a u16 */
-#define AVATAR_ROWS 16u             /* the other players' figures' rows, added after these */
+#define AVATAR_ROWS (16u * GAME_AVATAR_FORMS)             /* the other players' figures' rows, added after these */
 #define MOD_CODES   (BW_OW_MOD_CODE_LAST - BW_OW_MOD_CODE_FIRST + 1u)
 #define MAX_FRAMES  64u
 
@@ -38,8 +39,13 @@ typedef struct Line {
     u32 code, like;                 /* like 0: the code's own row */
     u32 mod;                        /* bw_mod_root_at index */
     u32 line, species, shiny, hgss;
+    const char *table;
+    u16 *given;
     char png[256];
 } Line;
+
+extern void bw_follow_read(void) __attribute__((weak));
+extern int bw_follow_on(void) __attribute__((weak));
 
 static u16 followers[2][650];
 static int have_followers;
@@ -63,7 +69,8 @@ u32 bw_ow_follower_gap(u32 code)
 
 u32 bw_ow_follower(u32 species, int shiny)
 {
-    if (!species) return have_followers;
+    /* An explicit followers.txt enables the game's follower. Only one should walk. */
+    if (!species) return have_followers && !(bw_follow_on && bw_follow_on());
     if (species >= 650) return 0;
     return shiny && followers[1][species] ? followers[1][species] : followers[0][species];
 }
@@ -95,14 +102,14 @@ u32 bw_ow_mod_row(u32 code)
 /* The game's own rows: FLDMMDL_ObjCodeToTableIndex's three ranges, or -1. */
 static int game_row(u32 code)
 {
-    if (code < 0xDFu) {
+    if (code < GAME_OBJCODE_END_0) {
         return (int)code;
     }
-    if (code >= 0x1000u && code < 0x1236u) {
-        return (int)(code - 0xF21u);
+    if (code >= 0x1000u && code < GAME_OBJCODE_END_1000) {
+        return (int)(code - 0x1000u + GAME_OBJCODE_END_0);
     }
-    if (code >= 0x2000u && code < 0x200Au) {
-        return (int)(code - 0x1CEBu);
+    if (code >= 0x2000u && code < GAME_OBJCODE_END_2000) {
+        return (int)(code - 0x2000u + (GAME_OBJCODE_END_1000 - 0x1000u) + GAME_OBJCODE_END_0);
     }
     return -1;
 }
@@ -385,6 +392,84 @@ static u8 *make_sprite(const u8 *tmpl, u32 n, const BwPng *png, const ColourMap 
     return out;
 }
 
+static int larger(int a, int b)
+{
+    return a > b ? a : b;
+}
+
+static int texel(const u8 *file, const Btx *b, u32 frame, u32 x, u32 y)
+{
+    const u32 in = y * b->cw + x;
+    const u8 t = file[b->texel[frame] + in / 2u];
+
+    return in % 2u == 0 ? t & 15 : t >> 4;
+}
+
+#define FOOT_ROWS 4u
+
+/* The frames of a Pokemon's picture: two from behind, two from the front, two that face left. */
+int bw_ow_sprite_size(u32 code, BwOwSize *s)
+{
+    u32 size = 0, n = 0, f, x, y;
+    u8 *table = read_member(GAME_ARC_MMDL_TABLE, 0, &size, NULL), *file = NULL;
+    const int r = table != NULL && size >= 4 ? row_of(table, (size - 4u) / ROW, code) : -1;
+    Btx b;
+    int rc = -1;
+
+    if (r >= 0 && table[4 + (u32)r * ROW + 2] == 1) {
+        file = read_member(GAME_ARC_MMDL_PICTURES, rd16(table + 4 + (u32)r * ROW + 0x10), &n, NULL);
+    }
+    if (file != NULL && btx_parse(file, n, &b) == 0 && b.frames >= 6u) {
+        for (f = 0; f < 4u; f++) {
+            s->left[f] = s->right[f] = s->top[f] = 0;
+            s->foot_left[f] = s->foot_right[f] = 0;
+            s->low[f] = (int)b.ch;
+        }
+        for (f = 0; f < 6u; f++) {
+            u32 left = b.cw, right = 0, top = b.ch, low = 0;
+            int foot_left = -(int)b.cw, foot_right = foot_left;
+            const u32 d = f / 2u;
+
+            for (y = 0; y < b.ch; y++) {
+                for (x = 0; x < b.cw; x++) {
+                    if (texel(file, &b, f, x, y) != 0) {
+                        left = x < left ? x : left;
+                        right = x + 1u > right ? x + 1u : right;
+                        top = y < top ? y : top;
+                        low = y + 1u;
+                    }
+                }
+            }
+            if (low != 0) {
+                s->left[d] = larger(s->left[d], (int)(b.cw / 2u) - (int)left);
+                s->right[d] = larger(s->right[d], (int)right - (int)(b.cw / 2u));
+                s->top[d] = larger(s->top[d], (int)(b.ch - top));
+                s->low[d] = -larger(-s->low[d], -(int)(b.ch - low));
+                for (y = low > FOOT_ROWS ? low - FOOT_ROWS : 0; y < low; y++) {
+                    for (x = 0; x < b.cw; x++) {
+                        if (texel(file, &b, f, x, y) != 0) {
+                            foot_left = larger(foot_left, (int)(b.cw / 2u) - (int)x);
+                            foot_right = larger(foot_right, (int)x + 1 - (int)(b.cw / 2u));
+                        }
+                    }
+                }
+                s->foot_left[d] += foot_left;
+                s->foot_right[d] += foot_right;
+            }
+        }
+        s->left[3] = s->right[2];       /* (to the right the left one is drawn turned over) */
+        s->right[3] = s->left[2];
+        s->top[3] = s->top[2];
+        s->low[3] = s->low[2];
+        s->foot_left[3] = s->foot_right[2];
+        s->foot_right[3] = s->foot_left[2];
+        rc = 0;
+    }
+    free(file);
+    free(table);
+    return rc;
+}
+
 /* EIDOS_OW_EXPORT: each drawn code's sprite as DIR/<code>.png, its frames
  * left to right, colour 0 see-through. */
 static void export_all(const char *dir, const u8 *table, u32 rows)
@@ -406,7 +491,7 @@ static void export_all(const char *dir, const u8 *table, u32 rows)
         if (atlas) {
             b = (Btx){ .frames = 12, .cw = 96, .ch = 80, .palette = 65536 };
         } else {
-            file = read_member("a/0/4/9", rd16(row + 0x10), &size, &sprites);
+            file = read_member(GAME_ARC_MMDL_PICTURES, rd16(row + 0x10), &size, &sprites);
             if (!file || btx_parse(file, size, &b) != 0) {
                 free(file);
                 continue;
@@ -453,8 +538,8 @@ static void put_line(const Line *l)
 {
     u32 i;
 
-    for (i = 0; i < g_nlines; i++) {
-        if (g_lines[i].code == l->code) {
+    for (i = 0; i < g_nlines && l->given == NULL; i++) {
+        if (g_lines[i].code == l->code && g_lines[i].given == NULL) {
             g_lines[i] = *l;            /* a later mod's line wins */
             return;
         }
@@ -577,7 +662,7 @@ static void read_lines(void)
         if (root == NULL || strlen(root) + 40 > sizeof path) {
             continue;
         }
-        snprintf(path, sizeof path, "%s/eidos/tables/overworld.txt", root);
+        (void)bw_mod_table_path(path, sizeof path, root, "overworld.txt");
         if ((f = fopen(path, "rb")) == NULL) {
             continue;
         }
@@ -625,11 +710,42 @@ static void read_lines(void)
             }
             l.mod = m;
             l.line = n;
+            l.table = "overworld.txt";
             snprintf(l.png, sizeof l.png, "%s", png);
             put_line(&l);
         }
         fclose(f);
     }
+}
+
+void bw_ow_sprites_add(u32 mod, u32 line, const char *table, const char *png, u32 like, u16 *code)
+{
+    Line l;
+
+    memset(&l, 0, sizeof l);
+    l.like = like;
+    l.mod = mod;
+    l.line = line;
+    l.table = table;
+    l.given = code;
+    snprintf(l.png, sizeof l.png, "%s", png);
+    *code = 0;
+    put_line(&l);
+}
+
+/* A new code nobody uses, from the last one down; 0 when all are taken. */
+static u32 free_code(const u8 *table, u32 rows)
+{
+    u32 c, i;
+
+    for (c = BW_OW_MOD_CODE_LAST; c >= BW_OW_MOD_CODE_FIRST; c--) {
+        for (i = 0; i < g_nlines && g_lines[i].code != c; i++) {
+        }
+        if (i == g_nlines && row_of(table, rows, c) < 0) {
+            return c;
+        }
+    }
+    return 0;
 }
 
 /*
@@ -646,11 +762,11 @@ static void sync_caches(const u8 *table, u32 rows)
     u32 count = 0, m;
     unsigned synced = 0;
 
-    free(read_member("a/0/5/8", 0, &m, &count));
+    free(read_member(GAME_ARC_MMDL_KINDS, 0, &m, &count));
     for (m = 0; m < count; m++) {
         u32 size = 0, n, slots, i;
         int changed = 0;
-        u8 *c = read_member("a/0/5/8", m, &size, NULL);
+        u8 *c = read_member(GAME_ARC_MMDL_KINDS, m, &size, NULL);
 
         if (c == NULL || size < 2) {
             free(c);
@@ -669,12 +785,12 @@ static void sync_caches(const u8 *table, u32 rows)
             }
         }
         if (changed) {
-            (void)bw_vfs_mem_set("", "a/0/5/8", m, c, size);
+            (void)bw_vfs_mem_set("", GAME_ARC_MMDL_KINDS, m, c, size);
         }
         free(c);
     }
     if (synced > 0) {
-        bw_vfs_flush_path("a/0/5/8");
+        bw_vfs_flush_path(GAME_ARC_MMDL_KINDS);
         fprintf(stderr, "eidos: overworld: %u copies in the zones' sprite lists brought in line with the table\n",
                 synced);
     }
@@ -689,8 +805,8 @@ static void read_colours(int slots)
         char path[1200], text[512];
         if (!root || strlen(root) + 48 >= sizeof path) continue;
         if (!bw_mod_menu_feature_enabled(root, "betterShinies")) continue;
-        snprintf(path, sizeof path, "%s/eidos/tables/%s", root,
-                 slots ? "overworld-hgss-slots.txt" : "overworld-colours.txt");
+        if (bw_mod_table_path(path, sizeof path, root,
+                              slots ? "overworld-hgss-slots.txt" : "overworld-colours.txt") != 0) continue;
         FILE *file = fopen(path, "r");
         if (!file) continue;
         while (fgets(text, sizeof text, file)) {
@@ -794,23 +910,25 @@ void bw_ow_sprites_apply(void)
         follower_gap[i] = 0;
     }
     memset(g_mod_row, 0, sizeof g_mod_row);   /* (no mod codes until the table is read) */
-    (void)bw_vfs_mem_clear("", "a/0/4/8", BW_VFS_MEM_ALL);
-    (void)bw_vfs_mem_clear("", "a/0/4/9", BW_VFS_MEM_ALL);
-    (void)bw_vfs_mem_clear("", "a/0/5/8", BW_VFS_MEM_ALL);
-    bw_vfs_flush_path("a/0/4/8");
-    bw_vfs_flush_path("a/0/4/9");
-    bw_vfs_flush_path("a/0/5/8");
+    (void)bw_vfs_mem_clear("", GAME_ARC_MMDL_TABLE, BW_VFS_MEM_ALL);
+    (void)bw_vfs_mem_clear("", GAME_ARC_MMDL_PICTURES, BW_VFS_MEM_ALL);
+    (void)bw_vfs_mem_clear("", GAME_ARC_MMDL_KINDS, BW_VFS_MEM_ALL);
+    bw_vfs_flush_path(GAME_ARC_MMDL_TABLE);
+    bw_vfs_flush_path(GAME_ARC_MMDL_PICTURES);
+    bw_vfs_flush_path(GAME_ARC_MMDL_KINDS);
     read_portraits();
     read_lines();
+    /* followers.txt can append PNGs that need their own object codes. */
+    if (bw_follow_read) bw_follow_read();
     read_colours(0);
     read_colours(1);
-    table = read_member("a/0/4/8", 0, &tsize, NULL);
+    table = read_member(GAME_ARC_MMDL_TABLE, 0, &tsize, NULL);
     if (table == NULL || tsize < 4 + ROW) {
         free(table);
         return;
     }
     rows = (tsize - 4) / ROW;
-    free(read_member("a/0/4/9", 0, &i, &sprites));
+    free(read_member(GAME_ARC_MMDL_PICTURES, 0, &i, &sprites));
     grown = g_nlines > 0 ? (u8 *)malloc(tsize + (size_t)g_nlines * ROW) : NULL;
     if (grown != NULL) {
         memcpy(grown, table, tsize);
@@ -818,18 +936,22 @@ void bw_ow_sprites_apply(void)
     const Line *packed = NULL;
     FILE *pack = NULL;
     for (i = 0; grown != NULL && i < g_nlines; i++) {
-        const Line *l = &g_lines[i];
+        Line *l = &g_lines[i];
         const char *root = bw_mod_root_at(l->mod);
         u32 from = l->like != 0 ? l->like : l->code;
-        int own = row_of(table, rows, l->code), src = row_of(table, rows, from);
+        int own = l->given != NULL ? -1 : row_of(table, rows, l->code), src = row_of(table, rows, from);
         u32 size = 0, dest;
         u8 *tmpl, *sprite, *row;
         char where[1400], path[1200], why[200];
         BwPng png;
 
-        snprintf(where, sizeof where, "%s/eidos/tables/overworld.txt:%u", root != NULL ? root : "?",
-                 (unsigned)l->line);
-        if (own < 0 && (l->code < BW_OW_MOD_CODE_FIRST || l->code > BW_OW_MOD_CODE_LAST)) {
+        (void)bw_mod_table_path(path, sizeof path, root != NULL ? root : "?", l->table);
+        snprintf(where, sizeof where, "%s:%u", path, (unsigned)l->line);
+        if (l->given != NULL && src >= 0 && (l->code = free_code(table, rows)) == 0) {
+            fprintf(stderr, "eidos: %s: no object code is free; left out\n", where);
+            continue;
+        }
+        if (own < 0 && l->given == NULL && (l->code < BW_OW_MOD_CODE_FIRST || l->code > BW_OW_MOD_CODE_LAST)) {
             fprintf(stderr, "eidos: %s: 0x%X is neither a game code nor a new code 0x%X to 0x%X; left out\n", where,
                     (unsigned)l->code, BW_OW_MOD_CODE_FIRST, BW_OW_MOD_CODE_LAST);
             continue;
@@ -870,7 +992,7 @@ void bw_ow_sprites_apply(void)
                 continue;
             }
         } else {
-            snprintf(path, sizeof path, "%s/%s", root != NULL ? root : "", l->png);
+            if (bw_mod_own_path(path, sizeof path, root ? root : "", l->png) != 0) continue;
         }
         if (!l->hgss && bw_png_load(path, &png, why, sizeof why) != 0) {
             fprintf(stderr, "eidos: %s: %s: %s; left out\n", where, l->png, why);
@@ -892,7 +1014,7 @@ void bw_ow_sprites_apply(void)
             }
             wide[l->code - BW_OW_MOD_CODE_FIRST] = atlas;
         } else {
-            tmpl = read_member("a/0/4/9", member, &size, NULL);
+            tmpl = read_member(GAME_ARC_MMDL_PICTURES, member, &size, NULL);
             /* The pack reader already applied indexed colours. */
             const ColourMap unchanged = {0};
             const ColourMap *map = l->hgss ? &unchanged : &l->colours;
@@ -905,7 +1027,7 @@ void bw_ow_sprites_apply(void)
             }
             free(tmpl);
             member = sprites + files;
-            int failed = bw_vfs_mem_set("", "a/0/4/9", member, sprite, size);
+            int failed = bw_vfs_mem_set("", GAME_ARC_MMDL_PICTURES, member, sprite, size);
             free(sprite);
             if (failed) continue;
             files++;
@@ -928,6 +1050,9 @@ void bw_ow_sprites_apply(void)
         if (own < 0) {
             added++;
         }
+        if (l->given != NULL) {
+            *l->given = (u16)l->code;
+        }
     }
     if (pack) fclose(pack);
     map_mod_rows(made > 0 ? grown : table, rows + added);
@@ -936,9 +1061,9 @@ void bw_ow_sprites_apply(void)
         if (rd32(grown) == rows) {
             wr32(grown, rows + added);  /* (the table's first word is its row count) */
         }
-        (void)bw_vfs_mem_set("", "a/0/4/8", 0, grown, tsize + added * ROW);
-        bw_vfs_flush_path("a/0/4/8");
-        bw_vfs_flush_path("a/0/4/9");
+        (void)bw_vfs_mem_set("", GAME_ARC_MMDL_TABLE, 0, grown, tsize + added * ROW);
+        bw_vfs_flush_path(GAME_ARC_MMDL_TABLE);
+        bw_vfs_flush_path(GAME_ARC_MMDL_PICTURES);
         fprintf(stderr, "eidos: overworld: %u sprites from the mods, %u new codes\n", (unsigned)made,
                 (unsigned)added);
     }

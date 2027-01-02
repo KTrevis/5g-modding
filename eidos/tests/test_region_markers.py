@@ -22,11 +22,11 @@ static BwMapRegion region = {
 static BwMapRoamer pins[] = {{100,1},{100,2},{100,3},{888,4}};
 static int visible;
 const BwMapRoamer *bw_map_roamers(int *count) { *count = visible; return pins; }
-const UiImage *ui_mon_icon(u16 species, u8 form, int frame)
+const UiImage *ui_mon_icon(u16 species, u8 form, int gender, int frame)
 {
     static u8 color[4][32*32*4];
     static UiImage icons[4];
-    assert(species < 4 && !form && !frame);
+    assert(species < 4 && !form && !gender && !frame);
     color[species][4*(16*32+16)] = species;
     color[species][4*(16*32+16)+3] = 255;
     icons[species] = (UiImage){32,32,color[species]};
@@ -110,7 +110,7 @@ int main(void)
     const UiImage *clean = ui_region_map();
     for (int i = 0; i < 256*168*4; ++i) assert(!clean->rgba[i]);
     u8 canvas_pixels[192*126*4] = {0};
-    EidosUiCanvas canvas = {192,126,1,canvas_pixels,0};
+    EidosUiCanvas canvas = {192,126,1,canvas_pixels,0,1};
     EidosUiCtx ctx = {.canvas=&canvas, .clip={0,0,192,126}};
     drawn = 0;
     ui_region_roamers(&ctx, &region, ctx.clip, 4096, 0, 0);

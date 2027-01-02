@@ -120,7 +120,23 @@ typedef struct {
     Buf headers, matrix;        /* the zone headers (48 bytes a zone); the map grid */
     unsigned mode, w, h;        /* the grid's: mode 1 names a zone for each cell   */
     int fmat_on;                /* its maps are the field's own (bmap_set_field_matrix) */
+    int swaps;                  /* ... and its area swaps hold, in whatever zone it was noted */
 } Place;
+
+/* The area a zone shows: its header's, or the one the field put in its place (BmapFieldMatrix.swap). */
+static unsigned area_now(const Place *p, unsigned zone)
+{
+    const unsigned area = rd16(p->headers, zone * 48u + 2u);
+    unsigned i;
+
+    for (i = 0; p->swaps && i < g_bmap_fmat.nswap && i < 4u; i++) {
+        if ((g_bmap_fmat.swap[i].zone == 0xFFFFu || g_bmap_fmat.swap[i].zone == zone) 
+            && (g_bmap_fmat.swap[i].from == 0xFFFFu || g_bmap_fmat.swap[i].from == area)) {
+            return g_bmap_fmat.swap[i].to;
+        }
+    }
+    return area;
+}
 
 /* How far the cell (cx, cz) begins from the player along x and along z; 0 when it is out of reach. */
 static int cell_near(const Place *p, int cx, int cz, float *dx, float *dz)
@@ -159,7 +175,7 @@ static int add_cells(Ctx *c, const Place *p, const BmapWfbc *wfbc)
             const unsigned cz_zone = rd32(p->matrix, 8u + p->w * p->h * 4u + cell * 4u);
 
             if (cz_zone != 0xFFFFFFFFu && (size_t)cz_zone * 48u + 48u <= p->headers.n) {
-                carea = rd16(p->headers, cz_zone * 48u + 2u);
+                carea = area_now(p, cz_zone);
             }
         }
         ar = bmap_area_get(c, carea);
@@ -206,10 +222,12 @@ static int add_outside_cells(Ctx *c, const Place *p)
 static int (*const k_repairs[])(Ctx *c) = {
     bmap_close_coast,                /* the sea in empty cells; cliffs under a far coast's open edge */
     bmap_extend_sea,                 /* the sea's own sheet goes on to the horizon */
+    bmap_close_sea_bed,              /* the sea's bed stands up to the water where it ends under a shore */
     bmap_raise_sunk_ground,          /* ground a little under the height people walk at */
     bmap_lower_shore_lips,           /* a beach's foam strips lie on the sand, seen from both sides */
     bmap_back_cliff_feet,            /* the ragged foot of a rock wall has a ground behind it */
     bmap_side_open_ledges,           /* a low ledge gets the side the map left out */
+    bmap_rocks_to_water,             /* a rock in water stands in it, not over it */
     bmap_spread_water_pictures,      /* the picture under a pond reaches its banks */
 };
 
@@ -311,16 +329,30 @@ static int picture_colour(const BmapScene *s, const BmapDraw *d, double tc[3])
     return 1;
 }
 
+/* Dark halls, by their zones: the black round them is the hall itself, and what is lit in them ends in black.  Black has
+ * none. */
+static const unsigned k_dark_halls[] = { 0xFFFFFFFFu };
+
 /* A room or a cave has a black "sky": nothing is drawn beyond its walls.  In battle the camera sees over them, so the
  * space around takes the place's own colour instead (the mean colour of what is near the player, darkened), and the
- * far haze fades into it. */
-static void set_room_sky(BmapScene *s, float px, float pz)
+ * far haze fades into it.  Not where the zone's own fog is black (the sewers, Victory Road's caves): all that is far
+ * goes black there, and a lighter space beyond it stood in the picture as a flat slab with a hard edge; nor in a
+ * dark hall. */
+static void set_room_sky(BmapScene *s, unsigned zone, float px, float pz)
 {
     double sum[3] = { 0.0, 0.0, 0.0 }, wsum = 0.0;
     unsigned i, j;
 
     if (s->clear[0] >= 24u || s->clear[1] >= 24u || s->clear[2] >= 24u) {
         return;
+    }
+    if (s->fog_on && s->fog[0] < 24u && s->fog[1] < 24u && s->fog[2] < 24u) {
+        return;
+    }
+    for (i = 0; i < sizeof k_dark_halls / sizeof k_dark_halls[0]; i++) {
+        if (k_dark_halls[i] == zone) {
+            return;
+        }
     }
     for (i = 0; i < s->nd; i++) {
         const BmapDraw *d = &s->d[i];
@@ -387,12 +419,18 @@ void bmap_ctx_free(Ctx *c)
     free(c->v);
     free(c->tag);
     free(c->gt);
+    free(c->wet);
     free(c->walk);
     for (i = 0; i < c->nuva; i++) {
         free(c->uva[i].m);
     }
     free(c->uva);
     free((void *)c->uva_key);
+    for (i = 0; i < c->npat; i++) {
+        free(c->pat[i].tex);
+    }
+    free(c->pat);
+    free(c->pat_key);
     blob_free(&c->area_file);
     free(c);
 }
@@ -416,6 +454,17 @@ static void hand_over(Ctx *c, BmapScene *s)
     s->nuva = (unsigned)c->nuva;
     c->uva = NULL;
     c->nuva = 0;
+    s->pat = c->pat;
+    s->npat = (unsigned)c->npat;
+    s->wet = c->nwet > 0u ? (float (*)[2])malloc(c->nwet * sizeof *s->wet) : NULL;
+    s->wet_obj = c->nwet > 0u ? (unsigned *)malloc(c->nwet * sizeof *s->wet_obj) : NULL;
+    for (s->n_wet = 0; s->wet != NULL && s->wet_obj != NULL && s->n_wet < c->nwet; s->n_wet++) {
+        s->wet[s->n_wet][0] = c->wet[s->n_wet].at[0];
+        s->wet[s->n_wet][1] = c->wet[s->n_wet].at[2];
+        s->wet_obj[s->n_wet] = c->wet[s->n_wet].obj;
+    }
+    c->pat = NULL;
+    c->npat = 0;
 }
 
 int bmap_build(BmapScene *s, unsigned zone, float px, float pz, int season, int hour, int minute)
@@ -477,7 +526,8 @@ int bmap_build(BmapScene *s, unsigned zone, float px, float pz, int season, int 
     if ((size_t)(zone + 1u) * 48u > p.headers.n) {
         goto out;
     }
-    p.area = rd16(p.headers, zone * 48u + 2u);
+    p.swaps = fmat_given;
+    p.area = area_now(&p, zone);
     matrix_id = rd16(p.headers, zone * 48u + 4u);
     /* the field's own matrix when it is this zone's (bmap_set_field_matrix): the maps the game's map replacement put
      * in (the version's, a story flag's: the bedroom after the first battle); it may be another member altogether */
@@ -532,6 +582,7 @@ int bmap_build(BmapScene *s, unsigned zone, float px, float pz, int season, int 
         }
     }
     set_sky(c, &p, &w, s);
+    bmap_hour(&c->lights, s->hour);
 
     t0 = clock();
     rc = bmap_finish(c, s);
@@ -544,9 +595,11 @@ int bmap_build(BmapScene *s, unsigned zone, float px, float pz, int season, int 
     c->tag = NULL;
     take_clouds(s, cloud_tex);
     hand_over(c, s);
+    s->outdoors = player_area->indoor;       /* (the innerOuter byte, 1 for an outer area) */
     bmap_scene_wall_colours(zone, s);        /* (the scene's vertices are made: finish) */
     bmap_stadium_shell(s, zone);             /* (the scene has its pictures now) */
-    set_room_sky(s, px, pz);
+    bmap_arena_stands(s, zone);
+    set_room_sky(s, zone, px, pz);
     bmap_build_ground(c, s, px, pz);
 out:
     bmap_ctx_free(c);
@@ -616,10 +669,17 @@ void bmap_free(BmapScene *s)
         free(s->uva[i].m);
     }
     free(s->uva);
+    free(s->wet);
+    free(s->wet_obj);
+    for (i = 0; i < s->npat; i++) {
+        free(s->pat[i].tex);
+    }
+    free(s->pat);
     if (g != NULL) {
         free(g->tri);
         free(g->start);
         free(g->idx);
+        bmap_ground_shoal_free(g);
         free(g->walk);
         free(g->wy[0]);
         free(g->wy[1]);

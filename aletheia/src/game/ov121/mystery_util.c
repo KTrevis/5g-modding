@@ -1,7 +1,7 @@
 /*
  * file:     mystery_util.c
  * unit:     yes
- * function: MYSTERY_UTIL_CreateWindow, MYSTERY_UTIL_DeleteWindow, MYSTERY_UTIL_ClearWindow, MYSTERY_UTIL_ShowMessage, MYSTERY_UTIL_ShowString, MYSTERY_UTIL_SetColor, MYSTERY_UTIL_SetPosition, MYSTERY_UTIL_IsMessageDone, MYSTERY_UTIL_TransferWindowChars, MYSTERY_UTIL_ComputeTextPosition, MYSTERY_UTIL_AlignText, MYSTERY_UTIL_CreateMenuWindow, MYSTERY_UTIL_CreateMenuWindow2, MYSTERY_UTIL_DeleteMenuWindow, MYSTERY_UTIL_UpdateMenuWindow, MYSTERY_UTIL_SetMenuMessage, MYSTERY_UTIL_SetMenuMode, MYSTERY_UTIL_GetMenuState, MYSTERY_UTIL_DrawMenuWindow, MYSTERY_UTIL_ResetMenuWindow, MYSTERY_UTIL_CreateMenu, MYSTERY_UTIL_DeleteMenu, MYSTERY_UTIL_UpdateMenu, MYSTERY_UTIL_CreateWindowList, MYSTERY_UTIL_DeleteWindowList, MYSTERY_UTIL_ClearWindowList, MYSTERY_UTIL_IsWindowListDone, MYSTERY_UTIL_ClearListWindow, MYSTERY_UTIL_TransferWindowList, MYSTERY_UTIL_CreateBmpList, MYSTERY_UTIL_DeleteBmpList, MYSTERY_UTIL_DrawBmpList, MYSTERY_UTIL_CopyBmpList, MYSTERY_UTIL_CreateDetailWindow, MYSTERY_UTIL_DeleteDetailWindow, MYSTERY_UTIL_SetVoice, MYSTERY_UTIL_Update, MYSTERY_UTIL_SetListValue, MYSTERY_UTIL_CreateTask, MYSTERY_UTIL_DeleteTask, MYSTERY_UTIL_DispatchTask, MYSTERY_UTIL_IsTaskDone, MYSTERY_UTIL_SetTaskHandler, MYSTERY_UTIL_MarkTaskDone, MYSTERY_UTIL_SetTaskArg, MYSTERY_UTIL_GetTaskArg, MYSTERY_UTIL_CreateTaskEx, MYSTERY_UTIL_DeleteActorPair, MYSTERY_UTIL_UpdateActorPair, MYSTERY_UTIL_SetActorPairText, MYSTERY_UTIL_SetActorPairColor, MYSTERY_UTIL_SetVec, MYSTERY_UTIL_IsMenuFinished, MYSTERY_UTIL_BuildPaletteRow, MYSTERY_UTIL_BlendPalette, MYSTERY_UTIL_BlendPaletteRange
+ * function: MYSTERY_UTIL_CreateWindow, MYSTERY_UTIL_DeleteWindow, MYSTERY_UTIL_ClearWindow, MYSTERY_UTIL_ShowMessage, MYSTERY_UTIL_ShowString, MYSTERY_UTIL_SetColor, MYSTERY_UTIL_SetPosition, MYSTERY_UTIL_IsMessageDone, MYSTERY_UTIL_TransferWindowChars, MYSTERY_UTIL_ComputeTextPosition, MYSTERY_UTIL_AlignText, MYSTERY_UTIL_CreateMenuWindow, MYSTERY_UTIL_CreateMenuWindow2, MYSTERY_UTIL_DeleteMenuWindow, MYSTERY_UTIL_UpdateMenuWindow, MYSTERY_UTIL_SetMenuMessage, MYSTERY_UTIL_SetMenuMode, MYSTERY_UTIL_GetMenuState, MYSTERY_UTIL_DrawMenuWindow, MYSTERY_UTIL_ResetMenuWindow, MYSTERY_UTIL_CreateMenu, MYSTERY_UTIL_DeleteMenu, MYSTERY_UTIL_UpdateMenu, MYSTERY_UTIL_CreateWindowList, MYSTERY_UTIL_DeleteWindowList, MYSTERY_UTIL_ClearWindowList, MYSTERY_UTIL_IsWindowListDone, MYSTERY_UTIL_ClearListWindow, MYSTERY_UTIL_TransferWindowList, MYSTERY_UTIL_CreateBmpList, MYSTERY_UTIL_DeleteBmpList, MYSTERY_UTIL_DrawBmpList, MYSTERY_UTIL_CopyBmpList, MYSTERY_UTIL_CreateDetailWindow, MYSTERY_UTIL_DeleteDetailWindow, MYSTERY_UTIL_UpdateDetailInput, MYSTERY_UTIL_Update, MYSTERY_UTIL_SetListValue, MYSTERY_UTIL_CreateTask, MYSTERY_UTIL_DeleteTask, MYSTERY_UTIL_DispatchTask, MYSTERY_UTIL_IsTaskDone, MYSTERY_UTIL_SetTaskHandler, MYSTERY_UTIL_MarkTaskDone, MYSTERY_UTIL_SetTaskArg, MYSTERY_UTIL_GetTaskArg, MYSTERY_UTIL_CreateTaskEx, MYSTERY_UTIL_DeleteActorPair, MYSTERY_UTIL_UpdateActorPair, MYSTERY_UTIL_SetActorPairText, MYSTERY_UTIL_SetActorPairColor, MYSTERY_UTIL_SetVec, MYSTERY_UTIL_IsMenuFinished, MYSTERY_UTIL_BuildPaletteRow, MYSTERY_UTIL_BlendPalette, MYSTERY_UTIL_BlendPaletteRange
  * address:  0x021D99A4
  * region:   ov121
  * compiler: dsi/1.1p1
@@ -42,7 +42,7 @@
  *   d_021DF78C 0x021DF78C data a4
  *   BMP_MENULIST_Delete 0x0202020C thumb
  *   BMP_MENUWORK_Delete 0x0201F868 thumb
- *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_MENUWORK_ClearWindowBorder 0x0201F7A8 thumb
  *   BMP_GetTileBytes 0x02043994 arm
  *   BMP_Create 0x02043678 arm
  *   BMP_Delete 0x020437AC arm
@@ -84,7 +84,7 @@
  *   MYSTERY_UTIL_CopyBmpList 0x021DA4A8 thumb ov121
  *   MYSTERY_UTIL_TransferWindowList 0x021DA318 thumb ov121
  *   PRINTSYS_MeasureWidestLine  0x0201D304  thumb  arm9
- *   PRINTSYS_CountLines  0x0201D42C  thumb  arm9
+ *   PRINTSYS_MeasureTextHeight  0x0201D42C  thumb  arm9
  *   BMP_MENULIST_ResetCursorTile  0x02020CF8  thumb  arm9
  *   GFL_USE_GetMainTaskList  0x020056BC  thumb  arm9
  *   BMP_MENULIST_GetAttr  0x02020350  thumb  arm9
@@ -228,7 +228,7 @@ typedef struct MysteryUtilActorPairDef {
  * Detail selector: a window list plus a CLACT cursor actor, a selected index and
  * count, and four current/target palette fade pairs. Created by
  * MYSTERY_UTIL_CreateDetailWindow from a MysteryUtilDetailDef and stepped by
- * MYSTERY_UTIL_SetVoice. The phase advances by 0x400 per step.
+ * MYSTERY_UTIL_UpdateDetailInput. The phase advances by 0x400 per step.
  */
 typedef struct MysteryUtilDetailWindow {
     void *windowList;           /* 0x00 MYSTERY_UTIL_CreateWindowList table */
@@ -496,7 +496,7 @@ struct MysteryUtilDetailWindow *MYSTERY_UTIL_CreateDetailWindow(const struct Mys
 
 void MYSTERY_UTIL_DeleteDetailWindow(MysteryUtilDetailWindow *p);
 
-int MYSTERY_UTIL_SetVoice(MysteryUtilDetailWindow *p);
+int MYSTERY_UTIL_UpdateDetailInput(MysteryUtilDetailWindow *p);
 
 int MYSTERY_UTIL_Update(MysteryUtilDetailWindow *p);
 
@@ -680,13 +680,13 @@ void MYSTERY_UTIL_AlignText(u32 mode, const MysteryUtilTextPos *in, const void *
         x = (u32)BMP_GetWidth((struct Bmp *)bitmap) / 2;
         y = (u32)BMP_GetHeight((struct Bmp *)bitmap) / 2;
         x -= PRINTSYS_MeasureWidestLine(obj, a, 0) / 2;
-        y -= PRINTSYS_CountLines(obj, a) / 2;
+        y -= PRINTSYS_MeasureTextHeight(obj, a) / 2;
         out->x = x + in->x;
         out->y = y + in->y;
         return;
     case 2:
         y = (u32)BMP_GetHeight((struct Bmp *)bitmap) / 2;
-        y -= PRINTSYS_CountLines(obj, a) / 2;
+        y -= PRINTSYS_MeasureTextHeight(obj, a) / 2;
         out->x = in->x;
         out->y = y + in->y;
         return;
@@ -781,7 +781,7 @@ void MYSTERY_UTIL_DeleteMenuWindow(u8 *p)
     }
     if (((MysteryUtilMenuWindow *)p)->keyCursor) APP_KEYCURSOR_Delete((struct KeyCursor *)(((MysteryUtilMenuWindow *)p)->keyCursor));
     TCBL_Destroy(((MysteryUtilMenuWindow *)p)->tcbl);
-    BMP_MENUWORK_DrawWindowBorder(((MysteryUtilMenuWindow *)p)->bmpWin, 0);
+    BMP_MENUWORK_ClearWindowBorder(((MysteryUtilMenuWindow *)p)->bmpWin, 0);
     BMP_WIN_Delete(((MysteryUtilMenuWindow *)p)->bmpWin);
     STRBUF_Delete(((MysteryUtilMenuWindow *)p)->textBuf);
     GFL_HEAP_Free(p);
@@ -917,7 +917,7 @@ void *MYSTERY_UTIL_CreateMenu(const MysteryUtilMenuDef *p,u16 heap)
     return out;
 }
 
-void MYSTERY_UTIL_DeleteMenu(u8 *p) { BMP_MENULIST_Delete(((MysteryUtilMenu *)p)->menuList,0,0); BMP_MENUWORK_Delete(((MysteryUtilMenu *)p)->menuWork); BMP_MENUWORK_DrawWindowBorder(((MysteryUtilMenu *)p)->bmpWin,0); BMP_WIN_ClearScreen(((MysteryUtilMenu *)p)->bmpWin); BMP_WIN_Delete(((MysteryUtilMenu *)p)->bmpWin); GFL_HEAP_Free(p); }
+void MYSTERY_UTIL_DeleteMenu(u8 *p) { BMP_MENULIST_Delete(((MysteryUtilMenu *)p)->menuList,0,0); BMP_MENUWORK_Delete(((MysteryUtilMenu *)p)->menuWork); BMP_MENUWORK_ClearWindowBorder(((MysteryUtilMenu *)p)->bmpWin,0); BMP_WIN_ClearScreen(((MysteryUtilMenu *)p)->bmpWin); BMP_WIN_Delete(((MysteryUtilMenu *)p)->bmpWin); GFL_HEAP_Free(p); }
 
 /*
  * extent: two bytes of zero alignment padding follow the return.
@@ -1084,7 +1084,7 @@ void MYSTERY_UTIL_DeleteDetailWindow(MysteryUtilDetailWindow *p) { if(((struct M
  * arithmetic: direct division helper uses quotient r0/remainder r1 as a scalar u64;
  *             the caller admits count zero, so ordinary C remainder is not used.
  */
-int MYSTERY_UTIL_SetVoice(MysteryUtilDetailWindow *p)
+int MYSTERY_UTIL_UpdateDetailInput(MysteryUtilDetailWindow *p)
 {
     u32 keys=KEY_GetTrg();
     u32 repeat=KEY_GetRepeat();
@@ -1235,13 +1235,13 @@ void MYSTERY_UTIL_BuildPaletteRow(MysteryUtilActorPair *p,struct GfFont *a,int *
         x=BMP_GetWidth((struct Bmp *)((MysteryUtilActorPair *)p)->bmp)/2;
         y=BMP_GetHeight((struct Bmp *)((MysteryUtilActorPair *)p)->bmp)/2;
         x-=PRINTSYS_MeasureWidestLine(((MysteryUtilActorPair *)p)->textBuf,a,0)/2;
-        y-=PRINTSYS_CountLines(((MysteryUtilActorPair *)p)->textBuf,a)/2;
+        y-=PRINTSYS_MeasureTextHeight(((MysteryUtilActorPair *)p)->textBuf,a)/2;
         out[0]=x+((MysteryUtilActorPair *)p)->posX;
         out[1]=y+((MysteryUtilActorPair *)p)->posY;
         break;
     case 2:
         x=BMP_GetHeight((struct Bmp *)((MysteryUtilActorPair *)p)->bmp)/2;
-        x-=PRINTSYS_CountLines(((MysteryUtilActorPair *)p)->textBuf,a)/2;
+        x-=PRINTSYS_MeasureTextHeight(((MysteryUtilActorPair *)p)->textBuf,a)/2;
         out[0]=((MysteryUtilActorPair *)p)->posX;
         out[1]=x+((MysteryUtilActorPair *)p)->posY;
         break;

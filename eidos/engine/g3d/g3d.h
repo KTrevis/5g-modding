@@ -319,7 +319,30 @@ typedef struct G3dPoly {
     u32 pltt_base;
     fx32 lens[2];   /* the projection's x and y scales, without the view scale; 0, 0: not a game's polygon */
     u32 sign;       /* G3dGx.sign at the time */
+    u32 tag;        /* what the game was drawing (G3D_TAG_*), 0: not said */
 } G3dPoly;
+
+/* G3dPoly.tag: the field's draw the polygon is from (sdk/field_sun.c).  It
+ * changes nothing in how the polygon is drawn by the rasteriser. */
+#define G3D_TAG_MAP     1u      /* the map's blocks and its buildings      */
+#define G3D_TAG_OBJECT  2u      /* the field's placed 3D objects           */
+#define G3D_TAG_BOARD   3u      /* the people and Pokemon, one quad each   */
+#define G3D_TAG_GROUND  4u      /* the boards laid on the ground           */
+#define G3D_TAG_EFFECT  5u      /* the field's effects                     */
+#define G3D_TAG_BALL    6u      /* a battle's thrown ball                  */
+#define G3D_TAG_KIND    0xFu
+#define G3D_TAG_PAINTED 0x10u   /* the model's artist named the material or
+                                 * its texture a shadow                    */
+#define G3D_TAG_ROOTED  0x20u   /* a tree's root in its painted shadow: the
+                                 * see-through part is the shadow          */
+#define G3D_TAG_ALOFT   0x40u   /* leaves adrift high in the air: they cast
+                                 * nothing                                 */
+#define G3D_TAG_TUFT    0x80u   /* the lower sheet of the tall grass, which
+                                 * hangs over the ground it stands on      */
+#define G3D_TAG_LEAVES  0x80000000u /* MAP, OBJECT: a tree's level leaves:
+                                 * they cast, and are not shaded          */
+#define G3D_TAG_NTH     8       /* BOARD: from this bit on, which quad of the
+                                 * boards' draw it is, from 1              */
 
 typedef struct G3dGeom {
     G3dVertex *verts; u32 n_verts, cap_verts;
@@ -352,6 +375,7 @@ typedef struct G3dGx {
     u32  poly_attr;           /* the value in force */
     u32  poly_attr_pending;   /* POLYGON_ATTR takes effect at BEGIN_VTXS */
     u32  teximage, pltt_base;
+    u32  tag;                 /* G3dPoly.tag for the polygons to come */
 
     u32  sign;                /* g3d_hw_signs: what is drawn now is shown to the player over the map */
 

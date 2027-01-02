@@ -74,6 +74,7 @@
 #define _POSIX_C_SOURCE 200809L
 #endif
 
+#include "discord_ipc.h"
 #include "mod_frame.h"
 #include "mod_handoff.h"
 #include "mod_hooks.h"
@@ -90,6 +91,7 @@
 #include "mod_catalog.h"
 #include "mod_menu.h"
 #include "avatar.h"
+#include "follow.h"
 #include "ow_sprites.h"
 #include "mod_net.h"
 #include "save.h"
@@ -177,8 +179,10 @@ typedef struct BootRun {
     int ff_skip;       /* fast forward: this frame is neither drawn nor shown */
     int lag_skip;      /* badly behind: this frame is neither drawn nor shown */
     int remake;        /* a DS screen marked stale is made again when something asks (boot_screen_make) */
+    int refresh;       /* this tick's pictures are made between it and the next (refresh.c) */
     int must_show;     /* a test takes this frame's picture: it is shown, however late */
     u32 ff_since;      /* fast forward: frames since one was shown        */
+    u32 ff_alt;        /* fast forward: odd-stride toggle for even speeds */
     u64 audio_rem;     /* the output-frame remainder, in clock units     */
     u8 *top;
     u8 *bottom;
@@ -343,6 +347,16 @@ extern char g_boot_input_script[262144];
 /* run.c */
 void *boot_resolve_code(unsigned int ds_addr, const char **name);
 extern BootRun g_boot_run;
+
+/* frame.c and render.c, for refresh.c: the picture's own part of a frame */
+void boot_render_screens(BootRun *run);
+void boot_present(BootRun *run);
+void boot_shots(BootRun *run);
+void boot_script_shots(BootRun *run);
+int  boot_refresh_step(BootRun *run);
+void boot_refresh_take(const BootRun *run);
+void boot_refresh_plan(BootRun *run);
+void boot_refresh_wait(BootRun *run);
 extern BootRunNext g_boot_run_next;
 extern int g_boot_restart_pending;
 void boot_restart(u32 flags);
@@ -365,6 +379,8 @@ int boot_write_screens_png(const char *path, const u8 *top, const u8 *bottom);
 void boot_capture_step(BootRun *run);
 void boot_screenshot(BootRun *run, u64 n);
 void boot_scripted_step(BootRun *run);
+void boot_net_test_step(BootRun *run);
+int boot_net_test_held(void);       /* scripted_net.c */
 void boot_report_context(void);
 void boot_finish(int status, const char *why);
 void boot_vblank(void *user);
@@ -407,15 +423,22 @@ const char *boot_switch(BootSwitch *s, const char *name);
 void boot_flash_watch(BootRun *run, u64 frame);
 void boot_slow_log(const char *what, unsigned long long *t);
 
+/* speed.c */
+void boot_speed_step(BootRun *run);
+
 /* audio.c */
 void boot_audio_silent(u32 n, int speed);
 void boot_window_open(BootRun *run);
 void boot_audio_push(BootRun *run);
 void boot_audio_fast(BootRun *run);
+int  boot_audio_is_sped_up(void);
+void boot_audio_sync_step(void);
 
 /* hold.c */
 void boot_mp_hold(BootRun *run);
 void boot_mp_wait_saves(BootRun *run);
+/* discord.c: the player's status in Discord, once a frame */
+void boot_discord_frame(void);
 
 /* profile.c */
 extern int g_boot_profile_given;
@@ -432,10 +455,21 @@ extern int g_boot_profile_game;
 void boot_share_reference(const char *name);
 void boot_profile_use(int game);
 void boot_crash_folder(int settled);
+int boot_user_dir(char *out, size_t n);        /* user_dir.c */
 void boot_profile_first(int argc, char **argv);
+/* pairs.c */
+int boot_given_game(int *menu);
+int boot_hand_over(int game, int menu);
+int eidos_boot_came_over(void);
+int boot_menu_coming(void);
+void boot_menu_dark(void);
+int boot_game_of_start(int argc, char **argv, int follow_last);
+/* eidos_boot_game_state's answers (the title's engine/ui/title/title.h has the same) */
+enum { BOOT_GAME_NONE, BOOT_GAME_THERE, BOOT_GAME_MISSING, BOOT_GAME_NOW };
 void boot_game_note(int game);
 void boot_game_switch_now(void);
 void boot_game_add_step(void);
+void boot_game_test_step(u64 frame);
 
 /* test_saves.c */
 void boot_preview_setup(void);
@@ -447,7 +481,6 @@ void boot_test_saves_setup(void);
 /* launcher.c */
 int boot_launcher_arg(int argc, char **argv, int *i, int apply);
 
-/* vita.c */
-char **boot_vita_args(int *argc);
+#include "vita_start.h"
 
 #endif /* EIDOS_ENGINE_BOOT_H */

@@ -68,7 +68,7 @@
  *   STRBUF_Create 0x020457B0 arm
  *   GFL_HEAP_Alloc 0x02030734 arm
  *   str_02203B54 0x02203B54 data a1
- *   WORLDTRADE_ADAPTER_CreateMonFromBox  0x022025E4  thumb
+ *   WORLDTRADE_ADAPTER_SetSlotMonNickname  0x022025E4  thumb
  *   tbl_02202E24  0x02202E24  data  a1
  *   tbl_02202DA4  0x02202DA4  data  a1
  *   d_02203B68 0x02203B68 data a4
@@ -98,7 +98,7 @@
  *   POKE_TOOL_GetPartyValue  0x02017E1C  thumb
  *   WIPE_SYS_Start 0x0202208C thumb
  *   BMP_WIN_Create 0x020450F0 arm
- *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_MENUWORK_ClearWindowBorder 0x0201F7A8 thumb
  *   POKE_TOOL_ChangeBoxForm  0x020179B8  thumb  arm9
  *   POKE_TOOL_CalcBoxLevel  0x02018438  thumb  arm9
  *   BMP_MENUWORK_Create  0x0201F81C  thumb  arm9
@@ -545,7 +545,7 @@ void WORLDTRADE_BOX_SetupBgPlanes(void)
 }
 
 /*
- * Poke the channel-selection helper with 2, 1, 0, 3 in turn.
+ * Free the buffers of BG layers 2, 1, 0 and 3.
  */
 void WORLDTRADE_BOX_ExitBgPlanes(void)
 {
@@ -762,7 +762,7 @@ void WORLDTRADE_BOX_SelectMonForOffer(WorldtradeWork *p)
     case 1:
         GFL_USE_PlaySeDefaultVolume(0x54C);
         if (WORLDTRADE_BOX_CanRemoveMon(p->ctx->party, p->ctx->save, p->box, p->slot) != 0) {
-            WORLDTRADE_ADAPTER_CreateMonFromBox(p->words, 0, WORLDTRADE_BOX_GetPartyMon(p->ctx->party, p->ctx->save, p->box, p->slot));
+            WORLDTRADE_ADAPTER_SetSlotMonNickname(p->words, 0, WORLDTRADE_BOX_GetPartyMon(p->ctx->party, p->ctx->save, p->box, p->slot));
             WORLDTRADE_BOX_PrintMessage(p, 0x16, 1, 0, 0xF0F, 0);
             WORLDTRADE_SetNextState(p, 3, 7);
         } else {
@@ -796,7 +796,7 @@ void WORLDTRADE_BOX_SelectMonForRequest(WorldtradeWork *p)
         mon = WORLDTRADE_BOX_GetPartyMon(p->ctx->party, p->ctx->save, p->box, p->slot);
         if (WORLDTRADE_BOX_MonMatchesRequest(mon, (WantTag *)(p->arr_entry1[p->cur].key)) != 0) {
             if (WORLDTRADE_BOX_CanRemoveMon(p->ctx->party, p->ctx->save, p->box, p->slot) != 0) {
-                WORLDTRADE_ADAPTER_CreateMonFromBox(p->words, 0, mon);
+                WORLDTRADE_ADAPTER_SetSlotMonNickname(p->words, 0, mon);
                 WORLDTRADE_BOX_PrintMessage(p, 0x12, 1, 0, 0xF0F, 0);
                 WORLDTRADE_SetNextState(p, 3, 9);
                 GFL_USE_PlaySeDefaultVolume(0x54C);
@@ -1002,7 +1002,7 @@ int WORLDTRADE_BOX_StateOfferMenuInput(WorldtradeWork *p)
     case 1:
         WORLDTRADE_CloseTaskMenuList(p);
         BMP_MENUWORK_Delete(p->de8);
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         p->state = 2;
         WORLDTRADE_SetStateAndReturn(p, 8, 5);
         break;
@@ -1036,7 +1036,7 @@ int WORLDTRADE_BOX_StateOfferMenuInput(WorldtradeWork *p)
     case (u32)-2:
         WORLDTRADE_CloseTaskMenuList(p);
         BMP_MENUWORK_Delete(p->de8);
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         p->state = 0;
         break;
     }
@@ -1071,7 +1071,7 @@ int WORLDTRADE_BOX_StateRequestMenuInput(WorldtradeWork *p)
     case 2:
         WORLDTRADE_CloseTaskMenuList(p);
         BMP_MENUWORK_Delete(p->de8);
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         mon = WORLDTRADE_BOX_GetPartyMon(p->ctx->party, p->ctx->save, p->box, p->slot);
         if (WORLDTRADE_BOX_GetBoxCount(mon) != 0) {
             WORLDTRADE_BOX_PrintMessage(p, 0x2B, 1, 0, 0xF0F, 1);
@@ -1100,7 +1100,7 @@ int WORLDTRADE_BOX_StateRequestMenuInput(WorldtradeWork *p)
     case (u32)-2:
         WORLDTRADE_CloseTaskMenuList(p);
         BMP_MENUWORK_Delete(p->de8);
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         p->state = 0;
         break;
     }
@@ -1165,7 +1165,7 @@ int WORLDTRADE_BOX_StateOpenDepositConfirm(WorldtradeWork *p)
 }
 
 /*
- * Two-way mode dispatch: mode 1 clears and runs the sub-step, mode 2 clears, releases the +0xdd0 word and latches state 1.
+ * Yes/no answer: yes (1) closes the menu and tries the deposit; no (2) closes the menu, hides the +0xdd0 window's border and goes to state 1.
  */
 int WORLDTRADE_BOX_StateDepositConfirmInput(WorldtradeWork *p)
 {
@@ -1176,7 +1176,7 @@ int WORLDTRADE_BOX_StateDepositConfirmInput(WorldtradeWork *p)
         WORLDTRADE_BOX_TryConfirmDeposit((WorldtradeWork *)((WorldtradeWork *)p));
     } else if (k == 2) {
         WORLDTRADE_CloseTaskMenu(p);
-        BMP_MENUWORK_DrawWindowBorder(*(void **)&p->dd0, 0);
+        BMP_MENUWORK_ClearWindowBorder(*(void **)&p->dd0, 0);
         p->state = 1;
     }
     return 2;
@@ -1226,14 +1226,14 @@ int WORLDTRADE_BOX_StateSelectConfirmInput(WorldtradeWork *p)
         WORLDTRADE_SetStateAndReturn(p, 6, 0);
     } else if (result == 2) {
         WORLDTRADE_CloseTaskMenu(p);
-        BMP_MENUWORK_DrawWindowBorder(p->dd0, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->dd0, 0);
         p->state_un = 1;
     }
     return 2;
 }
 
 /*
- * While the +0xbfc buffer is free, feed the mode word at +0x20 to the dispatch.
+ * Wait for the cursor's animation to end, then finish by `kind` (WORLDTRADE_BOX_FinishByKind).
  */
 int WORLDTRADE_BOX_StateWaitCursorAnim(WorldtradeWork *p)
 {
@@ -1244,7 +1244,7 @@ int WORLDTRADE_BOX_StateWaitCursorAnim(WorldtradeWork *p)
 }
 
 /*
- * When the sub-object at +0xfa0 is idle, re-arm the state word from +0x2c.
+ * Once the message has printed (the print stream at +0xfa0 is idle), go to returnState (+0x2c).
  */
 int WORLDTRADE_BOX_StateWaitMessage(WorldtradeWork *p)
 {
@@ -1255,13 +1255,13 @@ int WORLDTRADE_BOX_StateWaitMessage(WorldtradeWork *p)
 }
 
 /*
- * When the build query answers 0 and either probe is set, release the +0xdd0 word and roll the state.
+ * Once the message has printed and a key or the touch screen is pressed, hide the +0xdd0 window's border and go to returnState.
  */
 int WORLDTRADE_BOX_StateWaitMessageOrKey(WorldtradeWork *p)
 {
     if (WORLDTRADE_ADAPTER_IsStreamBusy(&p->printCtx) == 0) {
         if (KEY_GetTrg() != 0 || TOUCHPANEL_GetTrg() != 0) {
-            BMP_MENUWORK_DrawWindowBorder(*(void **)&p->dd0, 0);
+            BMP_MENUWORK_ClearWindowBorder(*(void **)&p->dd0, 0);
             p->state = p->returnState;
         }
     }
@@ -1269,8 +1269,9 @@ int WORLDTRADE_BOX_StateWaitMessageOrKey(WorldtradeWork *p)
 }
 
 /*
- * Window teardown: the handle is the 0xd40 or 0xdd0 window selected by the
- * sixth argument, and that one handle is used by every call in the body.
+ * Print message `msgId` (tags filled from the word set) in the 0xd40 or 0xdd0
+ * window selected by the sixth argument; that one handle is used by every
+ * call in the body.
  */
 void WORLDTRADE_BOX_PrintMessage(WorldtradeWork *p, u32 msgId, u32 unused1, u32 unused2, u32 unused3, u32 sel)
 {
@@ -1516,7 +1517,7 @@ u32 WORLDTRADE_BOX_GetBoxCount(void *sav)
 }
 
 /*
- * Restart the channel: stamp, force ports 5 and 0x6f to zero, hand the stamp over.
+ * Reads the species (field 5) and field 0x6f between decode and encode, does not use them, and returns 0.
  */
 int WORLDTRADE_BOX_CheckMonRestrictionA(struct BoxPokemon *handle)
 {
@@ -1529,7 +1530,7 @@ int WORLDTRADE_BOX_CheckMonRestrictionA(struct BoxPokemon *handle)
 }
 
 /*
- * Restart the channel: take a stamp, force port 6 to zero and hand the handle over.
+ * Reads the held item (field 6) between decode and encode, does not use it, and returns 0.
  */
 int WORLDTRADE_BOX_CheckMonRestrictionB(struct BoxPokemon *handle)
 {

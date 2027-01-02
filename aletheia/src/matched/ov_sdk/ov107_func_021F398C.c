@@ -9,9 +9,14 @@
  * isa:      arm
  * status:   EXACT
  *
- * SDK: TwlSDK/libmb.TWL.HYB.a(mb_fileinfo.o).  Rebuilt from the SDK source
- * (mb_fileinfo.c) plus the Rom object's DWARF (decl_line 871) and the ROM
- * disassembly.
+ * sdk:      MBi_MakeBlockInfoTable
+ *
+ * Fills the block table of a download file: the byte offset where each of
+ * the three segments starts, the first block number of each segment and the
+ * total block count. Returns 0 when there is no file header or when a
+ * segment cannot be loaded. Decompiled from the ROM listing; a pointer local
+ * for the block-number array and the segment size read in place (not kept in
+ * a local) give the original register and load order.
  *
  * symbols:
  *   mbc          0x021F6FA0  data  a4
@@ -58,43 +63,29 @@ extern BOOL IsAbleToLoad(u8 segment_no, u32 address, u32 size);
 
 BOOL MBi_MakeBlockInfoTable(MB_BlockInfoTable *table, MbDownloadFileInfoHeader *mdfi)
 {
-    u16 *seg_headB = table->seg_head_blockno;
-    u32 *seg_src = table->seg_src_offset;
+    u16 *head = table->seg_head_blockno;
     u8 i;
-    u32 src_ofs = 0;
+    u32 offset = 0;
 
-    if (!mdfi)
+    if (mdfi == 0)
         return 0;
 
-    for (i = 0; i < MB_DL_SEGMENT_NUM; ++i)
-    {
-        MbSegmentInfo *si = MBi_GetSegmentInfo(mdfi, i);
-        seg_src[i] = src_ofs;
-        src_ofs += si->size;
+    for (i = 0; i < MB_DL_SEGMENT_NUM; i++) {
+        table->seg_src_offset[i] = offset;
+        offset += MBi_GetSegmentInfo(mdfi, i)->size;
     }
 
-    seg_headB[0] = 0;
+    head[0] = 0;
+    for (i = 0; i < MB_DL_SEGMENT_NUM; i++) {
+        MbSegmentInfo *seg = MBi_GetSegmentInfo(mdfi, i);
+        u16 next = head[i] + (u16)((seg->size + MBC_BLOCK_SIZE_MAX - 1) / MBC_BLOCK_SIZE_MAX);
 
-    for (i = 0; i < MB_DL_SEGMENT_NUM; ++i)
-    {
-        MbSegmentInfo *si = MBi_GetSegmentInfo(mdfi, i);
-        u16 next_block_head =
-            (u16)(seg_headB[i] + (u16)((si->size + MBC_BLOCK_SIZE_MAX - 1) / MBC_BLOCK_SIZE_MAX));
-
-        if (!IsAbleToLoad(i, si->load_addr, si->size))
-        {
+        if (!IsAbleToLoad(i, seg->load_addr, seg->size))
             return 0;
-        }
-
         if (i < MB_DL_SEGMENT_NUM - 1)
-        {
-            seg_headB[i + 1] = next_block_head;
-        }
+            head[i + 1] = next;
         else
-        {
-            table->block_num = next_block_head;
-        }
+            table->block_num = next;
     }
-
     return 1;
 }

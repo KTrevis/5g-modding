@@ -75,6 +75,8 @@ int sw2_poll(Sw2Event *out);
 
 /* Gamepads */
 int sw2_pad_gamecube(int32_t id);
+int sw2_pads(int32_t *id, int max);
+void sw2_flush(void);
 int sw2_pad_is_gamepad(int32_t id);
 void *sw2_pad_open(int32_t id);
 void sw2_pad_close(void *pad);
@@ -105,5 +107,8 @@ void sw2_unlock(void *m);
 void *sw2_cond(void);
 void sw2_cond_wait(void *c, void *m);
 void sw2_cond_broadcast(void *c);
+void sw2_mutex_free(void *m);
+void sw2_cond_free(void *c);
+void sw2_thread_wait(void *t, int *status);
 
 #endif

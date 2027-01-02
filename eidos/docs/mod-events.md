@@ -78,8 +78,8 @@ fire it yet (`docs/mod-code-wasm.md`).
 | Event | Game function | Region | Refuse | Modify |
 |---|---|---|---|---|
 | `encounter.wild` | the return of `FIELD_ENCOUNT_CreateZoneWildMons` 0x021A954C; roamers the return of `FIELD_ENCOUNT_PickRoamer` 0x021A957C when it picks one (every wild check asks it first) | ov021 | no battle; the player keeps walking; the payload names the area, the method (grass, surf, fishing, shaking grass) and the slot | species, level, shiny; the second Pokemon of a double; a reroll |
-| `encounter.static` | `EVENT_BATTLE_CreateScriptedBattle` 0x0216E7C8 when a script starts the battle (`FIELD_ENCOUNT_StartScriptedWild`, the one caller that passes 1 as the fourth argument); the walking, fishing and Entree Forest wild battles go through the same function and fire `encounter.wild` only | ov010 | - | species, level |
-| `encounter.trainer` | `FIELD_ENCOUNT_SetupTrainerBattle` 0x021AA5CC | ov021 | - | - |
+| `encounter.static` | `EVENT_BATTLE_CreateScriptedBattle` 0x0216E7C8 when a script starts the battle (`FIELD_ENCOUNT_StartScriptedWild`, the one caller that passes 1 as the fourth argument); the walking, fishing and Entree Forest wild battles go through the same function and fire `encounter.wild` only | ov010 | - | species, level, the battle's song |
+| `encounter.trainer` | `FIELD_ENCOUNT_SetupTrainerBattle` 0x021AA5CC | ov021 | - | the battle's song |
 
 `FIELD_ENCOUNT_CreateZoneWildMons` fills the wild Pokemon after the encounter
 roll has passed. A refused result is a count of 0, which
@@ -133,6 +133,12 @@ Notes from the callers:
 - **The PC** applies every drop in `BOX2_MAIN_UpdateBoxSlots`, after the icon
   animation. An exchange between a box and the party fires both
   `box.deposit` and `box.withdraw`; refusing either refuses the exchange.
+  `box` is the box the Pokemon is in or goes to, which need not be the open
+  one. A move between two boxes or two party places fires neither.
+- **A catch** fires `mon.receive` once, after the Pokemon is in the party or
+  the box.
+- **`mon_to_box_n`** opens the boxes up to the one it is given (a new save
+  has 8 of 24 open).
 - **`mon.helditem`** is not refusable: each of the five callers prints its
   "was given" text after the call. A mod that forbids held items takes the item
   back with a state call.
@@ -178,7 +184,9 @@ Notes from the callers:
   mod refuses only the side it means.
 - **`catch.attempt`** uses the trainer-battle path of the same function:
   `BTL_SERVER_FLOW_TryThrowBall` returns 0 and pushes the block command
-  (0x47), and its caller only takes the ball from the bag on 1. A mod that
+  (0x47), and its caller only takes the ball from the bag on 1. In a wild
+  battle the ball is knocked away without the trainer battle's two lines
+  (`stubs/ov/patch_ov093_btl_client_ball.c`): the mod's message says why. A mod that
   wants the ball and the turn kept refuses `battle.item` for balls instead.
 - **`battle.switch`** fires for every send-out, including after a faint and
   forced switches; it cannot be refused there, because the server has already
@@ -202,6 +210,10 @@ Notes from the callers:
 
 Notes from the callers:
 
+- **`item.add`** fires for returned items as well. The game takes an item
+  chosen in battle out of the bag at once and puts it back before the turn
+  uses it (source `BW_ITEM_FROM_BATTLE`): a ball thrown fires one. Leave the
+  count of `BW_ITEM_FROM_BATTLE` and `BW_ITEM_FROM_RETURN` alone.
 - **`item.add`** is not refusable: its sixteen callers include the shop, which
   has taken the money before it adds the item. A count of 0 leaves the item
   out while the game's text says it was received.
@@ -309,12 +321,14 @@ game: each is a lookup or the answer to this game's own call.
   answer; a mod that sets it makes the prompt show as if the move were
   learned, and the member in `slot` is the one in the cut-in. It never
   fires for an egg, and nothing is cached: the game asks again each time.
-  `BW_MOVE_SITE_PARTY_MENU` (2) checks each learned field command while
-  building the party menu and again on selection. A mod can hide a learned
-  command by setting `known` to 0. The menu also asks about Fly for a member
-  that has not learned it, and adds the command when `known` is set. Other
-  moves are never added.
-  The test switch `EIDOS_DEBUG_MOVE_KNOWN=<slot>`
+  From version 8 the party screen asks too, with `site`
+  `BW_MOVE_SITE_PARTY_MENU`, for each of the 13 field moves the chosen
+  Pokemon does not know (Cut, Surf, Waterfall, Strength, Fly, Flash, Teleport,
+  Dig, Sweet Scent, Chatter, Dive, Milk Drink, Soft-Boiled, in this order):
+  a mod that answers known gives it a button there (`sdk/party_moves.c`).
+  The menu has eight entries at most, so the moves the Pokemon knows come
+  first and QUIT always stays. Only a mod whose manifest states `api = 8` or
+  later is asked for this site; one with rules alone states it too. The test switch `EIDOS_DEBUG_MOVE_KNOWN=<slot>`
   answers known for that slot without a mod.
 - `egg.shiny.roll` (Lua only) fires once when the Day Care builds an egg,
   before the first shiny check. Register with `Mod.On("egg.shiny.roll", callback)`.
@@ -426,7 +440,9 @@ per area (`sdk/mod_event_session.c`, `sdk/mod_event_field.c`,
   cannot make a slot the game left empty. The slot keeps the label the game
   printed for it.
 - `encounter.wild`'s species, level and shiny are the ones the game builds
-  the wild Pokemon from. For a roamer the slot reads 0, because a roamer
+  the wild Pokemon from. The game has no "always shiny" of its own there, so
+  the port makes the personality shiny for it, and keeps a shiny asked for at
+  `mon.create` through the wild roll's last step. For a roamer the slot reads 0, because a roamer
   comes from the save and not from a table of the zone, and the roamer's
   shiny and double flags read 0 as well: its personality is the save's own and
   the game sets its battle up alone.
@@ -451,8 +467,9 @@ per area (`sdk/mod_event_session.c`, `sdk/mod_event_field.c`,
   argument the caller passes, the low half of the 64-bit value, which is the
   half the game stores; on the row that rolls the personality it reads 0
   instead, because the game rolls it inside that call.
-- `mon.receive`'s slot reads 0 for a Pokemon that went into a box: the free
-  slot inside that box is not named by the call. A Pokemon given while the
+- `mon.receive`'s slot reads 0 for a gift that went into a box: the free
+  slot inside that box is not named by the call. (A catch's is read from the
+  box after it is stored.) A Pokemon given while the
   party was full has no record left to read at all, so its shiny flag reads 0
   as well and the species and level come from the script's own creation
   request. For an in-game trade the species reads 0: the trade record is the
@@ -526,6 +543,13 @@ per area (`sdk/mod_event_session.c`, `sdk/mod_event_field.c`,
 - `battle.action`'s Pokemon reads 0 for the switch: the choice list holds the
   party positions and nothing else. The party position the player picked is
   the function's result, and 6 is the game's own "backed out".
+- A Pokemon of a battle event is named by its trainer (`box`: 0 the player,
+  1 the opponent, 2 the player's partner, 3 the opponent's) and its place in
+  that trainer's team (`slot`, in the battle's present order), not by its
+  position on the field. The state calls and the rule language's `species[]`,
+  `hp[]` and the like read that Pokemon.
+- `battle.move` fires for moves that deal damage. Growl or Toxic does not
+  fire it.
 - `battle.move`'s target reads 0. The call carries the attacker and the move
   record, and the move record holds no target: the server picks the target
   set itself.
@@ -625,7 +649,7 @@ manifest, so the port leaves them. The party screen's move row at
 
 ### The rows the newer corpus renamed under the port
 
-The corpus aletheia builds from now (src/game at 4ee960765e) has renamed
+The corpus aletheia builds from now (src/game at d49277b170) has renamed
 twelve of the declared set's functions.  The declared set keeps the port's
 spelling, because the spelling is the port's vocabulary for the hook
 switch a row carries; the generators resolve a row by its address, so the

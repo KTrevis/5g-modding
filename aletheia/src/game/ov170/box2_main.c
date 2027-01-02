@@ -1,7 +1,7 @@
 /*
  * file:     box2_main.c
  * unit:     yes
- * function: BOX2_MAIN_Init, BOX2_MAIN_Main, BOX2_MAIN_Exit, BOX2_MAIN_CreateVBlankTask, BOX2_MAIN_DeleteVBlankTask, BOX2_MAIN_VBlankHandler, BOX2_MAIN_InitSeq, BOX2_MAIN_SetSeqParam, BOX2_MAIN_RestartSeq, BOX2_MAIN_ResetGraphics, BOX2_MAIN_GetDispVram, BOX2_MAIN_InitBgSys, BOX2_MAIN_DeleteBgSys, BOX2_MAIN_LoadBgData, BOX2_MAIN_CreatePalAnm, BOX2_MAIN_DeletePalAnm, BOX2_MAIN_SetDisplayControl, BOX2_MAIN_CreateTextSystem, BOX2_MAIN_DeleteTextSystem, BOX2_MAIN_CreateTaskMenu, BOX2_MAIN_DeleteTaskMenu, BOX2_MAIN_OpenTaskMenu, BOX2_MAIN_StepWindowFrameFade, BOX2_MAIN_SetupWindowFrameFade, BOX2_MAIN_RefreshCursorBox, BOX2_MAIN_StepToAdjacentBox, BOX2_MAIN_SelectBox, BOX2_MAIN_RefreshBoxUi, BOX2_MAIN_IsWrappedDistance, BOX2_MAIN_ActivateKeyCursor, BOX2_MAIN_GetPartyValueAt, BOX2_MAIN_SetBoxValueAt, BOX2_MAIN_GetMonAt, BOX2_MAIN_ClearSlot, BOX2_MAIN_SwapBoxAndPartyMon, BOX2_MAIN_AddMonToParty, BOX2_MAIN_DepositPartyMon, BOX2_MAIN_SwapPartyMembers, BOX2_MAIN_ShiftMemberToEnd, BOX2_MAIN_MoveMonToListedBox, BOX2_MAIN_MovePartyMonToListedBox, BOX2_MAIN_UpdateBoxSlots, BOX2_MAIN_WrapSlot, BOX2_MAIN_HasOtherTradable, BOX2_MAIN_ChangeFormAndRegister, BOX2_MAIN_SyncItemForm, BOX2_MAIN_ResetShayminFormInBox, BOX2_MAIN_RecalcPartyParam, BOX2_MAIN_LoadFormTable, BOX2_MAIN_DeleteFormTable, BOX2_MAIN_GetBoxValue, BOX2_MAIN_WaitCursorMove, BOX2_MAIN_WaitBoxScroll, BOX2_MAIN_HandleMonPickup, BOX2_MAIN_ComparePartyValue, BOX2_MAIN_CompareSlots, BOX2_MAIN_AdvanceMover, BOX2_MAIN_UpdateMoverX, BOX2_MAIN_UpdateMoverY, BOX2_MAIN_StepMover, BOX2_MAIN_MoveCursorWithMon, BOX2_MAIN_SwapWithNeighbour, BOX2_MAIN_SetMoverTarget, BOX2_MAIN_FindMoverSlot, BOX2_MAIN_StartMover, BOX2_MAIN_SetMoverEntry, BOX2_MAIN_GetMinusOne, BOX2_MAIN_ResetMovers, BOX2_MAIN_DeleteScroll, BOX2_MAIN_StepScroll, BOX2_MAIN_ClearPerapVoiceIfNoChatot, BOX2_MAIN_StartHandMotionToSlot, BOX2_MAIN_StartHandMotionToBoxArrow, BOX2_MAIN_StartHandMotionToBoxSlot, BOX2_MAIN_StartHandMotionToTargetBoxSlot, BOX2_MAIN_StepHandMotion, BOX2_MAIN_StepHandMotionToSlot, BOX2_MAIN_StepHandMotionToSlotB, BOX2_MAIN_WrapOffset, BOX2_MAIN_LoadBgCharTile, BOX2_MAIN_LoadBgPaletteTile, BOX2_MAIN_LoadBgTileSet, BOX2_MAIN_LoadBgTiles, BOX2_MAIN_SetBoxScroll, BOX2_MAIN_LoadBoxPalette, BOX2_MAIN_GetBoxWallpaper, BOX2_MAIN_CreateSummary, BOX2_MAIN_DeleteHandle, BOX2_MAIN_SetupSummary, BOX2_MAIN_RefreshMonInfo, BOX2_MAIN_RefreshCurrentBoxMonInfo, BOX2_MAIN_SetBoxForm, BOX2_MAIN_ResetBoxView, BOX2_MAIN_ClearCursorBox, BOX2_MAIN_SetSceneSlots, BOX2_MAIN_SetHandSlots, BOX2_MAIN_SetBodySlots, BOX2_MAIN_HideSlots, BOX2_MAIN_SetupSummaryActors, BOX2_MAIN_HitRect, BOX2_MAIN_HitBoxGrid, BOX2_MAIN_HitPartySlots, BOX2_MAIN_HitPartyGrid, BOX2_MAIN_PushPartyScene, BOX2_MAIN_PushPartySceneB, BOX2_MAIN_PushBagScene, BOX2_MAIN_PopSubArgs, BOX2_MAIN_PushNameScene, BOX2_MAIN_PopNameScene, BOX2_MAIN_MoveCursorActor, BOX2_MAIN_StateMachinePick, BOX2_MAIN_StateMachineScroll, BOX2_MAIN_StateMachineOpen, BOX2_MAIN_StateMachineClose, BOX2_MAIN_StepScrollToPrevBox, BOX2_MAIN_StepScrollToNextBox, BOX2_MAIN_IsWindowMoving, BOX2_MAIN_UpdateWindowMove, BOX2_MAIN_IsWindowBusy, BOX2_MAIN_ShiftWindowRight, BOX2_MAIN_ShiftWindowLeft, BOX2_MAIN_StateMachineMove, BOX2_MAIN_StateMachinePen, BOX2_MAIN_SceneApplyScroll, BOX2_MAIN_SceneWaitScroll, BOX2_MAIN_SceneMoveCursor, BOX2_MAIN_SceneWaitCursor, BOX2_MAIN_SceneOpenBox, BOX2_MAIN_StateMachineRunSwap, BOX2_MAIN_StateMachineShowHandScroll, BOX2_MAIN_StateMachineDrag, BOX2_MAIN_StateMachineHideHandScroll, BOX2_MAIN_StateMachineHideHandWindow, BOX2_MAIN_StateMachineHideHand, BOX2_MAIN_MoveCursorTo, BOX2_MAIN_StateMachineDragNoBar, BOX2_MAIN_StateMachineReturnHeld
+ * function: BOX2_MAIN_Init, BOX2_MAIN_Main, BOX2_MAIN_Exit, BOX2_MAIN_CreateVBlankTask, BOX2_MAIN_DeleteVBlankTask, BOX2_MAIN_VBlankHandler, BOX2_MAIN_InitSeq, BOX2_MAIN_SetSeqParam, BOX2_MAIN_RestartSeq, BOX2_MAIN_ResetGraphics, BOX2_MAIN_GetDispVram, BOX2_MAIN_InitBgSys, BOX2_MAIN_DeleteBgSys, BOX2_MAIN_LoadBgData, BOX2_MAIN_CreatePalAnm, BOX2_MAIN_DeletePalAnm, BOX2_MAIN_SetDisplayControl, BOX2_MAIN_CreateTextSystem, BOX2_MAIN_DeleteTextSystem, BOX2_MAIN_CreateTaskMenu, BOX2_MAIN_DeleteTaskMenu, BOX2_MAIN_OpenTaskMenu, BOX2_MAIN_StepWindowFrameFade, BOX2_MAIN_SetupWindowFrameFade, BOX2_MAIN_RefreshCursorBox, BOX2_MAIN_StepToAdjacentBox, BOX2_MAIN_SelectBox, BOX2_MAIN_RefreshBoxUi, BOX2_MAIN_IsWrappedDistance, BOX2_MAIN_ActivateKeyCursor, BOX2_MAIN_GetPartyValueAt, BOX2_MAIN_SetBoxValueAt, BOX2_MAIN_GetMonAt, BOX2_MAIN_ClearSlot, BOX2_MAIN_SwapBoxAndPartyMon, BOX2_MAIN_AddMonToParty, BOX2_MAIN_DepositPartyMon, BOX2_MAIN_SwapPartyMembers, BOX2_MAIN_ShiftMemberToEnd, BOX2_MAIN_MoveMonToListedBox, BOX2_MAIN_MovePartyMonToListedBox, BOX2_MAIN_UpdateBoxSlots, BOX2_MAIN_WrapSlot, BOX2_MAIN_HasOtherTradable, BOX2_MAIN_ChangeFormAndRegister, BOX2_MAIN_SyncItemForm, BOX2_MAIN_ResetShayminFormInBox, BOX2_MAIN_RecalcPartyParam, BOX2_MAIN_LoadFormTable, BOX2_MAIN_DeleteFormTable, BOX2_MAIN_GetBoxValue, BOX2_MAIN_WaitCursorMove, BOX2_MAIN_WaitBoxScroll, BOX2_MAIN_HandleMonPickup, BOX2_MAIN_ComparePartyValue, BOX2_MAIN_CompareSlots, BOX2_MAIN_AdvanceMover, BOX2_MAIN_UpdateMoverX, BOX2_MAIN_UpdateMoverY, BOX2_MAIN_StepMover, BOX2_MAIN_MoveCursorWithMon, BOX2_MAIN_SwapWithNeighbour, BOX2_MAIN_SetMoverTarget, BOX2_MAIN_FindMoverSlot, BOX2_MAIN_StartMover, BOX2_MAIN_SetMoverEntry, BOX2_MAIN_GetMinusOne, BOX2_MAIN_ResetMovers, BOX2_MAIN_DeleteScroll, BOX2_MAIN_StepScroll, BOX2_MAIN_ClearPerapVoiceIfNoChatot, BOX2_MAIN_StartHandMotionToSlot, BOX2_MAIN_StartHandMotionToBoxArrow, BOX2_MAIN_StartHandMotionToBoxSlot, BOX2_MAIN_StartHandMotionToTargetBoxSlot, BOX2_MAIN_StepHandMotion, BOX2_MAIN_StepHandMotionToSlot, BOX2_MAIN_StepHandMotionToSlotB, BOX2_MAIN_WrapOffset, BOX2_MAIN_LoadBgCharTile, BOX2_MAIN_LoadBgPaletteTile, BOX2_MAIN_LoadBgTileSet, BOX2_MAIN_LoadBgTiles, BOX2_MAIN_SetBoxScroll, BOX2_MAIN_LoadBoxPalette, BOX2_MAIN_GetBoxWallpaper, BOX2_MAIN_CreateSummary, BOX2_MAIN_DeleteHandle, BOX2_MAIN_SetupSummary, BOX2_MAIN_RefreshMonInfo, BOX2_MAIN_RefreshCurrentBoxMonInfo, BOX2_MAIN_SetBoxForm, BOX2_MAIN_ResetBoxView, BOX2_MAIN_ClearCursorBox, BOX2_MAIN_SetMarkIcons, BOX2_MAIN_SetMarkFrameIcons, BOX2_MAIN_SetSummaryMarkIcons, BOX2_MAIN_HideSummaryMarkIcons, BOX2_MAIN_SetupSummaryActors, BOX2_MAIN_HitRect, BOX2_MAIN_HitBoxGrid, BOX2_MAIN_HitPartySlots, BOX2_MAIN_HitPartyGrid, BOX2_MAIN_PushPartyScene, BOX2_MAIN_PushPartySceneB, BOX2_MAIN_PushBagScene, BOX2_MAIN_PopSubArgs, BOX2_MAIN_PushNameScene, BOX2_MAIN_PopNameScene, BOX2_MAIN_MoveCursorActor, BOX2_MAIN_StateMachinePick, BOX2_MAIN_StateMachineScroll, BOX2_MAIN_StateMachineOpen, BOX2_MAIN_StateMachineClose, BOX2_MAIN_StepScrollToPrevBox, BOX2_MAIN_StepScrollToNextBox, BOX2_MAIN_IsWindowMoving, BOX2_MAIN_UpdateWindowMove, BOX2_MAIN_IsWindowBusy, BOX2_MAIN_ShiftWindowRight, BOX2_MAIN_ShiftWindowLeft, BOX2_MAIN_StateMachineMove, BOX2_MAIN_StateMachinePen, BOX2_MAIN_SceneApplyScroll, BOX2_MAIN_SceneWaitScroll, BOX2_MAIN_SceneMoveCursor, BOX2_MAIN_SceneWaitCursor, BOX2_MAIN_SceneOpenBox, BOX2_MAIN_StateMachineRunSwap, BOX2_MAIN_StateMachineShowHandScroll, BOX2_MAIN_StateMachineDrag, BOX2_MAIN_StateMachineHideHandScroll, BOX2_MAIN_StateMachineHideHandWindow, BOX2_MAIN_StateMachineHideHand, BOX2_MAIN_MoveCursorTo, BOX2_MAIN_StateMachineDragNoBar, BOX2_MAIN_StateMachineReturnHeld
  * address:  0x021DC860
  * region:   ov170
  * compiler: dsi/1.1p1
@@ -90,7 +90,7 @@
  *   BGWINFRM_GetPos 0x0202CF98 thumb
  *   BGWINFRM_GetSize 0x0202CFC0 thumb
  *   BGWINFRM_GetBgFrame 0x0202CF8C thumb
- *   BOX2_UI_DeleteSlotObjects  0x021EE038  thumb  ov170
+ *   BOX2_UI_SetActors678Mode  0x021EE038  thumb  ov170
  *   BOX2_UI_PutFadeFrame  0x021EF660  thumb  ov170
  *   BOX2_SEQ_SetActorAnimSeq 0x021EBFA8 thumb
  *   BOX2_SEQ_LoadMonIcon 0x021EC35C thumb
@@ -129,14 +129,14 @@
  *   POKE_TOOL_EncodePartyParam  0x02017D70  thumb
  *   POKE_PERSONAL_LoadFormTable 0x0201AF80 thumb
  *   ZUKAN_SAVE_IsNationalDexEnabled 0x0200CA38 thumb
- *   BLOCK20_SAVEDATA_TestBit 0x020092AC thumb
+ *   DREAM_WORLD_SAVE_TestBit 0x020092AC thumb
  *   BOX2_SEQ_SetSlotDrawPriorityB 0x021EC7B8 thumb
  *   BOX2_SEQ_GetSlotPos 0x021EC548 thumb
- *   BOX2_UI_IsTopBarMid 0x021EF4A4 thumb
+ *   BOX2_UI_IsPartyFrameRaised 0x021EF4A4 thumb
  *   BOX2_SEQ_SetActorDrawEnable 0x021EC000 thumb
  *   BOX2_SEQ_AddActorSurfacePos 0x021EC08C thumb
  *   BOX2_SEQ_SetSlotDrawPriority 0x021EC768 thumb
- *   BOX2_SEQ_SetSlotDimB 0x021ED75C thumb
+ *   BOX2_SEQ_SetOutlinePriority 0x021ED75C thumb
  *   BOX2_SEQ_MoveCursorToSlot 0x021ED7C4 thumb
  *   FILE_UTIL_IsMailItem 0x0202136C thumb
  *   BOX2_SEQ_GetActorSurfacePos 0x021EC0B0 thumb
@@ -168,12 +168,12 @@
  *   POKERUS_IsBoxCured 0x0201B28C thumb
  *   BOX2_SEQ_LoadMonIconActor  0x021ECCCC  thumb  ov170
  *   BOX2_SEQ_ShowHandSlotB  0x021ED028  thumb  ov170
- *   BOX2_SEQ_DeleteTextEntries  0x021EB2A4  thumb  ov170
+ *   BOX2_SEQ_DrawSummaryText  0x021EB2A4  thumb  ov170
  *   POKE_TOOL_DecodeBoxParam 0x02017DBC thumb
  *   POKE_TOOL_EncodeBoxParam 0x02017DE4 thumb
  *   BOX2_SEQ_ClearTextWin 0x021EB324 thumb
  *   BG_SYS_ChangeScroll 0x02041EE4 arm
- *   BOX2_SEQ_SetSlotDim  0x021ED6E4  thumb  ov170
+ *   BOX2_SEQ_ShowIconOutline  0x021ED6E4  thumb  ov170
  *   d_021EF798 0x021EF798 data a1
  *   BOX2_UI_GetGridSlotPoint  0x021EF224  thumb  ov170
  *   PROCSYS_Push 0x02031348 arm
@@ -200,23 +200,23 @@
  *   BOX2_MAIN_ShiftWindowLeft 0x021E01E0 thumb
  *   BOX2_SEQ_OpenBoxUp 0x021E19D4 thumb
  *   BOX2_SEQ_OpenBoxDown 0x021E1A28 thumb
- *   BOX2_SEQ_HidePartialSlots 0x021EC5A0 thumb
+ *   BOX2_SEQ_PlacePartyIconsLeftLow 0x021EC5A0 thumb
  *   BOX2_SEQ_SetCursorDraw 0x021ED55C thumb
  *   BOX2_UI_MoveCursor 0x021EE364 thumb
  *   BOX2_UI_SetCursorPos 0x021EE3E4 thumb
- *   BOX2_UI_GetPartySlotPoint 0x021EF180 thumb
+ *   BOX2_UI_GetBoxSlotPoint 0x021EF180 thumb
  *   BOX2_UI_GetCloseButtonHit 0x021EF1B4 thumb
  *   BOX2_UI_GetExitButtonHit 0x021EF1C4 thumb
  *   BOX2_UI_GetPageButtonHit2 0x021EF264 thumb
- *   BOX2_UI_PutBottomBarClosed 0x021EF35C thumb
- *   BOX2_UI_CloseBar 0x021EF36C thumb
- *   BOX2_UI_OpenBar 0x021EF3A0 thumb
- *   BOX2_UI_UpdateBarMove 0x021EF400 thumb
- *   BOX2_UI_IsTopBarOpen 0x021EF45C thumb
- *   BOX2_UI_CloseListPack 0x021EF534 thumb
- *   BOX2_UI_OpenListPack 0x021EF57C thumb
- *   BOX2_UI_UpdateListPacks 0x021EF5C4 thumb
- *   BOX2_UI_IsListClosed 0x021EF60C thumb
+ *   BOX2_UI_PutPartyFrameRightLow 0x021EF35C thumb
+ *   BOX2_UI_RaisePartyFrame 0x021EF36C thumb
+ *   BOX2_UI_LowerPartyFrame 0x021EF3A0 thumb
+ *   BOX2_UI_StepPartyFrame 0x021EF400 thumb
+ *   BOX2_UI_IsPartyFrameRight 0x021EF45C thumb
+ *   BOX2_UI_SlideListIn 0x021EF534 thumb
+ *   BOX2_UI_SlideListOut 0x021EF57C thumb
+ *   BOX2_UI_StepListMove 0x021EF5C4 thumb
+ *   BOX2_UI_IsListInPlace 0x021EF60C thumb
  *   BOX2_UI_ShowWindowA 0x021EF670 thumb
  *   BOX2_UI_HideWindowA 0x021EF680 thumb
  *   BOX2_UI_ShowWindowB 0x021EF68C thumb
@@ -224,11 +224,11 @@
  *   BOX2_UI_CloseInfoBar 0x021EF75C thumb
  *   BOX2_UI_IsInfoBarOpen 0x021EF770 thumb
  *   BOX2_UI_GetPageButtonHit 0x021EF248 thumb
- *   BOX2_UI_SlideBarIn 0x021EF3D8 thumb
+ *   BOX2_UI_SlidePartyFrameRight 0x021EF3D8 thumb
  *   BOX2_SEQ_SetSlotActors 0x021ECB20 thumb
  *   BOX2_UI_ToggleSlotPair 0x021ED888 thumb
  *   CURSOR_MOVE_ClearSkipBit 0x02026124 thumb
- *   BOX2_UI_IsTopBarClosed 0x021EF480 thumb
+ *   BOX2_UI_IsPartyFrameLeft 0x021EF480 thumb
  *   d_021EF7B4 0x021EF7B4 data a1
  *   d_021EF79C 0x021EF79C data a1
  *   POKE_TOOL_SetBoxValue  0x02017E64  thumb  arm9
@@ -243,7 +243,7 @@
  *   BOX2_MAIN_MoveCursorWithMon 0x021DE158 thumb ov170
  *   BOX2_SEQ_ShiftSlotIcons 0x021EC804 thumb
  *   BOX2_UI_ShiftSlotOams 0x021EE26C thumb
- *   BOX2_UI_UpdateTopBarMove 0x021EF6E0 thumb ov170
+ *   BOX2_UI_StepMarkFrame 0x021EF6E0 thumb ov170
  *   BOX2_UI_MoveSlotIcon  0x021ED918  thumb  ov170
  *   BOX2_MAIN_StepToAdjacentBox 0x021DD16C thumb
  *   BOX2_MAIN_WaitBoxScroll 0x021DDAE8 thumb
@@ -304,9 +304,9 @@
  *   BOX2_MAIN_RecalcPartyParam 0x021DD8A8 thumb
  *   BOX2_MAIN_GetBoxValue 0x021DD908 thumb ov170
  *   BOX2_MAIN_RefreshMonInfo 0x021DEF98 thumb ov170
- *   BOX2_MAIN_SetHandSlots 0x021DF110 thumb ov170
+ *   BOX2_MAIN_SetMarkFrameIcons 0x021DF110 thumb ov170
  *   BOX2_MAIN_UpdateWindowMove 0x021E01A8 thumb ov170
- *   BOX2_MAIN_SetBodySlots 0x021DF11C thumb ov170
+ *   BOX2_MAIN_SetSummaryMarkIcons 0x021DF11C thumb ov170
  *   BOX2_MAIN_HasOtherTradable 0x021DD694 thumb ov170
  *   BOX2_MAIN_StepScroll 0x021DE7C8 thumb ov170
  *   BOX2_MAIN_DeleteScroll 0x021DE7B4 thumb ov170
@@ -385,7 +385,7 @@ struct DispVram;
 #include "../arm9/poke_tool.h"
 #include "../arm9/zukan_save.h"
 #include "../arm9/poke_personal.h"
-#include "../arm9/block20_savedata.h"
+#include "../arm9/dream_world_save.h"
 #include "../arm9/file_util.h"
 #include "../arm9/touchpanel.h"
 #include "../ov010/namein_setup.h"
@@ -654,13 +654,13 @@ typedef struct {
 typedef struct Summary {
     void *mon;
     unsigned short species;
-    unsigned short form;
+    unsigned short heldItem;
     unsigned pid;
-    unsigned char cC;
-    unsigned char cD;
-    unsigned char cE;
-    unsigned char cF;
-    unsigned short item;
+    unsigned char type1;
+    unsigned char type2;
+    unsigned char ability;
+    unsigned char nature;
+    unsigned short markings;
     unsigned char level : 7;
     unsigned char egg : 1;
     unsigned char gender : 4;
@@ -1037,13 +1037,13 @@ void BOX2_MAIN_ResetBoxView(BoxTask *p);
 
 void BOX2_MAIN_ClearCursorBox(unsigned char *p);
 
-void BOX2_MAIN_SetSceneSlots(char *p,int base,u32 bits);
+void BOX2_MAIN_SetMarkIcons(char *p,int base,u32 bits);
 
-void BOX2_MAIN_SetHandSlots(char *p, int b);
+void BOX2_MAIN_SetMarkFrameIcons(char *p, int b);
 
-void BOX2_MAIN_SetBodySlots(char *p, int b);
+void BOX2_MAIN_SetSummaryMarkIcons(char *p, int b);
 
-void BOX2_MAIN_HideSlots(BoxWork *p);
+void BOX2_MAIN_HideSummaryMarkIcons(BoxWork *p);
 
 void BOX2_MAIN_SetupSummaryActors(BoxWork *w, Summary *s);
 
@@ -1402,7 +1402,7 @@ void BOX2_MAIN_SetupWindowFrameFade(BoxTask *task, unsigned idx)
 
 void BOX2_MAIN_RefreshCursorBox(BoxTask *task)
 {
-    BOX2_UI_DeleteSlotObjects((BoxTask *)task, task->slot6Mode, task->slot7Mode,
+    BOX2_UI_SetActors678Mode((BoxTask *)task, task->slot6Mode, task->slot7Mode,
                   task->slot8Mode);
     BOX2_UI_PutFadeFrame(task->work->winMgr);
 }
@@ -1421,8 +1421,8 @@ void BOX2_MAIN_StepToAdjacentBox(BoxTask *task, int dir)
 }
 
 /*
- * Fold the signed delta into p[0x19] through the wrap helper,
- *   then refresh and re-key the queue.
+ * Store the box `a` steps away (BOX2_MAIN_WrapOffset) as prevBox, then
+ *   hide the slot icon and the small icon.
  */
 void BOX2_MAIN_SelectBox(BoxTask *task, int a)
 {
@@ -1432,8 +1432,8 @@ void BOX2_MAIN_SelectBox(BoxTask *task, int a)
 }
 
 /*
- * Five-step reset: fold the delta, rebuild the queue object,
- *   re-run the frame update, clear the flag and re-stage channel 9.
+ * Redraw the box UI: the box name, the close button, the current box
+ *   marker, the name text, then the info bar (window frame 9).
  */
 void BOX2_MAIN_RefreshBoxUi(BoxTask *task)
 {
@@ -1544,8 +1544,8 @@ void BOX2_MAIN_AddMonToParty(unsigned char *task, unsigned short *q)
 }
 
 /*
- * Rebuild the row then forward it and the two tag shorts; the
- *   three callers share p[0x14] as the id.
+ * Put the party member into the current box (BOX_SAVEDATA_SetPokemon)
+ *   at `pos`, clear its party slot and redraw the box.
  */
 void BOX2_MAIN_DepositPartyMon(BoxTask *task, unsigned char *a)
 {
@@ -1785,7 +1785,7 @@ void BOX2_MAIN_DeleteFormTable(BoxTask *task)
     GFL_HEAP_Free((void *)task->work->formTable);
 }
 
-int BOX2_MAIN_GetBoxValue(char *task, u32 a) { u16 n;n=BOX2_MAIN_GetPartyValueAt((void ***)task,a,((BoxTask *)task)->curBox,5,0);return BLOCK20_SAVEDATA_TestBit(*(u8 * *)&((BoxTask *)task)->params->pickerBuffer,n); }
+int BOX2_MAIN_GetBoxValue(char *task, u32 a) { u16 n;n=BOX2_MAIN_GetPartyValueAt((void ***)task,a,((BoxTask *)task)->curBox,5,0);return DREAM_WORLD_SAVE_TestBit(*(u8 * *)&((BoxTask *)task)->params->pickerBuffer,n); }
 
 int BOX2_MAIN_WaitCursorMove(BoxTask *task)
 {
@@ -1805,12 +1805,12 @@ int BOX2_MAIN_WaitCursorMove(BoxTask *task)
                 BOX2_SEQ_GetSlotPos(e->slot, &t[1], &t[0], task->phase);
             } else if (e->slot < 0x24) {
                 BOX2_SEQ_GetSlotPos(e->slot, &t[1], &t[0], task->phase);
-                if (task->phase == 2 && BOX2_UI_IsTopBarMid(task->work->winMgr) == 0)
+                if (task->phase == 2 && BOX2_UI_IsPartyFrameRaised(task->work->winMgr) == 0)
                     t[0] += 0xC0;
             } else {
                 if (e->id >= 0x1E) {
                     BOX2_SEQ_GetSlotPos(0x24, &t[1], &t[0], task->phase);
-                    if (task->phase == 2 && BOX2_UI_IsTopBarMid(task->work->winMgr) == 0)
+                    if (task->phase == 2 && BOX2_UI_IsPartyFrameRaised(task->work->winMgr) == 0)
                         t[0] += 0xC0;
                 } else {
                     BOX2_SEQ_GetSlotPos(e->id, (short *)&t[1], (short *)&t[0], task->phase);
@@ -1821,7 +1821,7 @@ int BOX2_MAIN_WaitCursorMove(BoxTask *task)
             if (e->used == 2)
                 BOX2_SEQ_SetActorDrawEnable((char *)((BoxWork *)task->work), k, 0);
         }
-        BOX2_SEQ_SetSlotDimB((char **)task, task->cursorSlot);
+        BOX2_SEQ_SetOutlinePriority((char **)task, task->cursorSlot);
         BOX2_SEQ_MoveCursorToSlot((char *)task->work, 0x24);
         return 0;
     }
@@ -1836,7 +1836,7 @@ int BOX2_MAIN_WaitCursorMove(BoxTask *task)
         BOX2_SEQ_AddActorSurfacePos((char *)((BoxWork *)task->work), k, t[1], t[0], 0);
         BOX2_SEQ_SetSlotDrawPriority((char *)((BoxWork *)task->work), e->id, 0);
     }
-    BOX2_SEQ_SetSlotDimB((char **)task, task->cursorSlot);
+    BOX2_SEQ_SetOutlinePriority((char **)task, task->cursorSlot);
     BOX2_SEQ_MoveCursorToSlot((char *)task->work, 0x24);
     return 1;
 }
@@ -1877,7 +1877,7 @@ int BOX2_MAIN_WaitBoxScroll(BoxTask *task)
         BOX2_SEQ_SetSlotDrawPriority((char *)((BoxWork *)task->work), e->id, 0);
         break;
     }
-    BOX2_SEQ_SetSlotDimB((char **)task, task->cursorSlot);
+    BOX2_SEQ_SetOutlinePriority((char **)task, task->cursorSlot);
     BOX2_SEQ_MoveCursorToSlot((char *)task->work, 0x24);
     return 1;
 }
@@ -2053,8 +2053,8 @@ void BOX2_MAIN_UpdateMoverY(BoxTask *task, BoxMover *o)
 }
 
 /*
- * Program the two 4-short descriptor pairs (0x24, arg2, arg1, 1)
- *   of the p+0x2c+0x60 block and publish each.
+ * Fill the two 4-short mover records (0x24, b, a, 1) of the sequence
+ *   entry at p+0x2c+0x60 and advance each (BOX2_MAIN_AdvanceMover).
  */
 void BOX2_MAIN_StepMover(BoxTask *task, int a, int b)
 {
@@ -2591,7 +2591,7 @@ int BOX2_MAIN_StepHandMotion(BoxTask *task, int a)
 }
 
 /*
- * Set the flag on the object.
+ * Moves the hand one step (BOX2_MAIN_StepHandMotion with 1).
  */
 int BOX2_MAIN_StepHandMotionToSlot(BoxTask *a)
 {
@@ -2758,8 +2758,9 @@ int BOX2_MAIN_GetBoxWallpaper(BoxTask *task, int box)
 }
 
 /*
- * Allocates the 0x1C-byte summary of a Pokemon (species, form, PID,
- * markings, level, flags, four moves); NULL for an empty slot.
+ * Allocates the 0x1C-byte summary of a Pokemon (species, held item, PID,
+ * types, ability, nature, markings, level, flags, four moves); NULL for an
+ * empty slot.
  */
 Summary *BOX2_MAIN_CreateSummary(void *mon)
 {
@@ -2770,13 +2771,13 @@ Summary *BOX2_MAIN_CreateSummary(void *mon)
         s = GFL_HEAP_Alloc(0x4C, sizeof(Summary), 0, d_021F1400, 0xCD2);
         s->mon = mon;
         s->species = POKE_TOOL_GetBoxValue((void *)mon, 5, 0);
-        s->form = POKE_TOOL_GetBoxValue((void *)mon, 6, 0);
+        s->heldItem = POKE_TOOL_GetBoxValue((void *)mon, 6, 0);
         s->pid = POKE_TOOL_GetBoxValue((void *)mon, 0, 0);
-        s->cC = POKE_TOOL_GetBoxValue((void *)mon, 0xAE, 0);
-        s->cD = POKE_TOOL_GetBoxValue((void *)mon, 0xAF, 0);
-        s->cE = POKE_TOOL_GetBoxValue((void *)mon, 0xA, 0);
-        s->cF = POKE_TOOL_GetBoxNature(mon);
-        s->item = POKE_TOOL_GetBoxValue((void *)mon, 0xB, 0);
+        s->type1 = POKE_TOOL_GetBoxValue((void *)mon, 0xAE, 0);
+        s->type2 = POKE_TOOL_GetBoxValue((void *)mon, 0xAF, 0);
+        s->ability = POKE_TOOL_GetBoxValue((void *)mon, 0xA, 0);
+        s->nature = POKE_TOOL_GetBoxNature(mon);
+        s->markings = POKE_TOOL_GetBoxValue((void *)mon, 0xB, 0);
         s->level = POKE_TOOL_GetBoxValue((void *)mon, 0x9E, 0);
         s->egg = (unsigned char)POKE_TOOL_GetBoxValue((void *)mon, 0x4C, 0);
         if (s->egg == 0)
@@ -2811,15 +2812,16 @@ void BOX2_MAIN_DeleteHandle(void *s)
 }
 
 /*
- * Six-step handover: stage 0xb, rebuild, refresh, push the 0x10
- *   tag word, re-tag, then release handle 3.
+ * Sets the summary screen up: the Pokemon's icon actor, the hand slot,
+ *   the text entries, the body slots from the markings, the summary
+ *   actors, and last BG 5 scrolled (BG_SYS_ChangeScroll(5, 3, 0)).
  */
 void BOX2_MAIN_SetupSummary(BoxTask *task, struct Summary *a)
 {
     BOX2_SEQ_LoadMonIconActor((char *)task, (void **)a, 0xb);
     BOX2_SEQ_ShowHandSlotB((struct BoxWork *)((BoxWork *)task->work), (unsigned char *)a);
-    BOX2_SEQ_DeleteTextEntries((BoxTask *)task, (void *)a);
-    BOX2_MAIN_SetBodySlots((char *)task, ((Summary *)(a))->item);
+    BOX2_SEQ_DrawSummaryText((BoxTask *)task, (void *)a);
+    BOX2_MAIN_SetSummaryMarkIcons((char *)task, ((Summary *)(a))->markings);
     BOX2_MAIN_SetupSummaryActors(task->work, (Summary *)a);
     BG_SYS_ChangeScroll(5, 3, 0);
 }
@@ -2867,7 +2869,7 @@ void BOX2_MAIN_SetBoxForm(BoxTask *task, unsigned b)
     s = BOX2_MAIN_CreateSummary(mon);
     BOX2_SEQ_LoadMonIconActor((char *)task, (void **)s, 11);
     BOX2_SEQ_ShowHandSlotB((struct BoxWork *)((BoxWork *)task->work), (unsigned char *)s);
-    BOX2_SEQ_DeleteTextEntries((BoxTask *)task, (void *)(s));
+    BOX2_SEQ_DrawSummaryText((BoxTask *)task, (void *)(s));
     BOX2_MAIN_DeleteHandle(s);
     POKE_TOOL_EncodeBoxParam((struct BoxPokemon *)((struct Sav *)mon), state);
 }
@@ -2885,7 +2887,7 @@ void BOX2_MAIN_ResetBoxView(BoxTask *task)
     for (i = 0x1C; i < 0x2D; i++)
         BOX2_SEQ_SetActorDrawEnable((char *)((BoxWork *)task->work), i, 0);
     BOX2_SEQ_ClearTextWin(task->work);
-    BOX2_MAIN_HideSlots((BoxWork *)task->work);
+    BOX2_MAIN_HideSummaryMarkIcons((BoxWork *)task->work);
     BOX2_SEQ_SetActorDrawEnable((char *)((BoxWork *)task->work), 0x19, 0);
     BOX2_SEQ_SetActorDrawEnable((char *)((BoxWork *)task->work), 0x1A, 0);
     BOX2_SEQ_SetActorDrawEnable((char *)((BoxWork *)task->work), 0x1B, 0);
@@ -2898,29 +2900,33 @@ void BOX2_MAIN_ResetBoxView(BoxTask *task)
 void BOX2_MAIN_ClearCursorBox(unsigned char *task)
 {
     BOX2_MAIN_ResetBoxView((BoxTask *)task);
-    BOX2_SEQ_SetSlotDim((char **)task, 0);
+    BOX2_SEQ_ShowIconOutline((char **)task, 0);
     ((BoxTask *)task)->cursorSlot = 0xff;
 }
 
-void BOX2_MAIN_SetSceneSlots(char *task,int base,u32 bits) { u16 i,v;for(i=0;i<6;i++){if(bits & (1<<i))v=i*2+1;else v=i*2;BOX2_SEQ_SetActorAnimSeq((char *)(((BoxTask *)task)->work),base+i,v);BOX2_SEQ_SetActorDrawEnable((char *)(((BoxTask *)task)->work),base+i,1);} }
+/*
+ * Show the six marking icons from actor `base`, each with its on or off
+ * animation from its bit of `bits`.
+ */
+void BOX2_MAIN_SetMarkIcons(char *task,int base,u32 bits) { u16 i,v;for(i=0;i<6;i++){if(bits & (1<<i))v=i*2+1;else v=i*2;BOX2_SEQ_SetActorAnimSeq((char *)(((BoxTask *)task)->work),base+i,v);BOX2_SEQ_SetActorDrawEnable((char *)(((BoxTask *)task)->work),base+i,1);} }
 
-void BOX2_MAIN_SetHandSlots(char *task, int bits)
+void BOX2_MAIN_SetMarkFrameIcons(char *task, int bits)
 {
-    BOX2_MAIN_SetSceneSlots((char *)task, 0xd, bits);
+    BOX2_MAIN_SetMarkIcons((char *)task, 0xd, bits);
 }
 
 /*
- * Forward with index 19.
+ * Show the six actors from 0x13 (BOX2_MAIN_SetMarkIcons), each set on or off by its bit.
  */
-void BOX2_MAIN_SetBodySlots(char *task, int bits)
+void BOX2_MAIN_SetSummaryMarkIcons(char *task, int bits)
 {
-    BOX2_MAIN_SetSceneSlots((char *)task, 0x13, bits);
+    BOX2_MAIN_SetMarkIcons((char *)task, 0x13, bits);
 }
 
 /*
- * Seat the six 0x13 entries.
+ * Hide the six actors from 0x13 on.
  */
-void BOX2_MAIN_HideSlots(BoxWork *work)
+void BOX2_MAIN_HideSummaryMarkIcons(BoxWork *work)
 {
     unsigned i;
     for (i = 0; i < 6; i++)
@@ -3040,9 +3046,11 @@ int BOX2_MAIN_PushPartyScene(BoxTask *task)
 }
 
 /*
- * Clamp p[0x16] to 0x1e below the limit of the p+0xc object's
- *   byte 0xf, then hand the object to the SDK.  The callee argument is the
- *   re-read expression, not the local, which is why the image re-loads it.
+ * Back from the party summary: unless a Pokemon is held (handMode != 0),
+ *   put the cursor on the position the summary ended on (pos, +0x1E when
+ *   the cursor was in the party), then free the summary's parameters with
+ *   GFL_HEAP_Free.  The free's argument is the re-read field, not the
+ *   local, which is why the image re-loads it.
  */
 int BOX2_MAIN_PushPartySceneB(BoxTask *task)
 {
@@ -3110,14 +3118,14 @@ void BOX2_MAIN_MoveCursorActor(BoxTask *task, int x, int y)
 int BOX2_MAIN_StateMachinePick(BoxTask *task)
 {
     BoxSeq *b = &((BoxTask *)task)->work->seq;
-    int busy = BOX2_UI_UpdateBarMove((BoxTask *)task);
-    unsigned r = BOX2_UI_UpdateListPacks(task->work->winMgr);
+    int busy = BOX2_UI_StepPartyFrame((BoxTask *)task);
+    unsigned r = BOX2_UI_StepListMove(task->work->winMgr);
     unsigned x;
     unsigned y;
     switch (b->state) {
     case 0:
         if (TOUCHPANEL_GetCont() == 1)
-            BOX2_UI_OpenListPack(task->work->winMgr);
+            BOX2_UI_SlideListOut(task->work->winMgr);
         b->state = 1;
         break;
     case 1:
@@ -3135,43 +3143,43 @@ int BOX2_MAIN_StateMachinePick(BoxTask *task)
                     break;
                 }
             }
-            if (BOX2_UI_IsTopBarOpen(task->work->winMgr) == 1) {
+            if (BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 1) {
                 r = BOX2_MAIN_HitPartySlots(task->work->cursorX, task->work->cursorY, d_021EF79C);
                 if (r == 0xFF)
                     r = BOX2_MAIN_HitBoxGrid(task->work->cursorX, (short)(task->work->cursorY));
             }
-            if (BOX2_UI_IsTopBarClosed(task->work->winMgr) == 1)
+            if (BOX2_UI_IsPartyFrameLeft(task->work->winMgr) == 1)
                 r = BOX2_MAIN_HitPartySlots(task->work->cursorX, task->work->cursorY, d_021EF7B4);
             if (((BoxTask *)task)->params->mode == 4 && ((BoxTask *)task)->params->linkMode == 1) {
                 r = 0xFF;
                 task->work->result = 5;
             }
             BOX2_MAIN_MoveCursorWithMon((BoxTask *)task, task->cursorSlot, r);
-            if (BOX2_UI_IsListClosed(task->work->winMgr) == 0)
-                BOX2_SEQ_SetSlotDim((char **)task, 0);
+            if (BOX2_UI_IsListInPlace(task->work->winMgr) == 0)
+                BOX2_SEQ_ShowIconOutline((char **)task, 0);
             if (r != 0xFF)
                 task->cursorSlot = BOX2_MAIN_FindMoverSlot((BoxTask *)task, 0x24);
-            if (BOX2_UI_IsTopBarOpen(task->work->winMgr) == 0 && BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && busy == 0)
-                BOX2_UI_CloseListPack(task->work->winMgr);
+            if (BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 0 && BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && busy == 0)
+                BOX2_UI_SlideListIn(task->work->winMgr);
             b->state = 2;
             break;
         }
         if (b->timer != 0)
             b->timer--;
         if (busy == 0 && r == 0) {
-            if (BOX2_UI_IsTopBarOpen(task->work->winMgr) == 0 && BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && BOX2_UI_GetPageButtonHit() == 0) {
+            if (BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 0 && BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && BOX2_UI_GetPageButtonHit() == 0) {
                 task->heldSlot = 0xFF;
                 task->phase = 2;
-                BOX2_UI_SlideBarIn(task->work->winMgr);
+                BOX2_UI_SlidePartyFrameRight(task->work->winMgr);
                 GFL_USE_PlaySeDefaultVolume(0x669);
                 BOX2_SEQ_SetSlotActors((char *)task, 1, 0);
                 BOX2_UI_ToggleSlotPair((BoxWork *)task->work, 1);
                 BOX2_UI_MoveCursor((char **)task, 6, task->cursorSlot);
                 if (((BoxTask *)task)->params->mode == 4)
                     CURSOR_MOVE_ClearSkipBit(task->work->cursorMove, 0x27);
-                BOX2_UI_DeleteSlotObjects((BoxTask *)task, 2, 1, 2);
+                BOX2_UI_SetActors678Mode((BoxTask *)task, 2, 1, 2);
                 task->work->heldSlot = task->cursorSlot;
-                task->work->waitFrames = 0x17;
+                task->work->seqNextState = 0x17;
             }
             if (b->timer == 0) {
                 int dir = BOX2_UI_GetCloseButtonHit();
@@ -3196,8 +3204,8 @@ int BOX2_MAIN_StateMachinePick(BoxTask *task)
                             task->work->touchState = 1;
                             b->state = 0xB;
                         }
-                        if (BOX2_UI_IsTopBarOpen(task->work->winMgr) == 1) {
-                            BOX2_UI_OpenBar(task->work->winMgr);
+                        if (BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 1) {
+                            BOX2_UI_LowerPartyFrame(task->work->winMgr);
                             BOX2_MAIN_SetupWindowFrameFade((BoxTask *)task, 0xB);
                             GFL_USE_PlaySeDefaultVolume(0x54C);
                             GFL_USE_PlaySeDefaultVolume(0x669);
@@ -3280,9 +3288,9 @@ int BOX2_MAIN_StateMachinePick(BoxTask *task)
     case 11:
         BOX2_MAIN_StepWindowFrameFade(task);
         if (BOX2_MAIN_ShiftWindowLeft(task) == 0) {
-            BOX2_UI_PutBottomBarClosed(task->work->winMgr);
-            BOX2_UI_CloseBar(task->work->winMgr);
-            BOX2_SEQ_HidePartialSlots((char **)task, 1);
+            BOX2_UI_PutPartyFrameRightLow(task->work->winMgr);
+            BOX2_UI_RaisePartyFrame(task->work->winMgr);
+            BOX2_SEQ_PlacePartyIconsLeftLow((char **)task, 1);
             BOX2_UI_HideWindowA((BoxWork *)task->work);
             BOX2_UI_ShowWindowB((BoxWork *)task->work);
             GFL_USE_PlaySeDefaultVolume(0x669);
@@ -3311,11 +3319,11 @@ int BOX2_MAIN_StateMachinePick(BoxTask *task)
         break;
     case 16:
         BOX2_MAIN_SetMoverEntry((BoxTask *)task, (BoxMover *)b->entry);
-        if (BOX2_UI_IsTopBarClosed(task->work->winMgr) == 1) {
+        if (BOX2_UI_IsPartyFrameLeft(task->work->winMgr) == 1) {
             BOX2_SEQ_MoveCursorToSlot((char *)task->work, task->cursorSlot);
-            BOX2_SEQ_SetSlotDim((char **)task, 1);
+            BOX2_SEQ_ShowIconOutline((char **)task, 1);
         } else {
-            BOX2_SEQ_SetSlotDim((char **)task, 0);
+            BOX2_SEQ_ShowIconOutline((char **)task, 0);
             CURSOR_MOVE_SetCurrent(task->work->cursorMove, task->cursorSlot);
             BOX2_UI_SetCursorPos((char **)task, task->cursorSlot);
             BOX2_SEQ_SetCursorDraw((char **)task, 1);
@@ -3324,8 +3332,8 @@ int BOX2_MAIN_StateMachinePick(BoxTask *task)
         return 0;
     case 14:
         if (BOX2_MAIN_ShiftWindowLeft(task) == 0) {
-            BOX2_UI_PutBottomBarClosed(task->work->winMgr);
-            BOX2_UI_CloseBar(task->work->winMgr);
+            BOX2_UI_PutPartyFrameRightLow(task->work->winMgr);
+            BOX2_UI_RaisePartyFrame(task->work->winMgr);
             GFL_USE_PlaySeDefaultVolume(0x669);
             b->state = 0xF;
         }
@@ -3334,7 +3342,7 @@ int BOX2_MAIN_StateMachinePick(BoxTask *task)
         if (busy == 0) {
             task->phase = 2;
             BOX2_MAIN_MoveCursorWithMon((BoxTask *)task, task->cursorSlot, BOX2_MAIN_HitBoxGrid(task->work->cursorX, (short)(task->work->cursorY)));
-            BOX2_SEQ_SetSlotDim((char **)task, 0);
+            BOX2_SEQ_ShowIconOutline((char **)task, 0);
             b->state = 2;
         }
         break;
@@ -3353,11 +3361,11 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
         if (BGWINFRM_IsMoving(task->work->winMgr, 9) == 1)
             busy = BOX2_MAIN_ShiftWindowRight(task);
     }
-    r = BOX2_UI_UpdateListPacks(task->work->winMgr);
+    r = BOX2_UI_StepListMove(task->work->winMgr);
     switch (b->state) {
     case 0:
         if (TOUCHPANEL_GetCont() == 1)
-            BOX2_UI_OpenListPack(task->work->winMgr);
+            BOX2_UI_SlideListOut(task->work->winMgr);
         b->state = 1;
         break;
     case 1:
@@ -3374,14 +3382,14 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
                     break;
                 }
             }
-            if (BOX2_UI_IsTopBarOpen(task->work->winMgr) == 1)
+            if (BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 1)
                 r = BOX2_MAIN_HitPartySlots(task->work->cursorX, task->work->cursorY, d_021EF79C);
             if (r == 0xFF)
                 r = BOX2_MAIN_HitBoxGrid(task->work->cursorX, (short)(task->work->cursorY));
             if (BOX2_MAIN_MoveCursorWithMon((BoxTask *)task, task->cursorSlot, r) == 0)
                 r = 0xFF;
-            if (BOX2_UI_IsListClosed(task->work->winMgr) == 0)
-                BOX2_SEQ_SetSlotDim((char **)task, 0);
+            if (BOX2_UI_IsListInPlace(task->work->winMgr) == 0)
+                BOX2_SEQ_ShowIconOutline((char **)task, 0);
             if (r != 0xFF) {
                 if (r >= 0x24)
                     task->cursorSlot = r - 2;
@@ -3390,8 +3398,8 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
             } else {
                 BOX2_UI_SetMiniIconVisible((BoxTask *)task, 0, 0);
             }
-            if (BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && BOX2_UI_IsTopBarOpen(task->work->winMgr) == 0 && busy == 0)
-                BOX2_UI_CloseListPack(task->work->winMgr);
+            if (BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 0 && busy == 0)
+                BOX2_UI_SlideListIn(task->work->winMgr);
             if (r == 0xFF && task->cursorSlot < 0x1E && task->curBox != task->heldSlot) {
                 r = BOX2_MAIN_IsWrappedDistance((unsigned char *)task, task->curBox, task->heldSlot);
                 task->curBox = task->heldSlot;
@@ -3409,15 +3417,15 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
         }
         if (b->timer != 0)
             b->timer--;
-        if (busy == 0 && r == 0 && BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && BOX2_UI_IsTopBarOpen(task->work->winMgr) == 0) {
-            if (task->cursorSlot != BOX2_UI_GetPartySlotPoint(x, y)) {
+        if (busy == 0 && r == 0 && BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 0) {
+            if (task->cursorSlot != BOX2_UI_GetBoxSlotPoint(x, y)) {
                 task->prevBox = task->curBox;
                 BOX2_MAIN_RefreshBoxUi(task);
                 GFL_USE_PlaySeDefaultVolume(0x669);
                 BOX2_UI_MoveCursor((char **)task, 4, task->cursorSlot);
-                BOX2_UI_DeleteSlotObjects((BoxTask *)task, 2, 1, 2);
+                BOX2_UI_SetActors678Mode((BoxTask *)task, 2, 1, 2);
                 task->work->heldSlot = task->cursorSlot;
-                task->work->waitFrames = 0x17;
+                task->work->seqNextState = 0x17;
             }
         }
         if (b->timer == 0) {
@@ -3443,8 +3451,8 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
                         task->work->touchState = 1;
                         b->state = 0xB;
                     }
-                    if (BOX2_UI_IsTopBarOpen(task->work->winMgr) == 1) {
-                        BOX2_UI_OpenBar(task->work->winMgr);
+                    if (BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 1) {
+                        BOX2_UI_LowerPartyFrame(task->work->winMgr);
                         BOX2_MAIN_SetupWindowFrameFade((BoxTask *)task, 0xB);
                         GFL_USE_PlaySeDefaultVolume(0x54C);
                         GFL_USE_PlaySeDefaultVolume(0x669);
@@ -3534,9 +3542,9 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
     case 11:
         BOX2_MAIN_StepWindowFrameFade(task);
         if (BOX2_MAIN_ShiftWindowLeft(task) == 0) {
-            BOX2_UI_PutBottomBarClosed(task->work->winMgr);
-            BOX2_UI_CloseBar(task->work->winMgr);
-            BOX2_SEQ_HidePartialSlots((char **)task, 1);
+            BOX2_UI_PutPartyFrameRightLow(task->work->winMgr);
+            BOX2_UI_RaisePartyFrame(task->work->winMgr);
+            BOX2_SEQ_PlacePartyIconsLeftLow((char **)task, 1);
             BOX2_UI_HideWindowA((BoxWork *)task->work);
             BOX2_UI_ShowWindowB((BoxWork *)task->work);
             GFL_USE_PlaySeDefaultVolume(0x669);
@@ -3546,7 +3554,7 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
             BOX2_MAIN_MoveCursorActor((BoxTask *)task, x, y);
         break;
     case 12:
-        if (BOX2_UI_UpdateBarMove((BoxTask *)task) == 0) {
+        if (BOX2_UI_StepPartyFrame((BoxTask *)task) == 0) {
             task->phase = 2;
             b->state = 1;
         }
@@ -3555,7 +3563,7 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
         break;
     case 13:
         BOX2_MAIN_StepWindowFrameFade(task);
-        if (BOX2_UI_UpdateBarMove((BoxTask *)task) == 0) {
+        if (BOX2_UI_StepPartyFrame((BoxTask *)task) == 0) {
             BOX2_MAIN_RefreshBoxUi(task);
             BOX2_UI_HideWindowB((BoxWork *)task->work);
             BOX2_UI_ShowWindowA((BoxWork *)task->work);
@@ -3567,26 +3575,26 @@ int BOX2_MAIN_StateMachineScroll(BoxTask *task)
         break;
     case 14:
         if (BOX2_MAIN_ShiftWindowLeft(task) == 0) {
-            BOX2_UI_PutBottomBarClosed(task->work->winMgr);
-            BOX2_UI_CloseBar(task->work->winMgr);
+            BOX2_UI_PutPartyFrameRightLow(task->work->winMgr);
+            BOX2_UI_RaisePartyFrame(task->work->winMgr);
             GFL_USE_PlaySeDefaultVolume(0x669);
             b->state = 0xF;
         }
         break;
     case 15:
-        if (BOX2_UI_UpdateBarMove((BoxTask *)task) == 0) {
+        if (BOX2_UI_StepPartyFrame((BoxTask *)task) == 0) {
             BOX2_MAIN_MoveCursorWithMon((BoxTask *)task, task->cursorSlot, BOX2_MAIN_HitBoxGrid(task->work->cursorX, (short)(task->work->cursorY)));
-            BOX2_SEQ_SetSlotDim((char **)task, 0);
+            BOX2_SEQ_ShowIconOutline((char **)task, 0);
             b->state = 2;
         }
         break;
     case 16:
         BOX2_MAIN_SetMoverEntry((BoxTask *)task, (BoxMover *)b->entry);
-        if (BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && BOX2_UI_IsTopBarOpen(task->work->winMgr) == 0) {
+        if (BOX2_UI_IsInfoBarOpen(task->work->winMgr) == 0 && BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 0) {
             BOX2_SEQ_MoveCursorToSlot((char *)task->work, task->cursorSlot);
-            BOX2_SEQ_SetSlotDim((char **)task, 1);
+            BOX2_SEQ_ShowIconOutline((char **)task, 1);
         } else {
-            BOX2_SEQ_SetSlotDim((char **)task, 0);
+            BOX2_SEQ_ShowIconOutline((char **)task, 0);
             CURSOR_MOVE_SetCurrent(task->work->cursorMove, task->cursorSlot);
             BOX2_UI_SetCursorPos((char **)task, task->cursorSlot);
             BOX2_SEQ_SetCursorDraw((char **)task, 1);
@@ -3623,7 +3631,7 @@ int BOX2_MAIN_StateMachineClose(BoxTask *task)
     case 0:
         count = POKEPARTY_GetCount(((BoxTask *)task)->params->party) + 30;
         BOX2_MAIN_MoveCursorWithMon((BoxTask *)task, task->cursorSlot, count);
-        BOX2_SEQ_SetSlotDim((char **)task, 0);
+        BOX2_SEQ_ShowIconOutline((char **)task, 0);
         (((BoxSeq *)s)->state)++;
         break;
     case 1:
@@ -3650,7 +3658,7 @@ int BOX2_MAIN_StepScrollToPrevBox(BoxTask *task)
     BG_SYS_ChangeScroll(3, 2, 8);
     BOX2_SEQ_ShiftSlotIcons((char **)task, 8);
     BOX2_UI_ShiftSlotOams((BoxWork *)task->work, 8);
-    BOX2_UI_UpdateListPacks(task->work->winMgr);
+    BOX2_UI_StepListMove(task->work->winMgr);
     (task->work->seq.timer)++;
     return 1;
 }
@@ -3667,17 +3675,17 @@ int BOX2_MAIN_StepScrollToNextBox(BoxTask *task)
     BG_SYS_ChangeScroll(3, 1, 8);
     BOX2_SEQ_ShiftSlotIcons((char **)task, -8);
     BOX2_UI_ShiftSlotOams((BoxWork *)task->work, -8);
-    BOX2_UI_UpdateListPacks(task->work->winMgr);
+    BOX2_UI_StepListMove(task->work->winMgr);
     (task->work->seq.timer)++;
     return 1;
 }
 
 /*
- * 1 when the p+0x2c+0x74 object is live.
+ * 1 while one of the list frames moves (BOX2_UI_StepListMove).
  */
 int BOX2_MAIN_IsWindowMoving(BoxTask *task)
 {
-    if (BOX2_UI_UpdateListPacks(task->work->winMgr) != 0)
+    if (BOX2_UI_StepListMove(task->work->winMgr) != 0)
         return 1;
     return 0;
 }
@@ -3687,12 +3695,12 @@ int BOX2_MAIN_IsWindowMoving(BoxTask *task)
  */
 int BOX2_MAIN_UpdateWindowMove(BoxTask *task)
 {
-    return BOX2_UI_UpdateTopBarMove((BoxTask *)task);
+    return BOX2_UI_StepMarkFrame((BoxTask *)task);
 }
 
 int BOX2_MAIN_IsWindowBusy(BoxTask *task)
 {
-    return BOX2_UI_UpdateBarMove((BoxTask *)task) != 0;
+    return BOX2_UI_StepPartyFrame((BoxTask *)task) != 0;
 }
 
 
@@ -3718,34 +3726,34 @@ int BOX2_MAIN_ShiftWindowLeft(BoxTask *task)
 int BOX2_MAIN_StateMachineMove(BoxTask *task)
 {
     BoxSeq *b = &((BoxTask *)task)->work->seq;
-    unsigned r = BOX2_UI_UpdateListPacks(task->work->winMgr);
-    int busy = BOX2_UI_UpdateBarMove((BoxTask *)task);
+    unsigned r = BOX2_UI_StepListMove(task->work->winMgr);
+    int busy = BOX2_UI_StepPartyFrame((BoxTask *)task);
     unsigned x;
     unsigned y;
     switch (b->state) {
     case 0:
         if (TOUCHPANEL_GetCont() == 1)
-            BOX2_UI_OpenListPack(task->work->winMgr);
+            BOX2_UI_SlideListOut(task->work->winMgr);
         b->state = 1;
         break;
     case 1:
-        if (BOX2_UI_IsTopBarClosed(task->work->winMgr) == 0)
+        if (BOX2_UI_IsPartyFrameLeft(task->work->winMgr) == 0)
             BOX2_UI_ToggleSlotPair((BoxWork *)task->work, 1);
         if (TOUCHPANEL_GetPointCont(&x, &y) == 0) {
             r = 0xFF;
-            if (BOX2_UI_IsTopBarClosed(task->work->winMgr) == 0 && busy == 0)
+            if (BOX2_UI_IsPartyFrameLeft(task->work->winMgr) == 0 && busy == 0)
                 r = BOX2_MAIN_HitBoxGrid(task->work->cursorX, (short)(task->work->cursorY));
             BOX2_MAIN_SwapWithNeighbour((BoxTask *)task, task->cursorSlot, r);
-            if (BOX2_UI_IsListClosed(task->work->winMgr) == 0)
-                BOX2_SEQ_SetSlotDim((char **)task, 0);
+            if (BOX2_UI_IsListInPlace(task->work->winMgr) == 0)
+                BOX2_SEQ_ShowIconOutline((char **)task, 0);
             task->cursorSlot = BOX2_MAIN_FindMoverSlot((BoxTask *)task, 0x24);
             if (task->cursorSlot < 0x1E) {
                 b->state = 6;
             } else {
-                if (BOX2_UI_IsTopBarClosed(task->work->winMgr) == 0)
+                if (BOX2_UI_IsPartyFrameLeft(task->work->winMgr) == 0)
                     GFL_USE_PlaySeDefaultVolume(0x669);
-                BOX2_UI_CloseBar(task->work->winMgr);
-                BOX2_UI_CloseListPack(task->work->winMgr);
+                BOX2_UI_RaisePartyFrame(task->work->winMgr);
+                BOX2_UI_SlideListIn(task->work->winMgr);
                 b->state = 4;
             }
             b->timer = 0;
@@ -3754,11 +3762,11 @@ int BOX2_MAIN_StateMachineMove(BoxTask *task)
         if (b->timer != 0)
             b->timer--;
         if (r == 0 && busy == 0) {
-            if (BOX2_UI_IsTopBarClosed(task->work->winMgr) == 1) {
+            if (BOX2_UI_IsPartyFrameLeft(task->work->winMgr) == 1) {
                 if (BOX2_UI_GetPageButtonHit() == 0) {
                     task->heldSlot = 0xFF;
                     task->phase = 0;
-                    BOX2_UI_OpenBar(task->work->winMgr);
+                    BOX2_UI_LowerPartyFrame(task->work->winMgr);
                     GFL_USE_PlaySeDefaultVolume(0x669);
                 }
             } else if (b->timer == 0) {
@@ -3802,7 +3810,7 @@ int BOX2_MAIN_StateMachineMove(BoxTask *task)
         if (busy == 0 && r == 0) {
             BOX2_MAIN_SetMoverEntry((BoxTask *)task, b->entry);
             BOX2_SEQ_MoveCursorToSlot((char *)task->work, task->cursorSlot);
-            BOX2_SEQ_SetSlotDim((char **)task, 1);
+            BOX2_SEQ_ShowIconOutline((char **)task, 1);
             b->state = 8;
         }
         break;
@@ -3812,7 +3820,7 @@ int BOX2_MAIN_StateMachineMove(BoxTask *task)
             BOX2_MAIN_ResetBoxView(task);
             GFL_USE_PlaySeDefaultVolume(0x667);
             GFL_USE_PlaySeDefaultVolume(0x669);
-            BOX2_UI_CloseBar(task->work->winMgr);
+            BOX2_UI_RaisePartyFrame(task->work->winMgr);
             task->cursorSlot = 0xFF;
             b->state = 7;
         }
@@ -3859,41 +3867,41 @@ int BOX2_MAIN_SceneOpenBox(BoxTask *task);
 int BOX2_MAIN_StateMachinePen(BoxTask *task)
 {
     BoxSeq *b = &((BoxTask *)task)->work->seq;
-    int busy = BOX2_UI_UpdateListPacks(task->work->winMgr);
-    int wait = BOX2_UI_UpdateBarMove((BoxTask *)task);
+    int busy = BOX2_UI_StepListMove(task->work->winMgr);
+    int wait = BOX2_UI_StepPartyFrame((BoxTask *)task);
     unsigned x;
     unsigned y;
     switch (b->state) {
     case 0:
         if (TOUCHPANEL_GetCont() == 1)
-            BOX2_UI_OpenListPack(task->work->winMgr);
+            BOX2_UI_SlideListOut(task->work->winMgr);
         b->state = 1;
         break;
     case 1:
         if (TOUCHPANEL_GetPointCont(&x, &y) == 0) {
             int r = 0xFF;
-            if (BOX2_UI_IsTopBarOpen(task->work->winMgr) == 1)
+            if (BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 1)
                 r = BOX2_MAIN_HitPartySlots(task->work->cursorX, task->work->cursorY, d_021EF79C);
             BOX2_MAIN_SetMoverTarget((BoxTask *)task, task->cursorSlot, r);
-            if (BOX2_UI_IsListClosed(task->work->winMgr) == 0)
-                BOX2_SEQ_SetSlotDim((char **)task, 0);
+            if (BOX2_UI_IsListInPlace(task->work->winMgr) == 0)
+                BOX2_SEQ_ShowIconOutline((char **)task, 0);
             task->cursorSlot = BOX2_MAIN_FindMoverSlot((BoxTask *)task, 0x24);
             if (task->cursorSlot >= 0x1E) {
                 b->state = 5;
                 break;
             }
-            if (wait == 1 || BOX2_UI_IsTopBarOpen(task->work->winMgr) == 1) {
+            if (wait == 1 || BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 1) {
                 GFL_USE_PlaySeDefaultVolume(0x669);
-                BOX2_UI_OpenBar(task->work->winMgr);
+                BOX2_UI_LowerPartyFrame(task->work->winMgr);
             }
             b->state = 2;
             break;
         }
-        if (busy == 0 && wait == 0 && BOX2_UI_IsTopBarOpen(task->work->winMgr) == 0 && task->cursorSlot != BOX2_UI_GetPartySlotPoint(x, y)) {
+        if (busy == 0 && wait == 0 && BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 0 && task->cursorSlot != BOX2_UI_GetBoxSlotPoint(x, y)) {
             GFL_USE_PlaySeDefaultVolume(0x669);
-            BOX2_UI_PutBottomBarClosed(task->work->winMgr);
-            BOX2_UI_CloseBar(task->work->winMgr);
-            BOX2_UI_DeleteSlotObjects((BoxTask *)task, 2, 2, 1);
+            BOX2_UI_PutPartyFrameRightLow(task->work->winMgr);
+            BOX2_UI_RaisePartyFrame(task->work->winMgr);
+            BOX2_UI_SetActors678Mode((BoxTask *)task, 2, 2, 1);
             task->work->heldSlot = task->cursorSlot;
         }
         BOX2_MAIN_MoveCursorActor((BoxTask *)task, x, y);
@@ -3904,11 +3912,11 @@ int BOX2_MAIN_StateMachinePen(BoxTask *task)
             b->state = 3;
         }
         if (wait == 0)
-            BOX2_UI_CloseListPack(task->work->winMgr);
+            BOX2_UI_SlideListIn(task->work->winMgr);
         break;
     case 3:
         if (wait == 0) {
-            BOX2_UI_CloseListPack(task->work->winMgr);
+            BOX2_UI_SlideListIn(task->work->winMgr);
             b->state = 4;
         }
         break;
@@ -3916,7 +3924,7 @@ int BOX2_MAIN_StateMachinePen(BoxTask *task)
         if (busy == 0) {
             BOX2_MAIN_SetMoverEntry((BoxTask *)task, b->entry);
             BOX2_SEQ_MoveCursorToSlot((char *)task->work, task->cursorSlot);
-            BOX2_SEQ_SetSlotDim((char **)task, 1);
+            BOX2_SEQ_ShowIconOutline((char **)task, 1);
             b->state = 7;
         }
         break;
@@ -3926,7 +3934,7 @@ int BOX2_MAIN_StateMachinePen(BoxTask *task)
             GFL_USE_PlaySeDefaultVolume(0x667);
             GFL_USE_PlaySeDefaultVolume(0x669);
             task->cursorSlot = 0xFF;
-            BOX2_UI_OpenBar(task->work->winMgr);
+            BOX2_UI_LowerPartyFrame(task->work->winMgr);
             b->state = 6;
         }
         break;
@@ -3975,7 +3983,7 @@ int BOX2_MAIN_SceneApplyScroll(BoxTask *task)
  */
 int BOX2_MAIN_SceneWaitScroll(BoxTask *task)
 {
-    if (BOX2_MAIN_SceneApplyScroll((BoxTask *)task) == 0 && BOX2_UI_UpdateListPacks(task->work->winMgr) == 0)
+    if (BOX2_MAIN_SceneApplyScroll((BoxTask *)task) == 0 && BOX2_UI_StepListMove(task->work->winMgr) == 0)
         return 0;
     return 1;
 }
@@ -4081,7 +4089,7 @@ int BOX2_MAIN_SceneOpenBox(BoxTask *task)
         if (BOX2_MAIN_WaitCursorMove((BoxTask *)task) == 0) {
             BOX2_MAIN_SetMoverEntry((BoxTask *)task, b->entry);
             BOX2_SEQ_SetCursorFrame((BoxTask *)task, 6);
-            BOX2_SEQ_SetSlotDim((char **)task, 0);
+            BOX2_SEQ_ShowIconOutline((char **)task, 0);
             GFL_USE_PlaySeDefaultVolume(0x667);
             b->state = 0;
             return 0;
@@ -4089,8 +4097,8 @@ int BOX2_MAIN_SceneOpenBox(BoxTask *task)
         break;
     case 5:
         if (BOX2_MAIN_ShiftWindowLeft(task) == 0) {
-            BOX2_UI_PutBottomBarClosed(task->work->winMgr);
-            BOX2_UI_CloseBar(task->work->winMgr);
+            BOX2_UI_PutPartyFrameRightLow(task->work->winMgr);
+            BOX2_UI_RaisePartyFrame(task->work->winMgr);
             GFL_USE_PlaySeDefaultVolume(0x669);
             b->state = 6;
         }
@@ -4172,7 +4180,7 @@ int BOX2_MAIN_StateMachineShowHandScroll(BoxTask *task)
         (((BoxSeq *)s)->state)++;
     case 1:
         a = BOX2_MAIN_SceneApplyScroll((BoxTask *)task);
-        b = BOX2_UI_UpdateListPacks(task->work->winMgr);
+        b = BOX2_UI_StepListMove(task->work->winMgr);
         if (a == 0 && b == 0) {
             if (task->work->counter) {
                 BOX2_SEQ_SetActorAffineMode((char *)task->work, 0);
@@ -4195,8 +4203,8 @@ int BOX2_MAIN_StateMachineShowHandScroll(BoxTask *task)
 int BOX2_MAIN_StateMachineDrag(BoxTask *task)
 {
     BoxSeq *b = &((BoxTask *)task)->work->seq;
-    int busy = BOX2_UI_UpdateListPacks(task->work->winMgr);
-    int wait = BOX2_UI_UpdateBarMove((BoxTask *)task);
+    int busy = BOX2_UI_StepListMove(task->work->winMgr);
+    int wait = BOX2_UI_StepPartyFrame((BoxTask *)task);
     unsigned x;
     unsigned y;
     switch (b->state) {
@@ -4208,7 +4216,7 @@ int BOX2_MAIN_StateMachineDrag(BoxTask *task)
             BOX2_SEQ_SetActorDrawEnable((char *)((BoxWork *)task->work), 10, 1);
             b->state = 1;
         } else {
-            BOX2_UI_CloseListPack(task->work->winMgr);
+            BOX2_UI_SlideListIn(task->work->winMgr);
             b->state = 11;
         }
         break;
@@ -4224,12 +4232,12 @@ int BOX2_MAIN_StateMachineDrag(BoxTask *task)
             int flag;
             unsigned r;
             int back;
-            if (wait == 1 || BOX2_UI_IsTopBarOpen(task->work->winMgr) == 1)
+            if (wait == 1 || BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 1)
                 flag = 1;
             else
                 flag = 0;
             r = (unsigned short)BOX2_MAIN_HitBoxGrid(task->work->cursorX, (short)(task->work->cursorY));
-            if (wait == 0 && BOX2_UI_IsTopBarOpen(task->work->winMgr) == 1 && r == 0xFF)
+            if (wait == 0 && BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 1 && r == 0xFF)
                 r = (unsigned short)BOX2_MAIN_HitPartySlots(task->work->cursorX, task->work->cursorY, d_021EF79C);
             back = 0;
             first = r;
@@ -4256,7 +4264,7 @@ int BOX2_MAIN_StateMachineDrag(BoxTask *task)
                 }
             } else {
                 BOX2_MAIN_StartHandMotionToBoxSlot((BoxTask *)task, first, r, 0);
-                BOX2_UI_CloseListPack(task->work->winMgr);
+                BOX2_UI_SlideListIn(task->work->winMgr);
                 b->state = 8;
             }
             b->timer = 0;
@@ -4264,20 +4272,20 @@ int BOX2_MAIN_StateMachineDrag(BoxTask *task)
         }
         if (b->timer != 0)
             b->timer--;
-        if (busy == 0 && wait == 0 && BOX2_UI_IsTopBarOpen(task->work->winMgr) == 0 && task->cursorSlot != BOX2_UI_GetPartySlotPoint(x, y)) {
-            BOX2_UI_PutBottomBarClosed(task->work->winMgr);
-            BOX2_UI_CloseBar(task->work->winMgr);
-            BOX2_SEQ_HidePartialSlots((char **)task, 1);
+        if (busy == 0 && wait == 0 && BOX2_UI_IsPartyFrameRight(task->work->winMgr) == 0 && task->cursorSlot != BOX2_UI_GetBoxSlotPoint(x, y)) {
+            BOX2_UI_PutPartyFrameRightLow(task->work->winMgr);
+            BOX2_UI_RaisePartyFrame(task->work->winMgr);
+            BOX2_SEQ_PlacePartyIconsLeftLow((char **)task, 1);
             BOX2_SEQ_SetSlotActors((char *)task, 0x82, 1);
             GFL_USE_PlaySeDefaultVolume(0x669);
             BOX2_UI_MoveCursor((char **)task, 6, task->cursorSlot);
             CURSOR_MOVE_ClearSkipBit(task->work->cursorMove, 0x27);
             CURSOR_MOVE_ClearSkipBit(task->work->cursorMove, 0x28);
-            BOX2_UI_DeleteSlotObjects((BoxTask *)task, 2, 1, 1);
+            BOX2_UI_SetActors678Mode((BoxTask *)task, 2, 1, 1);
             task->barFlag = 0;
             task->work->cancelFlag = 0;
             task->work->heldSlot = task->cursorSlot;
-            task->work->waitFrames = 0x42;
+            task->work->seqNextState = 0x42;
         }
         if (b->timer == 0) {
             int dir = BOX2_UI_GetCloseButtonHit();
@@ -4330,14 +4338,14 @@ int BOX2_MAIN_StateMachineDrag(BoxTask *task)
                 BOX2_SEQ_SetActorAffineMode((char *)task->work, 0);
                 BOX2_SEQ_ShowHandSlots((char *)task->work);
             }
-            BOX2_UI_DeleteSlotObjects((BoxTask *)task, 0, 0, 1);
+            BOX2_UI_SetActors678Mode((BoxTask *)task, 0, 0, 1);
             b->state = 11;
         }
         break;
     case 9:
         BOX2_SEQ_SetActorAffineMode((char *)task->work, 1);
         BOX2_SEQ_SetActorAnimSeq((char *)((BoxWork *)task->work), 10, 2);
-        BOX2_SEQ_SetSlotDim((char **)task, 0);
+        BOX2_SEQ_ShowIconOutline((char **)task, 0);
         b->state = 10;
         break;
     case 10:
@@ -4545,7 +4553,7 @@ int BOX2_MAIN_StateMachineDragNoBar(BoxTask *task)
     case 8:
         BOX2_SEQ_SetActorAffineMode((char *)task->work, 1);
         BOX2_SEQ_SetActorAnimSeq((char *)((BoxWork *)task->work), 10, 2);
-        BOX2_SEQ_SetSlotDim((char **)task, 0);
+        BOX2_SEQ_ShowIconOutline((char **)task, 0);
         b->state = 9;
         break;
     case 9:

@@ -12,9 +12,10 @@
  *   host -> all      start
  *   host -> all      pause
  *
- * <game> is B or W (- before the player said), <mods> is "ns=n;ns=n" or "-".
+ * <game> is B, W, E or D (mp.h; - before the player said), <mods> is "ns=n;ns=n" or "-".
  * <look> is the trainer's look (engine/avatar): body, hair, accent,
- * trousers and skin as five two-digit hex numbers ("0006090408").
+ * trousers and skin as five two-digit hex numbers ("0006090408"), and a
+ * sixth for the visor and shoes when a player of Black 2 or White 2 chose one.
  *
  * A joiner's drop during the game gives the others BW_MP_GRACE_MS; the host
  * then pauses every game until it starts again.  The host's drop holds every
@@ -29,14 +30,26 @@
  * trampoline that calls the overlay resident over the address.
  *
  * symbols:
+ *   FIELDMAP_IsReady                     0x02188BE8  thumb  ov021
+ *   FIELD_PLAYER_GetFormObjCode          0x021A3190  thumb  ov021
+ *   FIELD_PLAYER_GetMmdl                 0x021A3074  thumb  ov021
+ *   FIELD_PLAYER_GetObjCodeOfFormCode    0x021A31A4  thumb  ov021
+ *   FLDMMDL_GetDrawStatus                0x0216D678  thumb  ov010
+ *   FLDMMDL_GetObjCode                   0x0216D598  thumb  ov010
  *   FIELDMAP_GetFieldPlayer              0x02188CB4  thumb  ov021
  *   FIELDMAP_GetZoneId                   0x02188C9C  thumb  ov021
+ *   FIELDMAP_IsReady                     0x02188BE8  thumb  ov021
  *   FIELD_PLAYER_GetDirDisp              0x021A3050  thumb  ov021
  *   FIELD_PLAYER_GetFormCode             0x021A3098  thumb  ov021
+ *   FIELD_PLAYER_GetFormObjCode          0x021A3190  thumb  ov021
+ *   FIELD_PLAYER_GetMmdl                 0x021A3074  thumb  ov021
+ *   FIELD_PLAYER_GetObjCodeOfFormCode    0x021A31A4  thumb  ov021
  *   FIELD_PLAYER_GetPos                  0x021A3038  thumb  ov021
  *   FIELD_PLAYER_GetRideEffect           0x021A2F98  thumb  ov021
  *   FIELD_PLAYER_GetSex                  0x021A30B0  thumb  ov021
  *   FIELD_PLAYER_GetStepKind             0x021A3080  thumb  ov021
+ *   FLDMMDL_GetDrawStatus                0x0216D678  thumb  ov010
+ *   FLDMMDL_GetObjCode                   0x0216D598  thumb  ov010
  */
 
 #include <stdio.h>
@@ -44,6 +57,7 @@
 #include <string.h>
 
 #include "mp.h"
+#include "follow.h"
 #include "mod_loader.h"
 #include "mod_net.h"
 #include "plat_dir.h"
@@ -60,43 +74,50 @@ extern const char *ui_trf(const char *fmt) __attribute__((weak, format_arg(1)));
 
 #include <sys/stat.h>
 
-/* engine/avatar/avatar.h: this game's look as 5 bytes (weak: the tests link
+/* engine/avatar/avatar.h: this game's look as bytes (weak: the tests link
  * without the engine; the game's own Hilbert then). */
-extern void avatar_look_bytes(u8 out[5]) __attribute__((weak));
+extern void avatar_look_bytes(u8 out[AVATAR_LOOK_BYTES]) __attribute__((weak));
 
-static void local_look(u8 out[5])
+/* sdk/langmap.c: the running cartridge's code, "IRB?" Black, "IRA?" White, "IRE?" Black 2, "IRD?" White 2
+ * (weak: the tests link without it). */
+extern const char *bw_lang_gamecode(void) __attribute__((weak));
+
+static void local_look(u8 out[AVATAR_LOOK_BYTES])
 {
-    memset(out, 0, 5);
+    memset(out, 0, AVATAR_LOOK_BYTES);
     if (avatar_look_bytes != NULL) {
         avatar_look_bytes(out);
     }
 }
 
-static void look_text(const u8 l[5], char out[11])
+/* The look as text: ten hex digits, and two more for the visor and shoes when they are not the game's own (Black 2). */
+#define LOOK_TEXT_MAX (2 * AVATAR_LOOK_BYTES + 1)
+
+static void look_text(const u8 l[AVATAR_LOOK_BYTES], char out[LOOK_TEXT_MAX])
 {
-    snprintf(out, 11, "%02x%02x%02x%02x%02x", l[0], l[1], l[2], l[3], l[4]);
+    int k, n = l[AVATAR_LOOK_BYTES - 1] != 0 ? AVATAR_LOOK_BYTES : AVATAR_LOOK_BYTES - 1;
+
+    for (k = 0; k < n; k++) {
+        snprintf(out + 2 * k, 3, "%02x", l[k]);
+    }
 }
 
-/* 10 hex digits into 5 bytes: 1, or 0 (left as it was) */
-static int look_parse(const char *t, u8 out[5])
+/* Such a text into the bytes: how many digits it has, or 0 (the bytes stay as they were). */
+static int look_parse(const char *t, u8 out[AVATAR_LOOK_BYTES])
 {
-    unsigned v[5];
+    static const char hex[] = "0123456789abcdef0123456789ABCDEF";
+    u8 v[AVATAR_LOOK_BYTES] = { 0 };
+    const char *d;
     int k;
 
-    for (k = 0; k < 10; k++) {
-        char ch = t[k];
-
-        if (!((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F'))) {
-            return 0;
-        }
+    for (k = 0; k < 2 * AVATAR_LOOK_BYTES && t[k] != '\0' && (d = strchr(hex, t[k])) != NULL; k++) {
+        v[k / 2] = (u8)(v[k / 2] << 4 | (u8)((d - hex) % 16));
     }
-    if (sscanf(t, "%2x%2x%2x%2x%2x", &v[0], &v[1], &v[2], &v[3], &v[4]) != 5) {
+    if (k != 2 * AVATAR_LOOK_BYTES && k != 2 * (AVATAR_LOOK_BYTES - 1)) {
         return 0;
     }
-    for (k = 0; k < 5; k++) {
-        out[k] = (u8)v[k];
-    }
-    return 1;
+    memcpy(out, v, AVATAR_LOOK_BYTES);
+    return k;
 }
 
 #ifdef _WIN32
@@ -157,8 +178,9 @@ static struct {
     char       fp[33];              /* a joiner: who it is to this host */
     int        in_game;             /* a joiner: its game runs the save the host sent */
     u32        last_writes;         /* the save writes already acted on */
-    int        save_wanted;         /* a joiner: the host saved; save at the next quiet moment */
-    int        saving;              /* a joiner: the game's save runs */
+    int        save_wanted;         /* save at the next quiet moment */
+    int        saving;              /* the game's save runs */
+    int        drop_save;           /* persist locally even without the relay */
     void      *save_gd;             /* the game data the save runs on */
     int        save_test;           /* the port's own check */
     u8         save_pending[BW_MP_PLAYERS_MAX];  /* the host: saves not in yet, by peer - 1 */
@@ -217,6 +239,7 @@ extern int  bw_mod_event_remote(u32 player, const void *buf, u32 size) BW_MP_WEA
 extern void bw_arm7_backup_set_path(const char *path) BW_MP_WEAK;
 extern u32  bw_arm7_backup_writes(void) BW_MP_WEAK;
 extern int  bw_arm7_backup_dirty(void) BW_MP_WEAK;
+extern int  bw_arm7_backup_flush(void) BW_MP_WEAK;
 
 /* The game's save, run by the port on a joiner when the host saved
  * (src/game/arm9/game_data.c), and the game data the port has bound. */
@@ -341,7 +364,34 @@ static const char *local_mods(void)
 
 static char local_game(void)
 {
-    return g_mp.game != 0 ? g_mp.game : 'B';
+    if (g_mp.game != 0) {
+        return g_mp.game;               /* (a test's) */
+    }
+    if (bw_lang_gamecode == NULL || strncmp(bw_lang_gamecode(), "IR", 2) != 0) {
+        return 'B';
+    }
+    switch (bw_lang_gamecode()[2]) {
+    case 'A': return 'W';
+    case 'E': return 'E';
+    case 'D': return 'D';
+    default: return 'B';
+    }
+}
+
+const char *bw_mp_game_name(char game)
+{
+    switch (game) {
+    case 'B': return TRF("Black");
+    case 'W': return TRF("White");
+    case 'E': return TRF("Black 2");
+    case 'D': return TRF("White 2");
+    default: return "";
+    }
+}
+
+int bw_mp_games_together(char a, char b)
+{
+    return (a == 'E' || a == 'D') == (b == 'E' || b == 'D');
 }
 
 /* Whether `mods` names the same multiplayer mods with the same numbers as
@@ -496,11 +546,13 @@ static int g_leave_wait;
  * title has still to load it.  Written on the port's thread before
  * g_mp.in_game; the title reads it on the game's thread after it. */
 static char g_coop_file[512];
+static char g_coop_guest[33];
 static int g_coop_file_due;
 
 static void coop_file_set(const char *path)
 {
     snprintf(g_coop_file, sizeof g_coop_file, "%s", path);
+    snprintf(g_coop_guest, sizeof g_coop_guest, "%s", g_mp.host ? "" : g_mp.host_id);
     g_coop_file_due = 1;
     __atomic_thread_fence(__ATOMIC_RELEASE);    /* (seen before g_mp.in_game) */
 }
@@ -697,10 +749,9 @@ static u8 *read_whole(const char *path, u32 *size);
 
 int bw_mp_game_restore(const char *name, char *why, u32 size)
 {
-    char dir[440], src[512], dst[520], old[540];
+    char dir[440], src[512], dst[520];
     u8 *buf;
     u32 n = 0;
-    int k;
 
     if (why != NULL && size > 0) {
         why[0] = '\0';
@@ -723,25 +774,9 @@ int bw_mp_game_restore(const char *name, char *why, u32 size)
         if (why != NULL) snprintf(why, size, "%s", "Could not load the Continue card save.");
         return -1;
     }
-    snprintf(dst, sizeof(dst), "%s/%s/host.sav", dir, name);
-    if (bw_plat_path_kind(dst) == BW_PATH_FILE) {
-        /* the game's own save stays, under a free name beside it */
-        for (k = 1; k < 1000; k++) {
-            snprintf(old, sizeof(old), "%s/%s/host-before-restore-%d.sav", dir, name, k);
-            if (bw_plat_path_kind(old) == BW_PATH_NONE) {
-                break;
-            }
-        }
-        if (k == 1000 || rename(dst, old) != 0) {
-            free(buf);
-            if (why != NULL) snprintf(why, size, "%s", "Could not back up the co-op save.");
-            return -1;
-        }
-        fprintf(stderr, "eidos: multiplayer: \"%s\": its save is kept as %s\n", name, old);
-    }
-    if (bw_save_write_atomic(dst, buf, n) != 0) {
+    if (bw_save_restore_game(bw_save_dir(), src + strlen(bw_save_dir()) + 1, name, buf, n) != 0) {
         free(buf);
-        if (why != NULL) snprintf(why, size, "%s", "Could not write the save.");
+        if (why != NULL) snprintf(why, size, "%s", "Could not restore the save and its mod data.");
         return -1;
     }
     free(buf);
@@ -1059,11 +1094,14 @@ static int host_store(const BwMpPlayer *p, const u8 *buf, u32 size)
         return -1;
     }
     {
-        /* the game the save belongs to */
+        /* the game the save belongs to: its letter and a line end.  A file
+         * of the letter alone is from 0.3.0 or before, which wrote B for
+         * every game */
         char gpath[520];
+        const char mark[2] = { p->game, '\n' };
 
         snprintf(gpath, sizeof(gpath), "%s.game", path);
-        (void)bw_save_write_atomic(gpath, &p->game, 1);
+        (void)bw_save_write_atomic(gpath, mark, sizeof(mark));
     }
     fprintf(stderr, "eidos: multiplayer: %s's save is kept (%u bytes)\n",
             p->name, (unsigned)size);
@@ -1274,14 +1312,14 @@ static int unsent_aside(char *out, u32 size, const char *id)
  * that host's id, and one put aside for this host comes back, with its
  * note.
  */
-static void unsent_swap(void)
+static int unsent_swap(void)
 {
     char path[512], note[512], aside[512], text[64], id[33], want[64];
     u8 *buf;
     u32 n = 0;
 
     if (mp_path(path, sizeof(path), "session.sav") != 0 || unsent_path(note, sizeof(note)) != 0) {
-        return;
+        return -1;
     }
     buf = read_whole(note, &n);
     if (buf != NULL) {
@@ -1292,26 +1330,41 @@ static void unsent_swap(void)
             && (buf = read_whole(path, &n)) != NULL) {
             snprintf(want, sizeof(want), "%s %08x", id, (unsigned)crc32_of(buf, n));
             free(buf);
-            if (strcmp(text, want) == 0 && bw_plat_replace_file(path, aside) == 0) {
+            if (strcmp(text, want) == 0) {
+                if (bw_plat_move_new(path, aside) != 0) {
+                    return -1;  /* the next host must not erase the only copy */
+                }
                 fprintf(stderr, "eidos: multiplayer: a save another host has not kept yet is put aside\n");
                 unsent_clear();
             }
         }
     }
-    if (unsent_aside(aside, sizeof(aside), g_mp.host_id) == 0 && bw_plat_path_kind(aside) == BW_PATH_FILE
-        && bw_plat_replace_file(aside, path) == 0) {
+    if (unsent_aside(aside, sizeof(aside), g_mp.host_id) == 0 && bw_plat_path_kind(aside) == BW_PATH_FILE &&
+        !unsent_for_this_host()) {
+        if (bw_plat_replace_file(aside, path) != 0) {
+            return -1;
+        }
         unsent_mark();
+        if (!unsent_for_this_host()) {
+            (void)bw_plat_move_new(path, aside);
+            return -1;
+        }
     }
+    return 0;
 }
 
 static void joiner_install(const u8 *buf, u32 size)
 {
     char path[512];
 
-    if (mp_path(path, sizeof(path), "session.sav") != 0) {
+    if (strlen(g_mp.host_id) != 32 || strspn(g_mp.host_id, "0123456789abcdef") != 32 ||
+        mp_path(path, sizeof(path), "session.sav") != 0) {
         return;
     }
-    unsent_swap();
+    if (unsent_swap() != 0) {
+        fprintf(stderr, "eidos: multiplayer: could not switch the guest's unsent save\n");
+        return;
+    }
     if (unsent_for_this_host()) {
         u32 have = 0;
         u8 *mine = read_whole(path, &have);
@@ -1332,11 +1385,16 @@ static void joiner_install(const u8 *buf, u32 size)
             return;
         }
         free(mine);
+        return;     /* the unconfirmed save could not be read */
     }
     fprintf(stderr, "eidos: multiplayer: the host sent %s\n",
             size > 0 ? "this player's save" : "no save: a new game");
     if (size == 0) {
-        (void)remove(path);
+        if (bw_plat_path_kind(path) != BW_PATH_NONE &&
+            (bw_plat_path_kind(path) != BW_PATH_FILE || remove(path) != 0)) {
+            fprintf(stderr, "eidos: multiplayer: the previous session file could not be retired\n");
+            return;
+        }
     } else if (bw_save_write_atomic(path, buf, size) != 0) {
         fprintf(stderr, "eidos: multiplayer: the save could not be written\n");
         return;
@@ -1527,6 +1585,10 @@ static void joiner_upload_send(int now)
      * (a game closed after a trade's save, before its upload: the loss case
      * session.unsent covers; docs/test-switches.md) */
     if (getenv("EIDOS_MP_TEST_NO_UPLOAD") != NULL) {
+        return;
+    }
+    if ((g_mp.drop_save && g_mp.saving) || g_mp.state == BW_MP_RECONNECTING ||
+        g_mp.state == BW_MP_HOST_GONE || g_mp.state == BW_MP_ENDED) {
         return;
     }
     if (!g_mp.up_due || (!now && g_mp.now_ms < g_mp.up_last_ms + BW_MP_UPLOAD_EVERY_MS) ||
@@ -1788,7 +1850,7 @@ static void host_broadcast_roster(void)
             continue;
         }
         {
-            char lt[11];
+            char lt[LOOK_TEXT_MAX];
 
             look_text(p->look, lt);
             w = snprintf(msg + at, sizeof(msg) - at, "%u\t%d\t%d\t%c\t%d\t%s\t%s\n",
@@ -1853,22 +1915,33 @@ static int host_ready(void)
             g_blocker_kind = BW_MP_BLOCK_VERSION;
             return 0;
         }
+        if (!bw_mp_games_together(p->game, local_game())) {
+            /* Black and White are one story, Black 2 and White 2 another */
+            snprintf(g_mp.blocker, sizeof(g_mp.blocker), TRF("%s plays %s, this game is %s"), p->name,
+                     bw_mp_game_name(p->game), bw_mp_game_name(local_game()));
+            g_blocker_kind = BW_MP_BLOCK_OTHER_PAIR;
+            return 0;
+        }
         if (p->fp[0] != '\0') {
             /* a save belongs to one game: Black or White */
             char name[48], gpath[512];
             FILE *f;
             int c = 0;
 
+            /* (a file with no line end says nothing: see where it is written) */
             snprintf(name, sizeof(name), "%s.sav.game", p->fp);
             if (game_path(gpath, sizeof(gpath), name) == 0 &&
                 (f = fopen(gpath, "rb")) != NULL) {
                 c = fgetc(f);
+                if (fgetc(f) != '\n') {
+                    c = 0;
+                }
                 fclose(f);
             }
-            if ((c == 'B' || c == 'W') && c != p->game) {
+            if (bw_mp_game_name((char)c)[0] != '\0' && c != p->game) {
                 snprintf(g_mp.blocker, sizeof(g_mp.blocker),
                          TRF("%s's save is %s"), p->name,
-                         c == 'W' ? TRF("White") : TRF("Black"));
+                         bw_mp_game_name((char)c));
                 g_blocker_kind = BW_MP_BLOCK_SAVE_GAME;
                 return 0;
             }
@@ -2060,7 +2133,7 @@ static void host_on_message(u32 peer, const char *msg, u32 size)
                 (void)look_parse(lt, p->look);
             }
         }
-        p->game = (game[0] == 'W') ? 'W' : 'B';
+        p->game = bw_mp_game_name(game[0])[0] != '\0' ? game[0] : 'B';
         if (strcmp(mods, "-") == 0) {
             mods[0] = '\0';
         }
@@ -2073,6 +2146,15 @@ static void host_on_message(u32 peer, const char *msg, u32 size)
             strcmp(p->version, EIDOS_VERSION) != 0) {
             fprintf(stderr, "eidos: multiplayer: %s runs eidos %s, this game "
                     "%s; removed\n", p->name, p->version, EIDOS_VERSION);
+            (void)g_net->remove(peer);
+            memset(p, 0, sizeof(*p));
+            host_broadcast_roster();
+            return;
+        }
+        if ((g_mp.state == BW_MP_PLAYING || g_mp.state == BW_MP_GRACE) &&
+            !bw_mp_games_together(p->game, local_game())) {
+            fprintf(stderr, "eidos: multiplayer: %s plays %s, this game is %s; removed\n", p->name,
+                    bw_mp_game_name(p->game), bw_mp_game_name(local_game()));
             (void)g_net->remove(peer);
             memset(p, 0, sizeof(*p));
             host_broadcast_roster();
@@ -2119,8 +2201,8 @@ static void joiner_hello(void)
         return;
     }
     {
-        u8 look[5];
-        char lt[11];
+        u8 look[AVATAR_LOOK_BYTES];
+        char lt[LOOK_TEXT_MAX];
 
         local_look(look);
         look_text(look, lt);
@@ -2170,9 +2252,14 @@ static void joiner_on_roster(const char *msg, u32 size)
             pl->mods_ok = ok;
             /* the look, before the name (a host that sends none: the
              * game's own Hilbert) */
-            if (strlen(line + name_at) > 11 && line[name_at + 10] == '\t' &&
-                look_parse(line + name_at, pl->look)) {
-                name_at += 11;
+            {
+                const char *tab = strchr(line + name_at, '\t');
+
+                if (tab != NULL && look_parse(line + name_at, pl->look) == (int)(tab - (line + name_at))) {
+                    name_at += (int)(tab - (line + name_at)) + 1;
+                } else {
+                    memset(pl->look, 0, sizeof pl->look);
+                }
             }
             copy_n(pl->name, sizeof(pl->name), line + name_at,
                    strlen(line + name_at));
@@ -2183,6 +2270,27 @@ static void joiner_on_roster(const char *msg, u32 size)
      * until the host says start */
     if (g_mp.state == BW_MP_LOBBY || s == BW_MP_LOBBY) {
         g_mp.state = s == BW_MP_GRACE ? BW_MP_PLAYING : s;
+    }
+}
+
+/* Only the title can switch the chip to the multiplayer file. A drop
+ * before that switch must never write the player's single-player slot.
+ * Reuse a save already running, including one requested by the host. */
+static void save_on_drop(void)
+{
+    if (!g_mp.in_game || g_coop_file_due || !bw_slots_outside() || g_leave_wait) {
+        return;
+    }
+    if (!g_mp.host && (sending_to(1) || unsent_for_this_host())) {
+        /* A final piece sent just before the loss may never be acknowledged.
+         * Restart from disk instead of blocking the new upload behind it. */
+        sends_clear();
+        g_mp.up_due = 1;
+        g_mp.up_full = 1;
+    }
+    g_mp.drop_save = 1;
+    if (!g_mp.saving) {
+        g_mp.save_wanted = 1;
     }
 }
 
@@ -2199,10 +2307,14 @@ static void joiner_on_message(u32 peer, const char *msg, u32 size)
         on_save_piece(peer, (const u8 *)msg, size, joiner_got_save);
         return;
     }
-    if (size > 7 && memcmp(msg, "hostid ", 7) == 0) {
+    if (size == 39 && memcmp(msg, "hostid ", 7) == 0) {
         char hid[40], secret[33];
 
         copy_n(hid, sizeof(hid), msg + 7, size - 7);
+        if (strspn(hid, "0123456789abcdef") != 32 ||
+            (g_mp.host_id[0] != '\0' && strcmp(hid, g_mp.host_id) != 0)) {
+            return;
+        }
         copy_n(g_mp.host_id, sizeof(g_mp.host_id), hid, strlen(hid));
         joiner_secret(hid, secret);
         fingerprint(secret, g_mp.fp);
@@ -2214,6 +2326,9 @@ static void joiner_on_message(u32 peer, const char *msg, u32 size)
     } else if (size == 5 && memcmp(msg, "start", 5) == 0) {
         g_mp.state = BW_MP_PLAYING;
     } else if (size == 5 && memcmp(msg, "pause", 5) == 0) {
+        if (g_mp.state == BW_MP_PLAYING) {
+            save_on_drop();
+        }
         g_mp.state = BW_MP_PAUSED;
     } else if (size > 5 && memcmp(msg, "tset ", 5) == 0) {
         char key[BW_MP_SHARED_KEY];
@@ -2648,29 +2763,82 @@ static void host_on_events(u32 peer, const u8 *buf, u32 size)
  * change, a battle or a menu that leaves the field empties the game's
  * entity pool, so the avatars are made again when the field comes back.
  */
+typedef struct {
+    u32 avatar, code;
+} BwMpFigure;
+
 typedef struct BwMpPos {
     int  have;
     u16  zone;
     s16  x, y, z;
     u8   dir, mode;
     u16  sprite;
-    u32  avatar;                /* 0: not shown here */
-    u32  code;                  /* the object code the avatar was made with */
+    s8   pose;                  /* a pose's own animation, -1 none */
+    BwMpFigure trainer, companion;
+    BwFollowPosition follower;
 } BwMpPos;
 
 /* engine/avatar/avatar.h: the object code that shows a look (weak: the
  * tests link without the engine; the player's sprite then). */
-extern u32 avatar_field_code(const u8 look_bytes[5]) __attribute__((weak));
+extern u32 avatar_field_code(const u8 look_bytes[AVATAR_LOOK_BYTES]) __attribute__((weak));
+extern u32 avatar_field_code_slot(const u8 look_bytes[AVATAR_LOOK_BYTES], int slot) __attribute__((weak));
 
-/* The code a player's figure is made with: its look's own, for the
- * walking sprites (1 Hilbert, 4 Hilda) the avatars show. */
+/* The player's own figures, from the game's table of them (a figure's code
+ * by the form the player has; Black 1 to 6, Black 2 0xE7 to 0xF8). */
+extern int   FIELD_PLAYER_GetObjCodeOfFormCode(int sex, int form) BW_MP_WEAK;
+extern u16   FIELD_PLAYER_GetFormObjCode(int sex, int slot) BW_MP_WEAK;
+extern void *FIELD_PLAYER_GetMmdl(void *player) BW_MP_WEAK;
+extern u16   FLDMMDL_GetObjCode(void *mmdl) BW_MP_WEAK;
+
+/* The table's columns: walking, bicycle, surfing (and diving), then the poses. */
+#define BW_MP_FORM_SLOT_DIVE  3
+#define BW_MP_FORM_SLOTS     10
+
+/* The walking hero or heroine of the game that runs. */
+static u16 walk_sprite(int heroine)
+{
+    return FIELD_PLAYER_GetObjCodeOfFormCode != NULL ? (u16)FIELD_PLAYER_GetObjCodeOfFormCode(heroine != 0, 0)
+                                                     : (u16)(heroine ? 4u : 1u);
+}
+
+/* The column a figure stands in, or BW_MP_FORM_SLOTS: no figure of the player. */
+static int form_slot(u16 sprite)
+{
+    int k;
+
+    for (k = 0; FIELD_PLAYER_GetFormObjCode != NULL && k < 2 * BW_MP_FORM_SLOTS; k++) {
+        if (FIELD_PLAYER_GetFormObjCode(k / BW_MP_FORM_SLOTS, k % BW_MP_FORM_SLOTS) == sprite) {
+            return k % BW_MP_FORM_SLOTS;
+        }
+    }
+    return BW_MP_FORM_SLOTS;
+}
+
+/* The code a player's figure is made with: its look's own for the walking
+ * sprites; the others only for a player in the game's own colours. */
 static u32 pos_code(u32 i, u16 sprite)
 {
-    if (avatar_field_code != NULL && (sprite == 1u || sprite == 4u)) {
-        u8 look[5];
+    const u8 *own = g_mp.players[i].look;
+    int walks = sprite == walk_sprite(0) || sprite == walk_sprite(1);
 
-        memcpy(look, g_mp.players[i].look, 5);
-        look[0] = (u8)(sprite == 4u);   /* the body the game says it has */
+    if (!walks && form_slot(sprite) >= BW_MP_FORM_SLOTS) {
+        return walk_sprite(own[0] != 0);    /* no figure of a player in this game */
+    }
+    if (!walks && avatar_field_code_slot != NULL) {
+        u32 code = avatar_field_code_slot(own, form_slot(sprite));
+
+        if (code != 0) {
+            return code;
+        }
+    }
+    if (!walks && avatar_field_code != NULL && (own[1] | own[2] | own[3] | own[4] | own[5]) != 0) {
+        return avatar_field_code(own);
+    }
+    if (avatar_field_code != NULL && walks) {
+        u8 look[AVATAR_LOOK_BYTES];
+
+        memcpy(look, g_mp.players[i].look, sizeof look);
+        look[0] = (u8)(sprite == walk_sprite(1));   /* the body the game says it has */
         return avatar_field_code(look);
     }
     return sprite;
@@ -2684,6 +2852,8 @@ static struct {
     s16   x, y, z;
     u8    dir, mode;
     u16   sprite;
+    s8    pose;                 /* the draw status of a pose (the rod), -1 none */
+    BwFollowPosition follower;
     u64   sent_ms;
     int   changed;              /* moved since the place last went out */
     void *field;                /* the field map the avatars were made in */
@@ -2714,14 +2884,11 @@ static struct {
 #define BW_MP_POS_EVERY_MS 2000u
 #define BW_MP_POS_MIN_MS   100u
 
-/* The avatar sprites: the hero and the heroine (FIELD_PLAYER_OBJ_CODE_*). */
-#define BW_MP_SPRITE_HERO    1u
-#define BW_MP_SPRITE_HEROINE 4u
-
 typedef struct BwMpVec { s32 x, y, z; } BwMpVec;
 
 extern void *FIELDMAP_GetFieldPlayer(void *fieldMap) BW_MP_WEAK;
 extern u16   FIELDMAP_GetZoneId(void *fieldMap) BW_MP_WEAK;
+extern int   FIELDMAP_IsReady(void *fieldMap) BW_MP_WEAK;
 extern void  FIELD_PLAYER_GetPos(void *player, BwMpVec *out) BW_MP_WEAK;
 extern u16   FIELD_PLAYER_GetDirDisp(void *player) BW_MP_WEAK;
 extern u32   FIELD_PLAYER_GetSex(void *player) BW_MP_WEAK;
@@ -2732,7 +2899,13 @@ extern u32   FIELD_PLAYER_GetStepKind(void *player) BW_MP_WEAK;
 extern u32  bw_mod_avatar_create(u32 sprite, s16 x, s16 z, u8 dir) BW_MP_WEAK;
 extern void bw_mod_avatar_move(u32 avatar, s16 x, s16 y, s16 z, u8 dir, u8 mode) BW_MP_WEAK;
 extern void bw_mod_avatar_delete(u32 avatar) BW_MP_WEAK;
-extern void bw_mod_avatar_reset(void) BW_MP_WEAK;
+extern void bw_mod_avatar_pose(u32 avatar, int status) BW_MP_WEAK;
+extern u16  FLDMMDL_GetDrawStatus(void *mmdl) BW_MP_WEAK;
+extern u32  bw_mod_follower_position(int *, s16 *, s16 *, s16 *, u8 *) BW_MP_WEAK;
+extern u32  bw_ow_follower(u32, int) BW_MP_WEAK;
+extern int  bw_follow_on(void) BW_MP_WEAK;
+extern int  bw_follow_position(u16, BwFollowPosition *) BW_MP_WEAK;
+extern u32  bw_follow_code(u32, u32, u32, int) BW_MP_WEAK;
 extern u32  bw_mod_avatar_sweep(void) BW_MP_WEAK;
 extern int  bw_mod_avatar_pos(u32 avatar, s16 *x, s16 *y, s16 *z) BW_MP_WEAK;
 extern void bw_mod_avatar_set_game_data(void *game_data) BW_MP_WEAK;
@@ -2759,17 +2932,22 @@ static s16 cell_of(s32 v)
     return (s16)((v >> 4) / 4096);
 }
 
-/* The avatars go; the places stay, so they are shown again. */
+static void hide_figure(BwMpFigure *figure)
+{
+    if (figure->avatar && bw_mod_avatar_delete) bw_mod_avatar_delete(figure->avatar);
+    figure->avatar = 0;
+}
+
+static void pos_hide(BwMpPos *p)
+{
+    hide_figure(&p->trainer);
+    hide_figure(&p->companion);
+}
+
+/* The pool also holds local actors and the local follower. */
 static void pos_hide_all(void)
 {
-    u32 i;
-
-    for (i = 0; i < BW_MP_PLAYERS_MAX; i++) {
-        g_pos[i].avatar = 0;
-    }
-    if (bw_mod_avatar_reset != NULL) {
-        bw_mod_avatar_reset();
-    }
+    for (u32 i = 0; i < BW_MP_PLAYERS_MAX; i++) pos_hide(&g_pos[i]);
 }
 
 /* A player is gone: its avatar goes with it. */
@@ -2781,9 +2959,7 @@ static void pos_forget(u32 peer)
         return;
     }
     p = &g_pos[peer - 1];
-    if (p->avatar != 0 && bw_mod_avatar_delete != NULL) {
-        bw_mod_avatar_delete(p->avatar);
-    }
+    pos_hide(p);
     memset(p, 0, sizeof(*p));
 }
 
@@ -2797,28 +2973,55 @@ static void pos_clear(void)
     memset(&g_me, 0, sizeof(g_me));
 }
 
-/* Another player's place: "pos <zone> <x> <y> <z> <dir> <mode> <sprite>". */
+/* A single number is a pose. Six untagged numbers are the older follower
+ * format. New senders use "f" so a pose-only client never reads a species
+ * as an animation, and a client can send both in one position. */
+static void pos_extras(BwMpPos *p, const char *tail)
+{
+    int pose, used, species, shiny, x, y, z, dir, tagged;
+    int sex = BW_FOLLOW_ANY, form = 0;
+    char extra;
+
+    p->pose = -1;
+    p->follower = (BwFollowPosition){0};
+    if (sscanf(tail, "%6d %n", &pose, &used) == 1 &&
+        (tail[used] == '\0' || tail[used] == 'f')) {
+        if (pose >= 0 && pose <= 127) p->pose = (s8)pose;
+        tail += used;
+    }
+    if (!*tail) return;
+    tagged = !strncmp(tail, "f ", 2);
+    if (tagged) tail += 2;
+    if (sscanf(tail, "%6d %6d %6d %6d %6d %6d %n",
+               &species, &shiny, &x, &y, &z, &dir, &used) != 6) return;
+    if (tail[used] && (!tagged || sscanf(tail + used, "%6d %6d %c", &sex, &form, &extra) != 2)) return;
+    if (species > 0 && species <= (tagged ? 65534 : 649) &&
+        sex >= 0 && sex <= (int)BW_FOLLOW_ANY && form >= 0 && form <= 255 &&
+        (shiny == 0 || shiny == 1) && dir >= 0 && dir < 4 &&
+        x >= 0 && x <= 32767 && z >= 0 && z <= 32767 && y >= -32768 && y <= 32767) {
+        p->follower = (BwFollowPosition){(u32)species, shiny, (s16)x, (s16)y, (s16)z,
+                                         (u8)dir, (u8)sex, (u8)form};
+    }
+}
+
+/* Another player's place: "pos <zone> <x> <y> <z> <dir> <mode> <sprite> [<pose>] [f ...]". */
 static void on_pos(u32 peer, const char *msg, u32 size)
 {
     char text[96];
     unsigned zone, dir, mode, sprite;
-    int x, y, z;
+    int x, y, z, used;
     BwMpPos *p;
 
-    if (peer < 1u || peer > BW_MP_PLAYERS_MAX) {
+    if (peer < 1u || peer > BW_MP_PLAYERS_MAX || size >= sizeof text) {
         return;
     }
     copy_n(text, sizeof(text), msg, size);
-    if (sscanf(text + 4, "%u %d %d %d %u %u %u", &zone, &x, &y, &z, &dir,
-               &mode, &sprite) != 7) {
+    if (sscanf(text + 4, "%u %d %d %d %u %u %u %n", &zone, &x, &y, &z, &dir,
+               &mode, &sprite, &used) != 7) {
         return;
     }
     p = &g_pos[peer - 1];
-    if (p->have && p->zone != zone && p->avatar != 0 &&
-        bw_mod_avatar_delete != NULL) {
-        bw_mod_avatar_delete(p->avatar);     /* it left this zone */
-        p->avatar = 0;
-    }
+    if (p->have && p->zone != zone) pos_hide(p);
     p->have = 1;
     p->zone = (u16)zone;
     p->x = (s16)x;
@@ -2827,6 +3030,29 @@ static void on_pos(u32 peer, const char *msg, u32 size)
     p->dir = (u8)dir;
     p->mode = (u8)mode;
     p->sprite = (u16)sprite;
+    pos_extras(p, text + 4 + used);
+}
+
+/* The figure the player has now: on the bicycle, on the water, a pose with
+ * its animation; the walking one stays as it is. */
+static void read_figure(void *pl)
+{
+    void *mmdl = FIELD_PLAYER_GetMmdl != NULL ? FIELD_PLAYER_GetMmdl(pl) : NULL;
+    u16 now;
+    int slot;
+
+    g_me.pose = -1;
+    if (mmdl == NULL || FLDMMDL_GetObjCode == NULL) {
+        return;
+    }
+    now = FLDMMDL_GetObjCode(mmdl);
+    slot = form_slot(now);
+    if (slot < BW_MP_FORM_SLOTS) {
+        g_me.sprite = now;
+        if (slot > BW_MP_FORM_SLOT_DIVE && FLDMMDL_GetDrawStatus != NULL) {
+            g_me.pose = (s8)FLDMMDL_GetDrawStatus(mmdl);
+        }
+    }
 }
 
 /* This player's own place, read from the field; 0 when there is none. */
@@ -2866,9 +3092,17 @@ static int read_me(void *fm)
                 (FIELD_PLAYER_GetRideEffect != NULL &&
                  FIELD_PLAYER_GetRideEffect(pl) != 0) ? 2 :
                 g_mp.now_ms < g_me.run_until_ms ? 1 : 0;   /* running, walking */
-    g_me.sprite = (u16)(FIELD_PLAYER_GetSex != NULL && FIELD_PLAYER_GetSex(pl) != 0
-                        ? BW_MP_SPRITE_HEROINE : BW_MP_SPRITE_HERO);
+    g_me.sprite = walk_sprite(FIELD_PLAYER_GetSex != NULL && FIELD_PLAYER_GetSex(pl) != 0);
+    read_figure(pl);
     return 1;
+}
+
+/* The figure shown is the form the player has, not the walking one in its place. */
+static int shows_own_form(u32 i, const BwMpPos *p)
+{
+    return p->trainer.code == p->sprite ||
+           (avatar_field_code_slot != NULL &&
+            p->trainer.code == avatar_field_code_slot(g_mp.players[i].look, form_slot(p->sprite)));
 }
 
 /*
@@ -2886,6 +3120,21 @@ static int pos_visible(u32 peer)
     return peer != g_net->self_peer();
 }
 
+static void show_figure(BwMpFigure *figure, u32 code, s16 x, s16 y, s16 z, u8 dir, u8 mode, int quiet)
+{
+    s16 ax, ay, az;
+
+    if (figure->avatar && bw_mod_avatar_pos && bw_mod_avatar_pos(figure->avatar, &ax, &ay, &az))
+        figure->avatar = 0;      /* the game emptied the pool under it */
+    if (quiet && figure->code != code) hide_figure(figure);
+    if (!figure->avatar && quiet && bw_mod_avatar_create) {
+        figure->code = code;
+        figure->avatar = bw_mod_avatar_create(code, x, z, dir);
+    }
+    if (figure->avatar && bw_mod_avatar_move)
+        bw_mod_avatar_move(figure->avatar, x, y, z, dir, mode);
+}
+
 /*
  * The other players' avatars, once a frame.  `quiet` is 1 when the field
  * runs and no field event does: only then is an avatar made (the entity
@@ -2899,34 +3148,69 @@ static void pos_show_others(int quiet)
     for (i = 0; i < BW_MP_PLAYERS_MAX; i++) {
         BwMpPos *p = &g_pos[i];
 
-        if (p->avatar != 0 && bw_mod_avatar_pos != NULL) {
-            s16 ax, ay, az;
-
-            if (bw_mod_avatar_pos(p->avatar, &ax, &ay, &az) != 0) {
-                p->avatar = 0;      /* the game emptied the pool under it */
-            }
-        }
-        if (!p->have || !pos_visible((u32)(i + 1u)) || p->zone != g_me.zone || link_room(g_me.zone)) {
-            if (p->avatar != 0 && bw_mod_avatar_delete != NULL) {
-                bw_mod_avatar_delete(p->avatar);
-            }
-            p->avatar = 0;
+        if (!p->have || !pos_visible(i + 1u) || p->zone != g_me.zone || link_room(g_me.zone)) {
+            pos_hide(p);
             continue;
         }
-        /* a look changed: the figure is made again with its code */
-        if (p->avatar != 0 && p->code != pos_code(i, p->sprite) && bw_mod_avatar_delete != NULL) {
-            bw_mod_avatar_delete(p->avatar);
-            p->avatar = 0;
+        show_figure(&p->trainer, pos_code(i, p->sprite), p->x, p->y, p->z, p->dir, p->mode, quiet);
+        if (p->trainer.avatar && bw_mod_avatar_pose) {
+            bw_mod_avatar_pose(p->trainer.avatar, shows_own_form(i, p) ? p->pose : -1);
         }
-        if (p->avatar == 0 && quiet && bw_mod_avatar_create != NULL) {
-            p->code = pos_code(i, p->sprite);
-            p->avatar = bw_mod_avatar_create(p->code, p->x, p->z, p->dir);
-            fprintf(stderr, "eidos: multiplayer: player %u shown here (avatar %u)\n", (unsigned)(i + 1), (unsigned)p->avatar);
+        const BwFollowPosition *f = &p->follower;
+        u32 code = 0;
+        if (p->trainer.avatar && f->species && p->mode < 2) {
+            if (bw_follow_on && bw_follow_on()) {
+                if (bw_follow_code) code = bw_follow_code(f->species, f->sex, f->form, f->shiny);
+            } else if (bw_ow_follower) {
+                code = bw_ow_follower(f->species, f->shiny);
+            }
         }
-        if (p->avatar != 0 && bw_mod_avatar_move != NULL) {
-            bw_mod_avatar_move(p->avatar, p->x, p->y, p->z, p->dir, p->mode);
+        if (code) show_figure(&p->companion, code, f->x, f->y, f->z, f->dir, p->mode, quiet);
+        else hide_figure(&p->companion);
+    }
+}
+
+static void read_follower(void)
+{
+    BwFollowPosition f = {.sex = BW_FOLLOW_ANY};
+
+    if (g_me.mode < 2) {
+        if (bw_follow_on && bw_follow_on()) {
+            if (bw_follow_position) (void)bw_follow_position(g_me.zone, &f);
+        } else if (bw_mod_follower_position) {
+            f.species = bw_mod_follower_position(&f.shiny, &f.x, &f.y, &f.z, &f.dir);
         }
     }
+    if (f.species != g_me.follower.species || f.shiny != g_me.follower.shiny ||
+        f.sex != g_me.follower.sex || f.form != g_me.follower.form ||
+        f.x != g_me.follower.x || f.y != g_me.follower.y || f.z != g_me.follower.z ||
+        f.dir != g_me.follower.dir) {
+        g_me.follower = f;
+        g_me.changed = 1;
+    }
+}
+
+static void pos_send(void)
+{
+    char msg[96];
+    int n = snprintf(msg, sizeof(msg), "pos %u %d %d %d %u %u %u", (unsigned)g_me.zone, g_me.x, g_me.y, g_me.z,
+                     (unsigned)g_me.dir, (unsigned)g_me.mode, (unsigned)g_me.sprite);
+
+    if (g_me.pose >= 0) {
+        n += snprintf(msg + n, sizeof(msg) - (size_t)n, " %d", g_me.pose);
+    }
+    if (g_me.follower.species) {
+        const BwFollowPosition *f = &g_me.follower;
+        n += snprintf(msg + n, sizeof(msg) - (size_t)n, " f %u %d %d %d %d %u",
+                      (unsigned)f->species, f->shiny, f->x, f->y, f->z, (unsigned)f->dir);
+        if (f->sex != BW_FOLLOW_ANY || f->form)
+            n += snprintf(msg + n, sizeof(msg) - (size_t)n, " %u %u", (unsigned)f->sex, (unsigned)f->form);
+    }
+    (void)g_net->send(0, msg, (u32)n);
+    g_sent_bytes.pos += (u32)n;
+    g_me.sent_ms = g_mp.now_ms;
+    g_me.have = 1;
+    g_me.changed = 0;
 }
 
 /* Once a frame while a multiplayer game runs: this player's place goes
@@ -2938,6 +3222,8 @@ static void pos_frame(void)
     u16 zone = g_me.zone;
     s16 x = g_me.x, y = g_me.y, z = g_me.z;
     u8 dir = g_me.dir, mode = g_me.mode;
+    u16 sprite = g_me.sprite;
+    s8 pose = g_me.pose;
 
     if (any != g_me.field) {
         /* the field came, went or was made again: its pool is new (a menu
@@ -2961,6 +3247,20 @@ static void pos_frame(void)
         g_me.swept = fm;
     }
     if (fm == NULL || !read_me(fm)) {
+        /* An event runs (the rod, a script): the place stays, the figure goes out when it changes. */
+        if (fm == NULL && any != NULL && any == g_me.swept && g_me.have && FIELDMAP_GetFieldPlayer != NULL &&
+            FIELDMAP_IsReady != NULL && FIELDMAP_IsReady(any) == 1 &&
+            FIELDMAP_GetFieldPlayer(any) != NULL) {
+            read_figure(FIELDMAP_GetFieldPlayer(any));
+            read_follower();
+            if ((g_me.changed || sprite != g_me.sprite || pose != g_me.pose) &&
+                g_mp.now_ms >= g_me.sent_ms + BW_MP_POS_MIN_MS) {
+                pos_send();
+            } else {
+                g_me.sprite = sprite;       /* (not out yet) */
+                g_me.pose = pose;
+            }
+        }
         if (any != NULL) {
             pos_show_others(0);
         }
@@ -2969,25 +3269,15 @@ static void pos_frame(void)
     if (g_me.have && zone != g_me.zone) {
         pos_hide_all();              /* another zone: other people */
     }
+    read_follower();
     if (!g_me.have || zone != g_me.zone || x != g_me.x || y != g_me.y ||
-        z != g_me.z || dir != g_me.dir || mode != g_me.mode) {
+        z != g_me.z || dir != g_me.dir || mode != g_me.mode || sprite != g_me.sprite || pose != g_me.pose) {
         g_me.changed = 1;
     }
     if (!g_me.have ||
         (g_me.changed && g_mp.now_ms >= g_me.sent_ms + BW_MP_POS_MIN_MS) ||
         g_mp.now_ms >= g_me.sent_ms + BW_MP_POS_EVERY_MS) {
-        char msg[96];
-        int n;
-
-        n = snprintf(msg, sizeof(msg), "pos %u %d %d %d %u %u %u",
-                     (unsigned)g_me.zone, g_me.x, g_me.y, g_me.z,
-                     (unsigned)g_me.dir, (unsigned)g_me.mode,
-                     (unsigned)g_me.sprite);
-        (void)g_net->send(0, msg, (u32)n);
-        g_sent_bytes.pos += (u32)n;
-        g_me.sent_ms = g_mp.now_ms;
-        g_me.have = 1;
-        g_me.changed = 0;
+        pos_send();
     }
     if (g_me.create_hold > 0) {
         g_me.create_hold--;
@@ -2998,6 +3288,23 @@ static void pos_frame(void)
 int bw_mp_peer_visible(u32 peer)
 {
     return pos_visible(peer);
+}
+
+int bw_mp_player_place(u32 peer, BwMpPlace *out)
+{
+    const BwMpPos *p;
+
+    if (peer < 1u || peer > BW_MP_PLAYERS_MAX || g_mp.state == BW_MP_OFF || g_mp.state == BW_MP_ENDED || !g_pos[peer - 1u].have
+        || !pos_visible(peer)) {
+        return 0;
+    }
+    p = &g_pos[peer - 1u];
+    out->zone = p->zone;
+    out->x = p->x;
+    out->y = p->y;
+    out->z = p->z;
+    out->shown = p->trainer.avatar != 0;
+    return 1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -3013,7 +3320,11 @@ void bw_mp_on_net(u32 peer, int kind, const void *buf, u32 size)
         char why[64];
 
         copy_n(why, sizeof(why), (const char *)buf, size);
-        if (strcmp(why, "lost") == 0 && g_mp.state != BW_MP_LOBBY) {
+        /* Metaxy sends "shutdown" with an optional space and explanation. */
+        if (g_mp.state != BW_MP_LOBBY &&
+            (strcmp(why, "lost") == 0 || strcmp(why, "shutdown") == 0 ||
+             strncmp(why, "shutdown ", 9) == 0)) {
+            save_on_drop();
             /* the relay is gone for this game: join the same code again */
             g_mp.state = BW_MP_RECONNECTING;
             g_mp.next_rejoin = g_mp.now_ms + BW_MP_REJOIN_EVERY_MS;
@@ -3046,6 +3357,7 @@ void bw_mp_on_net(u32 peer, int kind, const void *buf, u32 size)
     if (kind == (int)BW_SESSION_LEAVE && peer == 1u) {
         /* the host is gone: hold the game while it comes back */
         if (g_mp.state != BW_MP_LOBBY) {
+            save_on_drop();
             g_mp.state = BW_MP_HOST_GONE;
             g_mp.host_gone_until = g_mp.now_ms + BW_MP_HOST_WAIT_MS;
         }
@@ -3209,7 +3521,12 @@ int bw_mp_title_file(void)
         }
         g_coop_file_due = 0;
         fprintf(stderr, "eidos: multiplayer: the title starts on the multiplayer game's own save\n");
-        (void)bw_slots_load_file(g_coop_file);
+        if (bw_slots_load_guest_file(g_coop_file, g_coop_guest) < 0) {
+            g_mp.started = 0;
+            g_mp.in_game = 0;    /* the chip never switched: do not upload */
+            bw_mp_leave();
+            return 0;
+        }
         g_mp.last_writes = bw_arm7_backup_writes != NULL ? bw_arm7_backup_writes() : 0;
         return 1;
     }
@@ -3233,6 +3550,8 @@ void bw_mp_leave(void)
         joiner_upload_send(1);          /* the save's last change, not lost */
     }
     g_mp.in_game = 0;
+    g_mp.drop_save = 0;
+    g_mp.save_wanted = 0;
     g_net->leave();
     g_mp.state = BW_MP_OFF;
     snprintf(g_mp.reason, sizeof(g_mp.reason), "left");
@@ -3280,7 +3599,7 @@ void bw_mp_rename(const char *name)
 
 void bw_mp_look_changed(void)
 {
-    u8 look[5];
+    u8 look[AVATAR_LOOK_BYTES];
     char msg[24];
     int n;
 
@@ -3289,12 +3608,12 @@ void bw_mp_look_changed(void)
     }
     local_look(look);
     if (g_mp.host) {
-        memcpy(g_mp.players[0].look, look, 5);
+        memcpy(g_mp.players[0].look, look, sizeof look);
         host_broadcast_roster();
         return;
     }
     {
-        char lt[11];
+        char lt[LOOK_TEXT_MAX];
 
         look_text(look, lt);
         n = snprintf(msg, sizeof(msg), "look %s", lt);
@@ -3361,20 +3680,22 @@ static void *field_present(void)
     return gs == NULL ? NULL : GAMESYSTEM_GetFieldMap(gs);
 }
 
-/* A joiner's game saves at the first quiet moment after the host saved. */
+/* The held game still pumps multiplayer frames, including this save. */
 static void field_quiet_save(void)
 {
     void *gd;
 
     if (!g_mp.save_wanted || g_mp.saving ||
-        (g_mp.host && !g_mp.save_test && !g_leave_save) || GAME_DATA_SaveStart == NULL) {
+        (g_mp.host && !g_mp.save_test && !g_leave_save && !g_mp.drop_save) ||
+        GAME_DATA_SaveStart == NULL || GAME_DATA_SaveMain == NULL) {
         return;
     }
     gd = field_quiet_game_data();
     if (gd == NULL) {
         return;
     }
-    fprintf(stderr, "eidos: multiplayer: saving this game (%s)\n", g_leave_save ? "leaving" : "the host saved");
+    fprintf(stderr, "eidos: multiplayer: saving this game (%s)\n",
+            g_leave_save ? "leaving" : g_mp.drop_save ? "connection lost" : "the host saved");
     g_mp.save_wanted = 0;
     g_mp.saving = 1;
     g_mp.save_gd = gd;
@@ -3652,8 +3973,8 @@ void bw_mp_host_saved(void)
 /*
  * Test switch EIDOS_DEBUG_AVATAR="<look> <dx> <dz>[;...]": other players'
  * figures beside this player, once the field has run 90 quiet frames, each
- * in a look (10 hex digits as a session sends them: body, hair, accent,
- * trousers, skin), dx and dz cells away.  For the captures of the looks in
+ * in a look (hex digits as a session sends them: body, hair, accent,
+ * trousers, skin, and the visor), dx and dz cells away.  For the captures of the looks in
  * the field without a second game (docs/test-switches.md).
  */
 static void debug_avatar(void)
@@ -3677,7 +3998,7 @@ static void debug_avatar(void)
     while (*s != '\0') {
         char lt[16];
         int dx = 0, dz = 0, used = 0;
-        u8 look[5];
+        u8 look[AVATAR_LOOK_BYTES];
 
         memset(look, 0, sizeof look);
         if (sscanf(s, " %15s %d %d%n", lt, &dx, &dz, &used) < 3 || !look_parse(lt, look)) {
@@ -3685,7 +4006,7 @@ static void debug_avatar(void)
             return;
         }
         {
-            u32 code = avatar_field_code != NULL ? avatar_field_code(look) : (look[0] ? 4u : 1u);
+            u32 code = avatar_field_code != NULL ? avatar_field_code(look) : walk_sprite(look[0]);
 
             if (getenv("EIDOS_DEBUG_AVATAR_CODE") != NULL) {
                 code = (u32)strtoul(getenv("EIDOS_DEBUG_AVATAR_CODE"), NULL, 0);   /* a code of the test's own */
@@ -3763,6 +4084,25 @@ void bw_mp_frame_at(u64 t)
 
         if (r == 2 || r == 3) {
             g_mp.saving = 0;
+            if (g_mp.drop_save) {
+                g_mp.drop_save = 0;
+                /* The normal delayed chip write may never run while held.
+                 * Record the upload before a timeout can return to title.
+                 * Each paused game saves itself, so no savenow broadcast. */
+                if (r == 2 && bw_arm7_backup_flush != NULL &&
+                    (bw_arm7_backup_flush() != 0 ||
+                     (bw_arm7_backup_dirty != NULL && bw_arm7_backup_dirty()))) {
+                    r = 3;
+                }
+                if (r == 2) {
+                    if (bw_arm7_backup_writes != NULL) {
+                        g_mp.last_writes = bw_arm7_backup_writes();
+                    }
+                    if (!g_mp.host) {
+                        joiner_upload();
+                    }
+                }
+            }
 #if defined(__wasm__) && defined(EIDOS_LUA)
             if (g_mp.save_test) dev_save_result = r == 2 ? 1 : -1;
 #endif
@@ -3796,19 +4136,23 @@ void bw_mp_frame_at(u64 t)
     switch (g_mp.state) {
     case BW_MP_GRACE:
         if (g_mp.host && t >= g_mp.grace_until) {
+            save_on_drop();
             g_mp.state = BW_MP_PAUSED;
             host_broadcast_roster();
             host_send_word("pause");
         }
         break;
     case BW_MP_HOST_GONE:
-        if (t >= g_mp.host_gone_until) {
+        /* Even the first frame after a stall can reach the deadline. */
+        if (t >= g_mp.host_gone_until && !(g_mp.drop_save && g_mp.saving)) {
             g_mp.state = BW_MP_ENDED;
             snprintf(g_mp.reason, sizeof(g_mp.reason), "the host did not come back");
             g_net->leave();
         }
         break;
     case BW_MP_RECONNECTING:
+        /* Both an expired code and the timeout can return to the title. */
+        if (g_mp.drop_save && g_mp.saving) break;
         if (t >= g_mp.host_gone_until) {
             g_mp.state = BW_MP_ENDED;
             snprintf(g_mp.reason, sizeof(g_mp.reason), "the relay could not be reached");

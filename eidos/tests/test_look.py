@@ -19,7 +19,20 @@ def lua_params():
     return [(name, int(n)) for name, n in re.findall(r'\{"(\w+)", (\d),', body)]
 
 
+def check_shader_macros():
+    # with_part inserts these definitions after the base shader's declarations.
+    # A new feature flag here would enable code without its corresponding uniforms.
+    platform = EIDOS / "engine/platform"
+    base = (platform / "plat_gl3d.c").read_text(encoding="utf-8")
+    look = (platform / "plat_gl_look.c").read_text(encoding="utf-8")
+    flags = set(re.findall(r'"#ifn?def (\w+)', base))
+    aliases = set(re.findall(r'^\s*"#define (\w+)', look, re.MULTILINE))
+    assert flags and aliases, "Missing shader flags or HD-2D aliases"
+    assert not flags & aliases, f"HD-2D redefines shader flags: {sorted(flags & aliases)}"
+
+
 if __name__ == "__main__":
+    check_shader_macros()
     c, lua = c_params(), lua_params()
     assert len(c) > 30, "look.h: LOOK_PARAMS not found"
     assert c == lua, [pair for pair in zip(c, lua) if pair[0] != pair[1]][:1] or (len(c), len(lua))

@@ -26,7 +26,7 @@ Run commands from the repository root. On macOS, you can also open the
 
 | Directory | Entry points |
 | --- | --- |
-| [Game](scripts/game/) | `play`, `play.command`, `play-test`, `play-trio`, `eidosctl` |
+| [Game](scripts/game/) | `play`, `play.command`, `play-test`, `check-kanto`, `play-trio`, `eidosctl` |
 | [Map editors](scripts/maps/) | `kenon-map`, `kenon.command`, `pokemaps-cli`, `pokemaps.command` |
 | [Local assets](scripts/assets/) | `game-assets` |
 
@@ -95,6 +95,14 @@ of the demo save. Set `SAVE` to choose another save for that session. List games
 worktrees with `./scripts/game/eidosctl sessions`. See the [CLI guide](eidos/docs/dev-cli.md)
 and the [extend-eidosctl skill](.agents/skills/extend-eidosctl/SKILL.md).
 
+Run `./scripts/game/check-kanto` for the desktop regression suite. It needs
+the local game assets, Lua 5.4, FFmpeg, uv and the empty-party demo save in zone 391.
+Set `SAVE` if the demo save is elsewhere. The checks use hidden, single-screen
+sessions with disposable profiles. They start a new game, follow both paths
+out of Pallet Town and verify the first partner. They also cover field movement, regional menus,
+Fly, shops, saves, mod reloads and [HD-2D lighting](eidos/docs/look.md#test-hd-2d-lighting).
+They do not play through battles.
+
 ## Contributing
 
 No submodules are required. To work in a separate directory, run
@@ -126,9 +134,9 @@ to test the relay.
 ## Source history
 
 The current upstream baselines are
-[Project-Holon/eidos at 9a6364ebb](https://github.com/Project-Holon/eidos/commit/9a6364ebb90fc5f6f0681d077da28e2807ad47b2)
+[Project-Holon/eidos 0.3.1 at c5019e601](https://github.com/Project-Holon/eidos/commit/c5019e60133a31a8159702758dbe575cbd6220b2)
 and its pinned dependency
-[Project-Holon/aletheia at c020493bea](https://github.com/Project-Holon/aletheia/commit/c020493bea2ef3659bd181583a186bfb600e4a7d).
+[Project-Holon/aletheia at 59ea5f706d](https://github.com/Project-Holon/aletheia/commit/59ea5f706d1ffd03c8f3b027a09a344ad43175ee).
 Each directory also contains local changes. For the next update, use these
 upstream revisions as the bases for three-way merges of the respective
 directories. Update the local Aletheia tree ID in
@@ -143,8 +151,12 @@ copyright and license notices in copies or substantial portions of the code.
 The license does not cover game data, artwork, audio or other third-party
 material. Each component with its own license keeps its terms.
 
-[Eidos](eidos/LICENSE), [Kenon](kenon/LICENSE) and [Metaxy](metaxy/LICENSE)
-each carry their own MIT license. [Aletheia’s MIT license](aletheia/LICENSE)
+[Eidos 0.3.1](eidos/LICENSE), including our modified engine and launcher,
+is distributed under GPL version 3 with [additional permissions](eidos/LEGAL.md).
+The [mod API](eidos/sdk/api/LICENSE) remains MIT. Mods using only that API
+can keep their own licenses. The original Kanto campaign code remains MIT.
+[Kenon](kenon/LICENSE) and [Metaxy](metaxy/LICENSE) retain their MIT licenses.
+[Aletheia’s MIT license](aletheia/LICENSE)
 covers original contributions as described in its [legal notice](aletheia/LEGAL.md).
 That notice excludes the reverse-engineered game source.
 

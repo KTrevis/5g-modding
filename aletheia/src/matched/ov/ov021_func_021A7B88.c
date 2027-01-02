@@ -14,8 +14,8 @@
  *
  * symbols:
  *   FIELD_GROUND_ANIME_HasBuildModel  0x021A8268  thumb  ov021
- *   FIELD_GROUND_ANIME_GetPlayerMoveMode  0x021A80FC  thumb  ov021
- *   EVENT_FIELD_PROCLINK_IsSlotIndexOutOfRange  0x02162370  thumb  ov010
+ *   FIELD_GROUND_ANIME_GetPlayerDir  0x021A80FC  thumb  ov021
+ *   EVENT_FIELD_PROCLINK_IsRecordEntranceType  0x02162370  thumb  ov010
  */
 
 typedef unsigned char u8;
@@ -45,8 +45,8 @@ typedef struct Work {
 
 typedef unsigned int   u32;
 extern int FIELD_GROUND_ANIME_HasBuildModel(u32 a);
-extern int FIELD_GROUND_ANIME_GetPlayerMoveMode(u32 a);
-extern int EVENT_FIELD_PROCLINK_IsSlotIndexOutOfRange(int a);
+extern int FIELD_GROUND_ANIME_GetPlayerDir(u32 a);
+extern int EVENT_FIELD_PROCLINK_IsRecordEntranceType(int a);
 
 void FIELD_GROUND_ANIME_SetupStepsA(Work *w)
 {
@@ -56,7 +56,7 @@ void FIELD_GROUND_ANIME_SetupStepsA(Work *w)
     a = w->f00;
     o = a->f0C;
     if (FIELD_GROUND_ANIME_HasBuildModel((u32)w) != 0) {
-        switch (FIELD_GROUND_ANIME_GetPlayerMoveMode((u32)o)) {
+        switch (FIELD_GROUND_ANIME_GetPlayerDir((u32)o)) {
         case 0:
         case 1:
         default:
@@ -83,7 +83,7 @@ void FIELD_GROUND_ANIME_SetupStepsA(Work *w)
             w->step[8] = 8;
             return;
         }
-    } else if (EVENT_FIELD_PROCLINK_IsSlotIndexOutOfRange((int)a->f14) != 0) {
+    } else if (EVENT_FIELD_PROCLINK_IsRecordEntranceType((int)a->f14) != 0) {
         w->step[0] = 0;
         w->step[1] = 1;
         w->step[2] = 4;
@@ -91,7 +91,7 @@ void FIELD_GROUND_ANIME_SetupStepsA(Work *w)
         w->step[4] = 8;
         return;
     } else {
-        switch (FIELD_GROUND_ANIME_GetPlayerMoveMode((u32)o)) {
+        switch (FIELD_GROUND_ANIME_GetPlayerDir((u32)o)) {
         case 0:
         case 1:
         default:

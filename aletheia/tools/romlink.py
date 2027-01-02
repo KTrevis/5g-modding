@@ -81,6 +81,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools")
 sys.path.insert(0, TOOLS)
+import langaddrs  # noqa: E402
 import targets  # noqa: E402
 
 LAYOUT = os.path.join(ROOT, "layout", "layout.json")
@@ -129,6 +130,12 @@ def code_overlay_ids(lay):
     code = [o["id"] for o in lay["overlays"] if o["id"] in have]
     stub = [o["id"] for o in lay["overlays"] if o["id"] not in have]
     return code, stub
+
+
+def searched():
+    """True for a Japanese or Korean target whose data addresses are not written down yet
+    (tools/langaddrs.py): its data is placed by content and repaired from its own links."""
+    return targets.east_asian(VERSION) and langaddrs.table(VERSION) is None
 
 
 def vflag(white):
@@ -192,8 +199,12 @@ def link_ov230_blobs(lay, white=False):
         if f.startswith("sealed_blob_"):
             os.remove(os.path.join(oc, f))
     extra = "--extra=" + os.path.relpath(oc, ROOT).replace(os.sep, "/")
-    sh([PY, "tools/gamelink.py", "230", "--data", extra] + vflag(white))
-    j = json.load(open(os.path.join(GLD, "ov230" + sfx(), "ov.json")))
+    r = sh([PY, "tools/gamelink.py", "230", "--data", extra] + vflag(white))
+    jpath = os.path.join(GLD, "ov230" + sfx(), "ov.json")
+    if not os.path.exists(jpath):
+        raise SystemExit("overlay 230 did not link: %s\nA new checkout needs tools/delink.py and tools/disasm.py "
+                         "first (README.md, Usage)" % (r.stdout + r.stderr).strip()[-600:])
+    j = json.load(open(jpath))
     with open(os.path.join(GLD, "ov230" + sfx(), "blobs.json"), "w") as fh:
         json.dump([list(x) for x in j["gaps"]], fh)
     for a, b in j["gaps"]:
@@ -221,6 +232,9 @@ def relink_all(lay, jobs, only=None, white=False):
     v = vflag(white)
     r = sh([PY, "tools/datamode_all.py", "--jobs", str(jobs)] + v + [str(i) for i in (only or [])])
     log.append(r.stdout.strip())
+    for line in (r.stdout + r.stderr).splitlines():
+        if " FAIL" in line or "Error" in line:
+            print(line, flush=True)        # at once: a later step can stop on what is missing here
     if not only or 230 in only:
         log.append(link_ov230_blobs(lay, white).strip()[-300:])
     r = sh([PY, "tools/arm9data.py"] + v)
@@ -228,9 +242,9 @@ def relink_all(lay, jobs, only=None, white=False):
     r = sh([PY, "tools/gamelink.py", "arm9_main", "--data",
             "--extra=build/datac%s/arm9" % sfx()] + v)
     log.append(r.stdout.strip()[-300:])
-    # a Japanese target: the pool words of the link place the data objects the listings could
+    # a target without an address table: the pool words of the link place the data objects the listings could
     # not (tools/jafix.py); each pass can uncover the next, so up to three more
-    for _pass in range(3 if VERSION.endswith("_ja") and "arm9_main PASS" not in r.stdout else 0):
+    for _pass in range(3 if searched() and "arm9_main PASS" not in r.stdout else 0):
         sh([PY, "tools/jafix.py", "arm9", "--target", VERSION])
         sh([PY, "tools/arm9data.py"] + v)
         r = sh([PY, "tools/gamelink.py", "arm9_main", "--data", "--extra=build/datac%s/arm9" % sfx()] + v)
@@ -509,23 +523,29 @@ def main(argv=None):
         # (white_map.exact_map), so a region linked before them can be off.  Link the
         # overlays that failed once more, now that those links exist.
         if white and VERSION != "white":
-            again = []
-            for o in lay["overlays"]:
-                p = os.path.join(region_dir("ov%03d" % o["id"]), "ov.json")
-                try:
-                    ok = json.load(open(p, encoding="utf-8")).get("ok")
-                except (OSError, ValueError):
-                    ok = None
-                if ok is False:
-                    again.append(o["id"])
-            if again and VERSION.endswith("_ja"):
-                # the pool words of a Japanese overlay's own link place the data objects the
-                # Black listing could not (tools/jafix.py); the second pass reads them
-                for i in again:
-                    r = sh([PY, "tools/jafix.py", str(i), "--target", VERSION])
-                    print((r.stdout + r.stderr).strip()[-200:])
-            if again:
-                print("relink pass 2: %s" % " ".join("ov%03d" % i for i in again))
+            # An overlay without a result (its job stopped) is linked again too.  Only a target
+            # without an address table needs more than one more pass: there each corrected
+            # address can uncover the next (tools/jafix.py).
+            coded = set(code_overlay_ids(lay)[0])
+            for n_pass in range(2, 5 if searched() else 3):
+                again = []
+                for o in lay["overlays"]:
+                    p = os.path.join(region_dir("ov%03d" % o["id"]), "ov.json")
+                    try:
+                        ok = json.load(open(p, encoding="utf-8")).get("ok")
+                    except (OSError, ValueError):
+                        ok = False if o["id"] in coded else None
+                    if ok is False:
+                        again.append(o["id"])
+                if not again:
+                    break
+                if searched():
+                    # the pool words of the overlay's own link place the data objects the
+                    # Black listing could not; the next pass reads them
+                    for i in again:
+                        r = sh([PY, "tools/jafix.py", str(i), "--target", VERSION])
+                        print((r.stdout + r.stderr).strip()[-200:])
+                print("relink pass %d: %s" % (n_pass, " ".join("ov%03d" % i for i in again)))
                 for line in relink_all(lay, a.jobs, only=again, white=white):
                     print(line)
     one_imgs = None

@@ -17,8 +17,9 @@ extern u32 FIELD_PLAYER_GetFormCode(void *player);
 extern void FIELD_PLAYER_GRID_Move(void *grid, u32 trigger, u32 held, u32 flags);
 extern int eidos_settings_get(int id);
 extern int bw_input_dpad_guided(void);
+extern int bw_input_dpad_stop_pending(void);
 
-enum { OPT_RUN_MODE = 26, BUTTON_B = 2 };
+enum { OPT_RUN_MODE = 26, BUTTON_B = 2, DPAD = 0xf0 };
 
 void FIELD_PLAYER_MoveGrid(void *player, u32 trigger, u32 held, u32 flags)
 {
@@ -28,7 +29,12 @@ void FIELD_PLAYER_MoveGrid(void *player, u32 trigger, u32 held, u32 flags)
 
     if (!toggle)
         running = 0;
-    if (bw_input_dpad_guided()) {
+    /* A player.step scene can take control after KEY_GetCont was sampled.
+     * Do not start another tile before the next pad publication. */
+    if (bw_input_dpad_stop_pending()) {
+        trigger &= ~DPAD;
+        held &= ~(DPAD | BUTTON_B);
+    } else if (bw_input_dpad_guided()) {
         held &= ~BUTTON_B;
     } else if (toggle && (flags & 1) && FIELD_PLAYER_GetFormCode(player) == 0) {
         /* Sample every press, even between two steps. */

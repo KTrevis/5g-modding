@@ -98,12 +98,15 @@ import struct
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import match            # noqa: E402
+import env as toolenv   # noqa: E402
 import gamebuild        # noqa: E402
+import objcache         # noqa: E402
 import protofix as pf   # noqa: E402
 import targets          # noqa: E402
 
@@ -114,16 +117,18 @@ VERSION = TARGET                # "black", "white", "black_fr", ...: written to 
 
 
 OWN_OVERLAY = {}    # white build of an irregular overlay: {"region": "ov181", "lo": Black start, "hi": Black end}
-JA_NAME = re.compile(r".*_ja_[0-9A-Fa-f]{8}")
+JA_NAME = re.compile(r".*_(?:ja|ko)_[0-9A-Fa-f]{8}")
 
 
 def is_ja_name(n):
+    n = re.sub(r"__v\d+$", "", n)       # the second and later calls of a function have a name of their own
     return bool(JA_NAME.fullmatch(n)) or n in JA_SYMS
 
 
 def ja_isa(addr, ovid):
-    """"arm"/"thumb" the Japanese listing gives the function at black_ja `addr`, else None."""
-    d = os.path.join(ROOT, "build", "black_ja", "asm")
+    """"arm"/"thumb" the listing of black_ja (black_ko for a Korean target) gives the function at
+    `addr`, else None."""
+    d = os.path.join(targets.build_dir(targets.language_home(TARGET)), "asm")
     if addr < 0x02100000:
         paths = [os.path.join(d, "arm9", "main.s"), os.path.join(d, "arm9", "itcm.s")]
     else:
@@ -143,8 +148,10 @@ def ja_isa(addr, ovid):
 # Both resolve in black_ja directly and in white_ja through white_map.ja_to_target.  Other targets
 # ignore a `ja` row.  The `_ja_` form without a kind takes arm/thumb/data from the Japanese
 # listing (build/black_ja/asm: func_ label, .arm/.thumb), so calls get bl or blx correctly.
+# Korean-only functions and objects work the same way: `<name>_ko_<black_ko address>` and `ko` rows.
 JA_SYMS = set()     # names given by `ja` rows
 _JA_LABELS = {}     # listing path -> {address: is_thumb}
+OWN_FILE_AT = {}    # stand-in Black address of a file only this language has -> its target address
 ADDR_REGION = {}    # Black address -> regions the file headers name for it (callee annotations)
 
 
@@ -155,16 +162,18 @@ def W(a, region=None):
     if TARGET == "black":
         return a
     import white_map
+    if a & ~1 in OWN_FILE_AT:
+        return OWN_FILE_AT[a & ~1] | (a & 1)
     if region is None:
         rs = ADDR_REGION.get(a & ~1)
         if rs and len(rs) == 1:
             region = next(iter(rs))
     own = False
-    if region is None and TARGET.endswith("_ja") and (a & ~1) >= 0x02100000:
+    if region is None and targets.east_asian(TARGET) and (a & ~1) >= 0x02100000:
         # a Japanese overlay loads at other offsets than Black's: a callee that only the
         # function table places in one overlay goes through that overlay's map
         region = white_map.unique_func_region(a)
-    elif region == "-" and TARGET.endswith("_ja") and (a & ~1) >= 0x02100000:
+    elif region == "-" and targets.east_asian(TARGET) and (a & ~1) >= 0x02100000:
         # "-": no irregular overlay holds the callee; the function table may still name its overlay
         region = white_map.unique_func_region(a) or region
     if region is None and OWN_OVERLAY and OWN_OVERLAY["lo"] <= (a & ~1) < OWN_OVERLAY["hi"]:
@@ -178,11 +187,34 @@ def W(a, region=None):
 
 # ---------------------------------------------------------------- ELF32 LE io
 
+_EDIT = {}       # the objects of the link while they are changed: path -> content
+_WROTE = {}      # what _flush wrote last
+
+
+def _load(path):
+    return _EDIT[path] if path in _EDIT else open(path, "rb").read()
+
+
+def _save(path, data):
+    if path in _EDIT:
+        _EDIT[path] = data
+    else:
+        open(path, "wb").write(data)
+
+
+def _flush(path):
+    """Write a changed object once, and not again in the second pass when it is the same."""
+    data = _EDIT.pop(path)
+    if _WROTE.get(path) != data:
+        open(path, "wb").write(data)
+        _WROTE[path] = data
+
+
 def read_elf(path):
     """Returns (sections, symbols).  sections: list of dict(name, type, flags,
     addr, off, size, align, idx); symbols: list of dict(name, value, size, info,
     shndx)."""
-    d = open(path, "rb").read()
+    d = _load(path)
     shoff, = struct.unpack_from("<I", d, 0x20)
     shentsize, shnum, shstrndx = struct.unpack_from("<HHH", d, 0x2E)
     raw = [struct.unpack_from("<10I", d, shoff + i * shentsize) for i in range(shnum)]
@@ -202,6 +234,16 @@ def read_elf(path):
                 o, v, sz, info, oth, shn = struct.unpack_from("<IIIBBH", d, s["off"] + k * 16)
                 syms.append(dict(name=nm(o, strb), value=v, size=sz, info=info, shndx=shn))
     return d, secs, syms
+
+
+_OBJ = {}
+
+
+def read_obj(path):
+    """read_elf() of a compiled object (tu.o), kept: nothing writes to it after the compile."""
+    if path not in _OBJ:
+        _OBJ[path] = read_elf(path)
+    return _OBJ[path]
 
 
 def write_elf(path, sections, symbols):
@@ -297,7 +339,7 @@ def add_alias_symbols(path, aliases):
     shent, = struct.unpack_from("<H", d, 0x2E)
     struct.pack_into("<II", buf, shoff + st["idx"] * shent + 16, so, len(sym))
     struct.pack_into("<II", buf, shoff + sx["idx"] * shent + 16, to, len(strtab))
-    open(path, "wb").write(bytes(buf))
+    _save(path, bytes(buf))
 
 
 def rename_symbols(path, ren):
@@ -326,25 +368,25 @@ def rename_symbols(path, ren):
     shent, = struct.unpack_from("<H", d, 0x2E)
     struct.pack_into("<II", buf, shoff + st["idx"] * shent + 16, so, len(sym))
     struct.pack_into("<II", buf, shoff + sx["idx"] * shent + 16, to, len(strtab))
-    open(path, "wb").write(bytes(buf))
+    _save(path, bytes(buf))
 
 
 def set_align(path, al):
     """Set the alignment of sections ({index: align}); for a file that starts at
     an address that is not a multiple of 4."""
-    d = bytearray(open(path, "rb").read())
+    d = bytearray(_load(path))
     shoff, = struct.unpack_from("<I", d, 0x20)
     shent, = struct.unpack_from("<H", d, 0x2E)
     for i, a in al.items():
         struct.pack_into("<I", d, shoff + i * shent + 32, a)
-    open(path, "wb").write(bytes(d))
+    _save(path, bytes(d))
 
 
 def rename_sections(path, ren):
     """Give sections of the object at `path` new names ({index: name}) by
     appending to .shstrtab, so each data section can get its own place in the
     linker command file."""
-    d = bytearray(open(path, "rb").read())
+    d = bytearray(_load(path))
     shoff, = struct.unpack_from("<I", d, 0x20)
     shent, shnum, shstrndx = struct.unpack_from("<HHH", d, 0x2E)
     so, ss = struct.unpack_from("<II", d, shoff + shstrndx * shent + 16)
@@ -357,7 +399,7 @@ def rename_sections(path, ren):
     no = len(d)
     d += tab
     struct.pack_into("<II", d, shoff + shstrndx * shent + 16, no, len(tab))
-    open(path, "wb").write(bytes(d))
+    _save(path, bytes(d))
 
 
 def externalize_sections(path, secs, names):
@@ -399,7 +441,7 @@ def externalize_sections(path, secs, names):
     shent, = struct.unpack_from("<H", d, 0x2E)
     struct.pack_into("<II", buf, shoff + st["idx"] * shent + 16, so, len(sym))
     struct.pack_into("<II", buf, shoff + sx["idx"] * shent + 16, to, len(strtab))
-    open(path, "wb").write(bytes(buf))
+    _save(path, bytes(buf))
 
 
 CALL_RELS = (1, 10, 28, 29, 30, 109)   # PC24, THM_PC22, CALL, JUMP24, THM_JUMP24, ...
@@ -408,7 +450,7 @@ CALL_RELS = (1, 10, 28, 29, 30, 109)   # PC24, THM_PC22, CALL, JUMP24, THM_JUMP2
 def call_sites(path):
     """[(name, rela section offset in file, index)] of every branch-and-link
     relocation against an undefined global symbol, in object order."""
-    d, secs, syms = read_elf(path)
+    d, secs, syms = read_obj(path)
     res = []
     for s in secs:
         if s["type"] != 4:
@@ -455,7 +497,7 @@ def dup_call_symbols(path, newnames):
     shent, = struct.unpack_from("<H", d, 0x2E)
     struct.pack_into("<II", buf, shoff + st["idx"] * shent + 16, so, len(sym))
     struct.pack_into("<II", buf, shoff + sx["idx"] * shent + 16, to, len(strtab))
-    open(path, "wb").write(bytes(buf))
+    _save(path, bytes(buf))
 
 
 # -------------------------------------------------------------------- driver
@@ -471,9 +513,9 @@ def lookup_symbol(name, ovid):
         a = int(m.group(1), 16)
         ev = match.isa_evidence(a, region_name(ovid))
         return (a, ev[0]) if ev else None
-    m = re.fullmatch(r".*_ja_([0-9A-Fa-f]{8})", name)
+    m = re.fullmatch(r".*_(?:ja|ko)_([0-9A-Fa-f]{8})", name)
     if m:
-        a = int(m.group(1), 16)     # Japanese-only object or function, address in black_ja
+        a = int(m.group(1), 16)     # Japanese-only or Korean-only object or function, address in black_ja / black_ko
         return a, (ja_isa(a, ovid) or "data")
     m = re.fullmatch(r"[gd]_([0-9A-Fa-f]{8})", name)
     if m:
@@ -502,9 +544,9 @@ def header_symbols(raw):
             continue
         if not on:
             continue
-        sm = re.match(r"^\s*\*\s+(\S+)\s+(0x[0-9A-Fa-f]+)\s+(arm|thumb|data)\b(?:\s+a\d+)?(?:\s+(ov\d+|arm9))?(?:\s+(ja)\b)?", line)
-        if sm and sm.group(5) == "ja":
-            if TARGET.endswith("_ja"):
+        sm = re.match(r"^\s*\*\s+(\S+)\s+(0x[0-9A-Fa-f]+)\s+(arm|thumb|data)\b(?:\s+a\d+)?(?:\s+(ov\d+|arm9))?(?:\s+(ja|ko)\b)?", line)
+        if sm and sm.group(5):
+            if TARGET.endswith("_" + sm.group(5)):
                 JA_SYMS.add(sm.group(1))
                 res.setdefault(sm.group(1), (int(sm.group(2), 16), sm.group(3)))
         elif sm:
@@ -514,6 +556,31 @@ def header_symbols(raw):
         elif re.match(r"^\s*\*\s*$", line):
             break
     return res
+
+
+def other_cartridge(raw):
+    """"ja"/"ko" when the header says `cartridge: ko` (a file that only those cartridges have), else None."""
+    m = re.match(r"\s*/\*.*?\*/", raw, re.S)
+    m = m and re.search(r"^\s*\*\s*cartridge:\s*(\w+)\s*$", m.group(0), re.M)
+    return m.group(1) if m else None
+
+
+def file_address(raw, addr, region):
+    """Black address that places a file in link order; None when this target does not have the file.
+
+    A `cartridge:` file has an address of black_<language>.  In Black's order it stands just before the
+    file that follows it, on the last halfword of the file before."""
+    only = other_cartridge(raw)
+    if not only:
+        return addr
+    if not TARGET.endswith("_" + only):
+        return None
+    import white_map
+    ov = None if region in ("arm9", "arm9_main") else region
+    at = white_map.ja_to_target(addr, ov)
+    black = (white_map.to_black_ov(ov, at) if ov else white_map.to_black_arm9(at)) - 2
+    OWN_FILE_AT[black] = at
+    return black
 
 
 def follow_veneer(img, base, res):
@@ -538,7 +605,7 @@ def infer_from_relocs(t, name, img, base, rname, secaddr, branch_only=False, sit
     the target of a branch-and-link.  `secaddr` maps an object section index to
     its linked address (from a first link).  Uses the image.  None if no site
     can be decoded."""
-    d, secs, syms = read_elf(t["obj"])
+    d, secs, syms = read_obj(t["obj"])
     off = secaddr
     for s in secs:
         if s["type"] != 4 or s["info"] not in off:
@@ -654,7 +721,7 @@ def unit_room(tus, i, a, end):
 def referenced_sections(d, path):
     """Indices of the sections that a relocation of the object at `path` points
     into (through a symbol defined there)."""
-    _d, secs, syms = read_elf(path)
+    _d, secs, syms = read_obj(path)
     res = set()
     for s in secs:
         if s["type"] != 4:
@@ -861,6 +928,7 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
         if not extra or not os.path.exists(dl):
             return dict(ov=ovid, ok=False, why="--data needs --extra=DIR with DIR/datalink.json (tools/datagen.py companions)")
         dj = json.load(open(dl))
+        OWN_FILE_AT.update((int(k), v) for k, v in dj.get("stand_ins", {}).items())     # arm9data.secure_area
         data_tail = tuple(int(x, 16) for x in dj["tail"])        # rodata start, sinit start, data start, end
         bss = tuple(int(x, 16) for x in dj["bss"]) if dj.get("bss") else None
         data_aliases = dj.get("aliases", {})
@@ -893,6 +961,8 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
         # (to try a source change without touching src/)
         mine = set(f for f in os.listdir(extra) if f.endswith(".c"))
         files = [(x, f) for x, f in files if f not in mine] + [(extra, f) for f in sorted(mine)]
+    # objects come from tools/objcache.py; the files that need the compiler run a few at a time
+    todo, pool = [], ThreadPoolExecutor(int(os.environ.get("GAMELINK_JOBS", "4")))
     for d, f in files:
         if not f.endswith(".c") or f.startswith("_") or not os.path.isfile(os.path.join(d, f)):
             continue
@@ -901,16 +971,21 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
         raw = open(os.path.join(d, f), encoding="latin1").read()
         h, st = gamebuild._settings(raw)
         addr = int(h["address"], 16)
+        addr = file_address(raw, addr, region_name(ovid))
+        if addr is None:
+            continue          # a file that only another language's cartridges have
         tsyms = {n: (a, k) for n, (a, k, _r) in h["symbols"].items()}
         tsyms.update(header_symbols(raw))
         sub = os.path.join(work, f[:-2])
         os.makedirs(sub)
-        obj, cmd, log, rc = match.compile_tu(os.path.join(d, f), st["compiler"],
-                                             st["flags"].split(), st["isa"] == "thumb",
-                                             st["lang"] or None, sub)
+        todo.append((f, addr, tsyms, pool.submit(objcache.compile_tu, os.path.join(d, f), st["compiler"],
+                                                 st["flags"].split(), st["isa"] == "thumb", st["lang"] or None, sub)))
+    pool.shutdown()
+    for f, addr, tsyms, job in todo:
+        obj, cmd, log, rc = job.result()
         if obj is None:
             return dict(ov=ovid, ok=False, why="compile %s: %s" % (f, "; ".join(l for l in log.splitlines() if "warning" not in l and l.strip())[:600]))
-        _d, secs, osyms = read_elf(obj)
+        _d, secs, osyms = read_obj(obj)
         alloc = [s for s in secs if s["flags"] & 2]
         names = sorted(set(s["name"] for s in alloc))
         tus.append(dict(addr=addr, stem=f[:-2], obj=obj, secs=alloc, osyms=osyms, names=names, syms=tsyms,
@@ -1210,6 +1285,11 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
         aliases = []
         # gaps between files, as binary sections from the image
         gaps = []
+        tail_w = None       # the target start of the data tail, for the gaps and for .dtail
+        if data_tail and OWN_OVERLAY:
+            tail_w = W(data_tail[0])
+            if OWN_OVERLAY["region"] != "arm9":
+                tail_w = data_wt0 or W(data_tail[0], OWN_OVERLAY["region"] if targets.east_asian(TARGET) else None)
         if pas == 2 and pad_ok:
             # arm9_main data mode: the 2 zero bytes after a Thumb file (next file at a
             # multiple of 4) are made by the linker (ALIGN(4) in the file's section),
@@ -1230,6 +1310,12 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                                                           if a < end and b > base]
             if data_tail:
                 occ.append((data_tail[0], data_tail[3]))
+                if OWN_OVERLAY and tus:
+                    # a tail placed over the files would hide the gaps between them
+                    code_w = max(W(p["addr"]) for t in tus for p in t["pieces"])
+                    if tail_w <= code_w:
+                        return dict(ov=ovid, ok=False, why="data tail at %08X covers code up to %08X"
+                                    % (tail_w, code_w))
             gaps_w[:] = []
             size_over[:] = []
             if OWN_OVERLAY:
@@ -1237,8 +1323,8 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                 # size.  Lay the files out at their White starts and read the gaps off that; the
                 # Black twin of each gap (for classifying callees) is the inverse mapping.
                 # the data tail runs to the end of White's image (its length differs from Black's)
-                occw = sorted((W(a), (wend if data_tail and (a, b) == (data_tail[0], data_tail[3]) else W(a) + (b - a)), a)
-                              for a, b in occ)
+                occw = sorted((tail_w, wend, a) if data_tail and (a, b) == (data_tail[0], data_tail[3])
+                              else (W(a), W(a) + (b - a), a) for a, b in occ)
                 cur = wbase
                 for a, b, _a0 in occw:
                     if a > cur:
@@ -1253,6 +1339,8 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                 if cur < wend:
                     gaps_w.append((cur, wend))
                 gaps = [(_B(x), (_B(y) if y < wend else end)) for x, y in gaps_w]
+                # a gap after a file that Black does not have: Black has no address for its start
+                gaps = [(g0 if g0 < g1 else g1 - (y - x), g1) for (g0, g1), (x, y) in zip(gaps, gaps_w)]
             else:
                 cur = base
                 for a, b in sorted(occ):
@@ -1272,8 +1360,18 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                     return i
             return None
 
+        tu_spans = []          # the pieces of all files, joined where they touch
+        for a0, a1 in sorted((p["addr"], p["end"]) for t in tus for p in t["pieces"] if p["addr"] < p["end"]):
+            if tu_spans and a0 <= tu_spans[-1][1]:
+                tu_spans[-1][1] = max(tu_spans[-1][1], a1)
+            else:
+                tu_spans.append([a0, a1])
+        tu_starts = [x[0] for x in tu_spans]
+        all_defs = set().union(*(t["defs"] for t in tus))
+
         def in_tu(a):
-            return any(p["addr"] <= a < p["end"] for t in tus for p in t["pieces"])
+            k = bisect.bisect_right(tu_starts, a) - 1
+            return k >= 0 and a < tu_spans[k][1]
 
         # classify undefined names
         ext_funcs, gap_funcs, absol, missing = [], {}, [], []
@@ -1292,7 +1390,7 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                     absol.append((n, a | (k == "thumb")))
                 elif in_gap(a) is not None:
                     gap_funcs.setdefault(in_gap(a), []).append((n, a, k))
-                elif in_tu(a) or (pas == 1 and base <= a < end) or ("__" in n and any(n.rsplit("__", 1)[0] in t["defs"] for t in tus)):
+                elif in_tu(a) or (pas == 1 and base <= a < end) or ("__" in n and n.rsplit("__", 1)[0] in all_defs):
                     if pas == 2 and "__" in n and any(f[2] == n.rsplit("__", 1)[0] for f in funcs1):
                         # NAME__ADDR (rename pair) names the function NAME of a file; in a language target
                         # the Black address ADDR may hold another function, so NAME decides
@@ -1319,7 +1417,7 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
         mem, sect = [], []
         names = []
         for i, t in enumerate(tus):
-            shutil.copy(t["obj"], os.path.join(work, "t%d.o" % i))
+            _EDIT[os.path.join(work, "t%d.o" % i)] = t["odata"]
             gdefs = set(t["rename"].get(y["name"], y["name"]) for y in t["osyms"]
                         if y["name"] and y["shndx"] != 0 and (y["info"] >> 4) == 1)
             # a global target: the file that defines it globally (other files may
@@ -1354,6 +1452,13 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                     t["own_tail"].append((oa, kinds[si][0], ren[si]))
                     if oa % 4 == 0 and kinds[si][1] < 4:
                         set_align(os.path.join(work, "t%d.o" % i), {si: 4})
+            if TARGET != "black" and not is_companion(t["stem"]):
+                # a literal (@NNN) that only this target has (br_musicallook_proc.c, Japanese) is not in
+                # datalink.json "own"; every literal of the original starts at a multiple of 4
+                lits = {x["idx"]: 4 for x in t["tail_secs"] if x["idx"] not in ren and x["align"] < 4
+                        and any(y["shndx"] == x["idx"] and y["name"].startswith("@") for y in t["osyms"])}
+                if lits:
+                    set_align(os.path.join(work, "t%d.o" % i), lits)
             t["own_tail"].sort()
             if ren:
                 rename_sections(os.path.join(work, "t%d.o" % i), ren)
@@ -1368,6 +1473,7 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                     continue      # a file with data only
                 mem.append((tag, p["addr"], p["size"] if pas == 2 else p["wroom"] + (0x10000 if OWN_OVERLAY else 0)))
                 sect.append(" .%s : { t%d.o (%s)%s } > %s" % (tag, i, p["sec"], " . = ALIGN(4);" if p.get("pad") else "", tag))
+            _flush(os.path.join(work, "t%d.o" % i))
             names.append("t%d.o" % i)
         wtail_mem = {}
         sinit_pad = False       # the target's data starts above the end of its table: ALIGN(32) pads it
@@ -1387,7 +1493,7 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                     _s1w = _ow["static_init_end"]
                     if s1 != _ob["static_init_end"] or (e0 > s1 and _s1w % 32):
                         _s1w = (_s1w + 31) & ~31
-                    wtail_mem["dtail"] = (data_wt0 or W(t0, OWN_OVERLAY["region"] if TARGET.endswith("_ja") else None), _s1w)
+                    wtail_mem["dtail"] = (tail_w, _s1w)
                     wtail_mem["ddata"] = (_s1w, wend)
                     sinit_pad = _s1w > _ow["static_init_end"]
 
@@ -1411,7 +1517,7 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                 # mwld wants a segment that contains ALIGN(32) to start 32-aligned; a Japanese tail
                 # placed by content can start anywhere, and .ddata has its own origin
                 _dt0 = wtail_mem.get("dtail", (t0,))[0]
-                if (s1 > s0 + 4 or sinit_pad) and TARGET.endswith("_ja") and _dt0 % 32 and "ddata" in wtail_mem:
+                if (s1 > s0 + 4 or sinit_pad) and targets.east_asian(TARGET) and _dt0 % 32 and "ddata" in wtail_mem:
                     # the same padding as zero words, up to the target's .data
                     body += " WRITEW 0;" * ((wtail_mem["ddata"][0] - _ow["static_init_end"]) // 4)
                 elif s1 > s0 + 4 or sinit_pad:
@@ -1425,10 +1531,13 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                 if not bss:
                     return dict(ov=ovid, ok=False, why="data mode: .bss in the files but the overlay has no .bss")
                 mem.append(("dbss", bss[0], bss[1] - bss[0]))
-                if TARGET.endswith("_ja") and OWN_OVERLAY and OWN_OVERLAY["region"] != "arm9":
+                if targets.east_asian(TARGET) and OWN_OVERLAY and OWN_OVERLAY["region"] != "arm9":
                     _ow2 = [o_ for o_ in target_layout()["overlays"] if o_["id"] == ovid][0]
                     if _ow2["bss_end"] > _ow2["bss_start"]:
                         wtail_mem["dbss"] = (_ow2["bss_start"], _ow2["bss_end"])
+                elif targets.east_asian(TARGET) and ovid == "arm9_main":
+                    _st2 = target_layout()["arm9"]["static"]
+                    wtail_mem["dbss"] = (_st2["bss_start"], _st2["bss_end"])
                 sect.append(" .dbss : { %s } > dbss" % tail_of(".bss"))
         for j, (ti, nm, a, b, _nb) in enumerate(dgroups):
             mem.append(("d%d" % j, a, b - a))
@@ -1563,7 +1672,7 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
               ["-nostdlib", "-nodefaults", "-nodeadstrip", "-main", "", "-application", "-map",
                "-o", "ov.elf", "ov.lcf"] + names
         env = dict(os.environ)
-        p = subprocess.run(cmd, cwd=work, capture_output=True, text=True, env=env)
+        p = subprocess.run(toolenv.windows_cmd(cmd), cwd=work, capture_output=True, text=True, env=toolenv.wine_env(env))
         log = p.stdout + p.stderr
         open(os.path.join(work, "link.log"), "w").write(log)
         elf = os.path.join(work, "ov.elf")
@@ -1709,7 +1818,7 @@ def _link_overlay(ovid, interworking=True, absolute_only=False, verbose=True, sk
                         ok_ = (lambda s_, sp=spans: any(a_ <= s_ < b_ for a_, b_ in sp))
                     r = infer_from_relocs(t, n, wimg if tg else img, wbase if tg else base, region_name(ovid), sa, branch_only=True, site_ok=ok_)
                     if tg:
-                        clash = bool(r) and (r[0] & ~1) != (W(want, manifest_region(n, want) if TARGET.endswith("_ja") else None) & ~1)
+                        clash = bool(r) and (r[0] & ~1) != (W(want, manifest_region(n, want) if targets.east_asian(TARGET) else None) & ~1)
                     else:
                         clash = bool(r) and (r[0] & ~1) != want and match.isa_evidence(r[0] & ~1, region_name(ovid))
                     if clash:

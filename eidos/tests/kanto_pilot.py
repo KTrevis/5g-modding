@@ -1,4 +1,4 @@
-"""Check Kanto NPCs and Bide on a temporary copy of the zone 391 demo save."""
+"""Check Kanto NPCs, machines and travel on a copy of the zone 391 demo save."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -80,12 +80,15 @@ Mod.OnFrame(function(t)
         for id = 628, 643 do
             assert(bag:Add(id) and bag:Count(id) == 1, "Kanto item " .. id)
         end
-        for _, move in ipairs({5, 18, 61, 55, 69, 86, 100, 72, 68, 157, 161}) do
-            assert(G.SpeciesLearns(151, 0, move, 5) & 2 == 2, "Mew TM " .. move)
-            assert(G.SpeciesLearns(129, 0, move, 5) & 2 == 0, "Magikarp TM " .. move)
+        -- TM96 to TM122. Mew has all 27 compatibility bits and Magikarp has none.
+        local moves = {317, 5, 18, 352, 55, 69, 86, 100, 202, 68, 157, 161, 120, 347,
+                       102, 36, 14, 6, 99, 129, 121, 130, 118, 90, 143, 66, 25}
+        for i, move in ipairs(moves) do
+            assert(G.SpeciesLearns(151, 0, move, 5) & 2 == 2, "Mew missing TM" .. (95+i))
+            assert(G.SpeciesLearns(129, 0, move, 5) & 2 == 0, "Magikarp accepted TM" .. (95+i))
         end
-        assert(G.SpeciesLearns(1, 0, 117, 5) & 2 == 2)
-        assert(G.SpeciesLearns(129, 0, 117, 5) & 2 == 0)
+        assert(G.SpeciesLearns(1, 0, 202, 5) & 2 == 2, "Bulbasaur missing TM104")
+        assert(G.SpeciesLearns(1, 0, 352, 5) & 2 == 0, "Bulbasaur accepted TM99")
     else
         local stop = stops[at]
         if G.Zone() ~= stop[1] then return end
@@ -108,12 +111,42 @@ end)
 """
 
 
+# Bypass the story trigger to check the engine's independent protection.
+# Refuse any wild event before battle and report it as a failure.
+EMPTY_PARTY = """
+local G, stage, attempts = Mod.Game, 0, 0
+Mod.On("encounter.wild", function() attempts = attempts + 1 return true end)
+Mod.OnFrame(function()
+    if not G.FieldReady() or Q.active() then return end
+    if stage == 0 then
+        assert(G.Zone() == 391 and G.PartyCount() == 0)
+        stage = 1
+        assert(G.Warp(429, 48, 242, 0))
+    elseif stage == 1 and G.Zone() == 429 then
+        stage = 2
+        assert(Q.run("walk-grass", function()
+            local path = {{49,242}, {49,241}, {48,241}, {48,242}}
+            for lap = 1, 24 do
+                for _, cell in ipairs(path) do
+                    assert(G.Zone() == 429 and G.PartyCount() == 0)
+                    assert(Q.player:walkTo(cell[1], cell[2]))
+                end
+            end
+            assert(attempts == 0, "expected no wild encounters, observed " .. attempts)
+            print("kanto-empty-party-ok")
+        end))
+    end
+end)
+"""
+
+
 # Walk across the real zone boundary. A respawn at the same coordinates
 # would pass a position-only check but lose the actor and its animation.
 ESCORT = """
 local G = Mod.Game
 local guide, previous, crossed, faced, entered, finished, heardOak, heardTown
-local escortStarted, escortReady
+local escortStarted, escortReady, closest
+Mod.On("encounter.wild", function() return true end)
 Mod.OnFrame(function(t)
     if finished then return end
     if not escortStarted then
@@ -125,6 +158,10 @@ Mod.OnFrame(function(t)
         if G.Zone() ~= 429 or not G.FieldReady() then return end
         escortReady = true
         print("test:escort-ready")
+    end
+    if G.Zone() == 429 then
+        local p = G.GetPlayer().position
+        if p then closest = math.min(closest or p.z, p.z) end
     end
     local actor = Mod.Loaded["mods.actors.patrol"].GetNPC("guide")
     if actor then
@@ -150,6 +187,7 @@ Mod.OnFrame(function(t)
     elseif guide then
         assert(entered and heardOak and heardTown)
         if G.Zone() == 433 and Q.active() == "starter" then
+            assert(closest == 244, "expected Oak to stop at z=244, observed " .. tostring(closest))
             finished = true
             print("kanto-escort-ok-LANE")
         end
@@ -235,9 +273,13 @@ Mod.On("menu.build", function() if phase == 2 then phase = 3 end end)
 FLY = """
 local G, state = Mod.Game, Q.data
 local started, allowed, denied, arrived
+local taught, flyChecks = TAUGHT, 0
 Mod.On("move.known", function(e)
     if e.site ~= 2 or e.slot ~= 0 then return end
-    if e.move == 19 then allowed = e.known == 1 end
+    if e.move == 19 then
+        allowed = e.known == 1
+        flyChecks = flyChecks + 1
+    end
     if e.move == 57 then denied = e.known == 0 end
 end)
 Mod.OnFrame(function(t)
@@ -248,7 +290,7 @@ Mod.OnFrame(function(t)
         state.chenParcel, state.flyTowns = "delivered", 2047
         assert(G.GivePokemon(18,43))
         local mon = G.GetPartyMember(1)
-        mon.move1, mon.move2 = 19, 57
+        mon.move1, mon.move2, mon.move3, mon.move4 = taught and 19 or 33, 57, 0, 0
         assert(G.GetInventory():Add(421))
         assert(G.GivePokedex())
         assert(G.Warp(428,46,270,1))
@@ -257,9 +299,13 @@ Mod.OnFrame(function(t)
         print("test:fly-ready")
     elseif G.Zone() == 754 then
         local pos = G.GetPlayer().position
-        assert(allowed and denied and pos.x == 16 and pos.z == 12)
+        assert(allowed and denied, "Expected Fly to be available and Surf to be locked")
+        if not taught then
+            assert(flyChecks == 1, "Expected one Fly command, checked " .. flyChecks .. " times")
+        end
+        assert(pos.x == 16 and pos.z == 12, ("Expected Indigo Plateau (16,12), got (%d,%d)"):format(pos.x, pos.z))
         arrived = true
-        print("kanto-fly-ok")
+        print("FLY_OK")
     end
 end)
 """
@@ -306,14 +352,14 @@ Mod.OnFrame(function(t)
         print("test:fly-ready")
     elseif stage == 2 and G.Zone() == 428 and tested then
         local pos = G.GetPlayer().position
-        assert(pos.x == 44 and pos.z == 261)
+        assert(pos.x == 44 and pos.z == 261, ("Expected Kanto (44,261), got (%d,%d)"):format(pos.x, pos.z))
         testMaps()
         assert(G.BadgeHas(6)==1 and G.BadgeHas(2)==1)
         stage = 3
         print("test:return-ready")
     elseif stage == 3 and G.Zone() == 389 then
         local pos = G.GetPlayer().position
-        assert(pos.x == 782 and pos.z == 750)
+        assert(pos.x == 782 and pos.z == 750, ("Expected Unova (782,750), got (%d,%d)"):format(pos.x, pos.z))
         assert(G.BadgeHas(6)==0 and G.BadgeHas(2)==1)
         stage = 4
         print("kanto-round-trip-ok")
@@ -326,7 +372,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('game', 'save', 'data'):
         parser.add_argument('--' + name, type=Path, required=True)
-    parser.add_argument('--case', action='append', choices=('pilot', 'trainers', 'escort-48', 'escort-49', 'fly', 'round-trip', 'restart', 'roamers'))
+    parser.add_argument('--case', action='append', choices=(
+        'pilot', 'trainers', 'escort-48', 'escort-49', 'empty-party',
+        'fly', 'fly-hm', 'round-trip', 'restart', 'roamers'))
     args = parser.parse_args()
     check_trainer_text(args.data)
     with tempfile.TemporaryDirectory(prefix='eidos-kanto-') as folder:
@@ -385,9 +433,12 @@ wait pc 1
 """)
         run_scene(SCENARIO, 'kanto-pilot-ok', 'await sample\nkey A\n', 'B')
         run_scene(TRAINERS, 'kanto-trainers-ok')
+        run_scene(EMPTY_PARTY, 'kanto-empty-party-ok', button='')
         for lane in (48, 49):
+            # Keep pressing north after the trigger, as a player would.
+            north = 'UP' if lane == 48 else 'UP+B'
             run_scene(ESCORT.replace('LANE', str(lane)), f'kanto-escort-ok-{lane}',
-                      'await escort-ready\nkey UP 25\n')
+                      f'await escort-ready\nkey {north} 60\n')
         run_scene(ROAMERS, 'kanto-roamers-ok', """await roamers-ready
 wait ready_field 1
 key X
@@ -406,7 +457,10 @@ wait ready_field-menu 1
 key B
 wait ready_field 1
 """, 'B')
-        run_scene(FLY, 'kanto-fly-ok', 'await fly-ready\n' + fly_steps("R", 62, 83))
+        for case, taught in (('fly', 'true'), ('fly-hm', 'false')):
+            marker = f'kanto-{case}-ok'
+            run_scene(FLY.replace('TAUGHT', taught).replace('FLY_OK', marker), marker,
+                      'await fly-ready\n' + fly_steps("R", 62, 83))
         run_scene(ROUND_TRIP, 'kanto-round-trip-ok',
                   'await fly-ready\n' + fly_steps("R", 105, 113)
                   + 'await return-ready\n' + fly_steps("L", 232, 158, confirm=True))

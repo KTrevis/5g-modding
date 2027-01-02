@@ -79,7 +79,7 @@ extern s16 ov010_FLDMMDL_GetGridNowZ(struct Mmdl *) WEAK;
 extern void ov010_FLDMMDL_GetPos(struct Mmdl *, VecFx32 *) WEAK;
 extern u32 ov010_FLDMMDL_MOVE_HitCheckMove(struct Mmdl *, VecFx32 *, s16, s16, int, u16) WEAK;
 extern int ov010_FLDMMDL_MOVE_GetFieldG3dMapHit(struct Mmdl *, VecFx32 *, FieldG3dMapHit *) WEAK;
-extern void *GAME_DATA_GetFieldWork(struct GameData *) WEAK;
+extern struct MapMatrix *GAME_DATA_GetMapMatrix(const struct GameData *) WEAK;
 extern int ov010_MAP_MATRIX_IsInRangeByPos(const struct MapMatrix *, int, int) WEAK;
 extern int ov010_MAP_MATRIX_GetZoneIdByPos(const struct MapMatrix *, int, int) WEAK;
 
@@ -161,7 +161,7 @@ void bw_wild_service_unload(u32 owner)
 
 static int same_zone(const struct FieldEncount *encount, u16 zone, const VecFx32 *pos)
 {
-    const struct MapMatrix *matrix = GAME_DATA_GetFieldWork ? GAME_DATA_GetFieldWork(encount->gameData) : NULL;
+    const struct MapMatrix *matrix = GAME_DATA_GetMapMatrix ? GAME_DATA_GetMapMatrix(encount->gameData) : NULL;
     if (!matrix || !ov010_MAP_MATRIX_IsInRangeByPos || !ov010_MAP_MATRIX_GetZoneIdByPos) return 1;
     return ov010_MAP_MATRIX_IsInRangeByPos(matrix, pos->x, pos->z) &&
            ov010_MAP_MATRIX_GetZoneIdByPos(matrix, pos->x, pos->z) == zone;

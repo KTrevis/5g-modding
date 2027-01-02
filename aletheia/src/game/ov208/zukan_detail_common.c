@@ -1,7 +1,7 @@
 /*
  * file:     zukan_detail_common.c
  * unit:     yes
- * function: ZUKAN_DETAIL_COMMON_CreateContext, ZUKAN_DETAIL_COMMON_DeleteContext, ZUKAN_DETAIL_COMMON_GetSource, ZUKAN_DETAIL_COMMON_GetDisplay, ZUKAN_DETAIL_COMMON_GetFont, ZUKAN_DETAIL_COMMON_GetGraphics, ZUKAN_DETAIL_COMMON_GetWorkPtr, ZUKAN_DETAIL_COMMON_GetHeadbar, ZUKAN_DETAIL_COMMON_GetEntryCount, ZUKAN_DETAIL_COMMON_GetCurrentEntry, ZUKAN_DETAIL_COMMON_SelectNextSeenSpecies, ZUKAN_DETAIL_COMMON_SelectPrevSeenSpecies, ZUKAN_DETAIL_COMMON_AllocBlendWork, ZUKAN_DETAIL_COMMON_FreeBlendWork, ZUKAN_DETAIL_COMMON_UpdateBlendFades, ZUKAN_DETAIL_COMMON_IsBlendBusy, ZUKAN_DETAIL_COMMON_StartBlendIn, ZUKAN_DETAIL_COMMON_StartBlendOut, ZUKAN_DETAIL_COMMON_SetBrightnessFull, ZUKAN_DETAIL_COMMON_SetBrightnessNone, ZUKAN_DETAIL_COMMON_InitBrightnessTarget, ZUKAN_DETAIL_COMMON_ApplyBrightness, ZUKAN_DETAIL_COMMON_CreatePaletteAnim, ZUKAN_DETAIL_COMMON_CreatePaletteAnimDefault, ZUKAN_DETAIL_COMMON_DeletePaletteAnim, ZUKAN_DETAIL_COMMON_UpdatePaletteAnim, ZUKAN_DETAIL_COMMON_TransferPalettes, ZUKAN_DETAIL_COMMON_IsFadeBusy, ZUKAN_DETAIL_COMMON_StartFadeOut, ZUKAN_DETAIL_COMMON_StartFadeOutAlt, ZUKAN_DETAIL_COMMON_StartFadeIn, ZUKAN_DETAIL_COMMON_LoadPaletteToSlot, ZUKAN_DETAIL_COMMON_CopyHwPalettesToSlots, ZUKAN_DETAIL_COMMON_RequestFade, ZUKAN_DETAIL_COMMON_LoadBgPaletteAlloc, ZUKAN_DETAIL_COMMON_FreeBgPalette, ZUKAN_DETAIL_COMMON_TickFlashEffect, ZUKAN_DETAIL_COMMON_LoadBgPaletteRange, ZUKAN_DETAIL_COMMON_SetBgScrollPacked
+ * function: ZUKAN_DETAIL_COMMON_CreateContext, ZUKAN_DETAIL_COMMON_DeleteContext, ZUKAN_DETAIL_COMMON_GetSource, ZUKAN_DETAIL_COMMON_GetDisplay, ZUKAN_DETAIL_COMMON_GetFont, ZUKAN_DETAIL_COMMON_GetGraphics, ZUKAN_DETAIL_COMMON_GetWorkPtr, ZUKAN_DETAIL_COMMON_GetHeadbar, ZUKAN_DETAIL_COMMON_GetEntryCount, ZUKAN_DETAIL_COMMON_GetCurrentEntry, ZUKAN_DETAIL_COMMON_SelectNextSeenSpecies, ZUKAN_DETAIL_COMMON_SelectPrevSeenSpecies, ZUKAN_DETAIL_COMMON_AllocBlendWork, ZUKAN_DETAIL_COMMON_FreeBlendWork, ZUKAN_DETAIL_COMMON_UpdateBlendFades, ZUKAN_DETAIL_COMMON_IsBlendBusy, ZUKAN_DETAIL_COMMON_StartBlendIn, ZUKAN_DETAIL_COMMON_StartBlendOut, ZUKAN_DETAIL_COMMON_SetBrightnessFull, ZUKAN_DETAIL_COMMON_SetBrightnessNone, ZUKAN_DETAIL_COMMON_InitBrightnessTarget, ZUKAN_DETAIL_COMMON_ApplyBrightness, ZUKAN_DETAIL_COMMON_CreatePaletteAnim, ZUKAN_DETAIL_COMMON_CreatePaletteAnimDefault, ZUKAN_DETAIL_COMMON_DeletePaletteAnim, ZUKAN_DETAIL_COMMON_UpdatePaletteAnim, ZUKAN_DETAIL_COMMON_TransferPalettes, ZUKAN_DETAIL_COMMON_IsFadeBusy, ZUKAN_DETAIL_COMMON_StartFadeIn, ZUKAN_DETAIL_COMMON_StartFadeOut, ZUKAN_DETAIL_COMMON_SetBlack, ZUKAN_DETAIL_COMMON_LoadPaletteToSlot, ZUKAN_DETAIL_COMMON_CopyHwPalettesToSlots, ZUKAN_DETAIL_COMMON_RequestFade, ZUKAN_DETAIL_COMMON_LoadBgPaletteAlloc, ZUKAN_DETAIL_COMMON_FreeBgPalette, ZUKAN_DETAIL_COMMON_TickFlashEffect, ZUKAN_DETAIL_COMMON_LoadBgPaletteRange, ZUKAN_DETAIL_COMMON_SetBgScrollPacked
  * address:  0x021BC35C
  * region:   ov208
  * compiler: dsi/1.1p1
@@ -19,7 +19,7 @@
  *   ZUKAN_SAVE_GetFromGameData 0x0200CA1C thumb
  *   ZUKAN_SAVE_IsSeen 0x0200D064 thumb
  *   G2x_SetBlendBrightnessExt_  0x0207D67C  arm
- *   TCB_GetTaskOffset 0x02030CB0 arm
+ *   TCB_GetSystemSize 0x02030CB0 arm
  *   TCB_Init 0x02030CBC arm
  *   PALANM_Create 0x02021518 thumb
  *   PALANM_SetAutoTransfer 0x02021EE4 thumb
@@ -72,10 +72,10 @@
  *   ZUKAN_DETAIL_COMMON_TransferPalettes 0x021BC6BC thumb ov208
  *   ZUKAN_DETAIL_COMMON_CreatePaletteAnimDefault  0x021BC610  thumb  ov208
  *   ZUKAN_DETAIL_COMMON_SetBgScrollPacked  0x021BCA54  thumb  ov208
- *   ZUKAN_DETAIL_COMMON_StartFadeIn 0x021BC718 thumb ov208
- *   ZUKAN_DETAIL_COMMON_StartFadeOut 0x021BC6D8 thumb ov208
+ *   ZUKAN_DETAIL_COMMON_SetBlack 0x021BC718 thumb ov208
+ *   ZUKAN_DETAIL_COMMON_StartFadeIn 0x021BC6D8 thumb ov208
  *   ZUKAN_DETAIL_COMMON_IsFadeBusy 0x021BC6C8 thumb ov208
- *   ZUKAN_DETAIL_COMMON_StartFadeOutAlt 0x021BC6F8 thumb ov208
+ *   ZUKAN_DETAIL_COMMON_StartFadeOut 0x021BC6F8 thumb ov208
  *   ZUKAN_DETAIL_COMMON_TickFlashEffect 0x021BC99C thumb ov208
  *   ZUKAN_DETAIL_COMMON_UpdatePaletteAnim 0x021BC678 thumb ov208
  *   ZUKAN_DETAIL_COMMON_LoadPaletteToSlot 0x021BC738 thumb ov208
@@ -193,11 +193,11 @@ void ZUKAN_DETAIL_COMMON_TransferPalettes(struct Ov208PalFade *p);
 
 int ZUKAN_DETAIL_COMMON_IsFadeBusy(struct Ov208PalFade *p);
 
+void ZUKAN_DETAIL_COMMON_StartFadeIn(struct Ov208PalFade *p);
+
 void ZUKAN_DETAIL_COMMON_StartFadeOut(struct Ov208PalFade *p);
 
-void ZUKAN_DETAIL_COMMON_StartFadeOutAlt(struct Ov208PalFade *p);
-
-void ZUKAN_DETAIL_COMMON_StartFadeIn(struct Ov208PalFade *p);
+void ZUKAN_DETAIL_COMMON_SetBlack(struct Ov208PalFade *p);
 
 void ZUKAN_DETAIL_COMMON_LoadPaletteToSlot(struct Ov208PalFade *p, void *a, u32 b, u32 c, u32 d, u32 e, u16 f, u16 g);
 
@@ -425,7 +425,7 @@ void ZUKAN_DETAIL_COMMON_ApplyBrightness(int flag, struct Ov208Blend *p)
 struct Ov208PalFade *ZUKAN_DETAIL_COMMON_CreatePaletteAnim(u32 heap,u16 mask)
 {
     struct Ov208PalFade *p=GFL_HEAP_Alloc(heap,sizeof(struct Ov208PalFade),1,d_021C8D98,0x1e5);
-    p->memory=GFL_HEAP_Alloc(heap,TCB_GetTaskOffset(2),1,d_021C8D98,0x1e8);
+    p->memory=GFL_HEAP_Alloc(heap,TCB_GetSystemSize(2),1,d_021C8D98,0x1e8);
     p->tcb=(struct Ctx *)TCB_Init(2,p->memory);
     p->slots=PALANM_Create(heap);
     PALANM_SetAutoTransfer(p->slots,1);
@@ -456,8 +456,8 @@ void ZUKAN_DETAIL_COMMON_DeletePaletteAnim(struct Ov208PalFade *p)
 }
 
 /*
- * Releases the TCB at +0 and re-checks the PALANM handle at +8 for the two
- * armed fade states at +0x10.
+ * Runs the task system at +0 (TCB_Main), then for the fade states 2 and 3
+ * at +0x10 checks whether the palette fade at +8 has finished.
  */
 void ZUKAN_DETAIL_COMMON_UpdatePaletteAnim(struct Ov208PalFade *p)
 {
@@ -496,7 +496,7 @@ int ZUKAN_DETAIL_COMMON_IsFadeBusy(struct Ov208PalFade *p)
     return v <= 1;
 }
 
-void ZUKAN_DETAIL_COMMON_StartFadeOut(struct Ov208PalFade *p)
+void ZUKAN_DETAIL_COMMON_StartFadeIn(struct Ov208PalFade *p)
 {
     if (ZUKAN_DETAIL_COMMON_IsFadeBusy(p))
         return;
@@ -504,7 +504,7 @@ void ZUKAN_DETAIL_COMMON_StartFadeOut(struct Ov208PalFade *p)
     p->fadeState = 2;
 }
 
-void ZUKAN_DETAIL_COMMON_StartFadeOutAlt(struct Ov208PalFade *p)
+void ZUKAN_DETAIL_COMMON_StartFadeOut(struct Ov208PalFade *p)
 {
     if (ZUKAN_DETAIL_COMMON_IsFadeBusy(p))
         return;
@@ -515,7 +515,7 @@ void ZUKAN_DETAIL_COMMON_StartFadeOutAlt(struct Ov208PalFade *p)
 /*
  * Runs the idle transition with 0x10 twice and marks state 1.
  */
-void ZUKAN_DETAIL_COMMON_StartFadeIn(struct Ov208PalFade *p)
+void ZUKAN_DETAIL_COMMON_SetBlack(struct Ov208PalFade *p)
 {
     if (ZUKAN_DETAIL_COMMON_IsFadeBusy(p))
         return;
