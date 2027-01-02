@@ -5,7 +5,7 @@ local hooks, tables, topics, notes = {}, {}, {}, {}
 local flags, bag, dex, seen = {}, {}, {}, {}
 local saved, buttons, zone, ready, shown = "", 0, 40, true, nil
 local spot, battle, cries, locked, receipts, ground = nil, nil, 0, false, 0, "grass"
-local live, icons = nil, {}
+local live, icons, box = nil, {}
 local function emit(name, e) local r for _, fn in ipairs(hooks[name] or {}) do r = fn(e) or r end return r end
 local KEYS = {A=1, B=2, right=16, left=32, up=64, down=128, R=256, L=512, X=1024, Y=2048}
 
@@ -13,7 +13,7 @@ local panel = setmetatable({}, {__index = function(_, name)
     if name == "show" then
         return function(_, take)
             if not ready then return nil end
-            shown = {take=take, texts=notes, icons=icons}
+            shown = {take=take, texts=notes, icons=icons, box=box}
             icons = {}
             notes = {}
             return {buttons=buttons, width=640, height=400, top=0, wheel=0}
@@ -21,7 +21,8 @@ local panel = setmetatable({}, {__index = function(_, name)
     end
     return function(_, ...)
         local args = {...}
-        if name == "pokemon" then icons[#icons+1] = {species=args[3], silhouette=args[5]} end
+        if name == "box" then box = {x=args[1], width=args[3]} end
+        if name == "pokemon" then icons[#icons+1] = {species=args[3], form=args[4], silhouette=args[5]} end
         for _, v in ipairs(args) do if type(v) == "string" then notes[#notes+1] = v end end
         return 40
     end
@@ -220,7 +221,8 @@ emit("battle.start", {wild=1}) emit("battle.start", {wild=1})
 assert(levels.get(16) == 1 and not topics["navdex.target"])
 topics["chain.state"] = "16 10"
 frames(5) ready = true frames(2)
-assert(shows("Search level 1") and shows("+1") and shows("x10") and shows("1/4096") and topics["navdex.panel"])
+assert(shown.box.x == 640 - 155 and shown.box.width == 147 and shown.icons[1].species == 16)
+assert(shows("Lv.1") and shows("+1") and shows("x10") and shows("1/4096") and topics["navdex.panel"])
 frames(200)
 assert(not topics["navdex.panel"])
 emit("battle.start", {wild=1})
@@ -255,6 +257,7 @@ assert(not spot and not topics["navdex.search"] and not emit("encounter.wild", {
 
 -- A campaign that owns a zone lists it and starts its own battle.
 topics.wild = "41 grass 111 0 25 25 20\n41 grass 111 0 26 26 30\n41 grass 32 0 22 22 50\n40 surf 1 0 1 1 100"
+for _=1,9 do levels.gain(32) end
 zone, seen[32], dex[32], battle = 41, true, true, nil
 area = encounters.read()
 assert(#area.tabs == 2 and area.tabs[1].owner == "kanto" and #area.tabs[1].entries == 2 and area.tabs[2].owner == "kanto")
@@ -265,12 +268,27 @@ for v in topics["navdex.battle"]:gmatch("%d+") do n[#n+1] = tonumber(v) end
 assert(topics["navdex.target"] == "32")
 assert(not battle and #n == 13 and n[2] == 41 and n[3] == 32 and n[4] == 22)
 emit("battle.start", {wild=1})
-assert(levels.get(32) == 1 and not topics["navdex.battle"])
-topics["chain.result"] = "broken"
-frames(2)
-assert(shows("Chain broken") and not shows("x0"))
+assert(levels.get(32) == 10 and not topics["navdex.battle"])
+topics["chain.state"], topics["chain.result"] = "32 1", "broken"
+for _=1,10 do
+    frame()
+    if shows("Chain broken") then break end
+end
+assert(shows("Chain broken") and not shows("x1"), "expected Chain broken, got " .. table.concat(shown.texts, ", "))
+assert(shown.box.width == 147 and shown.icons[1].species == 32)
+assert(shows("Lv.10") and shows("Ability unlocked!"))
+for _=1,150 do
+    frame()
+    if shows("x1") then break end
+end
+assert(shows("x1") and not shows("Chain broken"), "expected x1, broken=" .. tostring(shows("Chain broken")))
+assert(shows("Ability unlocked!"))
 topics["chain.result"] = nil
-frames(200)
+for _=1,250 do
+    if not topics["navdex.panel"] then break end
+    frame()
+end
+assert(not topics["navdex.panel"], "expected closed panel, got " .. tostring(topics["navdex.panel"]))
 
 -- A matching search includes both independent bonuses at the final tier.
 topics["chain.state"], topics["shiny.charm"], bag[679] = "32 40", "679", 1
@@ -285,6 +303,11 @@ hunt.chain = require("mods.ui-kit.chain").search(32, 50)
 require("view").banner(panel, {width=640, top=0}, hunt)
 panel:show(true)
 assert(not shows("x1") and shows("1/2048"))
+
+-- The compact result also works without a chain and preserves the form.
+require("view").result(panel, {width=640, top=0}, {species=32, form=1}, 65535)
+panel:show(true)
+assert(shown.box.width == 147 and shown.icons[1].form == 1 and shows("Lv.65535"))
 
 -- Each reward starts exactly at its level.
 local rolls = require("rolls")

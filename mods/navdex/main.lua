@@ -296,7 +296,7 @@ function handlers.battle()
             if tracker then
                 gained.chain = tracker.search(hunt.species, gained.level)
                 for _, packet in ipairs(Mod.Published("chain.result")) do
-                    if packet.source == "shiny-chain" and packet.data == "broken" then gained.chain = "broken" end
+                    if packet.source == "shiny-chain" then gained.broken = packet.data == "broken" end
                 end
             end
             mode, timer = "result", 0
@@ -314,7 +314,8 @@ function handlers.result()
         mode, gained = nil, nil
         return
     end
-    show(function(p) view.result(p, size, hunt, gained.level, gained.reward, gained.chain) end, true)
+    local broken = gained.broken and timer <= 60
+    show(function(p) view.result(p, size, hunt, gained.level, gained.reward, gained.chain, broken) end, true)
 end
 
 local function update()

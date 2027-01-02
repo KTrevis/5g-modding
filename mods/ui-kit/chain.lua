@@ -35,7 +35,7 @@ function chain.search(species, level)
 end
 
 -- Ten segments to the next tier. The fourth tier stays full and gold.
-function chain.row(p, x, y, w, count, odds)
+function chain.row(p, x, y, w, count, odds, showFirst)
     local max = count >= 40
     local color = max and GOLD or CYAN
     local sx = x + w - 13 - #odds * 6
@@ -43,7 +43,7 @@ function chain.row(p, x, y, w, count, odds)
     p:fill(sx, y + 7, 7, 1, GOLD)
     p:fill(sx + 2, y + 6, 3, 3, GOLD)
     p:text(x + w, y, odds, GOLD, {align="right"})
-    if count < 2 then return end
+    if count < 2 and not (showFirst and count == 1) then return end
     p:text(x, y, "x" .. count, color)
     for i = 0, 9 do
         local filled = max or i < count % 10

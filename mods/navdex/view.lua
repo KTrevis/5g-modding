@@ -308,18 +308,40 @@ function view.spot(p, size, x, y, tick)
     end
 end
 
-function view.result(p, size, hunt, level, reward, chain)
-    local w, h = 212, (reward and 46 or 28) + (chain == "broken" and 18 or chain and 28 or 0)
+local function book(p, x, y)
+    -- Open pages, a turquoise cover and a gold bookmark.
+    p:fill(x, y + 2, 15, 10, 0x299e9b)
+    p:fill(x + 6, y + 11, 3, 2, 0x47e6d3)
+    for _, left in ipairs({x + 1, x + 8}) do
+        p:fill(left, y + 1, 6, 9, 0xe7f4ff)
+        p:fill(left + 1, y, 4, 1, WHITE)
+        p:fill(left + 1, y + 4, 4, 1, 0x8ca4bc)
+        p:fill(left + 1, y + 6, 3, 1, 0x8ca4bc)
+    end
+    p:fill(x + 7, y + 2, 1, 9, 0x86b9c9)
+    p:fill(x + 10, y, 2, 5, YELLOW)
+end
+
+function view.result(p, size, hunt, level, reward, chain, broken)
+    local w, body = 147, chain and 58 or 42
     local x, y = size.width - w - 8, fieldTop(size)
-    p:box(x, y, w, h, 0x0c1018, FRAME_EDGE, 7, 240)
-    p:fill(x + 7, y + 2, w - 10, 1, CYAN)
-    p:text(x + 10, y + 6, (G.SeenSpeciesName(hunt.species) or "") .. ": Search level " .. level, WHITE, {width=170})
-    p:text(x + w - 10, y + 6, "+1", CYAN, {align="right"})
-    if reward then p:text(x + 10, y + 24, reward.unlocked, YELLOW) end
-    if chain == "broken" then
-        p:text(x + 10, y + h - 22, "Chain broken", RED)
+    local accent = broken and RED or chain and chain.count >= 40 and YELLOW or 0x47e6d3
+    p:box(x, y, w, body + (reward and 21 or 0), 0x222327, 0x57575a, 7, 245)
+    p:fill(x + 8, y + 2, 136, 1, accent)
+    p:fill(x + 39, y + 9, 1, body - 18, 0x48484c)
+    p:pokemon(x + 5, y + body // 2 - 20, hunt.species, hunt.form)
+    local top = y + (chain and 6 or 13)
+    book(p, x + 47, top + 2)
+    p:text(x + 67, top, "Lv." .. level, WHITE)
+    p:text(x + 136, top, "+1", 0x47e6d3, {align="right"})
+    if broken and chain then
+        p:text(x + 47, y + 29, "Chain broken", RED)
     elseif tracker and chain then
-        tracker.row(p, x + 10, y + h - 32, w - 20, chain.count, chain.odds)
+        tracker.row(p, x + 47, y + 26, 89, chain.count, chain.odds, true)
+    end
+    if reward then
+        p:fill(x + 9, y + body - 3, w - 18, 1, 0x48484c)
+        p:text(x + w // 2, y + body, reward.unlocked, YELLOW, {align="center"})
     end
 end
 
