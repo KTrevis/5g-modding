@@ -381,6 +381,7 @@ Field line extract and object example placed using two different batches.
 {"model":41248, "at":[12.5, 6], "bounds":[10, 5, 5, 3]}
 ```
 
+- Model 0 is the Pokémon Center. Its `bounds` cover the five tiles around the door, such as `[2, 7, 5, 5]` for `"at": [4.5, 9.75]`. The compiler also closes its side wings to walking and Surf, one tile on each side above the door row. On imported HeartGold land, close missing tiles with `closed_after_import` and [a generator recipe](../updates/README.md#generating-resources-on-the-client), as on [Mt. Silver](plans/mt-silver.json).
 - Global texture references refer to a fixed variant. Local names like `michi_isi` keep their seasonal variants. The `./scripts/maps/kenon-map textures` command lists local names. With a new folder in argument, it exports their board. The `./scripts/maps/kenon-map catalog` command lists local models.
 - The LTC builds the four lots of land and the table of models in the format of the game. The linked areas without transition share these lots. The models retain their sub-models, including doors. The model identifiers visible in the compiled project are local and can change to the compilation.
 - The compiler appends four non-seasonal areas (282 to 285). Their building packs use members 72 to 75. Area 285 holds the Indigo hall and its own palettes. The batches are limited to 255 entries per dictionary and 127 models, including 96 import locations and their submodels. The materials remain limited per block of 32 × 32.

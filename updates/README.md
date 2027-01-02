@@ -55,6 +55,7 @@ when the inputs, program and size limit match.
   binds them to field model 3 from the player's Black or White archive.
   It also builds Vermilion Gym from HGSS block 313 with its two electric fences.
   Both Rust generators use [the same ABI](generators/wasm.rs).
+- [closed_tiles.c](generators/closed_tiles.c) blocks tiles of an imported map block, such as the Pokémon Center's east wing at Mt. Silver. List them in the plan's `closed_after_import`, then pass each one to the recipe as `u32/<row * 32 + column>`. The offline import keeps the original block.
 - The cache is found in `tools/generated` and its index in `tools/generation.json`. The game applies explicit model patches last. ROM sources and backups are never destinations.
 
 The native import base retains its two reference recipes. The Python scripts that make them and the Kenon map compiler remain development tools. A modification of these scripts does not automatically become a WebAssembly program. To change the result remotely, implement the transformation in a generation program.
