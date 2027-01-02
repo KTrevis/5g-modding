@@ -422,7 +422,7 @@ static void set_safe(const EidosUiFrame *in)
 #include "lua/game.h"
 #endif
 
-#ifdef EIDOS_LUA_UI
+#ifdef EIDOS_LUA_CANVAS
 /* Renewed by a running script every frame. A stopped quest or a failed
  * reload must never leave the field controls masked. */
 static struct {
@@ -602,7 +602,7 @@ static void draw_field_panel(EidosUiCtx *c, EidosUiView *view)
 }
 #endif
 
-#ifdef EIDOS_LUA_UI
+#ifdef EIDOS_LUA_CANVAS
 /* A transient native menu. The mod provides the records and item IDs,
  * the active theme supplies the window, font, rows and bound back key. */
 static struct { BwLuaRecordBoard data; u32 frame; int tap; } records;
