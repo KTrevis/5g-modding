@@ -2278,6 +2278,14 @@ static void backdrop_draw(EidosGl *g, const G3dBackdrop *b, int what)
             eidos_look_uniforms(g, g_bd.prog, g_bd.lit);
             g->glUniform4fv(g_bd.u_map, 3, &g_bd.lit->look.to_map[0][0]);
         }
+#ifdef EIDOS_WEB
+        else {
+            /* The unlit lookout still has a shadow sampler on unit 5.
+             * WebGL rejects a colour texture left there by the field. */
+            g->glActiveTexture(GL_TEXTURE5);
+            glBindTexture(GL_TEXTURE_2D, 0);
+        }
+#endif
     }
     g->glActiveTexture(GL_TEXTURE0);
     g->glUniform1i(g_bd.u_texture, 0);

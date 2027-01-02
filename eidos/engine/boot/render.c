@@ -99,7 +99,7 @@ static void boot_gpu3d_do(BootRun *run, int behind_done, const char **why)
         return;
     }
     snap = g3d_hw_snapshot();
-#ifdef EIDOS_LUA_UI
+#if defined(EIDOS_LUA_UI) || defined(EIDOS_WEB)
     extern const G3dSnapshot *bw_lookout_snapshot(const G3dSnapshot *) __attribute__((weak));
     if (bw_lookout_snapshot) snap = bw_lookout_snapshot(snap);
 #endif
