@@ -198,6 +198,7 @@ press("X") assert(shows("+1 level for each successful search"))
 press("B") assert(shows("Species16"))
 press("A")
 assert(spot.method == "grass" and cries == 1 and not locked and topics["navdex.search"] == "40")
+assert(topics["navdex.spot"] == "40 10 20")
 local random = math.random
 math.random = function(n) assert(n == 2) return 1 end
 assert(emit("encounter.wild", {}) and spot)
@@ -220,7 +221,7 @@ assert(emit("encounter.wild", {}))
 math.random = random
 frames(1)
 assert(battle and battle[1] == 16 and battle[3].form == 0 and #battle[3].ivs == 6 and not battle[3].shiny)
-assert(not spot and not topics["navdex.search"] and levels.get(16) == 0)
+assert(not spot and not topics["navdex.search"] and not topics["navdex.spot"] and levels.get(16) == 0)
 assert(topics["navdex.target"] == "16")
 ready = false
 emit("battle.start", {wild=1}) emit("battle.start", {wild=1})

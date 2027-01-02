@@ -136,7 +136,7 @@ for zone = 680, 688 do
         if zone > 683 or Q.active() then return end
         if not ticket.step() then
             Q.run("safari-time", function() finish(L("safari.times_up")) end)
-        elseif tallGrass(zone, e) and searches.rollStep(30, 256) then
+        elseif tallGrass(zone, e) and searches.rollStep(30, 256, e) then
             Q.run("safari-wild", function() encounter(zone) end)
         end
     end)

@@ -19,7 +19,7 @@ local function install(spec)
     map:onStep(function(e)
         if Q.active() or (Q.exploring and Q.exploring()) or not spec.eligible(e) then return end
         steps = steps + 1
-        if steps < (spec.minimum or 1) or not searches.rollStep(spec.rate, spec.scale) then return end
+        if steps < (spec.minimum or 1) or not searches.rollStep(spec.rate, spec.scale, e) then return end
         steps = 0
         Q.run(spec.id, function()
             if spec.override and spec.override() then return end

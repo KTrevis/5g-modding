@@ -44,7 +44,7 @@ Campaigns using [Adventure](../adventure/README.md) publish alternate rods
 through `rods` and scripted encounters through `searches`. Register each
 zone with `searches.list(zone, method, slots, limits, known)`. Call
 `searches.publish()` on entry. The optional predicate controls visibility.
-Use `searches.rollStep(rate, scale)` for walking encounters. When idle, pass the
+Use `searches.rollStep(rate, scale, e)` with the step event for walking encounters. When idle, pass the
 species, level and traits from `searches.take(zone)` to the campaign's
 battle handler. See Kanto's [Safari](../kanto/zones/fuchsia/safari.lua) and
 [Tower](../kanto/zones/lavender/tower_scope.lua). Native zones need no registration.

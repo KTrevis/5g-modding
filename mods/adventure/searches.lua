@@ -36,8 +36,19 @@ function searches.active()
     return false
 end
 
+local function onSpot(e)
+    if not e or not Mod.Published then return false end
+    local here = ("%d %d %d"):format(G.Zone(), e.x, e.z)
+    for _, packet in ipairs(Mod.Published("navdex.spot")) do
+        if packet.data == here then return true end
+    end
+    return false
+end
+
 -- Double the denominator so odd rates also drop by exactly half.
-function searches.rollStep(rate, scale)
+-- e is the step event. The searched Pokemon wins on its own tile.
+function searches.rollStep(rate, scale, e)
+    if onSpot(e) then return false end
     return math.random(searches.active() and scale * 2 or scale) <= rate
 end
 

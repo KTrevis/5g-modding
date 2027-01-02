@@ -71,7 +71,16 @@ math.random = function(n) assert(n == 2 or n == 1) return 1 end
 step()
 math.random = random
 assert(battles == 2 and not found)
-topics["navdex.search"] = nil
+topics["navdex.spot"] = "103 4 5"
+step({x=4, z=5}) step({x=4, z=5})
+assert(battles == 2, "the searched Pokemon wins on its tile")
+topics["navdex.spot"] = "103 4 6"
+math.random = function() return 1 end
+step({x=4, z=5})
+math.random = random
+assert(battles == 3, "other tiles still roll")
+battles = 2
+topics["navdex.search"], topics["navdex.spot"] = nil, nil
 topics["navdex.battle"] = "7 104 25 11 0 1 0 1 2 3 4 5 6"
 idle()
 assert(battles == 2, "another zone's battle")

@@ -36,6 +36,7 @@ end
 local function reset()
     if mode == "hunt" then G.StopWildSpot() end
     Mod.Publish("navdex.search", nil)
+    Mod.Publish("navdex.spot", nil)
     Mod.Publish("navdex.target", nil)
     Mod.Publish("navdex.battle", nil)
     mode, ui, spot, gained, wanted = nil, nil, nil, nil, false
@@ -116,6 +117,7 @@ local function start(tab, entry)
     spot = {x=x, z=z, zone=G.Zone(), sound=sound}
     G.PlayCry(entry.species)
     Mod.Publish("navdex.search", tostring(spot.zone))
+    Mod.Publish("navdex.spot", ("%d %d %d"):format(spot.zone, x, z))
     mode, timer, ui = "hunt", 0, nil
     unlock()
 end
@@ -123,12 +125,14 @@ end
 local function flee()
     G.StopWildSpot()
     Mod.Publish("navdex.search", nil)
+    Mod.Publish("navdex.spot", nil)
     mode, timer, spot, held = "fled", 0, nil, 0xffff
 end
 
 local function begin()
     G.StopWildSpot()
     Mod.Publish("navdex.search", nil)
+    Mod.Publish("navdex.spot", nil)
     spot = nil
     Mod.Publish("navdex.target", tostring(hunt.species))
     if hunt.owner then

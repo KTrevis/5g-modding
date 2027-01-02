@@ -298,6 +298,11 @@ assert(hooks["encounter.wild"][1]({zone=681, method=4, species=113, level=26}))
 assert(not battle and s.safariBalls==1)
 step(116,66)
 assert(#rolls == 0 and not battle)
+-- The target wins on its tile, without a random roll.
+topics["navdex.spot"], rolls = "681 116 66", {1}
+step(116,66)
+assert(#rolls == 1 and not battle)
+topics["navdex.spot"] = nil
 topics["navdex.search"], topics["navdex.battle"] = nil, "9 681 123 28 0 3 0 1 2 3 4 5 31"
 rolls, choices = {128,128,1,1}, {1}
 finish()
