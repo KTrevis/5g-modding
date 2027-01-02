@@ -51,7 +51,7 @@ local function defend()
         Q.say(L("silph_office.1_you_need_a_pok_mon", name))
         return
     end
-    local restore = startRivalMusic()
+    local restore = startRivalMusic("red")
     blue:Face(0)
     Q.say(L("silph_office.1_over_here_that_panel_leads", name))
     blue:Face(1)
