@@ -34,4 +34,4 @@
 ---@field charm fun(): boolean Whether the Bag contains a registered Shiny Charm.
 ---@field odds fun(count: integer, charm: boolean, search?: integer): string Optional NavDex level.
 ---@field search fun(species: integer, level: integer): EidosChainStats? Absent when Shiny Chain is disabled.
----@field row fun(p: EidosFieldPanel, x: integer, y: integer, w: integer, count: integer, odds: string) Draw the counter, odds and ten segments in 22 canvas pixels of height.
+---@field row fun(p: EidosFieldPanel, x: integer, y: integer, w: integer, count: integer, odds: string, showFirst?: boolean) Draw the counter, odds and ten segments in 22 canvas pixels of height.

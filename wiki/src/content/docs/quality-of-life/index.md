@@ -7,7 +7,7 @@ Open **Settings → QoL** from the title screen to configure Masuda Ditto, Infin
 
 ## Infinite Rare Candy
 
-Enable **Infinite Rare Candy** and restart. You receive one in **Medicine** when you can move freely. It raises a Pokémon’s level by one per use and stays in the bag. Turn the option off and restart to remove the candy from your bag. Turn it back on and restart to get it back. If a Pokémon holds it or you stored it in the PC, return it to your bag while the option is off to remove it. Discarded candies are not replaced.
+Enable **Infinite Rare Candy** and restart. You receive one in **Medicine** when you can move freely. In single-screen mode, select a Pokémon and choose how many levels to gain. Up and Down adjust by one, Left and Right by ten. Press A to confirm or B to cancel. The game checks moves at each level and stops at an evolution or level 100. The candy stays in the bag. Turn the option off and restart to remove the candy from your bag. Turn it back on and restart to get it back. If a Pokémon holds it or you stored it in the PC, return it to your bag while the option is off to remove it. Discarded candies are not replaced.
 
 ## Field moves
 

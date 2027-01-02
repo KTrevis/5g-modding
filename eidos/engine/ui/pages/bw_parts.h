@@ -26,7 +26,9 @@ void harmonia_summary(EidosUiCtx *c, UiSummaryPage *m);
 void plasma_summary(EidosUiCtx *c, UiSummaryPage *m);
 void harmonia_save(EidosUiCtx *c, UiSavePage *m);
 void plasma_save(EidosUiCtx *c, UiSavePage *m);
+void harmonia_quantity(EidosUiCtx *c, EidosUiRect row, int amount, UiQuantitySpots *spots);
 void harmonia_bag(EidosUiCtx *c, UiBagPage *m);
+void plasma_quantity(EidosUiCtx *c, EidosUiRect row, int amount, UiQuantitySpots *spots, u32 hue);
 void plasma_bag(EidosUiCtx *c, UiBagPage *m);
 void harmonia_wireless(EidosUiCtx *c, UiWirelessPage *m);
 void plasma_wireless(EidosUiCtx *c, UiWirelessPage *m);
@@ -138,6 +140,8 @@ void bw_purse(const UiShopPage *m, char *t, size_t n);
 const char *bw_pay_name(const UiShopPage *m);
 /* The bar of key hints at the foot, with where each one can be touched. */
 void bw_hints(EidosUiCtx *c, const UiPageIn *in, UiPageHints *h, u32 accent);
+/* The name of what L and R turn through, between the two keys, in a place w x h; each half is its key's. */
+void bw_turner(EidosUiCtx *c, int x, int y, int w, int h, const char *name, u32 rgb, s32 shadow, UiSpot *before, UiSpot *after);
 /* The row the bar begins on. */
 int  bw_foot(const EidosUiCtx *c, const UiPageIn *in);
 UiSpot bw_spot(int x, int y, int w, int h);

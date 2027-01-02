@@ -507,6 +507,11 @@ static char *dup_str(const char *s)
     return d;
 }
 
+/* Changes with the mod list, a member or line in memory, and every flush: an
+ * answer "no mod changes this archive" holds while it stands (the cache
+ * below; under bw_shared_lock). */
+static u32 g_layers_gen;
+
 /* The port's own layer (root "") holds a member of this path: it applies
  * with no mod loaded too (the port's sprites for the other players' looks,
  * engine/avatar/avatar_field.c). */
@@ -568,6 +573,7 @@ int bw_vfs_mem_set_many(const char *root, const BwVfsMember *entries, u32 count)
         else free_member(&g_mem[at]);
         g_mem[at] = staged[i];
     }
+    g_layers_gen++;
     bw_shared_unlock();
     free(staged);
     return 0;
@@ -603,6 +609,9 @@ u32 bw_vfs_mem_clear(const char *root, const char *rel, u32 index)
             continue;
         }
         i++;
+    }
+    if (removed != 0) {
+        g_layers_gen++;
     }
     bw_shared_unlock();
     return removed;
@@ -1549,6 +1558,57 @@ typedef struct Merged {
 static Merged *g_merged;
 static u32     g_merged_cap;
 
+/* The archives no mod changes, most of them: finding that out asks every mod
+ * for a folder, and the game opens some archives many times a frame (the
+ * level of each Pokemon in a PC box reads the growth table). */
+typedef struct Plain {
+    char *rel;
+    u32   gen;     /* g_layers_gen when it was found out */
+} Plain;
+
+static Plain *g_plain;
+static u32    g_plain_count, g_plain_cap;
+
+/* `rel`'s entry (with the lock held), or NULL. */
+static Plain *plain_find(const char *rel)
+{
+    u32 i;
+
+    for (i = 0; i < g_plain_count; i++) {
+        if (strcmp(g_plain[i].rel, rel) == 0) {
+            return &g_plain[i];
+        }
+    }
+    return NULL;
+}
+
+/* No mod changes `rel`, found out at `gen` (with the lock held).  Out of
+ * memory, it is found out again at the next open. */
+static void plain_keep(const char *rel, u32 gen)
+{
+    Plain *p = plain_find(rel);
+
+    if (p == NULL) {
+        if (g_plain_count == g_plain_cap) {
+            u32 cap = g_plain_cap == 0 ? 32 : g_plain_cap * 2;
+            Plain *grown = (Plain *)realloc(g_plain, cap * sizeof(*grown));
+
+            if (grown == NULL) {
+                return;
+            }
+            g_plain = grown;
+            g_plain_cap = cap;
+        }
+        p = &g_plain[g_plain_count];
+        p->rel = dup_str(rel);
+        if (p->rel == NULL) {
+            return;
+        }
+        g_plain_count++;
+    }
+    p->gen = gen;
+}
+
 static void free_entry(Merged *m)
 {
     free(m->rel);
@@ -1563,6 +1623,7 @@ static void flush_where(const char *rel)
     u32 i;
 
     bw_shared_lock();
+    g_layers_gen++;
     for (i = 0; i < g_merged_cap; i++) {
         if (g_merged[i].rel == NULL || (rel != NULL && strcmp(g_merged[i].rel, rel) != 0)) {
             continue;
@@ -1675,6 +1736,9 @@ int bw_vfs_acquire(const char *rel, const u8 **data, u32 *size, u32 *handle)
     u8 *img;
     u32 img_size;
     char *key;
+    const Plain *known;
+    u32 gen;
+    int plain;
     int rc;
 
     *data = NULL;
@@ -1686,14 +1750,26 @@ int bw_vfs_acquire(const char *rel, const u8 **data, u32 *size, u32 *handle)
     if (bw_region_archive_acquire(rel, data, size, handle)) return 1;
     bw_shared_lock();
     *handle = take_entry(rel, data, size);
+    gen = g_layers_gen;
+    known = plain_find(rel);
+    plain = known != NULL && known->gen == gen;
     bw_shared_unlock();
     if (*handle != 0) {
         return 1;
+    }
+    if (plain) {
+        return 0;
     }
     /* built outside the lock (it reads files and can take a while): the other
      * thread may build the same archive meanwhile, and the first one put in
      * the cache is the one both read */
     rc = bw_vfs_build_merged(rel, &img, &img_size);
+    if (rc == 0) {
+        /* (a change made meanwhile has moved the count on: not kept as new) */
+        bw_shared_lock();
+        plain_keep(rel, gen);
+        bw_shared_unlock();
+    }
     if (rc <= 0) {
         return rc;
     }

@@ -54,7 +54,7 @@ actors.onTalk(brock, Gym.leader {
 })
 
 Trainer.place {npc = trainer, zone = 446, id = "beatPewterTrainer", leader = "beatBrock",
-    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = L("pewter.jr_trainer"), class = 2,
+    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = L("pewter.jr_trainer"), class = classes.camper,
     ai = 7, moneyRate = 15,
     party = {{74,10,69,33,111}, {27,11,8,10,111,28}},
     before = L("pewter.stop_right_there_kid_youre_still"),
@@ -134,7 +134,7 @@ actors.place {zone = 443, id = "pewter-fan", sprite = 12, x = 43, z = 53, dir = 
     talk = function()
         Q.say(L("pewter.most_trainers_around_here_are_bug"))
     end}
-actors.place {zone = 443, id = "pewter-gardener", sprite = 11, x = 54, z = 55, dir = 2,
+actors.place {zone = 443, id = "pewter-gardener", sprite = 10, x = 54, z = 55, dir = 2,
     talk = function()
         if Q.ask(L("pewter.pssst_do_you_know_what_im")) == 1 then
             Q.say(L("pewter.thats_right_its_hard_work"))

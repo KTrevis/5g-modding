@@ -7,12 +7,14 @@ The local launcher includes it automatically. To test it with Kanto alone, run
 `./scripts/game/play-test --mods "$PWD/mods/kanto;$PWD/mods/navdex" --window --layout one`.
 
 - L and R change the encounter method. The arrows select a Pokémon.
-- Unseen species are hidden. Seeing a Pokémon in a trainer battle or in the
-  wild reveals its silhouette. Only species registered as caught in the Pokédex
-  can be searched. A trade or a capture in another area counts.
+- All uncaught species appear as silhouettes, including those you have never
+  seen. Only species registered as caught in the Pokédex can be searched.
+  A trade or a capture in another area counts.
 - X opens Level rewards. B goes back.
 - A starts a search. Walk to the marked tile. For fishing, approach the
   water's edge with a rod in the Bag. For Surf, start on the water.
+- A search halves the chance of random encounters while walking.
+  A random battle ends the search without raising the search level.
 - Running, cycling or going too far scares the Pokémon away. Y retries.
 
 The search level belongs to the species and persists across areas and forms.
@@ -20,7 +22,7 @@ It increases once when the targeted battle starts, even if you flee.
 Random encounters do not count. Search levels never require a chain. The optional [Shiny Chain](../shiny-chain/README.md) mod tracks a separate streak.
 During a search its counter and odds replace the bottom line of the banner.
 Searching for another species previews its own odds at x0. The current chain
-survives until the encounter is resolved.
+changes only when the battle starts, even if you flee.
 
 | Level | Reward for subsequent searches |
 | --- | --- |
@@ -42,7 +44,7 @@ Campaigns using [Adventure](../adventure/README.md) publish alternate rods
 through `rods` and scripted encounters through `searches`. Register each
 zone with `searches.list(zone, method, slots, limits, known)`. Call
 `searches.publish()` on entry. The optional predicate controls visibility.
-Skip normal rolls while `searches.active()` is true. When idle, pass the
+Use `searches.rollStep(rate, scale, e)` with the step event for walking encounters. When idle, pass the
 species, level and traits from `searches.take(zone)` to the campaign's
 battle handler. See Kanto's [Safari](../kanto/zones/fuchsia/safari.lua) and
 [Tower](../kanto/zones/lavender/tower_scope.lua). Native zones need no registration.

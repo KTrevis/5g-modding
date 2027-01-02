@@ -5107,14 +5107,6 @@ static int render_into(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
         return -1;
     }
     backdrop = s->backdrop.valid && g_bd.prog != 0 && !s->wbuffer;
-#if defined(__vita__)
-    /* An error an earlier call left is not this frame's (the check at the
-     * end): vitaGL raises GL_INVALID_ENUM for each glPixelStorei parameter
-     * it does not know, which the presenter's uploads and its pictures
-     * set. */
-    while (glGetError() != GL_NO_ERROR) {
-    }
-#endif
 #if !defined(__vita__)
     look = look_on(g, s);
     wvert = wvert && !look;
@@ -5672,6 +5664,10 @@ static int render_smooth(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int 
 
 static int render_with_aa(EidosGl *g, GlFb *fb, const G3dSnapshot *s, int w, int h)
 {
+    /* A previous 2D draw can leave a sticky error. Only errors from this
+     * 3D pass should trigger the software fallback. */
+    while (glGetError() != GL_NO_ERROR) {
+    }
 #if !defined(__vita__)
     if (battle_lit(g, fb, s)) {
         backdrop_shadow(g, s);          /* (before the map, whose water asks it) */

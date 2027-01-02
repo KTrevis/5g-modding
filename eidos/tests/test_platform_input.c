@@ -550,6 +550,90 @@ static void test_virtual_pad(void)
     eidos_platform_quit(p);
 }
 
+/* SDL_PushEvent sends the contact alone, without a synthetic mouse. */
+static void contact(SDL_EventType type, SDL_FingerID id, float x)
+{
+    SDL_Event e = {0};
+    e.type = type;
+    e.tfinger.touchID = 1;
+    e.tfinger.fingerID = id;
+    e.tfinger.x = x;
+    e.tfinger.y = 0.5f;
+    BW_CHECK_EQ("queue contact", SDL_PushEvent(&e), 1);
+}
+
+static void test_direct_touch(void)
+{
+    EidosPlatformConfig cfg = {0};
+    EidosPlatform *p = NULL;
+    EidosUiMouse m;
+    EidosTouchControl a = {350, 160, 64, 64, EIDOS_PAD_A, 0};
+
+    cfg.win_w = 512;
+    cfg.win_h = 384;
+    cfg.layout = EIDOS_LAYOUT_ONE;
+    if (eidos_platform_init(&p, &cfg) != 0) {
+        BW_CHECK_EQ("direct touch window", 0, 1);
+        return;
+    }
+    contact(SDL_EVENT_FINGER_DOWN, 1, 0.75f);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("menu press", m.touch && m.pressed && m.down && m.x == 384 && m.y == 192, 1);
+    contact(SDL_EVENT_FINGER_MOTION, 1, 0.5f);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("drag without another press", m.down && !m.pressed && m.x == 256, 1);
+    contact(SDL_EVENT_FINGER_CANCELED, 1, 0.5f);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("cancel releases pointer", !m.down && m.released, 1);
+
+    eidos_platform_set_touch_controls(p, &a, 1);
+    contact(SDL_EVENT_FINGER_DOWN, 2, 0.75f);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("control only", !m.pressed && eidos_platform_touch_keys(p) == EIDOS_PAD_A, 1);
+    contact(SDL_EVENT_FINGER_UP, 2, 0.75f);
+    eidos_platform_touch_world_stick(NULL, NULL, NULL, NULL);
+    contact(SDL_EVENT_FINGER_DOWN, 3, 0.25f);
+    eidos_platform_pump(p);
+    BW_CHECK_EQ("left contact pending", eidos_platform_clicked(p), 1);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("left contact read", m.pressed && m.down && m.x == 128 && !eidos_platform_clicked(p), 1);
+    contact(SDL_EVENT_FINGER_DOWN, 4, 0.5f);
+    contact(SDL_EVENT_FINGER_UP, 4, 0.5f);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("tap while walking", m.pressed && m.released && !m.down && m.x == 256, 1);
+    BW_CHECK_EQ("stick still held", eidos_platform_touch_world_stick(NULL, NULL, NULL, NULL), 1);
+    SDL_Event lost = {0};
+    lost.type = SDL_EVENT_WINDOW_FOCUS_LOST;
+    BW_CHECK_EQ("queue focus loss", SDL_PushEvent(&lost), 1);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("interruption releases stick", m.released && !m.down && m.x == 128, 1);
+    contact(SDL_EVENT_FINGER_DOWN, 5, 0.5f);
+    contact(SDL_EVENT_FINGER_UP, 5, 0.5f);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("first tap after interruption", m.pressed && m.released && !m.down, 1);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("tap consumed once", !m.pressed && !m.released && !m.down, 1);
+
+    eidos_platform_set_touch_controls(p, NULL, 0);
+    eidos_platform_touch_world_stick(NULL, NULL, NULL, NULL);
+    contact(SDL_EVENT_FINGER_DOWN, 6, 0.75f);
+    eidos_platform_pump(p);
+    contact(SDL_EVENT_FINGER_DOWN, 7, 0.25f);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("right finger stays the pointer", m.down && m.x == 384, 1);
+    BW_CHECK_EQ("left finger walks when it comes second", eidos_platform_touch_world_stick(NULL, NULL, NULL, NULL), 1);
+    eidos_platform_quit(p);
+}
+
 int main(void)
 {
 #ifdef _WIN32
@@ -567,5 +651,12 @@ int main(void)
     g_on = 1;
     g_keys = 0;
     test_virtual_pad();
+    g_on = 0;
+#ifdef _WIN32
+    _putenv_s("EIDOS_DIRECT_TOUCH", "1");
+#else
+    setenv("EIDOS_DIRECT_TOUCH", "1", 1);
+#endif
+    test_direct_touch();
     BW_REPORT("test_platform_input");
 }
