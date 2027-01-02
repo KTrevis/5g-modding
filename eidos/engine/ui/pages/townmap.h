@@ -37,6 +37,9 @@ typedef struct UiTownMapPage {
     int view_x, view_y;         /* the map pixel at the view's corner, in 256ths */
     int n_mark;                 /* the places' marks and the player's, the farthest back first */
     UiTownMapMark mark[UI_TOWNMAP_MARKS];
+    int scale, scroll_x, scroll_y;      /* the game's own zoom and scroll, for `over` */
+    /* what a mod puts over the marks (the roaming Pokemon), the whole view being `area` in dots; NULL: nothing */
+    void (*over)(EidosUiCtx *c, const struct UiTownMapPage *m, EidosUiRect area);
     int there;                  /* a place is under the cursor                 */
     int place_x, place_y;       /* its middle on the map                       */
     const char *name;           /* its name, "" when there is none             */
@@ -51,6 +54,8 @@ typedef struct UiTownMapPage {
     const UiImage *cursor;      /* the game's own arrow                        */
     int cursor_ox, cursor_oy;
     UiPageButton fly, zoom_button, back;    /* fly.shown: `pick`               */
+    const char *region;         /* the region shown, NULL when there is no other to turn to */
+    UiSpot region_before, region_after;     /* out: what L and R do            */
     UiPageHints hints;
     struct {
         int x, y;               /* out: where the view's corner lies, in dots  */
