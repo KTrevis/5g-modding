@@ -4,6 +4,7 @@ local root = "mods/kanto/tests/firered/"
 local reference = dofile(root.."parties.lua")
 local collect = dofile(root.."collect.lua")
 local exceptions = {
+    beatPewterHiker = "Optional Hiker beside the central path of Pewter Gym.",
     ["museum-steven"] = "Optional postgame challenge with a Hoenn team.",
     beatRoute21Trainer4 = "Gus is an extra swimmer. Chase has no event on either Route 21 map.",
     ["sevii_north-Fern"] = "Original e-Reader guest on Seven Island.",

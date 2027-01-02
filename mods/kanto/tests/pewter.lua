@@ -17,7 +17,8 @@ function bag:Add(id)
     return true
 end
 local teams = {
-    ["Brock"] = {{74,12}, {95,14}}, ["Jr. Trainer"] = {{74,10}, {27,11}},
+    ["Brock"] = {{74,12}, {95,14}}, ["Liam"] = {{74,10}, {27,11}},
+    ["Edwin"] = {{74,10}, {111,10}},
     ["Scout2"] = {{13,6}, {10,6}}, ["Scout3"] = {{13,7}, {14,7}, {13,7}}, ["Scout1"] = {{13,9}},
 }
 local starts, pickups, heals = {}, {}, 0
@@ -141,8 +142,8 @@ Mod = {
                 assert(row == 89 and class == 122 and heals == 0)
             elseif name == "Brock" then
                 assert(row == 11 and class == 105)
-            elseif name == "Jr. Trainer" then
-                assert(row == 616 and class == 2) -- Youngster, field sprite 11.
+            elseif name == "Liam" or name == "Edwin" then
+                assert(row == (name == "Liam" and 616 or 617) and class == 74) -- Hiker, field sprite 64.
             else
                 assert(row == ({26,33,34})[#teams[key]])
             end
@@ -170,7 +171,12 @@ end, {
     position = function() return nil end,
     control = function() return {ApproachPlayer = yes, Stop = yes} end,
     sight = function(id, range, dir)
-        assert(zone == 446 and id == 1 and range == 5 and dir == 3)
+        assert(zone == 446)
+        if id == 2 then
+            assert(range == 1 and dir == 2)
+            return pos.x == 7 and pos.z == 14 and 1 or nil
+        end
+        assert(id == 1 and range == 5 and dir == 3)
         if pos.x > 5 and pos.x <= 10 then return pos.x - 5 end
     end,
 })
@@ -335,19 +341,26 @@ for z = 46, 47 do
 end
 enter(446)
 Mod.Game.DefineTrainer = function(name, class, party, line, ai, rate)
-    assert(name == "Jr. Trainer" and class == 2)
+    assert((name == "Liam" or name == "Edwin") and class == 74)
     assert(ai == 7 and rate == 15)
-    return 616
+    return name == "Liam" and 616 or 617
 end
 outcome = 1
 step(7,23,false)
 step(7,22,true)
-assert(starts["Jr. Trainer"] == 1 and not state.beatPewterTrainer)
+assert(starts["Liam"] == 1 and not state.beatPewterTrainer)
+-- The second Hiker leaves the entrance of the east loop open.
+outcome = 0
+step(7,15,false)
+assert(not starts["Edwin"] and not state.beatPewterHiker)
+step(7,14)
+assert(starts["Edwin"] == 1 and state.beatPewterHiker)
+state.beatPewterHiker, outcome = nil, 1
 talk(0)
 assert(not state.beatBrock and badge == 0 and whiteouts == 3)
 outcome, bag.full, rejectBadge = 0, true, true
 talk(0)
-assert(state.beatBrock and state.beatPewterTrainer and not state.gotTM34)
+assert(state.beatBrock and state.beatPewterTrainer and state.beatPewterHiker and not state.gotTM34)
 reload()
 enter(443)
 assert(badge == 0 and collision[46] and collision[47] and actors["pewter-guide"])
@@ -360,7 +373,7 @@ enter(443)
 assert(not collision[46] and not collision[47] and not actors["pewter-guide"])
 enter(446)
 talk(1)
-assert(starts["Jr. Trainer"] == 1)
+assert(starts["Liam"] == 1)
 bag.full = false
 talk(0)
 reload()
