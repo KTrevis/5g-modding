@@ -3,6 +3,7 @@
  */
 
 #include "party.h"
+#include "../quantity.h"
 #include "../title/style_plain.h"
 #include "../choice_list.h"
 
@@ -1387,41 +1388,16 @@ static void party_draw(PartyFrame *pf)
     party_bottom(pf);
 }
 
-/* POKELIST_UpdatePhase owns the quantity and handles both key and touch input. */
 static void party_candy(PartyFrame *pf)
 {
-    static const char *const steps[] = { "-10", "-1", "+1", "+10" };
-    static const u32 keys[] = { BW_KEY_LEFT, BW_KEY_DOWN, BW_KEY_UP, BW_KEY_RIGHT, BW_KEY_B, BW_KEY_A };
-    const int x = pf->mx + (pf->mw - 224) / 2, y = pf->my + (pf->mh - 102) / 2;
-    int level = (int)pv(pf->sel_mon, P_LEVEL);
-    char title[64];
+    char name[96], target[40];
+    const int level = (int)pv(pf->sel_mon, P_LEVEL);
+    const char *item = ui_item_full_name(rd16(pf->v.arg, PA_ITEM), name, sizeof name);
 
-    ui_panel(pf->c, x, y, 224, 102, UI_CUT_TL | UI_CUT_BR, 5, UI_BODY, UI_EDGE, 255);
-    snprintf(title, sizeof title, "%s x%d   Lv. %d > %d", ui_tr("Candy"), pf->v.stage,
-             level, level + pf->v.stage);
-    ui_text(pf->c, x + (224 - ui_text_w(title, UI_FONT_LARGE)) / 2, y + 7, title,
-            UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
-    for (int i = 0; i < 6; i++) {
-        int w = i < 4 ? 52 : 104;
-        EidosUiRect r = { x + 8 + (i < 4 ? i : i - 4) * w, y + (i < 4 ? 30 : 63), w - 2, 30 };
-        char action[48];
-        int hit = eidos_ui_hit(r);
-        const char *label;
-
-        if (i < 4) {
-            label = steps[i];
-        } else {
-            snprintf(action, sizeof action, "%c %s", i == 4 ? 'B' : 'A', i == 4 ? ui_tr("Back") : ui_tr("OK"));
-            label = action;
-        }
-        ui_panel(pf->c, r.x, r.y, r.w, r.h, 0, 0,
-                 (hit & EIDOS_UI_HOVER) ? UI_NAVY2 : UI_BODY,
-                 (hit & EIDOS_UI_HOVER) ? UI_SKY : UI_EDGE, 255);
-        ui_text(pf->c, r.x + (r.w - ui_text_w(label, UI_FONT_LARGE)) / 2,
-                r.y + ui_text_y(r.h, UI_FONT_LARGE), label, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
-        if (hit & EIDOS_UI_CLICK) eidos_ui_press(keys[i], 2);
-    }
-    if (eidos_ui_right_click()) eidos_ui_press(BW_KEY_B, 2);
+    snprintf(target, sizeof target, "Lv. %d > %d", level, level + pf->v.stage);
+    UiQuantityDialog q = {item, target, ui_tr("BACK"), pf->v.stage, 1};
+    ui_quantity_dialog(pf->c, ui_rect(pf->mx, pf->my, pf->mw, pf->mh), &q);
+    if (eidos_ui_right_click()) ui_game_key(BW_KEY_B);
 }
 
 static void party_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)

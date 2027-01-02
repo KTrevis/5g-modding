@@ -36,6 +36,8 @@ int main(void)
     PokelistArg arg = {.mode = 5, .itemId = 677};
     PokelistWork work = {.arg = &arg, .phase = 2};
 
+    assert(bw_quantity_step(6, 5, 12, 0x20) == 5);
+    assert(bw_quantity_step(6, 5, 12, 0x10) == 12);
     for (int start = 1; start < 100; ++start) {
         level = start;
         assert(candy_choose(&work));

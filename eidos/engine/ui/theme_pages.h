@@ -33,6 +33,11 @@ typedef struct UiSpot {
     int turn;
 } UiSpot;
 
+/* A theme fills these four touch targets inside the quantity row. */
+typedef struct UiQuantitySpots {
+    UiSpot *less10, *less, *more, *more10;
+} UiQuantitySpots;
+
 /* What the player holds (the key pictures follow it). */
 enum { UI_DEV_KEYS, UI_DEV_PAD, UI_DEV_TOUCH };
 
@@ -577,6 +582,8 @@ struct UiThemePages {
     void (*summary)(EidosUiCtx *c, UiSummaryPage *m);
     void (*bag)(EidosUiCtx *c, UiBagPage *m);
     void (*shop)(EidosUiCtx *c, UiShopPage *m);
+    /* A NULL spots pointer shows a confirmed amount without controls. */
+    void (*quantity)(EidosUiCtx *c, EidosUiRect row, int amount, UiQuantitySpots *spots);
     void (*battle)(EidosUiCtx *c, UiBattle *m);         /* every state but the two below */
     void (*battle_bag)(EidosUiCtx *c, UiBattle *m);     /* UI_BTL_POCKETS to UI_BTL_ITEM */
     void (*battle_party)(EidosUiCtx *c, UiBattle *m);   /* UI_BTL_PARTY, UI_BTL_PARTY_MENU */

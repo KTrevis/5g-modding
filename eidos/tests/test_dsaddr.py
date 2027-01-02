@@ -710,6 +710,9 @@ class Compiles(unittest.TestCase):
                 self.write("constructors.h", constructors)
                 self.run_fixture("party_mail.c", None)
 
+    def test_quantity_input(self):
+        self.run_fixture("quantity_input.c", None, "-I" + os.path.join(ROOT, "sdk"))
+
     def test_party_menu(self):
         with self.subTest("context menu"):
             self.check_menu_messages(self.overlay_source("ov091", "pokelist.c"),

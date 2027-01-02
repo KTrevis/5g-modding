@@ -4,6 +4,8 @@
 #ifndef EIDOS_PARTY_CANDY_H
 #define EIDOS_PARTY_CANDY_H
 
+#include "quantity_step.h"
+
 extern int eidos_ui_enabled(void) __attribute__((weak));
 
 static int candy_choose(PokelistWork *work)
@@ -38,11 +40,7 @@ static void candy_input(PokelistWork *work)
         work->phase = 23;
         return;
     }
-    if (repeat & 0x40) count++;
-    else if (repeat & 0x80) count--;
-    else if (repeat & 0x10) count += 10;
-    else if (repeat & 0x20) count -= 10;
-    work->inputStage = count < 1 ? 1 : count > limit ? limit : count;
+    work->inputStage = bw_quantity_step(count, 1, limit, repeat);
 }
 
 static void candy_apply(PokelistWork *work)
