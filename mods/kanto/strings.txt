@@ -1114,9 +1114,7 @@ forest.once_a_pok_mon_learns_flash = Once a Pokémon learns Flash, you can get t
 forest.a_fainted_pok_mon_cant_fight = A fainted Pokémon can't fight, but it can still use moves like Cut!
 forest.red = Red: ...
 forest.red_points_to_a_badge_pinned = Red points to a badge pinned to his vest.
-forest.reds_boulder_badge = Red's Boulder Badge
-forest.pewter_city_gym = Pewter City Gym
-forest.red_holds_up_a_pok_ball = Red holds up a Poké Ball. Battle him?
+forest.red_holds_up_a_pok_ball = Red holds up a Poké Ball.
 forest.red_tips_his_cap_to_you = Red tips his cap to you.
 
 # fuchsia.lua
