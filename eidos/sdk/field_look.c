@@ -42,7 +42,7 @@ extern void ov010_FLDMMDL_GetPos(const void *mmdl, s32 out[3]) WEAK;
 /* One texture's rule, as the mod packs it (little endian, 48 bytes). */
 typedef struct {
     u32 key;                    /* texture_key */
-    u32 kind;                   /* LOOK_WATER or 0 */
+    u32 kind;                   /* LOOK_WATER | LOOK_PANE */
     float from[3], range;
     float emit[3], keep;
     float radius, halo;         /* radius 0: glows without lighting what is round it */
@@ -528,9 +528,7 @@ static void polygons(G3dSnapshot *s, const EidosFieldCam *cam, u32 now)
         if (s->poly_tex[i] >= 0 && (rule = rule_of(&s->tex[s->poly_tex[i]], mid)) >= 0) {
             const TexRule *r = &L.rules[rule];
 
-            if (r->kind == LOOK_WATER) {
-                code |= LOOK_WATER;
-            }
+            code |= (int)(r->kind & (LOOK_WATER | LOOK_PANE));
             if (glows(r)) {
                 if (slot_of[rule] < 0) {
                     slot_of[rule] = (s16)glow_add(k, r);
@@ -768,7 +766,7 @@ static void battle(G3dSnapshot *s, u32 now)
     for (i = 0; i < B.n; i++) {
         const TexRule *r = B.rule[i] >= 0 ? &L.rules[B.rule[i]] : NULL;
 
-        B.kind[i] = r == NULL ? 0u : (u8)((r->kind == LOOK_WATER ? 1 : 0) + (glows(r) ? (glow_add(k, r) + 1) * 2 : 0));
+        B.kind[i] = r == NULL ? 0u : (u8)((r->kind & LOOK_WATER ? 1 : 0) + (glows(r) ? (glow_add(k, r) + 1) * 2 : 0));
     }
     k->tex_kind = B.kind;
     k->n_tex_kind = B.n;

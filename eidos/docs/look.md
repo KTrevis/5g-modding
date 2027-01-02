@@ -85,6 +85,12 @@ showing fewer pictures, for up to 67 ms, so the game keeps its speed.
 
 `LOOK_PARAMS` and the `order` table of `look.lua` are the same list. `tests/test_look.py` compares them.
 
+The second number of a texture rule is a set of bits. 2 is water. 8 is a window pane, which the sun shines through:
+the shadow pass leaves its polygons out, so the frame around it draws the panes on the floor. Rooms have no ceiling in
+the game's maps. `room` and `ceiling` in part 0 stand for one, and keep out the sun that would come from above. Panes
+are not used in battles. `shafts` blurs into a haze when many windows stand in a row, so `beams` draws one upright
+sheet of light for each window instead, cut by the shadow map.
+
 A texture rule needs no position. It names a texture by its size and texels, so every map and prop that uses
 the texture glows, casts light or ripples. Polygons of one texture that face the same way are one lamp when closer than a tile
 and a half, or two and a half for a light that reaches five tiles.
