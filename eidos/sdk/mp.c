@@ -4156,7 +4156,9 @@ void bw_mp_frame_at(u64 t)
         if (t >= g_mp.host_gone_until) {
             g_mp.state = BW_MP_ENDED;
             snprintf(g_mp.reason, sizeof(g_mp.reason), "the relay could not be reached");
-        } else if (t >= g_mp.next_rejoin) {
+        } else if (t >= g_mp.next_rejoin && !(g_mp.drop_save && g_mp.saving)) {
+            /* An expired code can return a guest to the title. Finish the
+             * local checkpoint first, even if the retry is already due. */
             g_mp.next_rejoin = t + BW_MP_REJOIN_EVERY_MS;
             if (g_net->join(g_mp.code) != 0) {
                 const char *why = g_net->last_error != NULL
