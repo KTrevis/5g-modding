@@ -1596,7 +1596,8 @@ static u32 frame_hash(void)
         h = mix(h, sn->idx, (size_t)sn->n_idx * sizeof sn->idx[0]);
         for (i = 0; i < sn->n_polys; i++) {
             const G3dPoly *q = &sn->polys[i];
-            const u32 f[6] = { q->first, q->count, q->attr, q->teximage, q->pltt_base, q->tag };
+            const u32 f[9] = { q->first, q->count, q->attr, q->teximage, q->pltt_base, q->tag,
+                               (u32)q->lens[0], (u32)q->lens[1], q->sign };
             const s32 t = sn->poly_tex[i];
 
             h = mix(h, f, sizeof f);

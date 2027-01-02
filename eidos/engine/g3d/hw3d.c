@@ -2767,6 +2767,9 @@ static int end_fast(G3dGx *gx, G3dGeom *g)
         p->attr = gx->poly_attr;
         p->teximage = gx->teximage;
         p->pltt_base = gx->pltt_base;
+        p->lens[0] = gx->mtx.proj.m[0];
+        p->lens[1] = gx->mtx.proj.m[5];
+        p->sign = gx->sign;
         p->tag = gx->tag;
         switch (mode) {
         case G3D_PRIM_TRIANGLES:
