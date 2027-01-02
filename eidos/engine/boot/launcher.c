@@ -5,6 +5,45 @@
 #include "serve.h"
 #include "boot.h"
 
+/* Accept the same numeric tags as the release workflow. */
+static int release_tag(const char *s)
+{
+    if (*s++ != 'v') return 0;
+    for (int part = 1; part <= 4; part++) {
+        size_t n = strspn(s, "0123456789");
+        if (!n) return 0;
+        s += n;
+        if (!*s) return part >= 2;
+        if (*s++ != '.') return 0;
+    }
+    return 0;
+}
+
+static void read_game_version(const char *dir)
+{
+    char path[1024], stamp[33] = {0}, label[32] = "";
+    const char *digits = "0123456789";
+
+    snprintf(path, sizeof path, "%s/game-version", dir);
+    FILE *file = fopen(path, "rb");
+    if (!file) {
+        /* Older Windows launchers only pass the stamp through report-build. */
+        snprintf(path, sizeof path, "%s/report-build", dir);
+        file = fopen(path, "rb");
+    }
+    if (file) {
+        size_t n = fread(stamp, 1, sizeof stamp - 1, file);
+        stamp[strcspn(stamp, "+")] = 0; /* report-build appends +revision|commit */
+        if (strlen(stamp) < sizeof label && release_tag(stamp))
+            strcpy(label, stamp);
+        else if (n >= 15 && strspn(stamp, digits) == 8 && stamp[8] == '-' &&
+                 strspn(stamp + 9, digits) == 6)
+            snprintf(label, sizeof label, "v%.13s", stamp + 2);
+        fclose(file);
+    }
+    boot_setenv("EIDOS_GAME_VERSION", label);
+}
+
 int boot_launcher_arg(int argc, char **argv, int *i, int apply)
 {
     const char *a = argv[*i];
@@ -61,6 +100,7 @@ int boot_launcher_arg(int argc, char **argv, int *i, int apply)
         if (apply) {
             char path[1024];
 
+            read_game_version(dir);
             snprintf(path, sizeof path, "%s/saves", dir);
             (void)bw_plat_mkdirs(path);
             boot_setenv("BW_SAVE_DIR", path);
