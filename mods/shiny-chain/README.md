@@ -1,12 +1,12 @@
 # Shiny Chain
 
-Catch or defeat the same species in consecutive single wild encounters.
-Each success counts toward the **next** encounter with that species.
-From x2, the field tracker shows the species, chain length and rounded shiny odds
+Encounter the same wild species in consecutive single battles.
+Each battle counts toward the **next** encounter with that species.
+The field tracker shows the species, chain length and rounded shiny odds
 for the next encounter with that species. Each segment marks one step
 toward the next bonus. The bar stays gold at 40 and above.
 
-| Successful encounters | Shiny odds requested from Eidos |
+| Chain length | Shiny odds requested from Eidos |
 | --- | --- |
 | 0–9 | 1 in 8192 |
 | 10–19 | 1 in 4096 |
@@ -14,10 +14,11 @@ toward the next bonus. The bar stays gold at 40 and above.
 | 30–39 | 1 in 1024 |
 | 40 or more | 1 in 512 |
 
-Catching or defeating another species starts a new chain at one. Fleeing,
-losing, drawing or changing zones ends the chain. Loading a
-save or starting a game clears it. Trainer battles, doubles and scripted
-encounters outside NavDex do not count or interrupt the chain.
+The chain updates once when battle starts. A different species starts a new
+chain at one. The field tracker or NavDex briefly shows “Chain broken”
+before displaying the new chain at x1. Fleeing, losing and drawing keep
+the chain. Changing zones, loading a save or starting a game clears it. Trainer battles, doubles and
+scripted encounters outside NavDex do not count or interrupt the chain.
 
 The launcher loads the required UI Kit library. Native random encounters
 work without NavDex. [NavDex](../navdex/README.md)
@@ -27,8 +28,9 @@ independent. The chain respects shiny locks and better odds set by other mods.
 
 NavDex publishes the decimal species ID on `navdex.target` while a search
 battle is queued and `1` on `navdex.panel` while using the shared panel.
-Shiny Chain publishes `species count` on `chain.state` and `broken` on
-`chain.result` when a search breaks a streak. All topics are session-only.
+Shiny Chain publishes `species count` on `chain.state` at battle start.
+A search that changes species also publishes `broken` on `chain.result`.
+All topics are session-only.
 
 The display includes two extra rolls if the campaign publishes its charm
 item ID on `shiny.charm` and the Bag contains that item. Searches at level

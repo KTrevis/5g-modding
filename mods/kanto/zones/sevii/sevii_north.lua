@@ -214,7 +214,7 @@ for i,toy in ipairs(collection) do
 end
 
 resident(848,"local",44,10,8,L("sevii_north.lorelei_was_a_regular_here_long"),nil,2)
-resident(848,"camper",11,10,5,L("sevii_north.i_packed_for_a_tropical_island"))
+resident(848,"camper",0x312A,10,5,L("sevii_north.i_packed_for_a_tropical_island"))
 resident(866,"nature",15,10,8,L("sevii_north.my_two_pok_mon_are_the"),nil,2)
 resident(866,"angler",12574,10,5,L("sevii_north.the_fish_here_dont_bite_like"))
 resident(866,"supplies",64,7,4,L("sevii_north.repels_potions_and_a_partner_that"))

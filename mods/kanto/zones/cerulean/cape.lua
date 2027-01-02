@@ -3,6 +3,7 @@ local World = require("mods.world-kit.world")
 local Patrol = require("mods.actors.patrol")
 local Trainer = require("systems.trainers.trainer")
 local rocket = require("characters.rocket")
+local classes = require("data.classes")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, player, M = Q.data, Q.player, Patrol.Move
 local actors, items = require("characters.actors"), require("data.items")
@@ -32,11 +33,11 @@ local function trainer(route, index, x, z, dir, range, sprite, class, name, part
 end
 
 -- The bridge has three walkable columns, from x = 167 to 169.
-trainer(24, 1, 169, 54, 2, 2, 11, 2, L("cape.bug_catcher"), {{10,10,19,33,81}, {13,10,19,40,81}, {11,10,61,106}, {14,10,61,106}},
+trainer(24, 1, 169, 54, 2, 2, 0x3129, classes.bugCatcher, L("cape.bug_catcher"), {{10,10,19,33,81}, {13,10,19,40,81}, {11,10,61,106}, {14,10,61,106}},
     L("cape.welcome_to_nugget_bridge_im_the"), L("cape.four_more_to_go_try_to"))
 trainer(24, 2, 167, 51, 3, 2, 15, 3, L("cape.ali"), {{16,12,51,33,28,16}, {43,12,34,71,230}, {69,12,34,22,74,35}},
     L("cape.im_number_two_lets_see_how"), L("cape.you_got_past_my_pidgey_in"))
-trainer(24, 3, 169, 48, 2, 2, 11, 2, L("cape.timmy"), {{27,14,8,10,111,28}, {23,14,22,35,43,40,44}},
+trainer(24, 3, 169, 48, 2, 2, 0x312B, classes.youngster, L("cape.timmy"), {{27,14,8,10,111,28}, {23,14,22,35,43,40,44}},
     L("cape.third_in_line_my_partners_love"), L("cape.i_should_have_asked_for_the"))
 trainer(24, 4, 167, 45, 3, 2, 15, 3, L("cape.reli"), {{32,16,38,43,64,116,24}, {29,16,38,45,10,39,24}},
     L("cape.im_fourth_my_team_trains_with"), L("cape.only_one_trainer_stands_between_you"))
@@ -46,20 +47,22 @@ trainer(24, 6, 162, 44, 0, 4, 30, 50, L("cape.shane"), {{19,14,50,33,39,98,158},
     L("cape.i_came_here_to_train_where"), L("cape.someday_ill_be_up_there_on"))
 
 local function recruit(actor, onBridge)
-    if state.gotNugget then
+    if state.beatBridgeRocket then
         Q.say(L("cape.team_rocket_could_use_a_trainer"))
         return
     end
     local info = actor:Inspect()
     if not info then return end
-    Q.say(L("cape.you_made_it_across_heres_the"))
-    if not player:receiveItem(items.nugget) then
-        Q.say(L("cape.your_bag_is_full_make_room"))
-        if onBridge then player:walkTo(player:position().x, 39) end
-        return
+    if not state.gotNugget then
+        Q.say(L("cape.you_made_it_across_heres_the"))
+        if not player:receiveItem(items.nugget) then
+            Q.say(L("cape.your_bag_is_full_make_room"))
+            if onBridge then player:walkTo(player:position().x, 39) end
+            return
+        end
+        state.gotNugget = true
+        Q.reward(items.nugget, L("cape.nugget"), L("cape.nugget_bridge"))
     end
-    state.gotNugget = true
-    Q.reward(items.nugget, L("cape.nugget"), L("cape.nugget_bridge"))
     Q.say(L("cape.how_about_a_job_with_team"))
     if Trainer.fight(bridge:npc(info.object), L("cape.grunt"), rocket.male[2], {{23,15,22,35,43,40,44}, {41,15,39,141,310,48}}, {id = "bridge-rocket"}) then
         state.beatBridgeRocket = true
@@ -79,7 +82,7 @@ end)
 -- The routes meet at x = 192. Sight lines stop at the bushes.
 trainer(25, 1, 199, 25, 1, 2, 11, 2, L("cape.joey"), {{19,15,50,33,39,98,158}, {21,15,51,64,45,43,31}},
     L("cape.my_dad_took_me_up_mt"), L("cape.i_still_need_to_practice_with"))
-trainer(25, 2, 203, 27, 0, 2, 11, 2, L("cape.dan"), {{79,17,12,33,45,55,93}},
+trainer(25, 2, 203, 27, 0, 2, 0x312B, classes.youngster, L("cape.dan"), {{79,17,12,33,45,55,93}},
     L("cape.my_slowpoke_takes_a_while_to"), L("cape.i_think_its_only_just_noticed"))
 trainer(25, 3, 209, 27, 1, 3, 30, 50, L("cape.flint"), {{19,14,50,33,39,98,158}, {23,14,22,35,43,40,44}},
     L("cape.this_stretch_of_the_cape_is"), L("cape.theres_a_shortcut_through_the_bushes"))

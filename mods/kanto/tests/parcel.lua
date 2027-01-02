@@ -150,12 +150,16 @@ Mod = {
         end,
         SetCustomFly = yes, TakeFlyRequest = function() end,
         DexCaught = function(id) return id <= caught and 1 or 0 end,
-        FieldMusic = function() return labMusic end,
+        FieldMusic = function() return labMusic == "HGSS:SEQ_1088" and 2253 or labMusic end,
         ChangeMusic = function(id, fadeOut, fadeIn)
             if zone == 433 then
                 assert(not fighting and fadeOut == 4 and fadeIn == 0)
-                assert(labMusic == 2111 and (id == 1087 or id == 2157) or labMusic ~= 2111 and id == 2111)
-                if fadeTicks > 0 then fadeTicks = fadeTicks - 1 return false end
+                assert(labMusic == 2111 and (id == "HGSS:SEQ_1088" or id == 1087 or id == 2157) or labMusic ~= 2111 and id == 2111)
+                if fadeTicks > 0 then
+                    -- A busy frame refuses both the HGSS track and its fallback.
+                    if id ~= "HGSS:SEQ_1088" then fadeTicks = fadeTicks - 1 end
+                    return false
+                end
                 labMusic = id
                 return true
             end
@@ -209,8 +213,9 @@ Mod = {
         end,
         TakeStarterChoice = function() local c = choice choice = nil return c end,
         AddPartyMember = function(id, level) assert(id == 4 and level == 5) return true end,
-        StartTrainerDuel = function(row, name, class)
-            assert(labMusic == 1087)
+        StartTrainerDuel = function(row, name, class, theme)
+            if class == 117 then assert(theme == 2284, "Blue needs the HGSS battle theme") end
+            assert(labMusic == "HGSS:SEQ_1088")
             assert(name == (state.rivalName or "Blue") and class == 117)
             assert(row == 616 + (name == "Blue" and 53 or 1))
             local e = {trainer_id = row}
@@ -339,7 +344,7 @@ Mod = {
             if text:find("Take these with you!", 1, true) then assert(not next(hiddenDevices)) end
             if text:find("To make a complete guide", 1, true) then assert(hiddenDevices[7] and hiddenDevices[8]) end
             assert(ready)
-            if text:find("Let's check out our Pokémon", 1, true) then assert(labMusic == 1087) end
+            if text:find("Let's check out our Pokémon", 1, true) then assert(labMusic == "HGSS:SEQ_1088") end
             if zone == 439 and text:find("Hey! You came from Pallet Town?", 1, true) then
                 assert(centerPos.x == 7 and centerPos.z == 19)
             elseif zone == 439 and text:find("order came in") then

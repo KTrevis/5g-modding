@@ -268,7 +268,7 @@ bridges.a_pp_up = a PP Up
 bridges.use_cut_on_this_tree = Use Cut on this tree?
 
 # cape.lua
-cape.bug_catcher = Bug Catcher
+cape.bug_catcher = Cale
 cape.welcome_to_nugget_bridge_im_the = Welcome to Nugget Bridge! I'm the first of five. Ready?
 cape.four_more_to_go_try_to = Four more to go! Try to save some energy.
 cape.ali = Ali
@@ -1114,9 +1114,7 @@ forest.once_a_pok_mon_learns_flash = Once a Pokémon learns Flash, you can get t
 forest.a_fainted_pok_mon_cant_fight = A fainted Pokémon can't fight, but it can still use moves like Cut!
 forest.red = Red: ...
 forest.red_points_to_a_badge_pinned = Red points to a badge pinned to his vest.
-forest.reds_boulder_badge = Red's Boulder Badge
-forest.pewter_city_gym = Pewter City Gym
-forest.red_holds_up_a_pok_ball = Red holds up a Poké Ball. Battle him?
+forest.red_holds_up_a_pok_ball = Red holds up a Poké Ball.
 forest.red_tips_his_cap_to_you = Red tips his cap to you.
 
 # fuchsia.lua
@@ -2008,7 +2006,7 @@ pewter.a_tm_contains_a_technique_that = A TM contains a technique that can be ta
 pewter.it_drops_rocks_on_the_target = It drops rocks on the target and lowers its Speed!
 pewter.there_are_all_kinds_of_trainers = There are all kinds of trainers in the world! You appear to be very gifted as a Pokémon trainer!
 pewter.go_to_the_gym_in_cerulean = Go to the Gym in Cerulean and test your abilities!
-pewter.jr_trainer = Jr. Trainer
+pewter.jr_trainer = Liam
 pewter.stop_right_there_kid_youre_still = Stop right there, kid! You're still light years from facing Brock!
 pewter.darn_light_years_isnt_time_it = Darn! Light years isn't time! It measures distance!
 pewter.youre_pretty_hot_but_not_as = You're pretty hot, but not as hot as Brock!
@@ -4543,15 +4541,15 @@ npc.kenon_forest_balls.text = I ran out of Poké Balls to catch Pokémon with! Y
 npc.kenon_bug_catcher_1.after = Ssh! You'll scare the bugs away!
 npc.kenon_bug_catcher_1.before = Hey! You have Pokémon! Come on! Let's battle 'em!
 npc.kenon_bug_catcher_1.defeat = No! Caterpie can't cut it!
-npc.kenon_bug_catcher_1.name = Bug Catcher
+npc.kenon_bug_catcher_1.name = Rick
 npc.kenon_bug_catcher_2.after = Darn! I'm going to catch some stronger ones!
 npc.kenon_bug_catcher_2.before = Yo! You can't jam out if you're a Pokémon trainer!
 npc.kenon_bug_catcher_2.defeat = Huh? I ran out of Pokémon!
-npc.kenon_bug_catcher_2.name = Bug Catcher
+npc.kenon_bug_catcher_2.name = Doug
 npc.kenon_bug_catcher_3.after = Sometimes, you can find stuff on the ground! I'm looking for the stuff I dropped!
 npc.kenon_bug_catcher_3.before = Hey, wait up! What's the hurry?
 npc.kenon_bug_catcher_3.defeat = I give! You're good at this!
-npc.kenon_bug_catcher_3.name = Bug Catcher
+npc.kenon_bug_catcher_3.name = Sammy
 
 # Trainer names. The original names also identify persistent NPCs.
 sevii_west.name.Amara = Amara
@@ -4767,6 +4765,9 @@ msg.191.123 = Team Rocket
 msg.191.124 = Team Rocket
 msg.191.125 = Team Rocket
 msg.191.126 = Hoenn Champion
+msg.191.127 = Bug Catcher
+msg.191.128 = Camper
+msg.191.129 = Youngster
 
 # 279.msg
 msg.279.627 = Oak's Parcel

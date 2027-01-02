@@ -1,4 +1,5 @@
 local L = require("campaign.kanto_text")
+local classes = require("data.classes")
 local Trainer = require("systems.trainers.trainer")
 local Q = require("mods.scenario-kit.quest")
 local state, actors = Q.data, require("characters.actors")
@@ -58,7 +59,7 @@ cutTree("route2-grass", "clearedRoute2Grass", 48, 141)
 cutTree("route2-south", "clearedRoute2South", 48, 149)
 
 local function trader(zone, flag, wanted, offer, species, partner, nickname, owner, dir)
-    actors.place {id = flag, zone = zone, sprite = 11, x = 10, z = 6, dir = dir, talk = function()
+    actors.place {id = flag, zone = zone, sprite = 10, x = 10, z = 6, dir = dir, talk = function()
         if state[flag] then Q.say(L("detour.hows_1_my_2_has_settled", nickname, offer)) return end
         if Q.ask(L("detour.would_you_trade_your_1_for", offer, partner, nickname)) ~= 1 then return end
         local mon = Q.choosePokemon(L("detour.choose_1", offer), function(p)
@@ -118,7 +119,7 @@ trainer(3, 32, 16, 3, 3, 11, 2, L("detour.bo"), {{23,21,22,43,40,44,137}},
     L("detour.watch_where_you_step_thats_my"), L("detour.it_likes_the_warm_stones"))
 trainer(4, 40, 18, 3, 3, 67, 44, L("detour.gus"), {{81,21,42,84,48,49,86}},
     L("detour.my_compass_spins_whenever_i_send"), L("detour.i_should_stick_to_the_signs"))
-trainer(5, 26, 20, 3, 4, 11, 2, L("detour.tim"), {{27,19,8,10,111,28,40}, {41,19,39,141,310,48,44}},
+trainer(5, 26, 20, 3, 4, 0x312B, classes.youngster, L("detour.tim"), {{27,19,8,10,111,28,40}, {41,19,39,141,310,48,44}},
     L("detour.ive_been_training_underground"), L("detour.zubat_misses_the_dark"))
 trainer(6, 48, 10, 3, 3, 44, 76, L("detour.oli"), {{100,18,43,268,33,103,49}, {81,18,42,33,84,48,49}},
     L("detour.i_bet_youll_get_a_shock"), L("detour.i_think_my_hair_is_standing"))
@@ -128,7 +129,7 @@ trainer(8, 55, 16, 2, 4, 11, 2, L("detour.kit"), {{19,17,50,33,39,98,158}, {19,1
     L("detour.three_sets_of_teeth_count_them"), L("detour.my_shoelaces_never_last_long"))
 trainer(9, 48, 23, 3, 3, 67, 44, L("detour.dex"), {{81,18,42,33,84,48,49}, {81,18,42,33,84,48,49}, {82,18,42,33,84,48,49}},
     L("detour.i_built_a_whole_circuit_out"), L("detour.one_loose_connection_and_it_all"))
-trainer(10, 59, 25, 2, 4, 11, 2, L("detour.jay"), {{32,18,38,64,116,24,40}, {33,18,38,64,116,24,40}},
+trainer(10, 59, 25, 2, 4, 0x312B, classes.youngster, L("detour.jay"), {{32,18,38,64,116,24,40}, {33,18,38,64,116,24,40}},
     L("detour.my_two_partners_sharpen_their_horns"), L("detour.look_closely_you_can_see_the"))
 
 -- Both pickups sit along the eastern path, clear of the gaps in the ledges.

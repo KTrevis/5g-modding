@@ -337,6 +337,9 @@ static void read_table_rows(const char *root, const TableSpec *t, u16 *rows,
 /* Party-screen use only. Giving an item to a Pokémon still transfers it. */
 static u16 *g_reusable_items;
 
+/* Levels still to gain from one use of a reusable candy (party_candy.h). */
+int bw_party_candy_left;
+
 int bw_item_reusable(unsigned item)
 {
     return g_reusable_items && item <= bw_limit_get(BW_PORT_LIMIT_ITEM_LAST) &&

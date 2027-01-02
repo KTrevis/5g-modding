@@ -322,6 +322,40 @@ void bw_hints(EidosUiCtx *c, const UiPageIn *in, UiPageHints *h, u32 accent)
     }
 }
 
+/* A key by its name in the large type, or a controller's button; returns its width. */
+static int turner_key(EidosUiCtx *c, int x, int right, int y, int h, const char *key, u32 rgb, s32 shadow)
+{
+    const char *name = ui_key_label(key);
+    const int pad = name[0] == UI_PAD_TOKEN, w = pad ? ui_keycap_w(key) : ui_text_w(name, UI_FONT_LARGE);
+
+    if (right) {
+        x -= w;
+    }
+    if (pad) {
+        (void)ui_def_keycap(c, x, y + (h - 13) / 2, key);
+    } else {
+        bw_text(c, x, y + ui_text_y(h, UI_FONT_LARGE), name, rgb, shadow);
+    }
+    return w;
+}
+
+void bw_turner(EidosUiCtx *c, int x, int y, int w, int h, const char *name, u32 rgb, s32 shadow, UiSpot *before, UiSpot *after)
+{
+    const int l = x + turner_key(c, x, 0, y, h, "L", rgb, shadow) + 5,
+              r = x + w - turner_key(c, x + w, 1, y, h, "R", rgb, shadow) - 10;
+    const int tw = ui_text_w(name, UI_FONT_LARGE), room = r - l - 17;
+    EidosUiRect saved;
+
+    bw_arrow(c, l, y + (h - 9) / 2, -1, rgb);
+    bw_arrow(c, r, y + (h - 9) / 2, 1, rgb);
+    ui_push(c, 0, 0, &saved);
+    ui_clip(c, l + 11, y, room, h);
+    bw_text(c, l + 11 + (tw < room ? (room - tw) / 2 : 0), y + ui_text_y(h, UI_FONT_LARGE), name, rgb, shadow);
+    ui_pop(c, 0, 0, &saved);
+    *before = bw_spot(x - 4, y, w / 2 + 4, h);
+    *after = bw_spot(x + w / 2, y, w - w / 2 + 4, h);
+}
+
 static u16 front_species(const UiPageMon *p)
 {
     return (u16)(!p->egg ? p->species : p->species == 490 ? 651 : 650);     /* (Manaphy's Egg has its own picture) */

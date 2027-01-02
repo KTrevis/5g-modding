@@ -113,7 +113,7 @@ local function challenge(actor)
     end
     G.HoldDirections()
     local name = state.rivalName or L("character.blue")
-    local restoreMusic = startRivalMusic()
+    local restoreMusic, battleMusic = startRivalMusic()
     Q.say(L("tower_entry.1_2_what_are_you_doing", name, G.GetPlayer().name))
     Q.say(L("tower_entry.1_lets_see_if_theyre_still", name))
     while not teams[state.starterChoice1g] do
@@ -123,7 +123,7 @@ local function challenge(actor)
     local team = teams[state.starterChoice1g]
     local won = Trainer.fight(Q.map(UPPER):npc(info.object), name, classes.blue, {
         {17,25,51,28,16,98,18}, team[1], team[2], {64,20,28,100,134,93,50}, team[3],
-    })
+    }, {music = battleMusic})
     restoreMusic()
     if not won then return end
     state.beatTowerRival = true

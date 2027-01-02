@@ -3,6 +3,7 @@ local World = require("mods.world-kit.world")
 local classes = require("data.classes")
 local Patrol = require("mods.actors.patrol")
 local Q = require("mods.scenario-kit.quest")
+local scene = require("mods.scenario-kit.scene")
 local startRivalMusic = require("systems.trainers.rival_music")
 local state, actors, Trainer = Q.data, require("characters.actors"), require("systems.trainers.trainer")
 local route, gate = Q.map(748), Q.map(749)
@@ -28,17 +29,28 @@ local rematch = P.define("route22.rival-final", {
 })
 local function waiting() return early() or rematch() end
 
+-- Hold Blue in place until the exclamation mark above his head is gone.
+local function notice(actor)
+    if not actor:Alert() then return end
+    for _ = 1, 240 do
+        local info = actor:Inspect()
+        if not info or not info.moving then return end
+        scene.pause("Blue's alert")
+    end
+end
+
 local function challenge(actor)
     local p, info, M = Q.player:position(), actor:Inspect(), Patrol.Move
     if not p or not info or not waiting() then return end
     local late, name = state.beatGiovanniGym, state.rivalName or L("character.blue")
+    local restoreMusic, battleMusic = startRivalMusic()
     if p.x == 25 and info.x < 24 then
+        notice(actor)
         local steps = {}
         if p.z ~= info.z then steps[1] = (p.z == 177 and M.down or M.up)(1) end
         steps[#steps + 1] = M.right(24 - info.x)
         Q.walk(actor, steps)
     end
-    local restoreMusic = startRivalMusic()
     Q.say(late and L("route22.eight_badges_each_that_puts_us", name)
         or L("route22.they_stopped_me_at_the_gate", name))
     if not late then Q.say(L("route22.ive_got_time_for_a_battle")) end
@@ -51,7 +63,7 @@ local function challenge(actor)
         {18,47,51,297,17,16,98}, {111,45,31,36,32,350,31}, team[1], team[2],
         {65,47,28,94,347,248,50}, team[3],
     } or {{16,9,51,33,28}, starters[state.starterChoice1g]}
-    local won = Trainer.fight(route:npc(info.object), name, classes.blue, party)
+    local won = Trainer.fight(route:npc(info.object), name, classes.blue, party, {music = battleMusic})
     restoreMusic()
     if not won then return end
     state[late and "beatRoute22Final" or "beatRoute22Early"] = true
@@ -68,12 +80,13 @@ local function challenge(actor)
         steps[#steps + 1] = M.left(pos.x - math.max(11, p.x - 12))
     else
         local lane = steps[1] and (pos.z == 176 and 177 or 176) or pos.z
-        steps[#steps + 1] = M.right(26 - pos.x)
-        -- Round the trees, then continue onto the road into Viridian.
-        steps[#steps + 1] = M.down(182 - lane)
-        steps[#steps + 1] = M.right(3)
-        steps[#steps + 1] = M.up(5)
-        steps[#steps + 1] = M.right(8)
+        steps[#steps + 1] = M.run(3, 26 - pos.x)
+        -- Run round the trees, then onto the road into Viridian, far enough
+        -- to leave a wide screen.
+        steps[#steps + 1] = M.run(1, 182 - lane)
+        steps[#steps + 1] = M.run(3, 3)
+        steps[#steps + 1] = M.run(0, 5)
+        steps[#steps + 1] = M.run(3, 12)
     end
     -- The west fence limits the walk when a direct talk starts near the gate.
     actors.leave(actor, steps, late and p.x < 23 and "fade" or nil)

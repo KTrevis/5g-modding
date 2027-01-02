@@ -378,8 +378,10 @@ waits on a sound (a cry, a fanfare) take their real time; `Sped up` moves it
 with the game and drops what the device cannot play in time. With `Normal` the
 game itself runs at 1x while its picture belongs to a sound: a battle's opening
 (from the battle music to the closed field), the way back to the field (at most
-90 frames), the Pokemon Center's healing machine, and a cry outside a battle
-(`boot_audio_sync_step`, `engine/boot/audio.c`). On the keyboard F held with it
+90 frames), the Pokemon Center's healing machine, and cries during scripted
+events or in the Pokédex (`boot_audio_sync_step`, `engine/boot/audio.c`).
+Ambient cries leave fast forward active while you move around the map.
+On the keyboard F held with it
 is at least four times and left Shift as fast as the computer can, whatever
 the setting. In the one-screen layout, menus and dialogue choices run at
 normal speed. Fast forward resumes when they close if the control is still

@@ -1,4 +1,5 @@
 local L = require("campaign.kanto_text")
+local classes = require("data.classes")
 local Trainer = require("systems.trainers.trainer")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("characters.actors")
@@ -10,7 +11,7 @@ local routes = {
     [12] = {524,256,192}, [13] = {527,192,320},
     [14] = {530,192,352}, [15] = {533,128,352},
 }
-local fisher, camper, rocker = {12574,29}, {11,2}, {56,30}
+local fisher, camper, rocker = {12574,29}, {0x312A,classes.camper}, {56,30}
 local keeper, girl, beauty, biker = {30,50}, {31,49}, {84,65}, {62,72}
 
 local function trainer(route, index, kind, name, x, z, dir, range, party, before, after)

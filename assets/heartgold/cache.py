@@ -208,6 +208,9 @@ def prepare(rom, black2_rom=None):
     build(generated, reconstruct)
     link(generated, LOCAL / "heartgold/kanto")
     install(generated, overrides)
+    for name, job in black2.RECIPES.items():
+        if job["module"] == "portrait":
+            run_generator(name, ROOT / "mods/kanto" / job["output"], {"raw/": raw, "base/": ROOT / "mods/kanto"})
     return raw
 
 

@@ -15,6 +15,7 @@ local order = {
     {"shafts", 1, 0}, {"rim", 1, 0}, {"bloom", 1, 0}, {"bloomThreshold", 1, 1}, {"focusBlur", 1, 0},
     {"focusNear", 1, 4}, {"focusFar", 1, 6}, {"occlusion", 1, 0}, {"exposure", 1, 1}, {"contrast", 1, 1},
     {"saturation", 1, 1}, {"gain", 3, {1, 1, 1}}, {"lift", 3, {0, 0, 0}}, {"vignette", 1, 0}, {"water", 1, 0},
+    {"room", 4, {0, 0, 0, 0}}, {"ceiling", 1, 0}, {"beams", 1, 0}, {"beamAt", 1, 0}, {"beamStep", 1, 32},
 }
 local size = {}
 for _, p in ipairs(order) do size[p[1]] = p[2] end
@@ -52,7 +53,8 @@ function look.define(name, spec)
         elseif k ~= "extends" then
             assert(size[k], "unknown look setting " .. tostring(k) .. " in " .. name)
             out[k] = size[k] == 3 and k ~= "sunDir" and light(v) or v
-            assert(size[k] == 3 or type(v) == "number", k .. " expects a number in " .. name)
+            assert(size[k] > 1 or type(v) == "number", k .. " expects a number in " .. name)
+            assert(size[k] < 4 or type(v) == "table" and #v == 4, k .. " expects four numbers in " .. name)
         end
     end
     ambiences[name] = out
@@ -64,7 +66,7 @@ function look.pack(name)
     for i, p in ipairs(order) do
         local v = spec[p[1]]
         if v == nil then v = p[3] end
-        out[i] = p[2] == 1 and string.pack("<f", v) or string.pack("<fff", v[1], v[2], v[3])
+        out[i] = p[2] == 1 and string.pack("<f", v) or string.pack("<" .. ("f"):rep(p[2]), table.unpack(v))
     end
     return table.concat(out)
 end
@@ -83,13 +85,17 @@ local places, areas, lamps, textures, own = {}, {}, {}, {}, {}
 
 local function by_phase(spec)
     if type(spec) == "string" then spec = {day=spec} end
-    for _, name in pairs(spec) do assert(ambiences[name], "unknown ambience " .. tostring(name)) end
+    for _, name in pairs(spec.hours or spec) do assert(ambiences[name], "unknown ambience " .. tostring(name)) end
+    if spec.hours then
+        for hour = 0, 23 do assert(ambiences[spec.hours[hour]], "no ambience at " .. hour .. ":00") end
+        return spec
+    end
     assert(spec.day, "an ambience for the day is required")
     return spec
 end
 
 ---Give zones an ambience: a name for every hour, or names by phase
----(`dawn`, `day`, `dusk`, `night`).
+---(`dawn`, `day`, `dusk`, `night`), or `{hours=names}` with one for each hour 0..23.
 function look.zones(zones, spec)
     spec = by_phase(spec)
     for _, zone in ipairs(zones) do places[zone] = spec end
@@ -111,7 +117,7 @@ function look.lamp(zone, spec)
 end
 
 ---Say that a texture glows, lights what is round it, or is water. `keys` are
----the names EIDOS_LOOK_DUMP gives. With `ambience`, the rule holds only in
+---the names EIDOS_LOOK_DUMP gives. `pane` lets the sun through. With `ambience`, the rule holds only in
 ---that ambience, over the texture's usual one.
 function look.texture(keys, spec, ambience)
     assert(ambience == nil or ambiences[ambience], "unknown ambience " .. tostring(ambience))
@@ -125,7 +131,7 @@ function look.texture(keys, spec, ambience)
         for i = 0, 2 do from[i+1] = (spec.from >> (16 - 8*i) & 255) / 255 end
     end
     for _, key in ipairs(keys) do
-        rules[#rules+1] = string.pack("<I4I4ffffffffff", key, spec.water and 2 or 0,
+        rules[#rules+1] = string.pack("<I4I4ffffffffff", key, (spec.water and 2 or 0) | (spec.pane and 8 or 0),
             from[1], from[2], from[3], spec.from and (spec.range or .25) or 0,
             emit[1], emit[2], emit[3], spec.keep or 0, (spec.radius or 0)*16, spec.halo or 0)
     end
@@ -168,6 +174,7 @@ function look.at(zone, hour, at)
         if area.where(at.fineX, at.fineZ) then spec = area.spec break end
     end
     if not spec then return nil end
+    if spec.hours then return spec.hours[hour] end
     local p = phase(hour)
     while not spec[p] do p = fallback[p] end
     return spec[p]
@@ -177,7 +184,7 @@ function look.current() return current end
 
 -- Call once each frame (look.start). It looks again when the zone changes, and
 -- otherwise once in a while: for the hour, or for an area to walk into.
-local ticks, phase_seen = 0, nil
+local ticks, hour_seen = 0, nil
 function look.tick()
     local zone = G.Zone()
     ticks = ticks + 1
@@ -191,8 +198,8 @@ function look.tick()
     if forced then return end
     local hour = G.ClockHour() or 12
     -- The light turns slowly with the hour, and in a few steps between places.
-    local turned = phase_seen and phase(hour) ~= phase_seen
-    phase_seen = phase(hour)
+    local turned = hour_seen and hour ~= hour_seen
+    hour_seen = hour
     show(look.at(zone, hour, areas[zone] and G.GetCameraTarget()), not entered and turned and 900 or 60)
 end
 

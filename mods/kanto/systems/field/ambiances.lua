@@ -233,6 +233,44 @@ define("bright evening", {
 look.texture({0x743EA104}, {emit=sky_glass, keep=.9, radius=5, halo=.12}, "bright")
 local clean = {dawn="bright evening", day="bright", dusk="bright evening", night="bright evening"}
 
+-- Pokémon Centers have glass along both sides. The sun crosses the room from the
+-- east windows to the west ones, and the moon follows at night. The bearing and
+-- the height of each hour set where the panes fall on the floor. Every other window
+-- also throws a beam through the air.
+local glass = {0x743EA104}
+define("center", {
+    extends="bright", room={12, 0, 228, 330}, ceiling=128, cookie=0, shadow=1, shadowSoft=1.6,
+    sunColor={0xffeccc, .68}, skyColor={0xe8f0ff, .7}, groundColor={0xd4d4dc, .5}, shafts=.035, bloom=.35,
+    beams=.45, beamAt=62, beamStep=64,
+})
+define("center low sun", {
+    extends="center", sunColor={0xffa458, .95}, skyColor={0xe4d4f0, .6}, groundColor={0xd0b0a8, .45},
+    lamps=1, glow=1, shafts=.06, beams=.35, bloom=.45, gain={1.03, 1, .97}, vignette=.42,
+})
+define("center night", {
+    extends="center", sunColor={0x88acff, .85}, skyColor={0xd4dcf8, .48}, groundColor={0xb8b8d0, .38},
+    lamps=1.1, glow=1, shafts=.03, playerColor={0xffdcb0, .18}, playerRadius=110, vignette=.48,
+})
+local center_sky = {
+    [5]={80, 16}, [6]={84, 21}, [7]={88, 26}, [8]={92, 31}, [9]={97, 36}, [10]={102, 41}, [11]={108, 46},
+    [12]={115, 50}, [13]={245, 50}, [14]={252, 46}, [15]={258, 41}, [16]={263, 36}, [17]={268, 30}, [18]={272, 24},
+    [19]={277, 18}, [20]={84, 26}, [21]={90, 32}, [22]={97, 38}, [23]={106, 43}, [0]={115, 46}, [1]={245, 46},
+    [2]={254, 41}, [3]={262, 35}, [4]={270, 28},
+}
+local center = {hours={}}
+for hour = 0, 23 do
+    local low, night = hour >= 5 and hour < 8 or hour >= 17 and hour < 20, hour < 5 or hour >= 20
+    local name = define("center " .. hour, {
+        extends=night and "center night" or low and "center low sun" or "center",
+        sun={from=center_sky[hour][1], height=center_sky[hour][2]},
+    })
+    look.texture(glass, {
+        emit=night and {0x5078d0, .3} or low and {0xffb070, .6} or sky_glass,
+        keep=.9, radius=5, halo=.12, pane=true,
+    }, name)
+    center.hours[hour] = name
+end
+
 -- An arena under its spotlights: the middle bright, the edges dark.
 define("arena", {
     extends="room", cookie=0, sunColor={0xfff0d4, .8}, skyColor={0xc8d0f0, .45}, groundColor={0x9098b8, .35}, shadow=.8,
@@ -339,9 +377,10 @@ zones({430, 431, 432, 435, 436, 437, 441, 448, 449, 450, 459, 460, 461, 462, 466
     686, 687, 688, 772, 831, 832, 836, 837, 841, 842, 843, 844, 845, 849, 850, 851, 852, 855, 856, 857, 861, 862,
     863, 867, 868, 869, 980}, home)
 zones({591, 592, 593, 594, 595, 465, 548, 478, 585}, home)
-zones({433, 439, 444, 445, 447, 453, 463, 492, 497, 510, 547, 596, 624, 625, 727, 728, 729, 730, 731, 732, 829, 833,
-    838, 840, 846, 848, 853, 858, 860, 864, 866, 577, 578, 579, 580, 581, 582, 583, 956, 966, 522, 523, 538, 543,
-    623, 710, 712, 714, 715, 716, 717, 718, 720, 749, 795, 796, 700, 702, 704, 705, 755, 978, 981, 982, 984}, clean)
+zones({433, 444, 445, 624, 728, 729, 730, 731, 732, 840, 848, 860, 866, 577, 578, 579, 580, 581, 582, 583, 956,
+    966, 522, 523, 538, 543, 623, 710, 712, 714, 715, 716, 717, 718, 720, 749, 795, 796, 700, 702, 704, 705,
+    755, 981, 982, 984}, clean)
+zones({439, 447, 453, 463, 492, 497, 510, 547, 596, 625, 727, 829, 833, 838, 846, 853, 858, 864, 978}, center)
 zones({722, 723, 724, 762, 771, 797, 798, 799, 800, 801, 802, 803, 830, 834, 839, 847, 854, 859, 865, 979}, "machine")
 zones(range(481, 491), clean)
 zones({494}, "machine")

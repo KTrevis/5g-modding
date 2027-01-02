@@ -13,6 +13,8 @@ Select a species you’ve caught, like [Pikachu](/pokedex/25/) in [Viridian Fore
 
 Press **A** and walk to the marker. Running or cycling scares the Pokémon away. Press **Y** to retry.
 
+While you walk to the marker, random encounters are half as likely. A random battle ends the search without raising your search level.
+
 [![An orange marker in the grass to the right of the player shows where to find Pikachu.](/qol/search.webp)](/qol/search.webp)
 
 ## Rewards

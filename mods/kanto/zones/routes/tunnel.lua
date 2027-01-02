@@ -85,6 +85,6 @@ trainer(LOWER, 15, hiker, L("tunnel.rory"), 12, 19, 2, 2, {{74,25,69,222,88,300,
     L("tunnel.last_stop_for_a_battle_below"), L("tunnel.up_you_go"), L("tunnel.at_the_top_head_south_until"))
 
 local specialists = require("characters.move_specialists")
-actors.place {zone=LOWER, id="tunnel-rock-slide", sprite=11, x=12, z=48, dir=1,
+actors.place {zone=LOWER, id="tunnel-rock-slide", sprite=0x312A, x=12, z=48, dir=1,
     talk=specialists.tutor("taughtRockSlide", 157, L("tunnel.rock_slide"),
         L("tunnel.a_shower_of_rocks_can_make"), specialists.machine(157))}

@@ -136,7 +136,7 @@ for zone = 680, 688 do
         if zone > 683 or Q.active() then return end
         if not ticket.step() then
             Q.run("safari-time", function() finish(L("safari.times_up")) end)
-        elseif tallGrass(zone, e) and not searches.active() and math.random(256) <= 30 then
+        elseif tallGrass(zone, e) and searches.rollStep(30, 256, e) then
             Q.run("safari-wild", function() encounter(zone) end)
         end
     end)
@@ -233,10 +233,10 @@ local function guest(zone, id, x, z, sprite, text, dir)
         talk = function() Q.say(text) end}
 end
 guest(684, "sara", 5, 6, 26, L("safari.sara_have_you_seen_erik_we"), 3)
-guest(684, "gifts", 12, 4, 11, L("safari.im_catching_pok_mon_to_take"))
+guest(684, "gifts", 12, 4, 10, L("safari.im_catching_pok_mon_to_take"))
 guest(685, "count", 5, 6, 24, L("safari.how_many_did_you_catch_im"), 2)
 guest(685, "chansey", 12, 4, 19, L("safari.i_caught_a_chansey_that_made"), 2)
-guest(686, "collector", 5, 6, 11, L("safari.you_can_keep_anything_you_find"), 3)
+guest(686, "collector", 5, 6, 0x312B, L("safari.you_can_keep_anything_you_find"), 3)
 guest(686, "eevee", 12, 4, 44, L("safari.my_eevee_evolved_into_flareon_my"), 2)
 guest(687, "bait", 5, 6, 63, L("safari.i_throw_bait_if_a_pok"), 2)
 guest(687, "hiker", 12, 4, 28, L("safari.i_walked_all_that_way_and"))

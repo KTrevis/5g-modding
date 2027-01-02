@@ -153,7 +153,7 @@ static int us_scene_is(const char *want)
         return !strcmp(b, "shop") && !strcmp(ui_shop_page(), want + 5);
     if (!strncmp(want, "bag_", 4))
         return !strcmp(b, "bag") && !strcmp(ui_bag_page(), want + 4);
-    if (!strcmp(want, "party_pick") || !strcmp(want, "party_menu"))
+    if (!strcmp(want, "party_pick") || !strcmp(want, "party_menu") || !strcmp(want, "party_quantity"))
         return !strcmp(b, "party list") && !strcmp(ui_party_page(), want + 6);
     if (!strcmp(want, "town_selected"))
         return !strcmp(b, "townmap") && ui_town_selected();

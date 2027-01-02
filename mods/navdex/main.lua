@@ -36,6 +36,7 @@ end
 local function reset()
     if mode == "hunt" then G.StopWildSpot() end
     Mod.Publish("navdex.search", nil)
+    Mod.Publish("navdex.spot", nil)
     Mod.Publish("navdex.target", nil)
     Mod.Publish("navdex.battle", nil)
     mode, ui, spot, gained, wanted = nil, nil, nil, nil, false
@@ -85,14 +86,6 @@ local function open(last)
     if not loaded or not Mod.SceneLock(true) then return end
     locked = true
     ui = {area=encounters.read(), tab=1, cursor=1}
-    -- Never expose unseen species through cells, totals or cursor positions.
-    for _, tab in ipairs(ui.area.tabs) do
-        local visible = {}
-        for _, entry in ipairs(tab.entries) do
-            if view.status(entry) then visible[#visible+1] = entry end
-        end
-        tab.entries = visible
-    end
     -- Come back to the Pokémon of the last search when it lives here.
     for t, tab in ipairs(last and ui.area.tabs or {}) do
         for i, entry in ipairs(tab.entries) do
@@ -116,6 +109,7 @@ local function start(tab, entry)
     spot = {x=x, z=z, zone=G.Zone(), sound=sound}
     G.PlayCry(entry.species)
     Mod.Publish("navdex.search", tostring(spot.zone))
+    Mod.Publish("navdex.spot", ("%d %d %d"):format(spot.zone, x, z))
     mode, timer, ui = "hunt", 0, nil
     unlock()
 end
@@ -123,12 +117,14 @@ end
 local function flee()
     G.StopWildSpot()
     Mod.Publish("navdex.search", nil)
+    Mod.Publish("navdex.spot", nil)
     mode, timer, spot, held = "fled", 0, nil, 0xffff
 end
 
 local function begin()
     G.StopWildSpot()
     Mod.Publish("navdex.search", nil)
+    Mod.Publish("navdex.spot", nil)
     spot = nil
     Mod.Publish("navdex.target", tostring(hunt.species))
     if hunt.owner then
@@ -162,8 +158,10 @@ local function step(e)
     end
 end
 
--- The Pokémon being tracked is the only one that comes out.
-Mod.On("encounter.wild", function() return mode == "hunt" or nil end)
+-- Cancel half of ordinary encounters on the way. Once reached, the target wins.
+Mod.On("encounter.wild", function()
+    if mode == "hunt" and (hunt.arrived or math.random(2) == 1) then return true end
+end)
 
 local last
 Mod.On("player.step", function(e)
@@ -296,7 +294,7 @@ function handlers.battle()
             if tracker then
                 gained.chain = tracker.search(hunt.species, gained.level)
                 for _, packet in ipairs(Mod.Published("chain.result")) do
-                    if packet.source == "shiny-chain" and packet.data == "broken" then gained.chain = "broken" end
+                    if packet.source == "shiny-chain" then gained.broken = packet.data == "broken" end
                 end
             end
             mode, timer = "result", 0
@@ -314,7 +312,8 @@ function handlers.result()
         mode, gained = nil, nil
         return
     end
-    show(function(p) view.result(p, size, hunt, gained.level, gained.reward, gained.chain) end, true)
+    local broken = gained.broken and timer <= 60
+    show(function(p) view.result(p, size, hunt, gained.level, gained.reward, gained.chain, broken) end, true)
 end
 
 local function update()

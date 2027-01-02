@@ -1,6 +1,7 @@
 local L = require("campaign.kanto_text")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local actors, Trainer, moves = require("characters.actors"), require("systems.trainers.trainer"), require("systems.field.field_moves")
+local classes = require("data.classes")
 local fx, M = require("mods.visual-effects.field"), require("mods.actors.patrol").Move
 local s = Q.data
 
@@ -111,13 +112,13 @@ bug(1,L("sevii_ruins.bethany"),48,15,35,18,{{113,50,30,47,121,111,113}},
     L("sevii_ruins.i_packed_a_whole_basket_of"), L("sevii_ruins.chansey_likes_to_share_hers_with"))
 bug(2,L("sevii_ruins.allison"),10,5,35,18,{{35,48,56,322,236,113,309}, {35,48,56,322,236,113,309}, {36,48,56,47,3,107,118}},
     L("sevii_ruins.watch_the_pattern_of_their_steps"), L("sevii_ruins.the_biggest_one_leads_the_dance"))
-bug(3,L("sevii_ruins.garret"),51,6,11,2,{{214,49,62,280,68,36,179}},
+bug(3,L("sevii_ruins.garret"),51,6,0x3129,classes.bugCatcher,{{214,49,62,280,68,36,179}},
     L("sevii_ruins.i_found_a_champion_on_this"), L("sevii_ruins.that_horn_can_lift_a_whole"))
-bug(4,L("sevii_ruins.jonah"),12,13,11,2,{{193,45,3,197,253,17,48}, {15,45,68,228,42,97,283}, {193,46,3,197,253,17,48}, {15,47,68,228,42,97,283}},
+bug(4,L("sevii_ruins.jonah"),12,13,0x3129,classes.bugCatcher,{{193,45,3,197,253,17,48}, {15,45,68,228,42,97,283}, {193,46,3,197,253,17,48}, {15,47,68,228,42,97,283}},
     L("sevii_ruins.get_ready_for_a_whole_swarm"), L("sevii_ruins.i_can_tell_them_apart_by"))
-bug(5,L("sevii_ruins.vance"),37,23,11,2,{{48,48,14,78,60,79,94}, {49,48,19,78,16,60,79}},
+bug(5,L("sevii_ruins.vance"),37,23,0x3129,classes.bugCatcher,{{48,48,14,78,60,79,94}, {49,48,19,78,16,60,79}},
     L("sevii_ruins.i_followed_a_trail_of_sparkling"), L("sevii_ruins.it_leads_right_back_to_this"))
-bug(6,L("sevii_ruins.nash"),32,5,11,2,{{70,47,34,78,51,230,75}, {70,47,34,78,51,230,75}, {71,49,34,22,79,230,75}},
+bug(6,L("sevii_ruins.nash"),32,5,0x312B,classes.youngster,{{70,47,34,78,51,230,75}, {70,47,34,78,51,230,75}, {71,49,34,22,79,230,75}},
     L("sevii_ruins.those_leaves_have_teeth_want_to"), L("sevii_ruins.nobody_ever_asks_for_a_closer"))
 bug(7,L("sevii_ruins.cordell"),52,20,11,2,{{83,48,51,14,97,163,206}, {83,48,51,14,97,163,206}},
     L("sevii_ruins.i_sent_them_out_for_firewood"), L("sevii_ruins.both_came_back_with_leeks"))
@@ -125,7 +126,7 @@ bug(8,L("sevii_ruins.dalia"),8,21,15,3,{{187,46,34,79,73,178,72}, {187,47,34,79,
     L("sevii_ruins.one_gust_and_my_team_will"), L("sevii_ruins.i_always_carry_a_net_on"))
 bug(9,L("sevii_ruins.joana"),39,6,15,3,{{209,49,22,122,46,99,36}},
     L("sevii_ruins.dont_let_that_scowl_scare_you"), L("sevii_ruins.she_just_wants_someone_to_play"))
-bug(10,L("sevii_ruins.riley"),6,9,11,2,{{127,49,52,280,12,66,14}, {214,50,62,280,68,36,179}},
+bug(10,L("sevii_ruins.riley"),6,9,0x312A,classes.camper,{{127,49,52,280,12,66,14}, {214,50,62,280,68,36,179}},
     L("sevii_ruins.which_is_stronger_pincers_or_a"), L("sevii_ruins.i_think_well_call_it_a"))
 bug(11,L("sevii_ruins.marcy"),19,23,15,3,{{46,48,27,147,163,74,202}, {46,48,27,147,163,74,202}, {47,49,27,141,147,163,74}},
     L("sevii_ruins.i_collect_mushrooms_in_the_shade"), L("sevii_ruins.these_are_already_spoken_for"))
