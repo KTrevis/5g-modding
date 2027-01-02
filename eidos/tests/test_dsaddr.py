@@ -692,14 +692,23 @@ class Compiles(unittest.TestCase):
             self.skipTest("requires aletheia")
         arm9 = os.path.join(CFG.aletheia_root, "src/game/arm9")
         out = os.path.join(self.tmp.name, "poke_tool.c")
-        dsaddr.main([os.path.join(arm9, "poke_tool.c"), "--cut-asm", "-o", out])
-        with open(out) as f:
-            source = f.read()
-        # Exercise both constructors without linking the rest of the game.
-        names = {"POKE_TOOL_SetupPartyParamEx", "POKE_TOOL_CreateFromBoxParam"}
-        self.write("constructors.h", "\n".join(source[start:end]
-                   for name, start, _, end, _ in gamecut.functions(source) if name in names))
-        self.run_fixture("party_mail.c", None)
+        unit = os.path.join(arm9, "poke_tool.c")
+        slot = "bw_slot_arm9_02017E40_own"
+        cuts = self.write("boot_cuts.txt", f"{unit}\t\t\t\tPOKE_TOOL_SetPartyValue={slot}\n")
+        for args in ([], ["--cut-list", cuts]):
+            with self.subTest(boot=bool(args)):
+                dsaddr.main([unit, "--cut-asm", *args, "-o", out])
+                with open(out) as f:
+                    source = f.read()
+                names = {"POKE_TOOL_SetupPartyParamEx", "POKE_TOOL_CreateFromBoxParam"}
+                constructors = "\n".join(source[start:end] for name, start, _, end, _
+                                         in gamecut.functions(source) if name in names)
+                if args:
+                    for target in ("pp", "copy"):
+                        self.assertIn(f"{slot}({target}, POKE_TOOL_PARAM_MAIL, (uptr)&mail)", constructors)
+                    constructors = f"#define {slot} POKE_TOOL_SetPartyValue\n" + constructors
+                self.write("constructors.h", constructors)
+                self.run_fixture("party_mail.c", None)
 
     def test_party_menu(self):
         with self.subTest("context menu"):

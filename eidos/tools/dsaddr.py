@@ -1956,16 +1956,17 @@ static int bw_cell_active_valid(const AnimCtrl *ctrl)
 """ + read)
             if spath.endswith("/arm9/poke_tool.c"):
                 source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
+                setter = uses.get("POKE_TOOL_SetPartyValue", "POKE_TOOL_SetPartyValue")
                 # SetPartyValue copies the whole letter synchronously. A temporary
                 # heap allocation can terminate trainer setup on a full heap.
                 source = _need(source, "    struct Mail *mail;", "    struct Mail mail = {0};")
                 for target, heap in (("pp", "0x8000"), ("copy", "(u16)((heapId & 0x7fff) | 0x8000)")):
                     source = _need(source,
                                    f"    mail = MAIL_Create({heap});\n"
-                                   f"    POKE_TOOL_SetPartyValue({target}, POKE_TOOL_PARAM_MAIL, (uptr)mail);\n"
+                                   f"    {setter}({target}, POKE_TOOL_PARAM_MAIL, (uptr)mail);\n"
                                    "    GFL_HEAP_Free(mail);",
                                    "    MAIL_Init(&mail);\n"
-                                   f"    POKE_TOOL_SetPartyValue({target}, POKE_TOOL_PARAM_MAIL, (uptr)&mail);")
+                                   f"    {setter}({target}, POKE_TOOL_PARAM_MAIL, (uptr)&mail);")
                 # A mod may grant extra TMs. Preserve native compatibility and
                 # support existing mods that supply their own personal records.
                 check = "if (species == 0x28A) {\n        result = 0;\n    } else if (POKE_TOOL_GetPersonalParam(species, form, tmIndex"
