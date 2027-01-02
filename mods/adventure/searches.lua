@@ -1,6 +1,6 @@
 -- Encounters rolled in Lua are absent from the zone's native table. Listing
--- them here lets a search device show them (mods/navdex/README.md), hold the
--- random rolls during a search and hand over the Pokemon it found.
+-- them here lets a search device show them (mods/navdex/README.md)
+-- and hand over the Pokemon it found.
 local G = Mod.Game
 local searches = {}
 local lists, taken = {}, nil
@@ -34,6 +34,11 @@ function searches.active()
         if tonumber(packet.data) == G.Zone() then return true end
     end
     return false
+end
+
+-- Double the denominator so odd rates also drop by exactly half.
+function searches.rollStep(rate, scale)
+    return math.random(searches.active() and scale * 2 or scale) <= rate
 end
 
 -- The Pokemon reached in this zone, once: species, level and battle traits.

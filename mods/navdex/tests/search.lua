@@ -198,7 +198,11 @@ press("X") assert(shows("+1 level for each successful search"))
 press("B") assert(shows("Species16"))
 press("A")
 assert(spot.method == "grass" and cries == 1 and not locked and topics["navdex.search"] == "40")
-assert(emit("encounter.wild", {}) and shows("Don't run!") and shows("Ability at level 10"))
+local random = math.random
+math.random = function(n) assert(n == 2) return 1 end
+assert(emit("encounter.wild", {}) and spot)
+math.random = random
+assert(shows("Don't run!") and shows("Ability at level 10"))
 -- Repeated item uses must neither replace the spot nor queue another search.
 local firstSpot = spot
 for _ = 1, 3 do
@@ -211,6 +215,9 @@ emit("player.step", {zone=40, x=14, z=20, mode=0})
 emit("player.step", {zone=40, x=13, z=20, mode=0})
 assert(spot)
 emit("player.step", {zone=40, x=10, z=20, mode=0})
+math.random = function() error("the target already owns this step") end
+assert(emit("encounter.wild", {}))
+math.random = random
 frames(1)
 assert(battle and battle[1] == 16 and battle[3].form == 0 and #battle[3].ivs == 6 and not battle[3].shiny)
 assert(not spot and not topics["navdex.search"] and levels.get(16) == 0)
@@ -247,6 +254,14 @@ spot = false
 open() press("A")
 assert(locked and shows("No tall grass nearby"))
 press("B") spot = nil
+
+-- An ordinary battle interrupts a hunt without granting a search level.
+open() press("A") assert(spot)
+math.random = function(n) assert(n == 2) return 2 end
+assert(not emit("encounter.wild", {}))
+math.random = random
+emit("battle.start", {wild=1})
+assert(not spot and not topics["navdex.search"] and levels.get(25) == 0)
 
 -- Leaving the zone drops the search without a word.
 open() press("A") assert(spot)

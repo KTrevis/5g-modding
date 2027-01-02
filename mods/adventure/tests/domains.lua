@@ -60,18 +60,24 @@ assert(battles == 0)
 step()
 assert(battles == 1 and not found)
 
--- A search device lists the zone, holds the random rolls and picks the battle.
+-- A search halves the random encounter rate after the usual grace period.
 assert(topics.wild == "103 floor 25 0 11 11 100")
 topics["navdex.search"] = "103"
-step() step() step()
+local random = math.random
+math.random = function(n) assert(n == 2) return 2 end
+step() step()
 assert(battles == 1)
+math.random = function(n) assert(n == 2 or n == 1) return 1 end
+step()
+math.random = random
+assert(battles == 2 and not found)
 topics["navdex.search"] = nil
 topics["navdex.battle"] = "7 104 25 11 0 1 0 1 2 3 4 5 6"
 idle()
-assert(battles == 1, "another zone's battle")
+assert(battles == 2, "another zone's battle")
 topics["navdex.battle"] = "8 103 25 11 0 3 1 1 2 3 4 5 31"
 idle() idle()
-assert(battles == 2 and found.ability == 3 and found.shiny and found.ivs[6] == 31)
+assert(battles == 3 and found.ability == 3 and found.shiny and found.ivs[6] == 31)
 local searches, known = require("mods.adventure.searches"), false
 searches.list(200, "grass", {{1,5},{2,6}}, {51,256}, function() return known end)
 searches.publish()

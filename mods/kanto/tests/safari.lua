@@ -289,14 +289,15 @@ for _, row in ipairs({{680,77,98,113,23},{681,116,66,123,28},{682,80,35,128,28},
     assert(caught[1] == species and caught[2] == level and warp == 623)
     assert(not actors["safari-wild"] and s.safariBalls == 0 and s.safariSteps == 0)
 end
--- A NavDex search holds the random rolls, then starts a Safari battle.
+-- A NavDex search halves grass odds and keeps the targeted Safari battle.
 enter(681)
 assert(topics.wild:find("681 grass 123 0 28 28 1", 1, true) and not found)
 s.safariSteps, s.safariBalls = 50, 1
-topics["navdex.search"], rolls = "681", {}
+topics["navdex.search"], rolls = "681", {512}
 assert(hooks["encounter.wild"][1]({zone=681, method=4, species=113, level=26}))
 assert(not battle and s.safariBalls==1)
 step(116,66)
+assert(#rolls == 0 and not battle)
 topics["navdex.search"], topics["navdex.battle"] = nil, "9 681 123 28 0 3 0 1 2 3 4 5 31"
 rolls, choices = {128,128,1,1}, {1}
 finish()

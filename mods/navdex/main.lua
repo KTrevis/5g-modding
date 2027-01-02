@@ -162,8 +162,10 @@ local function step(e)
     end
 end
 
--- The Pokémon being tracked is the only one that comes out.
-Mod.On("encounter.wild", function() return mode == "hunt" or nil end)
+-- Cancel half of ordinary encounters on the way. Once reached, the target wins.
+Mod.On("encounter.wild", function()
+    if mode == "hunt" and (hunt.arrived or math.random(2) == 1) then return true end
+end)
 
 local last
 Mod.On("player.step", function(e)
