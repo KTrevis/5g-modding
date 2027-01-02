@@ -211,6 +211,18 @@
     "limit": 32768,
     "sha256": "ec5be1af86ef401d8af7321691ccc4e87d59a56adf35f3bc13b8d50692b5da12"
   },
+  "silver_center": {
+    "module": "closed_tiles",
+    "inputs": [
+      "base/a/0/0/8/2256",
+      "u32/215",
+      "u32/247",
+      "u32/279"
+    ],
+    "output": "a/0/0/8/2256",
+    "limit": 110600,
+    "sha256": "f2fd862850c1e9ac50e9947d9a761f5bd4f2a38a2ec691a0e269e440822d4832"
+  },
   "moon_west": {
     "module": "station",
     "inputs": [

@@ -97,7 +97,7 @@ def run_generator(name, dest, sources):
         src = bytearray()
         for path in job["inputs"]:
             if path.startswith("u32/"):
-                archive = struct.pack("<I", int(path[4:]))
+                archive = struct.pack("<I", int(path.removeprefix("u32/")))
             else:
                 prefix = next(p for p in sources if path.startswith(p))
                 archive = (sources[prefix] / path.removeprefix(prefix)).read_bytes()
