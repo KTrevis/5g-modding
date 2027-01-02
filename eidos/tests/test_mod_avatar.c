@@ -55,6 +55,7 @@
 
 #include "mod_avatar.h"
 #include "mod_state.h"
+#include "follow.h"
 #include "mp.h"
 #include "save.h"
 #include "overlay.h"
@@ -602,11 +603,37 @@ static const BwOverlayProvider field_provider = {
 
 /* Drive a session through the same field pool as the mod actors. */
 extern void *bw_dsref__GameSystemGlobal;
+static int local_pose = -1, event_running;
+static int last_pose, pose_calls;
+static u16 last_posed_sprite;
+static struct Mmdl player_model;
+
 void *GAMESYSTEM_GetGameData(const void *gs) { (void)gs; return &g_game_data; }
 void *GAMESYSTEM_GetFieldMap(const void *gs) { (void)gs; return &g_player; }
-void *GAMESYSTEM_GetEvent(const void *gs) { (void)gs; return NULL; }
+void *GAMESYSTEM_GetEvent(const void *gs) { return event_running ? (void *)gs : NULL; }
+int FIELDMAP_IsReady(void *fm) { (void)fm; return 1; }
 void *FIELDMAP_GetFieldPlayer(void *fm) { return fm; }
 u16 FIELDMAP_GetZoneId(void *fm) { (void)fm; return g_player.zone_id; }
+u16 FIELD_PLAYER_GetFormObjCode(int sex, int slot)
+{
+    if (!slot) return sex ? T_SPRITE_HEROINE : T_SPRITE_HERO;
+    return (u16)(10 + sex * 10 + slot);
+}
+void *FIELD_PLAYER_GetMmdl(void *player)
+{
+    (void)player;
+    player_model.obj_code = FIELD_PLAYER_GetFormObjCode(0, local_pose >= 0 ? 4 : 0);
+    return &player_model;
+}
+u32 FLDMMDL_GetObjCode(const struct Mmdl *mmdl) { return mmdl->obj_code; }
+u16 FLDMMDL_GetDrawStatus(void *mmdl) { (void)mmdl; return (u16)local_pose; }
+void FLDMMDL_SetDrawStatus(struct Mmdl *mmdl, int status)
+{
+    last_posed_sprite = mmdl->obj_code;
+    last_pose = status;
+    pose_calls++;
+}
+
 void FIELD_PLAYER_GetPos(void *player, struct TestVecFx32 *out)
 {
     (void)player;
@@ -618,6 +645,14 @@ void FIELD_PLAYER_GetPos(void *player, struct TestVecFx32 *out)
 static u32 self_peer(void) { return 1; }
 static char sent_position[96];
 static int local_follower;
+static int native_follower;
+
+int bw_follow_position(u16 zone, BwFollowPosition *out)
+{
+    if (!native_follower || zone != g_player.zone_id) return 0;
+    *out = (BwFollowPosition){25, 1, 8, 0, 12, 3, BW_FOLLOW_FEMALE, 1};
+    return 1;
+}
 
 u32 bw_mod_follower_position(int *shiny, s16 *x, s16 *y, s16 *z, u8 *dir)
 {
@@ -654,8 +689,9 @@ static void test_peer_position(void)
 {
     static const BwMpNet net = { .send = capture_send, .self_peer = self_peer };
     void *gs = &g_game_data;
-    char hello[160];
-    u32 npc;
+    char hello[160], why[128];
+    u32 npc, ally;
+    BwMpPlace place;
 
     reset_pool();
     bw_set_save_dir("test_mod_avatar_tmp");
@@ -672,10 +708,12 @@ static void test_peer_position(void)
     bw_mp_frame_at(1000);
     BW_CHECK_EQ("the peer stands beside the existing NPC", pool_used(), 2);
     BW_CHECK_EQ("the NPC keeps its handle", record_of(npc) != NULL, 1);
+    BW_CHECK_EQ("the seven-field packet is unchanged", strcmp(sent_position, "pos 7 10 0 12 0 0 1"), 0);
+    BW_CHECK_EQ("the trainer is on the map", bw_mp_player_place(2, &place) && place.shown, 1);
     local_follower = 1;
     bw_mp_frame_at(1100);
     BW_CHECK_EQ("a stationary trainer sends the new follower",
-                strstr(sent_position, " 25 1 9 0 12 3") != NULL, 1);
+                strcmp(sent_position, "pos 7 10 0 12 0 0 1 f 25 1 9 0 12 3"), 0);
     receive_peer(sent_position);
     bw_mp_frame_at(1200);
     BW_CHECK_EQ("the peer brings a follower", pool_used(), 3);
@@ -685,6 +723,7 @@ static void test_peer_position(void)
     bw_mp_frame_at(1300);
     BW_CHECK_EQ("changing the lead replaces the sprite", g_last_header.obj_code, 0x3819);
     BW_CHECK_EQ("no duplicate follower", pool_used(), 3);
+    BW_CHECK_EQ("neither follower format plays a pose", pose_calls, 0);
     local_follower = 0;
     bw_mp_frame_at(1400);
     BW_CHECK_EQ("hiding the follower sends a short packet", strstr(sent_position, " 25 ") == NULL, 1);
@@ -694,14 +733,75 @@ static void test_peer_position(void)
     receive_peer("pos 7 11 0 12 1 0 1 25 0 10 0 12 3");
     bw_mp_frame_at(1600);
     BW_CHECK_EQ("the follower returns", pool_used(), 3);
-    g_player.zone_id = 8;
+    local_pose = 0;
     bw_mp_frame_at(1700);
-    BW_CHECK_EQ("only the peer leaves the field", pool_used(), 1);
-    receive_peer("pos 8 11 0 12 1 0 1 25 0 10 0 12 3");
+    BW_CHECK_EQ("the pose-only packet is unchanged", strcmp(sent_position, "pos 7 10 0 12 0 0 14 0"), 0);
+    receive_peer(sent_position);
     bw_mp_frame_at(1800);
-    BW_CHECK_EQ("the pair appears in the new zone", pool_used(), 3);
+    BW_CHECK_EQ("a pose without a follower clears the old one", pool_used(), 2);
+    BW_CHECK_EQ("pose zero is played", pose_calls == 1 && last_pose == 0, 1);
+    local_follower = 1;
+    event_running = 1;
+    local_pose = 3;
+    bw_mp_frame_at(1900);
+    BW_CHECK_EQ("a field event sends both pose and follower",
+                strcmp(sent_position, "pos 7 10 0 12 0 0 14 3 f 25 1 9 0 12 3"), 0);
+    event_running = 0;
+    receive_peer(sent_position);
+    bw_mp_frame_at(2000);
+    BW_CHECK_EQ("the pose and follower coexist", pool_used(), 3);
+    BW_CHECK_EQ("only the trainer plays the pose", last_pose == 3 && last_posed_sprite == 14, 1);
+    receive_peer("pos 7 11 0 12 1 0 14 25 0 10 0 12 3");
+    bw_mp_frame_at(2100);
+    BW_CHECK_EQ("the old species never replaces the pose", pose_calls, 2);
+    BW_CHECK_EQ("the old follower still appears", pool_used(), 3);
+    receive_peer("pos 7 11 0 12 1 0 14 2 f 25 0 10 0 12 4");
+    bw_mp_frame_at(2200);
+    BW_CHECK_EQ("a bad follower direction hides only the follower", pool_used(), 2);
+    BW_CHECK_EQ("a valid pose survives a bad follower", last_pose, 2);
+    receive_peer("pos 7 11 0 12 1 2 1 f 25 0 10 0 12 3");
+    bw_mp_frame_at(2300);
+    BW_CHECK_EQ("cycling hides the follower", pool_used(), 2);
+    receive_peer("pos 7 11 0 12 1 0 1 f 25 0 10 0 12 3");
+    bw_mp_frame_at(2400);
+    BW_CHECK_EQ("walking brings the follower back", pool_used(), 3);
+    ally = bw_mod_avatar_create(0x3919, 9, 12, T_DIR_RIGHT);
+    BW_CHECK_EQ("the local follower shares the same pool", pool_used(), 4);
+    g_player.zone_id = 8;
+    bw_mp_frame_at(2500);
+    BW_CHECK_EQ("only the peer leaves the field", pool_used(), 2);
+    BW_CHECK_EQ("the local follower keeps its handle", record_of(ally) != NULL, 1);
+    receive_peer("pos 8 11 0 12 1 0 1 25 0 10 0 12 3");
+    bw_mp_frame_at(2600);
+    BW_CHECK_EQ("the pair appears in the new zone", pool_used(), 4);
     bw_mp_on_net(2, BW_SESSION_LEAVE, NULL, 0);
-    BW_CHECK_EQ("disconnect removes the peer", pool_used(), 1);
+    BW_CHECK_EQ("disconnect removes the peer and its follower", pool_used(), 2);
+    BW_CHECK_EQ("disconnect keeps local actors", record_of(ally) && record_of(npc), 1);
+    bw_mp_on_net(2, BW_SESSION_JOIN, NULL, 0);
+    receive_peer(hello);
+    bw_mp_frame_at(2700);
+    BW_CHECK_EQ("a reconnect waits for a new position", pool_used(), 2);
+    receive_peer("pos 8 11 0 12 1 0 1");
+    bw_mp_frame_at(2800);
+    BW_CHECK_EQ("a reconnect forgets the old follower", pool_used(), 3);
+    BW_CHECK_EQ("enable the game's follower", bw_follow_parse_line("following = on", why, sizeof why), 0);
+    BW_CHECK_EQ("use the mod's picture", bw_follow_parse_line("25 = 0x101A", why, sizeof why), 0);
+    receive_peer("pos 8 11 0 12 1 0 1 f 25 0 10 0 12 3");
+    bw_mp_frame_at(2900);
+    BW_CHECK_EQ("the follower returns after reconnect", pool_used(), 4);
+    BW_CHECK_EQ("followers.txt takes precedence over overworld.txt", g_last_header.obj_code, 0x101A);
+    BW_CHECK_EQ("a hidden native follower suppresses the other provider", strstr(sent_position, " f ") == NULL, 1);
+    BW_CHECK_EQ("add a specific picture",
+                bw_follow_parse_line("25 shiny female form 1 = 0x101B", why, sizeof why), 0);
+    native_follower = 1;
+    bw_mp_frame_at(3000);
+    BW_CHECK_EQ("a native follower shares its actual look and position",
+                strcmp(sent_position, "pos 8 10 0 12 0 0 14 3 f 25 1 8 0 12 3 1 1"), 0);
+    receive_peer(sent_position);
+    bw_mp_frame_at(3100);
+    BW_CHECK_EQ("the native picture matches sex, form and shiny flag", g_last_header.obj_code, 0x101B);
+    BW_CHECK_EQ("swapping follower providers adds no duplicates", pool_used(), 4);
+    bw_follow_clear();
     bw_dsref__GameSystemGlobal = NULL;
     bw_mp_reset();
     g_player.zone_id = T_ZONE;

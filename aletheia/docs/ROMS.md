@@ -37,11 +37,27 @@ same program; [LANGUAGES.md](LANGUAGES.md) describes what differs.
 | `black_ja.nds` | `black_ja` | Pocket Monsters - Black (Japan) (NDSi Enhanced) | IRBJ | `4ce46933ab795fc8bfc94acb7a853206b0c20b60` |
 | `white_ja.nds` | `white_ja` | Pocket Monsters - White (Japan) (NDSi Enhanced) | IRAJ | `e392548c1a59e4cafd7ba7a502770369410b2358` |
 
+## Korean
+
+The source builds both Korean cartridges byte-identical. They are a build of the same program
+as the European ones: 11 of 237 overlays have another size, and the ARM9 module is 0x6E0
+bytes longer.
+
+| File | Target | No-Intro name | Game code | SHA-1 |
+|---|---|---|---|---|
+| `black_ko.nds` | `black_ko` | Pocket Monsters - Black (Korea) (NDSi Enhanced) | IRBK | `ca64de49a4429346ca578c2b21c16c8bcf1cf497` |
+| `white_ko.nds` | `white_ko` | Pocket Monsters - White (Korea) (NDSi Enhanced) | IRAK | `560288596203f31d3f1de8fd2e205d0f4c65a9e5` |
+
 ## Unpack and build a target
 
     python tools/ndsrom.py extract black_fr.nds -o extract_black_fr
     python tools/delink.py -e extract_black_fr -l build/black_fr/layout
     python tools/romlink.py --target black_fr --relink
+
+A Japanese or Korean target needs its listings before the last command:
+
+    python tools/disasm.py -e extract_black_ja -l build/black_ja/layout -o build/black_ja/asm arm9
+    python tools/disasm.py -e extract_black_ja -l build/black_ja/layout -o build/black_ja/asm overlay --all
 
 The last command builds `build/rom/black_fr.nds` from `src/game` and compares its SHA-1 with
 the table above. How the languages differ in the source: [LANGUAGES.md](LANGUAGES.md).

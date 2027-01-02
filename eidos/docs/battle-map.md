@@ -31,6 +31,7 @@ folder (`map.h`, `place.h`, `remade.h`) is for that folder only.
 | `files.c` | the archives, kept open |
 | `area.c`, `texture.c` | an area's buildings and pictures |
 | `model.c`, `anim.c` | a model file and its moving parts |
+| `pattern.c` | the pictures that change: a placed model's and the ground's |
 | `mesh.c` | a model added to the scene, triangle by triangle |
 | `chunk.c`, `walk.c` | one cell of the map: ground, objects, the tiles one can walk on |
 | `wfbc.c` | Black City and White Forest, whose blocks come from the save |
@@ -52,14 +53,25 @@ file says which maps it is for:
 | File | What it mends |
 |---|---|
 | `coast.c` | the sea in empty cells and out to the horizon, cliffs under the open edge of a far coast |
+| `sea_bed.c` | the sea's bed where it ends under a shore: it stands up to the water, so no sky shows through |
 | `sunk_ground.c` | ground drawn lower than people walk on it |
 | `shore_lip.c` | foam strips of a beach that float |
 | `cliff_foot.c` | a ragged see-through foot of a rock wall |
 | `ledge.c` | a low ledge with no side |
+| `rock_water.c` | rocks in the sea whose water hangs over it |
 | `water_pictures.c` | the picture under a pond, carried to its banks |
 
 `stadium.c` comes after the map is finished: it gives Nimbasa City's sports
 floors walls and a roof.
+
+`arena.c` does the same for the arena of the Pokemon World Tournament (Black 2
+and White 2): the map ends south of the ring, so the stands go on round it, made
+of the west stand and the north side's crowd, and every spectator faces the
+ring.
+
+The rooms of the Black Tower have a black cover behind the near wall, for the
+field's camera. `chunk.c` leaves it out, by the numbers of those rooms' meshes
+(`k_black_cover`).
 
 A repair is for named places or a named picture. It is not a rule that looks
 at colours or shapes and guesses. One rule of looks remains, and it is here so
@@ -91,7 +103,8 @@ in memory and in a folder, so it is made once.
 stands; a row of `bmap_spots.c` can fix it. `camera.c` has the battle's
 cameras, `trees.c` the trees and objects and which of them a camera stands
 in, `grass.c` the tall grass, `cards.c` the leaning pictures stood up,
-`decals.c` the flat pictures laid on the floor, `rest.c` objects that hang set
+`decals.c` the flat pictures laid on the floor, `shallows.c` the shallow water
+and the waves on a beach, `rock_foam.c` the water round the rocks in the sea, `rest.c` objects that hang set
 down, `drift.c` and `forest.c` fog sheets and a forest's light.
 
 Nothing is cut away for a camera. An object goes as a whole, and only when a
@@ -104,6 +117,21 @@ Both GPU renderers take the placed scene and the same rules from
 `plat_g3d.c`: what is drawn, in which order, with which fog. They differ only
 in the calls they make. `sdk/battle_view.c` gives them the battle's camera for
 the frame.
+
+A Pokémon on water, snow or sand stands a little under it (`sunk/`):
+[sunk-sprites.md](sunk-sprites.md).
+
+## An idea, not built: keeping a zone's map
+
+Every battle builds the map again and throws it away (`job_main`, `sdk/battle_view.c`), also when the last battle
+was in the same zone. The built map could be kept for the next one. It is small: over all zones the largest takes
+37 MB, nine in ten at most 21 MB, half about 1 MB.
+
+The catch is what is baked into it. A kept map is right only with the same zone, season, weather, field blocks,
+doors and other live objects, and the same light, which changes with the hour and the minute. The player's height and
+place also choose parts of it. Each of these would have to be compared before it is used again, and one forgotten
+gives a wrong picture that no error reports. If it is ever built: one zone at most, given back on a change of zone or
+when memory is short, and not on the Vita.
 
 ## Checking a change
 

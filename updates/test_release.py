@@ -350,12 +350,13 @@ class UpdateTests(unittest.TestCase):
         import gendata
 
         extract = self.root / "black"
-        self.write("black/arm9_dec.bin", bytes(0x80000))
+        self.write("black/arm9_dec.bin", bytes(0xB0000))
         self.write("black/y9.bin", bytes(119 * 32 + 4) + (0x021E8000).to_bytes(4, "little"))
         self.write("black/overlays_dec/y9_0119.bin", bytes(0x190) + bytes([0, 16]) * 24)
         with patch.object(gendata, "OUT_DIR", str(self.root / "gen")):
             native.rom_tables(extract)
             native.rom_tables(self.root / "missing")  # Nothing left to write.
+        self.assertEqual((self.root / "gen/itcm_01FF8328.inc").read_text(), gendata.render(bytes(64)))
         table = (self.root / "gen/h16_ov119_021E8190.inc").read_text()
         self.assertEqual(table.split(), ["0x1000,"] * 24)
 

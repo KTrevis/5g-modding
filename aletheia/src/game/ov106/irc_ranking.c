@@ -59,7 +59,7 @@
  *   ARC_UTIL_UploadPaletteFromHandleWhole 0x02049B68 arm
  *   ARC_UTIL_UploadBgCharFromHandle 0x02049658 arm
  *   ARC_UTIL_UploadBgPaletteFromHandle 0x020498F4 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   ARC_UTIL_RegisterObjCharFromHandle 0x02049740 arm
  *   ARC_UTIL_UploadPaletteFromArchiveWhole 0x02049B40 arm
  *   BMP_WIN_Create 0x020450F0 arm
@@ -90,7 +90,7 @@
  *   BG_SYS_ClearGraphicsMemory 0x0204335C arm
  *   BG_SYS_SetVramBanks 0x020433E0 arm
  *   BG_SYS_SetLcdSwap 0x0204363C arm
- *   BG_SYS_ResetSubDisplay 0x0204361C arm
+ *   BG_SYS_DispOn 0x0204361C arm
  *   BG_SYS_ClearMainPlanes 0x020434CC arm
  *   GF_FONT_InitTextColor 0x0201DD60 thumb
  *   GFL_USE_AddMainTask 0x020056A0 thumb
@@ -143,7 +143,7 @@
  *   VEC_Subtract 0x0207CA00 arm
  *   BMP_WIN_GetWidth 0x02045738 arm
  *   BMP_WIN_GetHeight 0x02045740 arm
- *   PRINTSYS_CountLines 0x0201D42C thumb
+ *   PRINTSYS_MeasureTextHeight 0x0201D42C thumb
  *   BMP_GetWidth 0x020437DC arm
  *   BMP_GetHeight 0x020437E4 arm
  *   WORDSET_SetSlotMyStatus 0x0201F02C thumb
@@ -728,8 +728,8 @@ void IRC_RANKING_GfxInit(IrcRankingGfx *gfx, struct GameData *gameData, u16 heap
     paletteBlock = 7;
     ARC_UTIL_UploadBgCharFromHandle(gfx->arcHandle, 3, 7, 0, 0, 0, heapId);
     ARC_UTIL_UploadBgPaletteFromHandle(gfx->arcHandle, 7, 7, 0, 0, 0, heapId);
-    BG_SYS_Init(1, 0, 1, 0);
-    BG_SYS_Init(5, 0, 1, 0);
+    BG_SYS_FillTiles(1, 0, 1, 0);
+    BG_SYS_FillTiles(5, 0, 1, 0);
     gfx->charRegionMain = ARC_UTIL_RegisterObjCharFromHandle(gfx->arcHandle, 2, 1, 0, 0, heapId);
     gfx->charRegionSub = ARC_UTIL_RegisterObjCharFromHandle(gfx->arcHandle, 2, 5, 0, 0, heapId);
     ARC_UTIL_UploadPaletteFromArchiveWhole(0x17, 5, 0, paletteBlock << 6, 0x20, heapId);
@@ -817,7 +817,7 @@ void IRC_RANKING_DisplayInit(IrcRankingDisplay *display, struct GameData *gameDa
     BG_SYS_ClearGraphicsMemory(0);
     BG_SYS_SetVramBanks((struct DispVram *)(&gIrcRankingVramConfig));
     BG_SYS_SetLcdSwap(1);
-    BG_SYS_ResetSubDisplay();
+    BG_SYS_DispOn();
     BG_SYS_ClearMainPlanes();
     GF_FONT_InitTextColor();
     IRC_RANKING_GfxInit(&display->gfx, gameData, heapId);
@@ -1423,7 +1423,7 @@ void IRC_RANKING_PrintCentered(struct BmpWin *win, struct Strbuf *text, void *my
         x = BMP_WIN_GetWidth(win) * 4;
         y = BMP_WIN_GetHeight(win) * 4;
         x -= (u16)(PRINTSYS_MeasureWidestLine(text, font, 0) >> 1);
-        y -= (u16)(PRINTSYS_CountLines(text, font) >> 1);
+        y -= (u16)(PRINTSYS_MeasureTextHeight(text, font) >> 1);
         PRINTSYS_Print(BMP_WIN_GetBmp(win), (s16)x, (s16)y, text, font);
     } else {
         wordSet = WORDSET_CreateDefault(0x8043);
@@ -1433,7 +1433,7 @@ void IRC_RANKING_PrintCentered(struct BmpWin *win, struct Strbuf *text, void *my
         x = BMP_WIN_GetWidth(win) * 4;
         y = BMP_WIN_GetHeight(win) * 4;
         x -= (u16)(PRINTSYS_MeasureWidestLine(expanded, font, 0) >> 1);
-        y -= (u16)(PRINTSYS_CountLines(expanded, font) >> 1);
+        y -= (u16)(PRINTSYS_MeasureTextHeight(expanded, font) >> 1);
         PRINTSYS_Print(BMP_WIN_GetBmp(win), (s16)x, (s16)y, expanded, font);
         STRBUF_Delete(expanded);
         WORDSET_Delete(wordSet);
@@ -1522,14 +1522,14 @@ void IRC_RANKING_LabelCalcTextPos(IrcRankingLabel *label, struct GfFont *font, I
         u32 x = (u32)BMP_GetWidth(label->bmp) >> 1;
         u32 y = (u32)BMP_GetHeight(label->bmp) >> 1;
         x -= PRINTSYS_MeasureWidestLine(label->text, font, 0) >> 1;
-        y -= PRINTSYS_CountLines(label->text, font) >> 1;
+        y -= PRINTSYS_MeasureTextHeight(label->text, font) >> 1;
         out->x = x + label->offset.x;
         out->y = y + label->offset.y;
         return;
     }
     case 2: {
         u32 y = (u32)BMP_GetHeight(label->bmp) >> 1;
-        u32 ny = y - (PRINTSYS_CountLines(label->text, font) >> 1);
+        u32 ny = y - (PRINTSYS_MeasureTextHeight(label->text, font) >> 1);
         out->x = label->offset.x;
         out->y = ny + label->offset.y;
         return;

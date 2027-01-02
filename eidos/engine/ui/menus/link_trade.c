@@ -2,13 +2,18 @@
  * engine/ui/menus/link_trade.c -- the link trades.
  */
 
+#include "spoken.h"
 #include "menus.h"
+#include "../theme_pages.h"
+#include "link_trade.h"
+#include "game_numbers.h"
 
 extern u8     UI_GetInputMode(void) MN_WEAK;
 extern const u16 *MYSTATUS_GetName(const void *status) MN_WEAK;
 extern u32    POKEPARTY_GetCount(const void *party) MN_WEAK;
 extern void  *POKEPARTY_GetMember(void *party, u32 pos) MN_WEAK;
 extern u32    POKE_TOOL_GetPartyValue(void *pp, u32 param, u32 arg) MN_WEAK;
+#include "../core/hooked.h"  /* a mod's hook on these, as on the game's own screen */
 
 extern void g2d_hw_hide_main_bgs(u32 mask) MN_WEAK;
 /* (a party Pokemon starts with its box record: the box's test reads both) */
@@ -48,28 +53,6 @@ extern u32 POKE_TOOL_IsBoxShiny(void *boxMon) MN_WEAK;
  * (s16), cursorIndex 0x10A0, records[] 0x11FC (per slot: u16 species,
  * u8 form, u8 sex; the party first, then 30 per box).
  */
-#define UT_STEP        0x5ECu
-#define UT_MONBUF      0x5DCu
-#define UT_PARTY_BOX   0x630u
-#define UT_ORIGIN      0x63Cu
-#define UT_TASKMENU    0x64Cu
-#define UT_MSGWIN      0x71Cu
-#define UT_BOXES       0x828u
-#define UT_PEER        0x834u
-#define UT_PARTY       0x838u
-#define UT_CUR_SLOT    0xF74u
-#define UT_CUR_ROW     0xF78u
-#define UT_SEL_SLOT    0xF94u
-#define UT_SEL_BOX     0xF98u
-#define UT_OFFER_SLOT  0xFA4u
-#define UT_OFFER_BOX   0xFBCu
-#define UT_OFFER_MON   0xFD8u
-#define UT_SCROLL      0x107Cu
-#define UT_CUR_INDEX   0x10A0u
-#define UT_RECORDS     0x11FCu
-
-enum { UT_SCENE, UT_BROWSE, UT_SUMMARY, UT_CHOOSE };
-
 /* The game's steps and the screen each one shows; a step not listed is
  * the trade's own scene (the 3D demo, the questions after it). */
 #define UT_STEPS(X) \
@@ -99,6 +82,12 @@ enum { UT_SCENE, UT_BROWSE, UT_SUMMARY, UT_CHOOSE };
     X(NEGO_StepSendFinalReady, UT_BROWSE) X(NEGO_StepSendFinalAgree, UT_BROWSE) \
     X(NEGO_StepResolveFinalAgree, UT_BROWSE) X(NEGO_StepSendReady, UT_BROWSE) \
     X(NEGO_StepWaitReadySync, UT_BROWSE) \
+    X(PROC_StepSlideInSubScreen, UT_BROWSE) X(PROC_StepShowSummaryMessage, UT_BROWSE) \
+    X(PROC_StepOpenSummaryMenu, UT_BROWSE) X(PROC_StepSummaryMenuChoice, UT_BROWSE) \
+    X(PROC_StepSendStartRound, UT_KEEP) X(PROC_StepSendContinue, UT_KEEP) \
+    X(PROC_StepStartSync20, UT_KEEP) X(PROC_StepWaitSync20, UT_KEEP) \
+    X(PROC_StepIntro, UT_KEEP) X(PROC_StepShowWaitMessageA, UT_KEEP) \
+    X(PROC_StepWaitMessageThenClear, UT_KEEP) X(PROC_StepClearOffersNewRound, UT_KEEP) \
     X(PROC_StepOpenPeerSummary, UT_SUMMARY) X(PROC_StepPeerSummaryMenu, UT_SUMMARY) \
     X(PROC_ShowPeerSummary, UT_SUMMARY) \
     X(NEGO_StepWipeToBrowse, UT_CHOOSE) X(NEGO_StepWaitWipeToBrowse, UT_CHOOSE) \
@@ -121,10 +110,12 @@ enum { UT_SCENE, UT_BROWSE, UT_SUMMARY, UT_CHOOSE };
     X(NEGO_StepBeginDeclineConfirm, UT_CHOOSE) X(NEGO_StepDeclineMenuChoice, UT_CHOOSE) \
     X(NEGO_StepOpenDeclineMenu, UT_CHOOSE)
 
-#define UT_DECL(n, ph) extern void ov119_POKETRADE_##n(void *p) MN_WEAK;
+#define UT_JOIN(ov, n) ov##_POKETRADE_##n
+#define UT_NAME(ov, n) UT_JOIN(ov, n)
+#define UT_DECL(n, ph) extern void UT_NAME(GAME_OV_LINK_TRADE, n)(void *p) MN_WEAK;
 UT_STEPS(UT_DECL)
 #undef UT_DECL
-#define UT_FN(n, ph) ov119_POKETRADE_##n,
+#define UT_FN(n, ph) UT_NAME(GAME_OV_LINK_TRADE, n),
 static void (*const ut_fns[])(void *) = { UT_STEPS(UT_FN) };
 #undef UT_FN
 #define UT_PH(n, ph) ph,
@@ -144,20 +135,41 @@ static const u8 *ut_work(void)
 
 static int ut_phase(const u8 *w)
 {
+    static int last = UT_SCENE;
     uintptr_t fn = (uintptr_t)rd32(w, UT_STEP);
     u32 i;
 
     for (i = 0; i < sizeof ut_phases; i++) {
         if (ut_fns[i] != NULL && (uintptr_t)ut_fns[i] == fn) {
-            return ut_phases[i];
+            last = ut_phases[i] == UT_KEEP ? last : ut_phases[i];
+            return last;
         }
     }
+    last = UT_SCENE;
     return UT_SCENE;
 }
 
 static int ut_step_is(const u8 *w, void (*fn)(void *))
 {
     return fn != NULL && (uintptr_t)rd32(w, UT_STEP) == (uintptr_t)fn;
+}
+
+int ut_at(const u8 *w)
+{
+    static void (*const deal[])(void *) = {
+        ov119_POKETRADE_NEGO_StepOpenConfirmMenu, ov119_POKETRADE_NEGO_StepConfirmMenuChoice, ov119_POKETRADE_NEGO_StepSendReply,
+        ov119_POKETRADE_NEGO_StepWaitReplySync, ov119_POKETRADE_NEGO_StepSendCancelReply, ov119_POKETRADE_NEGO_StepWaitCancelSync,
+        ov119_POKETRADE_NEGO_StepShowWaitMessageA, ov119_POKETRADE_NEGO_StepShowWaitMessageB, ov119_POKETRADE_NEGO_StepResolveReplies,
+    };
+    u32 i;
+
+    for (i = 0; i < sizeof deal / sizeof deal[0]; i++) {
+        if (ut_step_is(w, deal[i])) {
+            return UT_AT_DEAL;
+        }
+    }
+    return ut_step_is(w, ov119_POKETRADE_PROC_StepBrowseGrid) ? UT_AT_GRID
+           : ut_step_is(w, ov119_POKETRADE_NEGO_StepBrowseOffersMain) ? UT_AT_OFFERS : UT_AT_OTHER;
 }
 
 /* A Pokemon as the window shows it. */
@@ -170,7 +182,7 @@ typedef struct UtMon {
 /* Read from a party Pokemon (party != 0: the offers) or a box one. */
 static int ut_mon(void *mon, int party, UtMon *m)
 {
-    u32 (*get)(void *, u32, u32) = party ? POKE_TOOL_GetPartyValue : POKE_TOOL_GetBoxValue;
+    u32 (*get)(void *, u32, u32) = party ? UI_HOOKED_PARTY_VALUE : POKE_TOOL_GetBoxValue;
     u16 name[16];
     int i;
 
@@ -196,41 +208,42 @@ static int ut_mon(void *mon, int party, UtMon *m)
     return 1;
 }
 
-/* The Pokemon in a slot of a box (box == partyBoxId: the party). */
-static int ut_slot_mon(const u8 *w, int box, int slot, UtMon *m)
+/* The Pokemon in a slot of a box (box == partyBoxId: the party, a party Pokemon). */
+void *ut_slot_ptr(const u8 *w, int box, int slot, int *party_mon)
 {
-    void *mon = NULL;
-
+    *party_mon = box == (int)rd32(w, UT_PARTY_BOX);
     if (box < 0 || slot < 0) {
-        return ut_mon(NULL, 0, m);
+        return NULL;
     }
-    if (box == (int)rd32(w, UT_PARTY_BOX)) {
+    if (*party_mon) {
         void *party = rdp(w, UT_PARTY);
 
-        if (party != NULL && POKEPARTY_GetCount != NULL && POKEPARTY_GetMember != NULL
-            && slot < (int)POKEPARTY_GetCount(party)) {
-            return ut_mon(POKEPARTY_GetMember(party, (u32)slot), 1, m);
-        }
-        return ut_mon(NULL, 0, m);
+        return party != NULL && POKEPARTY_GetCount != NULL && POKEPARTY_GetMember != NULL
+               && slot < (int)POKEPARTY_GetCount(party) ? POKEPARTY_GetMember(party, (u32)slot) : NULL;
     }
-    if (BOX_SAVEDATA_GetPokemon != NULL && slot < 30) {
-        mon = BOX_SAVEDATA_GetPokemon(rdp(w, UT_BOXES), (u32)box, (u32)slot);
-    }
-    return ut_mon(mon, 0, m);
+    return BOX_SAVEDATA_GetPokemon != NULL && slot < 30 ? BOX_SAVEDATA_GetPokemon(rdp(w, UT_BOXES), (u32)box, (u32)slot) : NULL;
+}
+
+static int ut_slot_mon(const u8 *w, int box, int slot, UtMon *m)
+{
+    int party;
+    void *mon = ut_slot_ptr(w, box, slot, &party);
+
+    return ut_mon(mon, party, m);
 }
 
 static const UiImage *ut_icon(const UtMon *m, u32 frame)
 {
     if (m->egg) {
-        return ui_mon_icon(m->species == 490 ? 651 : 650, 0, (frame / 16) & 1);
+        return ui_mon_icon(m->species == 490 ? 651 : 650, 0, 2, (frame / 16) & 1);
     }
-    return ui_mon_icon((u16)m->species, (u8)m->form, (frame / 16) & 1);
+    return ui_mon_icon((u16)m->species, (u8)m->form, m->gender, (frame / 16) & 1);
 }
 
 /* The box the strip shows most of (its middle): -1 the party, else the
  * box (ov119 POKETRADE_2D_GetScrollColumn: the party's two columns, then
  * 160 pixels a box). */
-static int ut_page(const u8 *w)
+int ut_page(const u8 *w)
 {
     int origin = (int)rd32(w, UT_ORIGIN), x = (s16)rd16(w, UT_SCROLL) + 128;
 
@@ -245,7 +258,7 @@ static int ut_page(const u8 *w)
 
 /* Where the game draws a slot's icon on its strip (bottom screen pixels,
  * the icon's middle; ov119 POKETRADE_2D_UpdateBoxIconPositions). */
-static int ut_slot_x(const u8 *w, int box, int slot)
+int ut_slot_x(const u8 *w, int box, int slot)
 {
     int origin = (int)rd32(w, UT_ORIGIN), x;
 
@@ -306,6 +319,14 @@ static void ut_grab_feelings(const EidosUiFrame *in)
             g_ut_feel[i].rgba = g_ut_feel_px[i];
         }
     }
+}
+
+const UiImage *ut_feeling(const EidosUiFrame *in, int i, int grab)
+{
+    if (grab && i == 0) {
+        ut_grab_feelings(in);
+    }
+    return g_ut_feel[i].rgba != NULL ? &g_ut_feel[i] : NULL;
 }
 
 /* An offer's tile: the Pokemon's icon and level, or its number. */
@@ -377,7 +398,7 @@ static void ut_card(EidosUiCtx *c, int x, int y, int w, int h, const UtMon *m, i
 
         ui_push(c, 0, 0, &saved);
         ui_clip(c, ix + 1, iy + 1, 62, 62);
-        ui_mon_front_form_draw(c, (u16)m->species, (u8)m->form, m->shiny, frame, ix + 1, iy + 1, 62, 62);
+        ui_mon_front_form_draw(c, (u16)m->species, (u8)m->form, m->gender, m->shiny, frame, ix + 1, iy + 1, 62, 62);
         ui_pop(c, 0, 0, &saved);
     }
     {
@@ -414,18 +435,12 @@ static void ut_card(EidosUiCtx *c, int x, int y, int w, int h, const UtMon *m, i
     }
 }
 
-/* The box pane: the page's name with its arrows, and its Pokemon. */
-static void ut_box(EidosUiCtx *c, const u8 *w, int gx, int gy, u32 frame)
+/* "PARTY" or the box's name. */
+void ut_page_name(const u8 *w, int page, char *name, int cap)
 {
-    int page = ut_page(w), i, nslot = page < 0 ? 6 : 30, cols = page < 0 ? 2 : 6;
-    int box = page < 0 ? (int)rd32(w, UT_PARTY_BOX) : page;
-    int cur_slot = (int)rd32(w, UT_CUR_SLOT), cur_row = (int)rd32(w, UT_CUR_ROW);
-    char name[48];
-    EidosUiRect r;
-
     name[0] = '\0';
     if (page < 0) {
-        snprintf(name, sizeof name, "%s", ui_tr("PARTY"));
+        snprintf(name, (size_t)cap, "%s", ui_tr("PARTY"));
     } else if (BOX_SAVEDATA_GetHeader != NULL) {
         const u8 *h = (const u8 *)BOX_SAVEDATA_GetHeader(rdp(w, UT_BOXES));
         u16 u[21];
@@ -436,9 +451,21 @@ static void ut_box(EidosUiCtx *c, const u8 *w, int gx, int gy, u32 frame)
                 u[k] = (u16)rd16(h, 4u + (u32)page * 40u + 2u * (u32)k);
             }
             u[20] = 0xFFFF;
-            (void)ui_utf8(u, 20, name, (int)sizeof name, 0);
+            (void)ui_utf8(u, 20, name, cap, 0);
         }
     }
+}
+
+/* The box pane: the page's name with its arrows, and its Pokemon. */
+static void ut_box(EidosUiCtx *c, const u8 *w, int gx, int gy, u32 frame)
+{
+    int page = ut_page(w), i, nslot = page < 0 ? 6 : 30, cols = page < 0 ? 2 : 6;
+    int box = page < 0 ? (int)rd32(w, UT_PARTY_BOX) : page;
+    int cur_slot = (int)rd32(w, UT_CUR_SLOT), cur_row = (int)rd32(w, UT_CUR_ROW);
+    char name[48];
+    EidosUiRect r;
+
+    ut_page_name(w, page, name, (int)sizeof name);
     ui_panel(c, gx, gy, 180, 14, UI_CUT_TL | UI_CUT_BR, 3, UI_BODY2, UI_EDGE, 255);
     ui_text(c, gx + (180 - ui_text_w(name, UI_FONT_SMALL)) / 2, gy + 2, name, UI_WHITE, IN_SHADOW, UI_FONT_SMALL, 1);
     for (i = 0; i < 2; i++) {
@@ -479,8 +506,8 @@ static void ut_box(EidosUiCtx *c, const u8 *w, int gx, int gy, u32 frame)
             ui_panel(c, cx + 1, cy + 1, 28, 24, UI_CUT_TL | UI_CUT_BR, 4, off ? 0x05343Eu : UI_BODY2,
                      (lit || (st & EIDOS_UI_HOVER)) ? UI_WHITE : IN_HL, 255);
         }
-        ic = sp == 650 ? ui_mon_icon(650, 0, 0)
-                       : ui_mon_icon((u16)sp, rec[2], (lit || (st & EIDOS_UI_HOVER)) ? (int)((frame / 8) & 1) : 0);
+        ic = sp == 650 ? ui_mon_icon(650, 0, 2, 0)
+                       : ui_mon_icon((u16)sp, rec[2], rec[3], (lit || (st & EIDOS_UI_HOVER)) ? (int)((frame / 8) & 1) : 0);
         if (ic != NULL) {
             ui_image(c, cx - 1, cy - 6, ic, 1);
         }
@@ -512,10 +539,9 @@ extern void ov119_POKETRADE_PROC_StepMenuChoice(void *p) MN_WEAK;
  * them (ov119 POKETRADE_SAVE_OpenTaskMenuAt), so its labels are read from
  * its bank (a/0/0/2 member 159; 157 on a Japanese cartridge, not read
  * here) by the entries the step opened. */
-static void ut_menu(EidosUiCtx *c, const u8 *w, void *tm, int right, int bottom)
+void ut_menu_words(const u8 *w, void *tm, const char *labels[3])
 {
     int ids[3] = { 24, 25, -1 }, i, n = ui_taskmenu_count(tm);
-    const char *labels[3];
 
     if (n == 3) {
         ids[0] = 4; ids[1] = 3; ids[2] = 5;             /* TRADE, SUMMARY, CANCEL */
@@ -531,6 +557,13 @@ static void ut_menu(EidosUiCtx *c, const u8 *w, void *tm, int right, int bottom)
     for (i = 0; i < 3; i++) {
         labels[i] = ids[i] >= 0 ? ui_game_text(2, 159, (u32)ids[i]) : "";
     }
+}
+
+static void ut_menu(EidosUiCtx *c, const u8 *w, void *tm, int right, int bottom)
+{
+    const char *labels[3];
+
+    ut_menu_words(w, tm, labels);
     ui_taskmenu_labels(c, tm, right, bottom, UI_CHOICE_SYSTEM, labels);
 }
 
@@ -547,6 +580,7 @@ static void ut_scene(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in, c
 
     view->mode = EIDOS_VIEW_WORLD;
     view->hide_2d = 0;
+    view->own_fade = menu_trade_backdrop_dark();
     if (win != NULL && ui_bmpwin_bmp(win) != NULL && g2d_hw_hide_main_bgs != NULL && win[2] < 4) {
         g2d_hw_hide_main_bgs(1u << win[2]);
     }
@@ -652,6 +686,11 @@ static void ut_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     view->blur = 1;
     view->hold_world = 1;
     view->hide_2d = 1;
+    if (UI_THEME_PAGE(trade)) {
+        view->sharp = 1;
+        link_trade_page(c, in, (u8 *)(uintptr_t)w, phase);
+        return;
+    }
     msg = (const u8 *)rdp(w, UT_MSGWIN);
     tm = rdp(w, UT_TASKMENU);
     if (msg != NULL && win_bmp_of(msg) != NULL) {
@@ -755,6 +794,61 @@ static void ut_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
 static void ut_reset(void)
 {
+}
+
+/* ---- for speech (engine/ui/spoken.h) ---- */
+
+extern void *POKE_TOOL_GetBoxParam(void *pp) MN_WEAK;
+
+static void *ut_spoken_mon(void *mon, int party)
+{
+    if (mon != NULL && party) {
+        mon = POKE_TOOL_GetBoxParam != NULL ? POKE_TOOL_GetBoxParam(mon) : NULL;
+    }
+    return mon != NULL && POKE_TOOL_GetBoxValue != NULL && POKE_TOOL_GetBoxValue(mon, 0xA9, 0) != 0u ? mon : NULL;
+}
+
+int trade_ui_now(TradeUiNow *out)
+{
+    const u8 *w = ut_work();
+    int i, party, page, slot, row, index;
+
+    memset(out, 0, sizeof *out);
+    if (w == NULL) {
+        return 0;
+    }
+    out->phase = ut_phase(w);
+    out->feeling = out->phase == UT_BROWSE ? link_trade_feeling() : -1;
+    out->list = rdp(w, UT_TASKMENU) != NULL;
+    if (rdp(w, UT_PEER) != NULL && MYSTATUS_GetName != NULL) {
+        (void)ui_utf8(MYSTATUS_GetName(rdp(w, UT_PEER)), 8, out->who, (int)sizeof out->who, 0);
+    }
+    for (i = 0; i < 6; i++) {
+        const u32 o = (u32)i * 4u;
+
+        out->offer[i / 3][i % 3] = (int)rd32(w, UT_OFFER_SLOT + o) != -1 ? ut_spoken_mon(rdp(w, UT_OFFER_MON + o), 1) : NULL;
+    }
+    if (out->phase == UT_BROWSE) {
+        slot = (int)rd32(w, UT_CUR_SLOT);
+        row = (int)rd32(w, UT_CUR_ROW);
+        page = slot < 2 ? -1 : (slot - 2) / 6;
+        out->places = page < 0 ? 6 : 30;
+        out->place = page < 0 ? slot + row * 2 : (slot - 2) % 6 + row * 6;
+        ut_page_name(w, page, out->page, (int)sizeof out->page);
+        out->mon = ut_slot_ptr(w, page < 0 ? (int)rd32(w, UT_PARTY_BOX) : page, out->place, &party);
+        out->mon = ut_spoken_mon(out->mon, party);
+    } else if (out->phase == UT_SUMMARY) {
+        out->mon = ut_slot_ptr(w, (int)rd32(w, UT_SEL_BOX), (int)rd32(w, UT_SEL_SLOT), &party);
+        out->mon = ut_spoken_mon(out->mon, party);
+    } else if (out->phase == UT_CHOOSE) {
+        index = (int)rd32(w, UT_CUR_INDEX);
+        index = index >= 0 && index < 6 ? index : 0;
+        out->side = 1 - index / 3;
+        out->place = index % 3;
+        out->places = 3;
+        out->mon = out->offer[out->side][out->place];
+    }
+    return 1;
 }
 
 const EidosUiRecipe menu_recipe_union_trade = {

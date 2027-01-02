@@ -108,7 +108,7 @@ extern void *MISC_GetBlock(void *save);
 extern void *GAME_DATA_GetSaveControl(void *gameData);
 extern void *GAME_DATA_GetPerapVoiceSave(void *gameData);
 extern void  PERAPVOICE_ClearIfNoChatot(void *voice, void *party);
-extern u32   BLOCK20_SAVEDATA_TestBit(const u8 *bits, int n);
+extern u32   DREAM_WORLD_SAVE_TestBit(const u8 *bits, int n);
 extern void *STRBUF_Create(u32 capacity, u16 heapId);
 extern void  STRBUF_Delete(void *str);
 extern void  PROCSYS_Push(void *sys, u32 overlayId, const void *data, void *procWork);
@@ -124,6 +124,7 @@ extern u32   GFL_HEAP_Free(void *mem);
 extern void  WIPE_SYS_Start(void *divisionMode, u32 mainPattern, u32 subPattern, u16 color, u32 frames, u32 wait,
                             u32 heapId);
 extern u32   WIPE_SYS_EndCheck(void);
+#include "core/hooked.h"  /* a mod's hook on these, as on the game's own screen */
 
 /* the one-screen layout is on (engine/ui/core/) */
 extern int eidos_ui_enabled(void);
@@ -430,7 +431,7 @@ int pcbox_sleepy(int slot, int box)
     PcBoxParam *p = params();
 
     return p != NULL && p->pickerBuffer != NULL &&
-           BLOCK20_SAVEDATA_TestBit(p->pickerBuffer, (int)value_at(slot, box, P_SPECIES)) == 1;
+           DREAM_WORLD_SAVE_TestBit(p->pickerBuffer, (int)value_at(slot, box, P_SPECIES)) == 1;
 }
 
 void pcbox_view(PcBoxView *v)

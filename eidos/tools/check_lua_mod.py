@@ -83,6 +83,11 @@ def stage(root, target, staged):
             dest = sources / "mods" / Path(*dependency.split("."))
             shutil.copytree(staged[dependency], dest, dirs_exist_ok=True,
                             ignore=shutil.ignore_patterns("tests", ".luarc.json", "*.json", "*.txt"))
+    # Optional services have public types even when the provider is not
+    # loaded. Expose its declarations to LuaLS without loading its scripts.
+    for declarations in sorted((ROOT.parent / "mods").glob("*/types")):
+        if declarations.parent != root and declarations.parent.name not in seen:
+            libraries.append(str(declarations))
     if sources.exists():
         libraries.append(str(sources))
     config = {"runtime.version": "Lua 5.4", "workspace.ignoreDir": ["tests"], "workspace.library": libraries}

@@ -6,8 +6,10 @@
 
 extern u32    POKE_TOOL_GetPartyValue(void *pp, u32 param, u32 arg) MN_WEAK;
 extern void *GAMESYSTEM_GetEvent(void *gameSystem) MN_WEAK;
+#include "../core/hooked.h"  /* a mod's hook on these, as on the game's own screen */
 
 extern void g2d_hw_hide_main_bgs(u32 mask) MN_WEAK;
+extern u16  bw_io_read16(u32 addr) MN_WEAK;
 
 extern int ov021_FLD_TRADE_EventMain(void *event, u32 *seq, void *work) MN_WEAK;
 
@@ -27,6 +29,19 @@ const u8 *menu_trade_event_work(void)
     return NULL;
 }
 
+/*
+ * The scene darkens its backdrop alone while a Pokemon stands before it and the game says good-bye to it: the darken
+ * effect (BLDCNT, BLDY) over every layer but BG0, the 3D's (POKETRADE_DEMO_COMMON_StepFade), then the words on the other
+ * screen, which is taken out of the effect.  That is no fade of the game's screens: the words and the plate stay.  The
+ * scene's real fades are the master brightness and still take the interface with them.
+ */
+int menu_trade_backdrop_dark(void)
+{
+    const u32 bld = bw_io_read16 != NULL ? bw_io_read16(0x04000050u) : 0u;
+
+    return (bld >> 6 & 3u) == 3u && (bld & 1u) == 0u && (bw_io_read16(0x0400006Cu) >> 14 & 3u) != 2u;
+}
+
 static int trade_match(void)
 {
     return app_work(TRADE_OVERLAY) != NULL && menu_trade_event_work() != NULL;
@@ -44,7 +59,7 @@ void menu_trade_mon(EidosUiCtx *c, void *mon, int x, int y, u32 frame)
     sp = (int)POKE_TOOL_GetPartyValue(mon, 5, 0);
     lv = (int)POKE_TOOL_GetPartyValue(mon, 0x9E, 0);
     fm = (int)POKE_TOOL_GetPartyValue(mon, 0x6F, 0);
-    ic = ui_mon_icon((u16)sp, (u8)fm, (frame / 16) & 1);
+    ic = ui_mon_icon((u16)sp, (u8)fm, (int)POKE_TOOL_GetPartyValue(mon, PARAM_GENDER, 0), (frame / 16) & 1);
     if (ic != NULL) {
         ui_image(c, x, y, ic, 1);
     }
@@ -65,6 +80,7 @@ static void trade_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 
     view->mode = EIDOS_VIEW_WORLD;
     view->hide_2d = 0;
+    view->own_fade = menu_trade_backdrop_dark();
     if (tw == NULL || ew == NULL) {
         return;
     }

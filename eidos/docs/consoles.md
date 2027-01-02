@@ -67,6 +67,50 @@ They install inside the Ubuntu WSL distribution, so Windows stays clean.
 6. The Vita after that, with the GLES2 presenter first. Done (vitaGL,
    below): it runs in Vita3K.
 
+## Black 2 and White 2
+
+They are in the same program as Black and White ([bw2.md](bw2.md), "One program, two modules"), with one entry in the
+console's menu. What the package needs is the second module's generated C:
+
+- Switch: `host/switch/build.sh` takes it when the 64-bit host build has it
+  (`tools/build64.py --epigonoi-root`): `bw2_*.c` and `bw2.h` lie beside
+  `game_*.c` then.
+- PS4: `tools/build_ps4.py --epigonoi-root`, one package, one title.
+- Vita: its programs are compiled for ARM without the modules, so the package
+  has two, `eboot.bin` for Black and White and `bw2.bin` for Black 2 and
+  White 2, with one bubble. Changing the game ends one and starts the other
+  (`sceAppMgrLoadExec`, `engine/boot/pairs.c`), and `ux0:data/eidos/next.txt`
+  tells it which game to play. `bw2.bin` is built first (`-DEIDOS_GAME=bw2
+  -DEIDOS_ALL_GAMES=ON`, target `eidos_bw2.self`), and the package takes it with
+  `-DEIDOS_ALL_GAMES=ON -DEIDOS_VITA_BW2=<file>`. The release workflow has both
+  commands.
+
+None of these was built or played yet.
+
+### What a tester goes through
+
+Only a device can tell whether the change of the game works there: the module's
+memory is mapped a second time, and the graphics and the sound open again in
+the same window. Use saves you can lose, and send the log
+(`stderr.txt` in the eidos folder) with what you found.
+
+1. Start eidos with Black (or White) and Black 2 (or White 2) installed. The
+   title menu comes up, with sound.
+2. Choose VERSION on the title menu and go to the other pair, ten times, back
+   and forth. Each time the picture stands for a moment, goes black, and the
+   other title menu fades in. Note how long it takes the first and the tenth
+   time. Look for a white flash, a torn picture and a wrong size.
+3. After the tenth change: does the controller still work, and on a phone the
+   touch? Is there sound?
+4. Continue a save in Black 2, walk a few steps, open the X menu and save.
+   Leave to the title screen, change to Black and back, continue: you stand
+   where you saved.
+5. Fight a wild Pokémon in Black 2 after a change, and one in Black after the
+   next change. Pictures, sound, and does it end?
+6. Close eidos in Black 2 and start it again: it opens Black 2.
+7. Leave eidos in the background for a minute after a change (a phone: another
+   app; a console: its menu) and come back.
+
 ## The Switch build
 
 `host/switch/build.sh <host build dir> <wabt source> <SDL3 include dir>
@@ -151,8 +195,8 @@ settings, saves and log (`stderr.txt`) also go.
 | libdrm 2.4.125 | freedesktop.org | MIT | headers only |
 | OpenSSL 1.1.1f | Ubuntu 20.04 | OpenSSL | no (OpenOrbis's PkgTool loads it) |
 
-Building for oneself asks nothing. Whoever gives the `.pkg` to others should
-settle first what these licences ask for.
+eidos is under GPL-3.0 from 0.3.1, as OpenOrbis's C library is, so the release
+has the package (`eidos-ps4.pkg`, the job `ps4` of the release workflow).
 
 The pieces, in `host/ps4/`:
 
@@ -195,6 +239,48 @@ another library with the same file names).
   C heap is 160 MiB.  The package asks for the extended memory budget
   (`ATTRIBUTE2=12` in param.sfo: about 365 MiB in place of an application's
   256), which the heap beside the GPU's memory and vitaGL's pools needs.
+- **What the player installs.** The kernel plugin `kubridge.skprx`, 0.3
+  or later: in `ur0:tai/`, with the line `ur0:tai/kubridge.skprx` under
+  `*KERNEL` in `ur0:tai/config.txt`, then a restart of the console.
+  taiHEN reads `ux0:tai/config.txt` first and the `ur0:` file only when
+  that one is not there.  The game does not run without the plugin
+  (below, "Calls to DS code addresses" and the two layers).  Versions 0.1
+  and 0.2 have no exception handlers.  Without it, or with one of those,
+  the first call jumps to address 0 and the system ends the program, and
+  no system call tells a program about it beforehand.  So the program
+  writes `ux0:data/eidos/kubridge_check`
+  before that call and deletes it when both handlers have answered.  A
+  start that finds the file does not call: the system's message box says
+  what to install, stderr.txt says the same, the file is deleted and the
+  program ends (`bw_plat_crash_code_resolver`, `sdk/plat_crash.c`, and
+  `boot_vita_kubridge_ok`, `engine/boot/vita.c`).  The first start
+  crashes, the second explains it.  Before the call, stderr.txt says
+  whether the system has a module named kubridge, which of the two
+  config.txt files is there, each line of them that names kubridge with
+  its section, and the size of the file that line names (0.3.1_hotfix has
+  11,630 bytes).  An error code from kubridge gives the
+  message at once.  `libshacccg.suprx` is for the OpenGL presenter only
+  (below).
+- **The start-up log.** Every build writes a line to stderr.txt before each
+  step of the start, from the DS memory to the game's first picture:
+  `eidos: start 1.234: setup window: renderer` (the seconds since the
+  program started).  Each line is on the card before the step begins, so
+  after a crash the last line names the step that did not end
+  (`VITA_STEP`, `sdk/vita_step.h`).
+- **After a crash on a console.** A fault that is not a DS address writes
+  one line to stderr.txt (`eidos: vita: crash: data abort, address ... pc
+  ... lr ... status ... start ...`) and gives the handler back, so the
+  system ends the program and writes its dump to `ux0:data/`
+  (`psp2core-*.psp2dmp`).  Until 0.3.0 the handler only returned, and
+  kubridge ran the same instruction again for ever: a frozen console and
+  no dump.  An invalid instruction and a GPU fault are the system's alone:
+  a dump and no line.  To find the code of an address, take the
+  unstripped `eidos_boot` of the same build:
+  `arm-vita-eabi-addr2line -f -e eidos_boot (pc - start + _start)`, where
+  `_start` is its address in `arm-vita-eabi-nm eidos_boot`.  A dump is
+  read with `vita-parse-core` and the same file.  A dump holds the
+  program's memory: it is private to the player who sent it.  SDL writes
+  its own errors to `ux0:data/SDL_Log.txt`.
 - **Clocks and cores.** At start the program sets the CPU to 444 MHz (an
   application starts at 333), the bus and the GPU to 222 and the GPU's
   crossbar to 166, and says the clocks and the free memory once in
@@ -296,7 +382,7 @@ another library with the same file names).
   - vitaGL halves a viewport's width as an integer, so a target with an
     odd width loses its last column.  The window's size and the DS sizes
     are even.  `EIDOS_3D_ROWS` can give an odd width.
-  Until aletheia `1bbe027609` (docs/aletheia-pin.md) the Bag and the party
+  Until aletheia `ec440a717a` (docs/aletheia-pin.md) the Bag and the party
   screen stopped in Vita3K with either 3D path: PROCSYS_StepProc read the
   proc's data at its DS address in the overlay it had just loaded
   (0x021BB96C for the Bag in overlay 70, 0x021BED00 for the party in
@@ -316,19 +402,19 @@ another library with the same file names).
   renderer names it (`G3D_SNAP_BACKDROP`, sdk/battle_view.c `real_map`).
   Before that rule a Vita battle was drawn on black, with either 3D path.
   In Vita3K a battle did not get past its first lines at aletheia
-  `1bbe027609`: the battle overlay's data held function addresses that the
+  `ec440a717a`: the battle overlay's data held function addresses that the
   data registry typed as numbers (its proc data, then a table of about a
   hundred handlers), and the first call through one stopped the game.  A
   scan of every overlay for such words (a word of the data range that is a
   function's address and has no row in the overlay's relocation table)
-  counted 240 in 32 overlays.  Aletheia typed them (`329f89c88e`), and at
-  the pin `1b81d55f7b` the scan counts none in an overlay's own functions
+  counted 240 in 32 overlays.  Aletheia typed them (`94992ec984`), and at
+  the pin `b80ccc4b0c` the scan counts none in an overlay's own functions
   and a whole wild battle runs in Vita3K, from the encounter to the field
   again, with no invalid access in the emulator's log.  Two more faults of
   that battle went on the way: the gauges' OBJ VRAM base and the lower
   screen's move buttons' (33,312 and 1,024 invalid writes a battle), each
   an enum constant the port's rewrite could not see, each a byte pointer
-  on the host now (`f81b271dd7`, `1b81d55f7b`).
+  on the host now (`da326ccb56`, `b80ccc4b0c`).
 - **Real-map battles on the Vita** (2026-12-01).  The battle backdrop's renderer (the placed map
   behind a one-screen battle, `plat_gl3d.c` `backdrop_draw`) has one GLSL
   3.30 fragment shader for the map, the cloud dome and the pass drawn again

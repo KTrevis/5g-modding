@@ -47,7 +47,7 @@
  *   G3_MultMtx33  0x0207D934  arm
  *   G3X_GetVectorMtx  0x0207DCC8  arm
  *   G3_LoadMtx43  0x0207D8E0  arm
- *   NNS_G3dGeResetGX  0x0206DE88  arm
+ *   NNS_G3dGetCurrentMtx  0x0206DE88  arm
  *   NNS_G3dGlb                   0x02148B4C  data
  */
 #include "nns_g3d_sbc_types.h"
@@ -645,7 +645,7 @@ void NNSi_G3dFuncSbc_SHP_InternalDefault(NNSG3dRS *pRS, u32 opt, const NNSG3dRes
 
 /*
  * NNSi_G3dFuncSbc_SHP: the two-byte SHP command (opcode, shape index).  When
- * the draw is not skipped, the material is current and not transparent, it
+ * the draw is not skipped, the node is visible and the material not transparent, it
  * looks the shape up in pResShp and dispatches through the shape-type table on
  * the item tag with (state, option, shape data, shape index).  The stream
  * advances by two.
@@ -1047,8 +1047,10 @@ void NNSi_G3dFuncSbc_NODEMIX(NNSG3dRS *pRS, u32 opt)
     u32 numMtx;
     u32 i;
     fx64 w = 0;
-    MtxFx33 sumN;
-    MtxFx43 sumM;
+    struct {
+        MtxFx43 M;
+        MtxFx33 N;
+    } sum;
     u8 *p;
     const NNSG3dResMdl *mdl = pRS->pRenderObj->resMdl;
     MtxFx44 *pM;
@@ -1057,7 +1059,7 @@ void NNSi_G3dFuncSbc_NODEMIX(NNSG3dRS *pRS, u32 opt)
     numMtx = NNS_G3D_SBC_BYTE(pRS, 2);
     evpMtx = (const NNSG3dEvpMtx *)((u8 *)mdl + mdl->ofsEvpMtx);
     p = (u8 *)pRS->c + 3;
-    MIi_CpuClearFast(0, &sumM, sizeof(sumM) + sizeof(sumN));
+    MIi_CpuClearFast(0, &sum, sizeof(sum));
     NNS_G3dGeFlushBuffer();
 
     REG_MTX_MODE = 0;
@@ -1079,15 +1081,15 @@ void NNSi_G3dFuncSbc_NODEMIX(NNSG3dRS *pRS, u32 opt)
         }
 
         if (i != 0) {
-            sumN.m[0][0] += (w * pN->m[0][0]) >> 12;
-            sumN.m[0][1] += (w * pN->m[0][1]) >> 12;
-            sumN.m[0][2] += (w * pN->m[0][2]) >> 12;
-            sumN.m[1][0] += (w * pN->m[1][0]) >> 12;
-            sumN.m[1][1] += (w * pN->m[1][1]) >> 12;
-            sumN.m[1][2] += (w * pN->m[1][2]) >> 12;
-            sumN.m[2][0] += (w * pN->m[2][0]) >> 12;
-            sumN.m[2][1] += (w * pN->m[2][1]) >> 12;
-            sumN.m[2][2] += (w * pN->m[2][2]) >> 12;
+            sum.N.m[0][0] += (w * pN->m[0][0]) >> 12;
+            sum.N.m[0][1] += (w * pN->m[0][1]) >> 12;
+            sum.N.m[0][2] += (w * pN->m[0][2]) >> 12;
+            sum.N.m[1][0] += (w * pN->m[1][0]) >> 12;
+            sum.N.m[1][1] += (w * pN->m[1][1]) >> 12;
+            sum.N.m[1][2] += (w * pN->m[1][2]) >> 12;
+            sum.N.m[2][0] += (w * pN->m[2][0]) >> 12;
+            sum.N.m[2][1] += (w * pN->m[2][1]) >> 12;
+            sum.N.m[2][2] += (w * pN->m[2][2]) >> 12;
         }
 
         if (!cached) {
@@ -1098,18 +1100,18 @@ void NNSi_G3dFuncSbc_NODEMIX(NNSG3dRS *pRS, u32 opt)
         }
 
         w = p[2] << 4;
-        sumM.m[0][0] += (w * pM->m[0][0]) >> 12;
-        sumM.m[0][1] += (w * pM->m[0][1]) >> 12;
-        sumM.m[0][2] += (w * pM->m[0][2]) >> 12;
-        sumM.m[1][0] += (w * pM->m[1][0]) >> 12;
-        sumM.m[1][1] += (w * pM->m[1][1]) >> 12;
-        sumM.m[1][2] += (w * pM->m[1][2]) >> 12;
-        sumM.m[2][0] += (w * pM->m[2][0]) >> 12;
-        sumM.m[2][1] += (w * pM->m[2][1]) >> 12;
-        sumM.m[2][2] += (w * pM->m[2][2]) >> 12;
-        sumM.m[3][0] += (w * pM->m[3][0]) >> 12;
-        sumM.m[3][1] += (w * pM->m[3][1]) >> 12;
-        sumM.m[3][2] += (w * pM->m[3][2]) >> 12;
+        sum.M.m[0][0] += (w * pM->m[0][0]) >> 12;
+        sum.M.m[0][1] += (w * pM->m[0][1]) >> 12;
+        sum.M.m[0][2] += (w * pM->m[0][2]) >> 12;
+        sum.M.m[1][0] += (w * pM->m[1][0]) >> 12;
+        sum.M.m[1][1] += (w * pM->m[1][1]) >> 12;
+        sum.M.m[1][2] += (w * pM->m[1][2]) >> 12;
+        sum.M.m[2][0] += (w * pM->m[2][0]) >> 12;
+        sum.M.m[2][1] += (w * pM->m[2][1]) >> 12;
+        sum.M.m[2][2] += (w * pM->m[2][2]) >> 12;
+        sum.M.m[3][0] += (w * pM->m[3][0]) >> 12;
+        sum.M.m[3][1] += (w * pM->m[3][1]) >> 12;
+        sum.M.m[3][2] += (w * pM->m[3][2]) >> 12;
 
         p += 3;
         pN = (MtxFx33 *)((u8 *)&gEvpCache[0].N + off);
@@ -1119,19 +1121,19 @@ void NNSi_G3dFuncSbc_NODEMIX(NNSG3dRS *pRS, u32 opt)
         }
     }
 
-    sumN.m[0][0] += (w * pN->m[0][0]) >> 12;
-    sumN.m[0][1] += (w * pN->m[0][1]) >> 12;
-    sumN.m[0][2] += (w * pN->m[0][2]) >> 12;
-    sumN.m[1][0] += (w * pN->m[1][0]) >> 12;
-    sumN.m[1][1] += (w * pN->m[1][1]) >> 12;
-    sumN.m[1][2] += (w * pN->m[1][2]) >> 12;
-    sumN.m[2][0] += (w * pN->m[2][0]) >> 12;
-    sumN.m[2][1] += (w * pN->m[2][1]) >> 12;
-    sumN.m[2][2] += (w * pN->m[2][2]) >> 12;
+    sum.N.m[0][0] += (w * pN->m[0][0]) >> 12;
+    sum.N.m[0][1] += (w * pN->m[0][1]) >> 12;
+    sum.N.m[0][2] += (w * pN->m[0][2]) >> 12;
+    sum.N.m[1][0] += (w * pN->m[1][0]) >> 12;
+    sum.N.m[1][1] += (w * pN->m[1][1]) >> 12;
+    sum.N.m[1][2] += (w * pN->m[1][2]) >> 12;
+    sum.N.m[2][0] += (w * pN->m[2][0]) >> 12;
+    sum.N.m[2][1] += (w * pN->m[2][1]) >> 12;
+    sum.N.m[2][2] += (w * pN->m[2][2]) >> 12;
 
-    G3_LoadMtx43(&sumN);
+    G3_LoadMtx43(&sum.N); /* loads 12 bytes past N as the translation; harmless: the position matrix is loaded next, normals use no translation */
     REG_MTX_MODE = 1;
-    G3_LoadMtx43(&sumM);
+    G3_LoadMtx43(&sum.M);
 
     REG_MTX_MODE = 0;
     REG_MTX_RESTORE = 1;
@@ -1278,7 +1280,7 @@ void NNSi_G3dFuncSbc_ENVMAP(NNSG3dRS *pRS, u32 opt)
                 u32 arg = 2;
                 NNS_G3dGeBufferOP_N(0x10, &arg, 1);
             }
-            NNS_G3dGeResetGX(0, &n);
+            NNS_G3dGetCurrentMtx(0, &n);
             {
                 u32 arg = 3;
                 NNS_G3dGeBufferOP_N(0x10, &arg, 1);
@@ -1325,7 +1327,7 @@ void NNSi_G3dFuncSbc_PRJMAP(NNSG3dRS *pRS, u32 opt)
         MtxFx44 clip;
         u32 timing;
 
-        NNS_G3dGeResetGX(&m, 0);
+        NNS_G3dGetCurrentMtx(&m, 0);
         {
             u32 arg = 30;
             NNS_G3dGeBufferOP_N(0x13, &arg, 1);

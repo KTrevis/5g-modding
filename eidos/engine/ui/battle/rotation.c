@@ -125,6 +125,15 @@ draw:
  * right's in front, 2 Rotate left's), until the turn makes it the battle's. */
 extern int bw_rotation_preview_shown(void) __attribute__((weak));
 
+/* The part of the Pokemon at view position vp in the order shown: 0 the front one, 1 the one Rotate right brings, 2
+ * Rotate left's. */
+int bt_rot_turn_of(int vp)
+{
+    const int shown = bw_rotation_preview_shown != NULL ? bw_rotation_preview_shown() : 0;
+
+    return (vp / 2 - 1 + (shown == 1 ? 2 : shown == 2 ? 1 : 0)) % 3;
+}
+
 /* bt_shell_layout's part: the plates' order and which are small (UI_ROT_ICONS:
  * the side Pokemon leave the stack), in the order the Pokemon stand in. */
 int bt_rot_order(const Bt *b, Shell *s, int n)
@@ -404,10 +413,11 @@ void bt_rot_draw(EidosUiCtx *c, const Bt *b, const UiBattleLayout *l)
                 bt_mon_view(bt_gauge_poke(b, g_rot_side_vp[k], poke), &m);
                 m.hp = gv.hp;
                 m.maxhp = gv.maxhp;
+                m.gender = gv.gender;       /* (the shown Pokemon's under Illusion) */
             }
             lift = rot_button_face(c, r, g_bt_rot_hot[k]);
             /* lit, its icon hops as the party list's chosen Pokemon's does */
-            im = ui_mon_icon((u16)m.species, (u8)m.form, g_bt_rot_hot[k] ? (int)((bw_input_frame_number() / 10u) & 1u) : 0);
+            im = ui_mon_icon((u16)m.species, (u8)m.form, m.gender, g_bt_rot_hot[k] ? (int)((bw_input_frame_number() / 10u) & 1u) : 0);
             if (im != NULL) {
                 ui_image(c, r->x + (r->w - im->w) / 2, r->y + r->h - im->h - 5 - lift, im, 1);
             }

@@ -94,6 +94,7 @@ static inline void debug_setup_mon(void *pp, u16 species, u16 level, u32 otId, i
 }
 
 #define DEBUG_PARAM_FORM 0x6Fu          /* the form                             */
+#define DEBUG_PARAM_OT_NAME 0x8Eu       /* the first trainer's name             */
 
 #define SAVE_NOTICE_FRAMES 480u
 
@@ -111,6 +112,7 @@ enum { TRY_XMENU, TRY_PARTY, TRY_BAG, TRY_BATTLE, TRY_SCREENS };
 
 /* frame.c */
 const char *ui_getenv(const char *name);
+void ui_getenv_forget(void);     /* a test script changed a switch */
 extern int g_ui_enabled;
 extern EidosUiCanvas g_ui_canvas;
 extern EidosUiCtx g_ui_ctx;
@@ -125,7 +127,8 @@ extern int g_ui_want_objs, g_ui_objs_wanted;
 extern int g_ui_want_3d, g_ui_3d_wanted;
 extern u32 g_ui_keys_prev, g_ui_keys_now, g_ui_keys_edge, g_ui_take;
 extern u32 g_ui_take_last;
-extern u32 g_ui_tap_keys;
+extern u32 g_ui_intent_left;
+extern u32 g_ui_tap_keys, g_ui_tapped_keys;
 extern int g_ui_k;
 
 /* input.c */
@@ -135,6 +138,7 @@ extern int g_ui_wx, g_ui_wy;
 extern int g_ui_touch;
 void ui_touch_scroll_update(void);
 void ui_screens_done(const EidosUiView *view);
+void ui_frame_none(void);        /* (frame.c) the last frame's input is gone: eidos_ui_frame_in gives NULL */
 
 /* motion.c */
 extern u8 *g_ui_prev;
@@ -145,6 +149,11 @@ extern int g_ui_before_w, g_ui_before_h;
 extern int g_ui_before_k;
 extern const void *g_ui_shown;
 extern int g_ui_fade_w, g_ui_fade_h, g_ui_fade_left;
+extern int g_ui_world_foot;       /* ui_page_world_foot: this frame's row, or -1 */
+/* The canvas columns the world goes left for that edge on a canvas of w x h dots, the player at (x, y) of the DS's screen
+ * (x from its middle), `dot` rows to a dot of the figure. */
+int ui_world_left(const int edge[4], int w, int h, float x, float y, float dot);
+extern int g_ui_world_right[4];   /* ui_page_world_right: this frame's edge, y0 x0 y1 x1; y1 < 0: none */
 extern u32 g_ui_scene_frames;
 u32 ui_game_darkness(void);
 extern int g_ui_leaving;
@@ -197,11 +206,17 @@ void ui_debug_spare(void);
 void ui_debug_held(void);
 void ui_debug_party(void);
 void ui_debug_warp(void);
+/* A script's `debug go`: counts up, and each switch that acts once acts again. */
+extern u32 g_ui_debug_round;
+void ui_debug_warp_to(u32 zone, int x, int height, int z);
+void ui_debug_event(int flag, u32 id, u32 value);
+void ui_debug_gimmick(u32 id, u32 word, u32 value);
 void ui_debug_beacons(void);
 void ui_debug_cutin(void);
 void ui_debug_where(void);
 void ui_event_log(void);
 void ui_debug_script(void);
+void ui_debug_shop(void);
 void ui_debug_open(void);
 void ui_debug_ltrade(void);
 void ui_live_objects_log(void);

@@ -162,8 +162,14 @@ PACK_HARNESS = r"""
 #include "ow_sprites.c"
 #include <assert.h>
 
+static int following;
+int bw_follow_on(void) { return following; }
 u32 bw_mod_count(void) { return 2; }
 const char *bw_mod_root_at(u32 id) { return id ? "second" : "first"; }
+int bw_mod_table_path(char *out, size_t size, const char *root, const char *name)
+{
+    return snprintf(out, size, "%s/eidos/tables/%s", root, name) >= (int)size ? -1 : 0;
+}
 int bw_data_path(char *out, size_t size, const char *path)
 {
     snprintf(out, size, "generated/%s", path);
@@ -172,6 +178,10 @@ int bw_data_path(char *out, size_t size, const char *path)
 
 int main(void)
 {
+    have_followers = 1;
+    assert(bw_ow_follower(0, 0));
+    following = 1;
+    assert(!bw_ow_follower(0, 0));
     read_lines();
     assert(g_nlines == 4);
     assert(!g_lines[1].hgss && g_lines[1].species == 494);

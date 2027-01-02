@@ -41,7 +41,7 @@
  *   APP_KEYCURSOR_CreateDefault  0x02028590  thumb
  *   PRINTSYS_QUE_Create  0x0201C440  thumb
  *   SAVE_CONTROL_WouldOverwriteSave  0x020071F0  thumb
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb
  *   RECORD_AddOne  0x02008DF0  thumb
  *   GFL_USE_GetMainTaskList  0x020056BC  thumb
  *   TIME_ICON_Create  0x0202EE30  thumb
@@ -322,7 +322,7 @@ int REPORT_EVENT_Main(ReportEventWork *w, u32 *state)
                 REPORT_EVENT_PrintMessage(w, REPORT_EVENT_MSG_OVERWRITE);
                 *state = REPORT_EVENT_STATE_WAIT_MESSAGE;
             } else {
-                BMP_MENUWORK_DrawWindowBorder(w->res->window.bmpWin, 1);
+                BMP_MENUWORK_ClearWindowBorder(w->res->window.bmpWin, 1);
                 *state = REPORT_EVENT_STATE_PRINT_SAVING;
             }
             break;
@@ -659,7 +659,8 @@ void REPORT_EVENT_EndAvatarAnim(ReportEventWork *w)
     }
 }
 
-/* Returns 1 once the avatar request has finished (or there is no avatar to wait for). */
+/* Returns 1 once the form change of the player has finished, or at once on or
+ * under water (FIELD_PLAYER_CheckNotWaterForm 0). */
 int REPORT_EVENT_IsAvatarRequestDone(ReportEventWork *w)
 {
     FieldAvatar *avatar;
@@ -673,8 +674,8 @@ int REPORT_EVENT_IsAvatarRequestDone(ReportEventWork *w)
 }
 
 /*
- * The overlay's own status call takes the arm9 handle; anything but one
- * reads as failure.
+ * Whether the animation of the player is paused (FIELD_PLAYER_CheckAnimePaused);
+ * 1 on or under water.
  */
 int REPORT_EVENT_IsAvatarReady(ReportEventWork *w)
 {

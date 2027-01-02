@@ -8,10 +8,18 @@
  * lang:     c99
  * isa:      arm
  * status:   EXACT
- * notes:    CARDi_cache_buf is a 512-byte static in card_rom.o .bss with sh_addralign 32;
- *            declaring that alignment keeps n as a real copy at the compare.
+ * notes:    reads one 512-byte ROM page per pass. A whole page that starts the
+ *            request, lands on a word-aligned buffer and fits the length goes
+ *            straight to the caller; anything else goes through CARDi_cache_buf,
+ *            whose page number lives in CARDiEnableCacheInvalidationDC so a
+ *            later call can reuse it. Each page is pulled word by word from
+ *            MCD1 while MCCNT1 stays busy, then the card ID is read for the
+ *            pulled-out check. Matched from the disassembly: the out pointer is
+ *            declared before the page number so the two land in r5 and r6.
+ *            CARDi_cache_buf is 32-byte aligned in the image; without that
+ *            attribute on its declaration the compare against it differs.
  *
- * sdk:      CARDi_ReadRomWithCPU (libcard.TWL.HYB.a card_rom.o)
+ * sdk:      CARDi_ReadRomWithCPU
  *
  * symbols:
  *   CARDi_StartRomPageTransfer  0x02076C88  arm
@@ -43,65 +51,66 @@ extern u32 CARDi_ReadRomIDCore(void);
 extern void CARDi_CheckPulledOutCore(u32 id);
 
 #define CARD_ROM_PAGE_SIZE 512
-#define MATH_ROUNDDOWN(x, align) ((x) & ~((align) - 1))
-#define MATH_MIN(a, b) (((a) <= (b)) ? (a) : (b))
-#define REG_MI_MCCNT1_RDY_MASK 0x00800000
-#define REG_MI_MCCNT1_START_MASK 0x80000000
+#define CARD_CTRL_WORD_READY 0x00800000
+#define CARD_CTRL_BUSY 0x80000000
 
-BOOL CARDi_ReadRomWithCPU(void *userdata, void *buffer, u32 offset, u32 length)
+int CARDi_ReadRomWithCPU(void *userdata, void *buffer, u32 offset, u32 length)
 {
-    BOOL retval = (BOOL)length;
+    u32 total = length;
     u32 cachedPage = CARDiEnableCacheInvalidationDC.cached_page;
-    u8 *const cacheBuffer = CARDi_cache_buf;
-    while (length > 0)
+
+    while (length != 0)
     {
-        u8 *ptr = (u8 *)buffer;
-        u32 n = CARD_ROM_PAGE_SIZE;
-        u32 pos = MATH_ROUNDDOWN(offset, CARD_ROM_PAGE_SIZE);
-        if (pos == cachedPage)
+        u32 *out = (u32 *)buffer;
+        u32 page = offset & ~(CARD_ROM_PAGE_SIZE - 1);
+        u32 step = CARD_ROM_PAGE_SIZE;
+
+        if (page == cachedPage)
         {
-            ptr = cacheBuffer;
+            out = (u32 *)CARDi_cache_buf;
         }
         else
         {
-            if ((pos != offset) || (((u32)buffer & 3) != 0) || (length < n))
+            u32 words;
+            u32 ctrl;
+
+            if (page != offset || ((u32)buffer & 3) != 0 || length < step)
             {
-                ptr = cacheBuffer;
-                cachedPage = pos;
+                out = (u32 *)CARDi_cache_buf;
+                cachedPage = page;
             }
-            CARDi_StartRomPageTransfer(pos);
+            CARDi_StartRomPageTransfer(page);
+            words = 0;
+            do
             {
-                u32 word = 0;
-                for (;;)
+                ctrl = reg_MI_MCCNT1;
+                if ((ctrl & CARD_CTRL_WORD_READY) != 0)
                 {
-                    u32 ctrl = reg_MI_MCCNT1;
-                    if ((ctrl & REG_MI_MCCNT1_RDY_MASK) != 0)
+                    u32 word = reg_MI_MCD1;
+                    if (words < 128)
                     {
-                        u32 data = reg_MI_MCD1;
-                        if (word < CARD_ROM_PAGE_SIZE / sizeof(u32))
-                        {
-                            ((u32 *)ptr)[word++] = data;
-                        }
-                    }
-                    if ((ctrl & REG_MI_MCCNT1_START_MASK) == 0)
-                    {
-                        break;
+                        out[words++] = word;
                     }
                 }
-            }
+            } while ((ctrl & CARD_CTRL_BUSY) != 0);
         }
-        if (ptr == cacheBuffer)
+
+        if (out == (u32 *)CARDi_cache_buf)
         {
-            u32 mod = offset - pos;
-            n = MATH_MIN(length, CARD_ROM_PAGE_SIZE - mod);
-            MI_CpuCopy8(cacheBuffer + mod, buffer, n);
+            u32 skip = offset - page;
+            step = CARD_ROM_PAGE_SIZE - skip;
+            if (length <= step)
+            {
+                step = length;
+            }
+            MI_CpuCopy8(CARDi_cache_buf + skip, buffer, step);
         }
-        buffer = (u8 *)buffer + n;
-        offset += n;
-        length -= n;
+        buffer = (u8 *)buffer + step;
+        offset += step;
+        length -= step;
     }
-    
+
     CARDi_CheckPulledOutCore(CARDi_ReadRomIDCore());
     CARDiEnableCacheInvalidationDC.cached_page = cachedPage;
-    return retval;
+    return total;
 }

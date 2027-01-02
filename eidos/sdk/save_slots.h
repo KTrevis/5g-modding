@@ -81,9 +81,12 @@ void bw_slots_dropped(void);
 /*
  * Another save file for the running game, without a restart: the chip
  * reads it at once and the game's save control loads it (or starts empty
- * when the file has no save).  1 when the file holds a save.
+ * when the file has no save). 1 when the file holds a save, 0 when
+ * empty, -1 if the mod files could not be prepared.
  */
 int  bw_slots_load_file(const char *path);
+/* A guest reuses session.sav, but its mods belong to this host's game. */
+int  bw_slots_load_guest_file(const char *path, const char *host_id);
 /* 1 while the chip is on such a file (a multiplayer game's) instead of the slot in force. */
 int  bw_slots_outside(void);
 /* The chip is the slot in force again, and the game reads its save from it.  Only where no game runs on the

@@ -9,9 +9,9 @@
 
 void NNS_G2dResetCellAnimation(AnimCtrl *pAnimCtrl);
 void NNS_G2dSetCellAnimationBank(CellAnim *anim, void *bank);
-void NNS_G2dSetCellAnimationParam(CellAnim *anim, int type, void *param, AnimCallBackFunc func);
-void NNS_G2dSetCellAnimationParamTagged(CellAnim *anim, void *param, AnimCallBackFunc func, u16 frameIdx);
-s32 NNS_G2dIsCellAnimationBoundingBox(CellAnim *anim);
+void NNS_G2dSetAnimCtrlCallBackFunctor(AnimCtrl *ctrl, int type, void *param, AnimCallBackFunc func);
+void NNS_G2dSetAnimCtrlCallBackFunctorAtAnimFrame(AnimCtrl *ctrl, void *param, AnimCallBackFunc func, u16 frameIdx);
+s32 NNSi_G2dIsCellAnimationLoop(CellAnim *anim);
 /* END mkheaders: generated region */
 
 #endif

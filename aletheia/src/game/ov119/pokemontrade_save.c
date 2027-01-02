@@ -131,7 +131,7 @@
  *   POKETRADE_PROC_GetSideMon 0x021D8FA4 thumb ov119
  *   BMP_MENUWORK_LoadFrameGfx 0x0201F5DC thumb
  *   WIFI_HISTORY_GetRatingLevel 0x0200960C thumb
- *   GAME_SYNC_GetBlockSize  0x02009454  thumb
+ *   WIFI_HISTORY_GetBlockSize  0x02009454  thumb
  *   gSaveControlAllocTag     0x021E8130  data  ov119
  *   ZUKAN_SAVE_GetSize  0x0200C9EC  thumb
  *   TRADE_HISTORY_GetSize  0x02009D9C  thumb
@@ -205,7 +205,7 @@
  *   BMP_MENUWORK_DrawWindow 0x0201F73C thumb
  *   TIME_ICON_Delete 0x0202F038 thumb
  *   TIME_ICON_CreateNode 0x0202EE8C thumb
- *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_MENUWORK_ClearWindowBorder 0x0201F7A8 thumb
  *   WORDSET_CreateDefault 0x0201EC64 thumb
  *   GF_FONT_Create 0x0201D7EC thumb
  *   STRBUF_Create 0x020457B0 arm
@@ -1025,16 +1025,16 @@ static inline void GFL_STD_MemCopy(const void *src, void *dst, u32 size)
 void *POKETRADE_SAVE_BackupSaveControl(void *sys, u16 heapId)
 {
     void *h = GAME_DATA_GetSaveControl(sys);
-    void *buf = GFL_HEAP_Alloc(heapId, GAME_SYNC_GetBlockSize(), 0, gSaveControlAllocTag, 0x1A0);
+    void *buf = GFL_HEAP_Alloc(heapId, WIFI_HISTORY_GetBlockSize(), 0, gSaveControlAllocTag, 0x1A0);
 
-    GFL_STD_MemCopy(WIFI_HISTORY_GetBlock(h), buf, GAME_SYNC_GetBlockSize());
+    GFL_STD_MemCopy(WIFI_HISTORY_GetBlock(h), buf, WIFI_HISTORY_GetBlockSize());
     return buf;
 }
 
 void POKETRADE_SAVE_RestoreSaveControl(void *sys, void *buf)
 {
     void *src = WIFI_HISTORY_GetBlock(GAME_DATA_GetSaveControl(sys));
-    MI_CpuCopy8(buf, src, GAME_SYNC_GetBlockSize());
+    MI_CpuCopy8(buf, src, WIFI_HISTORY_GetBlockSize());
     GFL_HEAP_Free(buf);
 }
 
@@ -1541,7 +1541,7 @@ void POKETRADE_SAVE_CloseMessageWindow(TradeWork *p)
     }
 }
 
-void POKETRADE_SAVE_CloseMessageWindowClear(TradeWork *p) { if(p->timeIcon) {TIME_ICON_Delete((struct TimeIcon *)(p->timeIcon));p->timeIcon=0;} if(p->messageWin) {BMP_WIN_ClearScreen((struct BmpWin *)(p->messageWin));BG_SYS_MarkTileDirty(6);BMP_MENUWORK_DrawWindowBorder((void *)(p->messageWin),2);BMP_WIN_Delete((struct BmpWin *)(p->messageWin));p->messageWin=0;} }
+void POKETRADE_SAVE_CloseMessageWindowClear(TradeWork *p) { if(p->timeIcon) {TIME_ICON_Delete((struct TimeIcon *)(p->timeIcon));p->timeIcon=0;} if(p->messageWin) {BMP_WIN_ClearScreen((struct BmpWin *)(p->messageWin));BG_SYS_MarkTileDirty(6);BMP_MENUWORK_ClearWindowBorder((void *)(p->messageWin),2);BMP_WIN_Delete((struct BmpWin *)(p->messageWin));p->messageWin=0;} }
 
 void POKETRADE_SAVE_CreateMessageResources(TradeWork *p)
 {

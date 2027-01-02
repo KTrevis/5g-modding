@@ -49,6 +49,7 @@
 #ifndef EIDOS_UI_H
 #define EIDOS_UI_H
 
+#include <string.h>
 #include "types.h"
 
 #ifdef __cplusplus
@@ -64,9 +65,49 @@ typedef struct EidosUiCanvas {
     int k;                  /* window pixels per canvas pixel              */
     u8 *rgba;               /* w * h * 4, R G B A, premultiplied: no       */
     u32 generation;         /* bumped when the picture changed             */
+    int sub;                /* the buffer's pixels a canvas pixel, each way:
+                               1 (or 0), or more with a theme that draws
+                               finer (engine/ui/fine.h); rgba then has
+                               w * sub x h * sub pixels                     */
 } EidosUiCanvas;
 
-/* The interface scale for a window: max(1, min(floor(h / 270), floor(w / 360))). */
+static inline int ui_canvas_sub(const EidosUiCanvas *cv) { return cv->sub > 1 ? cv->sub : 1; }
+/* The buffer's size in pixels. */
+static inline int ui_canvas_pw(const EidosUiCanvas *cv) { return cv->w * ui_canvas_sub(cv); }
+static inline int ui_canvas_ph(const EidosUiCanvas *cv) { return cv->h * ui_canvas_sub(cv); }
+/* Whether the n pixels at p are all opaque, sixteen at a time: a whole window is asked every frame. */
+static inline int ui_all_opaque(const u8 *p, size_t n)
+{
+    unsigned long long v[8], all;
+    int i;
+
+    for (; n >= 16u; n -= 16u, p += 64) {
+        memcpy(v, p, sizeof v);
+        all = v[0];
+        for (i = 1; i < 8; i++) {
+            all &= v[i];
+        }
+        if ((all & 0xFF000000FF000000ull) != 0xFF000000FF000000ull) {
+            return 0;
+        }
+    }
+    for (; n > 0u; n--, p += 4) {
+        if (p[3] != 255u) {
+            return 0;
+        }
+    }
+    return 1;
+}
+/* The first pixel of canvas pixel (x, y). */
+static inline u8 *ui_canvas_at(const EidosUiCanvas *cv, int x, int y)
+{
+    const size_t s = (size_t)ui_canvas_sub(cv);
+
+    return cv->rgba + ((size_t)y * s * ((size_t)cv->w * s) + (size_t)x * s) * 4u;
+}
+
+/* The interface scale for a window: max(1, min(floor(h / 270), floor(w / 360))).
+ * With a theme that draws finer it is the largest that leaves 640 x 360. */
 int eidos_ui_scale(int win_w, int win_h);
 
 /* ------------------------------------------------------------------ */
@@ -76,6 +117,7 @@ int eidos_ui_scale(int win_w, int win_h);
 #define EIDOS_VIEW_FALLBACK  0  /* the two DS screens side by side        */
 #define EIDOS_VIEW_WORLD     1  /* one DS screen fills the window          */
 
+#define EIDOS_VIEW_INSETS 3
 typedef struct EidosUiView {
     int mode;               /* EIDOS_VIEW_*                                */
     int world_screen;       /* WORLD: 0 top, 1 bottom: the screen shown    */
@@ -93,11 +135,17 @@ typedef struct EidosUiView {
     float zoom;             /* 1.0: the DS's own vertical view             */
     int ds_only;            /* non-zero: nothing of the 3D shows outside the
                                DS screen's rectangle (the sides stay black),
-                               for scenes drawn for the DS's own frame      */
+                               for scenes drawn for the DS's own frame;
+                               2: the 3D is widened, and the screen's 2D
+                               ground goes on under it to the window's
+                               sides, row by row                            */
     int blur;               /* non-zero: the world is blurred and dimmed;
                                after eidos_ui_frame, how much: 1..16 as it
                                eases in and out
                                (behind a modal)                            */
+    int sharp;              /* with blur: a page of the theme's stands over
+                               the world as a modal does (the game's fades,
+                               the way back), the world is shown as it is   */
     int lower_only;         /* non-zero: an app that shows the lower screen
                                alone (the upper one is off on purpose): its
                                fades are read from the lower screen       */
@@ -159,6 +207,20 @@ typedef struct EidosUiView {
                                what is round it.  box_w 0: no box.  For a
                                scene whose picture is one part of a screen
                                the interface lays out (the Musical's stage) */
+    int side;               /* WORLD without a box: canvas dots the world
+                               stands right of the window's middle (a panel
+                               covers one side); eases, and back when no
+                               recipe asks for it.  eidos_ui_frame makes a
+                               box of it that goes on past the window      */
+    int down;               /* the same, dots it stands lower: the strip
+                               over it is black, for a page's top bar to
+                               cover                                       */
+    int n_inset;            /* WORLD: small copies of the world's picture,
+                               over it and under the interface (the title's
+                               scene behind the style chooser's pages): the
+                               part src_* of the window (window pixels, wholly
+                               inside it) in the rectangle x, y, w, h        */
+    struct { int x, y, w, h, src_x, src_y, src_w, src_h; } inset[EIDOS_VIEW_INSETS];
     int cap_mix;            /* 0..16: how much of the game's screen capture
                                (the old picture a door blends out over the
                                new world) covers the world; the kept wide
@@ -256,6 +318,13 @@ void eidos_ui_dowsing_card_draw(struct EidosUiCtx *c, const u8 *pic);
  * scale (the window's height over 192), so text the recipe shows in the
  * game's letters is as big as the game shows it (engine/ui/textbox.c). */
 void eidos_ui_want_ds_scale(void);
+/* From a match: this frame's canvas keeps the interface's usual scale, the
+ * recipe's round_scale left out (a theme's page of 640 x 360).  Only from a
+ * recipe's match, each frame, while the theme draws its page. */
+void eidos_ui_want_own_scale(void);
+/* From a match, each frame: a page that draws at the window's own pixels
+ * (fine.h), for a theme that is not drawn so as a whole. */
+void eidos_ui_want_fine(void);
 /* The same, but the canvas keeps at least `rows` rows (a scene that shows
  * the game's lower screen as a sheet beside its text needs 216): the
  * largest whole scale that leaves them. */
@@ -263,6 +332,11 @@ void eidos_ui_want_ds_scale_rows(int rows);
 /* The same with the columns the layout needs beside the screen: the scale
  * is the largest whole one whose canvas is `rows` high and `cols` wide. */
 void eidos_ui_want_ds_scale_size(int rows, int cols);
+/* From a recipe's match: `fits` says whether the page has the room it needs
+ * on a canvas (its size and what the system covers; nothing is drawn).
+ * While it says 0 the canvas takes the next smaller scale, so nothing of
+ * the page is cut off.  A page that fits keeps its scale. */
+void eidos_ui_want_fit(int (*fits)(struct EidosUiCtx *c));
 
 /* The style chooser's preview: the real game on a save kept in memory
  * (sdk/save_slots.h, bw_slots_try_begin).  State: 0 none, 1 going in, 2 in
@@ -290,6 +364,7 @@ void eidos_ui_set_speed(int speed);
  * (engine/ui/title/). */
 int  eidos_ui_card_shot(char *path, int cap);
 int  eidos_ui_style_card_tmp(char *out, int cap);
+int  eidos_ui_style_card_there(int style);      /* that style has a picture already */
 void eidos_ui_style_card_from(const char *bmp, int style);
 
 /* The frame being drawn, for a recipe's match (NULL outside
@@ -408,11 +483,27 @@ u32  eidos_ui_scene_age(void);
  * Keys a recipe means differently from the game (up and down along a
  * column the game lays out as a square): take_keys hides them from the
  * game for as long as the recipe asks, every frame; keys_pressed gives the
- * player's presses this frame (taken or not), so the recipe presses what it
- * means with eidos_ui_press or moves the game's own cursor.
+ * player's presses this frame of the keys that were taken when they were
+ * pressed, so the recipe presses what it means with eidos_ui_press or moves
+ * the game's own cursor.  A press of any other key went to the game, which
+ * has acted on it already: the press that opened a menu is not one in it.
  */
 void eidos_ui_take_keys(u32 mask);
 u32  eidos_ui_keys_pressed(void);
+
+/* For a screen that only watches the game's keys: every press this frame,
+ * none on the first frame of the screen (`last`: its own, 0 at first). */
+u32  eidos_ui_keys_seen(u32 *last);
+
+/*
+ * Intents: one recipe asks the next scene to go on with a step (the start
+ * menu's party row: open the party list, then pick that Pokemon).  An
+ * intent lasts `frames` frames; take_intent returns non-zero once and
+ * clears it.
+ */
+#define EIDOS_UI_INTENT_PARTY_PICK 1   /* arg: the party slot */
+void eidos_ui_set_intent(int kind, int arg, u32 frames);
+int  eidos_ui_take_intent(int kind, int *arg);
 
 /* The mouse in canvas pixels relative to the drawing origin; 0 (and -1s)
  * when the mouse is outside the window. */
@@ -474,6 +565,8 @@ void eidos_ui_sound(u32 seq);
 /* Crossfade from the last frame's picture to this one's (a recipe whose
  * picture changes at once within its scene: a menu that closes). */
 void eidos_ui_crossfade(void);
+/* The game's fades show on the world again at once: after a view with no_fade they are left out for a while more. */
+void eidos_ui_fades_shown(void);
 /* Show the last frame's picture again (a recipe that cannot read the game
  * for a frame keeps what was on screen instead of showing nothing). */
 void eidos_ui_hold_canvas(void);

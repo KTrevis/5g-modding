@@ -89,7 +89,7 @@
  *   TALKMSGWIN_DeleteFrameWindow  0x02194A48  thumb  ov021
  *   TALKMSGWIN_ClearWindowFrame  0x02194A34  thumb  ov021
  *   TALKMSGWIN_SetupPlainWindow  0x021947E8  thumb  ov021
- *   PRINTSYS_CountLines  0x0201D42C  thumb  arm9
+ *   PRINTSYS_MeasureTextHeight  0x0201D42C  thumb  arm9
  *   STRBUF_GetLength  0x020458F8  arm
  *   STRBUF_Copy  0x02045838  arm
  *   BMP_WIN_Create  0x020450F0  arm
@@ -122,7 +122,7 @@
  *   d_021D3E60     0x021D3E60  data  a2
  *   d_021D3E58     0x021D3E58  data  a2
  *   BG_SYS_InitBgLayer  0x0203FCA0  arm
- *   BG_SYS_Init  0x02040C14  arm
+ *   BG_SYS_FillTiles  0x02040C14  arm
  *   TALKMSGWIN_Create  0x02194670  thumb  ov021
  *   TALKMSGWIN_LoadTexture  0x02194704  thumb  ov021
  *   G2x_SetBlendAlpha_  0x0207D63C  arm
@@ -139,7 +139,7 @@
  *   ARC_UTIL_UploadPaletteFromArchiveWhole  0x02049B40  arm
  *   BMP_MENUWORK_LoadCharAndPltt  0x0201F5BC  thumb
  *   TALKMSGWIN_ReloadFrameGraphics  0x02195588  thumb  ov021
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb
  *   BMP_MENUWORK_GetPlttFileId  0x0201F548  thumb  arm9
  *   MSG_SPEED_GetWait  0x02012FFC  thumb  arm9
  *   MSG_SPEED_GetWaitForSpeed  0x02013080  thumb  arm9
@@ -1634,7 +1634,7 @@ void FIELD_MSGBG_GetStrSizeChars(FieldMsgBg *msgBg, struct Strbuf *str, u8 *widt
 {
     u32 marginX = 2, marginY = 0;
     u32 widthChars = PRINTSYS_MeasureWidestLine(str, msgBg->font, 0) + marginX;
-    u32 heightChars = PRINTSYS_CountLines(str, msgBg->font) + marginY;
+    u32 heightChars = PRINTSYS_MeasureTextHeight(str, msgBg->font) + marginY;
     u32 pixels = widthChars;
     widthChars >>= 3;
     if (pixels & 7) widthChars++;
@@ -1931,7 +1931,7 @@ int FIELD_MSGBG_PrintTwoLines(struct Bmp *bmp, struct GfFont *font, struct Strbu
         return 1;
     PRINTSYS_Print(bmp, 1, 1, lineStr, font);
     y = 1;
-    y += PRINTSYS_CountLines(lineStr, font) + 1;
+    y += PRINTSYS_MeasureTextHeight(lineStr, font) + 1;
     if (PRINTSYS_CopyLine(str, lineStr, ++*line) == 0)
         return 1;
     PRINTSYS_Print(bmp, 1, y, lineStr, font);
@@ -2128,7 +2128,7 @@ u32 FIELD_MSGBG_GetStrHeightChars(FieldMsgBg *msgBg, struct Strbuf *str, u32 mar
     struct Strbuf *lineStr;
     u32 lines;
 
-    height = margin * 2 + PRINTSYS_CountLines(str, msgBg->font);
+    height = margin * 2 + PRINTSYS_MeasureTextHeight(str, msgBg->font);
     lineStr = STRBUF_Clone(str, msgBg->heapId);
     lines = 0;
     if (PRINTSYS_CopyLine(str, lineStr, 0) == 1) {
@@ -2311,7 +2311,7 @@ void FIELD_MSGBG_InitBgTwoLayerTalk(FieldMsgBg *msgBg, int loadTalkSys)
     msgBg->bgFrameSys = 2;
     sysTemplate = d_021D3E78;
     BG_SYS_InitBgLayer((u8)msgBg->bgFrameSys, (const struct BgTemplate *)&sysTemplate, 0);
-    BG_SYS_Init(msgBg->bgFrame, 0, 1, 0);
+    BG_SYS_FillTiles(msgBg->bgFrame, 0, 1, 0);
     BG_SYS_SetTileEntry((u8)msgBg->bgFrame, 0, 0, 0, 0x20, 0x20, 0x11);
     BG_SYS_SetTileEntry((u8)msgBg->bgFrameSys, 0, 0, 0, 0x20, 0x20, 0x11);
     BG_SYS_PushTile((u8)msgBg->bgFrame);
@@ -2348,7 +2348,7 @@ void FIELD_MSGBG_InitBgTwoLayer(FieldMsgBg *msgBg, int loadTalkSys)
     msgBg->bgFrameSys = 2;
     sysTemplate = d_021D3EF8;
     BG_SYS_InitBgLayer((u8)msgBg->bgFrameSys, (const struct BgTemplate *)&sysTemplate, 0);
-    BG_SYS_Init(msgBg->bgFrame, 0, 1, 0);
+    BG_SYS_FillTiles(msgBg->bgFrame, 0, 1, 0);
     BG_SYS_SetTileEntry((u8)msgBg->bgFrame, 0, 0, 0, 0x20, 0x20, 0x11);
     BG_SYS_SetTileEntry((u8)msgBg->bgFrameSys, 0, 0, 0, 0x20, 0x20, 0x11);
     BG_SYS_PushTile((u8)msgBg->bgFrame);
@@ -2380,7 +2380,7 @@ void FIELD_MSGBG_InitBgOneLayer(FieldMsgBg *msgBg)
     msgBg->bgFrame = 1;
     msgTemplate = d_021D3EB8;
     BG_SYS_InitBgLayer((u8)msgBg->bgFrame, (const struct BgTemplate *)&msgTemplate, 0);
-    BG_SYS_Init(msgBg->bgFrame, 0, 1, 0);
+    BG_SYS_FillTiles(msgBg->bgFrame, 0, 1, 0);
     BG_SYS_SetTileEntry((u8)msgBg->bgFrame, 0, 0, 0, 0x20, 0x20, 0x11);
     BG_SYS_PushTile((u8)msgBg->bgFrame);
     FIELD_MSGBG_LoadWindowGraphicsAll(msgBg->bgFrame, msgBg->heapId);
@@ -2398,7 +2398,8 @@ void FIELD_MSGBG_InitBgOneLayer(FieldMsgBg *msgBg)
     msgBg->windowKind = FIELD_MSGBG_PALETTE_SYSTEM;
 }
 
-/* Task callback: once the transition is over, uploads the balloon graphics and ends itself. */
+/* Task callback: once the card interrupt is off (GFL_USE_IsCardIrqEnabled 0), uploads the
+ * balloon graphics and ends itself. */
 void FIELD_MSGBG_VblankTalkSysTask(struct TcbTask *task, void *arg)
 {
     FieldMsgBg *msgBg = arg;
@@ -2480,7 +2481,7 @@ void FIELD_MSGBG_SetBlendThunk(u32 enable)
 void FIELD_MSGBG_ReloadBg(FieldMsgBg *msgBg)
 {
     BG_SYS_FreeTiles(msgBg->bgFrame, 1, 0);
-    BG_SYS_Init(msgBg->bgFrame, 0, 1, 0);
+    BG_SYS_FillTiles(msgBg->bgFrame, 0, 1, 0);
     BG_SYS_SetTileEntry((u8)msgBg->bgFrame, 0, 0, 0, 0x20, 0x20, 0x11);
     BG_SYS_PushTile((u8)msgBg->bgFrame);
     FIELD_MSGBG_LoadWindowGraphicsAll(msgBg->bgFrame, msgBg->heapId);
@@ -2507,7 +2508,7 @@ struct BmpWin *FIELD_MSGBG_CreateWindow(int frame, int unusedHeapId, int x, int 
 
 int FIELD_MSGBG_DeleteWindow(struct BmpWin *bmpWin)
 {
-    BMP_MENUWORK_DrawWindowBorder(bmpWin, 0);
+    BMP_MENUWORK_ClearWindowBorder(bmpWin, 0);
     return BMP_WIN_Delete(bmpWin);
 }
 
@@ -2580,7 +2581,8 @@ u32 FIELD_MSGBG_KeyWaitGetCharWait(FieldMsgKeyWait *keyWait)
     return MSG_SPEED_GetWait();
 }
 
-/* Returns 1 when A or B is pressed after one of them was held since the stream started. */
+/* Returns 1 while A or B is held, once one of them has been pressed since the stream
+ * started.  Never in auto mode. */
 int FIELD_MSGBG_KeyWaitCheckSkip(FieldMsgKeyWait *keyWait)
 {
     u32 held = KEY_GetTrg();
@@ -2595,7 +2597,7 @@ int FIELD_MSGBG_KeyWaitCheckSkip(FieldMsgKeyWait *keyWait)
     return 0;
 }
 
-/* Returns 1 when the message may advance: after a delay in auto mode, on A or B held otherwise. */
+/* Returns 1 when the message may advance: after a delay in auto mode, else when A or B is pressed. */
 int FIELD_MSGBG_KeyWaitCheckAdvance(FieldMsgKeyWait *keyWait, u32 streamState)
 {
     int held = KEY_GetTrg();

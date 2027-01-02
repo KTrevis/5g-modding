@@ -68,6 +68,10 @@ extern "C" {
 /* Not a DS button: the port's fast forward, bound like one (a key, a pad's control).  The game never sees it:
  * eidos_platform_pump takes it out of the button word (eidos_platform_fast_forward). */
 #define EIDOS_PAD_FAST   0x4000u
+/* Nor this one: held with another button it gives a speech command (engine/access/pad.c).  Bound to nothing as
+ * shipped: L does it then. */
+#define EIDOS_PAD_SPEECH 0x8000u
+#define EIDOS_PAD_OWN    (EIDOS_PAD_FAST | EIDOS_PAD_SPEECH)
 
 /*
  * One keyboard binding.  `scancode` is an SDL_Scancode value, a physical key
@@ -144,9 +148,11 @@ const EidosPadBinding *eidos_default_padmap(u32 *count);
 #define EIDOS_LAYOUT_HORIZONTAL    EIDOS_LAYOUT_SIDE_BY_SIDE
 
 #define EIDOS_DISPLAY_WINDOWED     0
-/* Neither fullscreen mode ever changes the OS video mode: both are
- * SDL3's desktop fullscreen (desktop-sized, picture scaled by the
- * presenter).  They are kept as two values for the settings file only. */
+/* FULLSCREEN takes the display for itself (SDL3's exclusive fullscreen, at
+ * the desktop's own size and rate, so the video mode does not change) and
+ * minimizes when another window gets the focus.  BORDERLESS is a window
+ * without a frame that covers the desktop and stays there behind others.
+ * The presenter scales the picture in both. */
 #define EIDOS_DISPLAY_FULLSCREEN   1
 #define EIDOS_DISPLAY_BORDERLESS   2
 
@@ -301,6 +307,7 @@ typedef struct EidosPlatform EidosPlatform;
  */
 int  eidos_platform_init(EidosPlatform **out, const EidosPlatformConfig *cfg);
 void eidos_platform_quit(EidosPlatform *p);
+void eidos_platform_ask_quit(void);         /* as the window's close button */
 
 /*
  * Drain the event queue, update the button word and the stylus, and hand
@@ -309,6 +316,10 @@ void eidos_platform_quit(EidosPlatform *p);
  * Escape was pressed), non-zero to keep running.
  */
 int  eidos_platform_pump(EidosPlatform *p);
+
+/* The same between two ticks of the game (engine/boot/refresh.c): a button
+ * pressed and let go stays held up to the tick's own pump. */
+int  eidos_platform_pump_between(EidosPlatform *p);
 /* The buttons currently held, as EIDOS_PAD_* bits. */
 u32  eidos_platform_buttons(const EidosPlatform *p);
 /* One device at a time (docs/input.md): the DS buttons of a pump from the
@@ -400,6 +411,10 @@ int  eidos_platform_capture_poll(EidosPlatform *p, EidosCaptured *out);
 int  eidos_platform_test_key(EidosPlatform *p, const char *name);
 
 /* Gamepads currently open.                                                */
+/* 1: with speech on, the left trigger holds the speech's commands: "Speech commands" is on
+ * nothing, the trigger is on no button but the game's L, and a pad that has one is plugged in
+ * (or none is).  It is not L then; the shoulder button is. */
+int eidos_platform_speech_trigger(const EidosPlatform *p);
 int  eidos_platform_pads(const EidosPlatform *p);
 
 /* Non-zero once F12 has been pressed since the last call; clears the flag. */
@@ -572,6 +587,8 @@ void eidos_platform_show_capture(EidosPlatform *p, int screen, int bmode,
  * -1 failure. */
 int  eidos_platform_read3d_1x(EidosPlatform *p, const struct G3dSnapshot *snap,
                               u8 *out, int async);
+/* Once a frame: the pictures a thread beside the game asks for (engine/g3d/picture.h). */
+void eidos_platform_pictures(EidosPlatform *p);
 /* The 3D screen composed with an opaque black 3D layer (256x192 RGBA), for
  * the 2D layers the game blends over the 3D (plat_gl.c); NULL for none.
  * Call before eidos_platform_set_3d. */
@@ -647,6 +664,17 @@ u64 eidos_frame_period_ns(void);
  */
 void eidos_platform_wait_frame(EidosPlatform *p);
 
+/* The same in two steps, for a frame that shows several pictures: when the
+ * next frame is due (nanoseconds of eidos_platform_now_ns), and a wait until
+ * a time.  With EIDOS_NOWAIT the times are those of frame `frame` at the DS's
+ * rate, and nothing waits. */
+u64  eidos_platform_plan_frame(EidosPlatform *p, u64 frame);
+void eidos_platform_wait_until(EidosPlatform *p, u64 until);
+double eidos_platform_refresh_hz(EidosPlatform *p);             /* the display's rate; 0: not known */
+int  eidos_platform_follow_refresh(EidosPlatform *p, int on);   /* a picture for each refresh; true: the present waits for it */
+int  eidos_platform_paced(EidosPlatform *p);                    /* false: EIDOS_NOWAIT */
+int  eidos_platform_clicked(const EidosPlatform *p);            /* a mouse button or a finger went down, and the interface has not seen it yet */
+
 /* Fast forward: while its control is held (EIDOS_PAD_FAST: Tab and a pad's right stick click by default, bound
  * in Settings > Controls), or from one press of it to the next (the setting Controls > Fast-forward mode:
  * toggle), the game runs faster.  How much is the setting Controls > Fast-forward speed: EIDOS_FAST_FORWARD
@@ -699,6 +727,9 @@ void eidos_platform_fast_hidden(int hidden);
  * player's fast forward: its sound always plays at the jump's speed, since
  * Controls > Fast-forward sound is the player's choice for their own. */
 int  eidos_platform_fast_forced(void);
+
+/* A 1x hold for moments whose sound must fit the picture (engine/boot/audio.c); a toggled fast forward stays on. */
+void eidos_platform_fast_sync(int hold);
 
 /* Monotonic nanoseconds since the platform was created. */
 u64  eidos_platform_now_ns(const EidosPlatform *p);

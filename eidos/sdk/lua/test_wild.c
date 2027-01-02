@@ -189,6 +189,8 @@ int BOX_SAVEDATA_AddPokemon(struct GameData *data, const struct BoxPokemon *p)
     return 1;
 }
 struct ZukanSave *ZUKAN_SAVE_GetFromGameData(void *data) { return data; }
+/* Keep mon_form on the fixture's dex instead of linking the real save block. */
+void bw_dex_ext_read_all(void) {}
 void ZUKAN_SAVE_RegisterCaught(struct ZukanSave *dex, void *p)
 {
     CHECK(dex && p == &mon);

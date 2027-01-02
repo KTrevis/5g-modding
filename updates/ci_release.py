@@ -272,6 +272,8 @@ def package(platform, config):
             app = Path(tmp) / "Payload/eidos.app"
             app.parent.mkdir()
             shutil.copytree(OUT / "ios/eidos.app", app)
+            for notice in ("LICENSE", "LICENSE-MIT", "LEGAL.md", "GAMESPY-LICENSE.txt"):
+                shutil.copy2(native.EIDOS / notice, app / notice)
             subprocess.run(["zip", "-qry", FILES / "ios.ipa", "Payload"], cwd=tmp, check=True)
         return
     if platform == "windows":

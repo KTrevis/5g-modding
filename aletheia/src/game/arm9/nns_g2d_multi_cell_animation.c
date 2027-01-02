@@ -50,7 +50,7 @@
  *   NNS_G2dResetCellAnimation  0x02062F90  arm
  *   _u32_div_f          0x0209C2B0  arm
  *   NNS_G2dGetAnimSequenceByIdx       0x020627D8  arm
- *   NNS_G2dIsCellAnimationBoundingBox       0x02063030  arm
+ *   NNSi_G2dIsCellAnimationLoop       0x02063030  arm
  *   NNS_G2dSetSRTTranslate       0x020640DC  arm
  *   NNS_G2dGetMultiCellDataByIdx  0x020629E8  arm
  *   NNSi_G2dGetCellAnimationCurrentSequence   0x02062D40  arm
@@ -330,7 +330,7 @@ static inline void SetNodeDataToCellAnim_(CellAnim *pCellAnim, const HierData *p
     if (GetPlayMode(pNodeData) == 1) {
         const u32 animSeqLength = CalcTotal(pAnimSeq);
 
-        if (NNS_G2dIsCellAnimationBoundingBox((CellAnim *)(&pCellAnim->animCtrl))) {
+        if (NNSi_G2dIsCellAnimationLoop((CellAnim *)(&pCellAnim->animCtrl))) {
             const u32 frameToMove = (mcTotalFrame % animSeqLength);
             NNS_G2dTickCellAnimation(pCellAnim, (fx32)(frameToMove << 12));
         } else {
@@ -349,7 +349,7 @@ static inline void SetNodeDataToCellAnim_(CellAnim *pCellAnim, const HierData *p
  * { NNSG2dCellAnimation, bInited } array; otherwise a 0x28-byte node array
  * whose pContent is the cell animation.  Callees: NNS_G2dGetAnimSequenceByIdx
  * GetAnimSequenceByIdx, NNS_G2dSetCellAnimationSequence SetCellAnimationSequence,
- * NNS_G2dIsCellAnimationBoundingBox IsAnimCtrlLoopAnim, NNS_G2dTickCellAnimation TickCellAnimation,
+ * NNSi_G2dIsCellAnimationLoop IsAnimCtrlLoopAnim, NNS_G2dTickCellAnimation TickCellAnimation,
  * NNS_G2dSetSRTTranslate SrtcSetTrans.
  *
  * Closed in wave 12 by writing the library's own shape: ONE u16 counter at
@@ -592,10 +592,10 @@ u16 NNS_G2dGetMCBankNumNodesRequired(MultiCellBank *pBank)
 }
 
 /*
- * Step every node of the multi-cell walk block (struct Root of
- * docs/families/cluster_020640DC.h) by `arg` ticks: kind == 1 walks the
- * flat 0x5c-stride array for data->numCellAnims, anything else the
- * 0x28-stride group headers' first word for data->numNodes.
+ * Step every cell animation of a multi-cell instance by `frames`: mcType == 1
+ * walks the flat 0x5c-stride MCCellAnimation array for
+ * pCurrentMultiCell->numCellAnim, anything else the 0x28-stride nodes'
+ * pContent for pCurrentMultiCell->numNodes.
  *
  * The lever that closed the note's last 4 bytes (two head loads swapped,
  * docs/notes/NNSi_G2dTickMCInstance.c.txt): declare the index and the array base
@@ -735,11 +735,11 @@ void NNS_G2dSetMCAnimationCurrentFrame(MultiCellAnim *pMCAnim, u32 frameIdx)
 }
 
 /*
- * PART 1 bank walker of docs/families/cluster_02064B68.h: publish `arg` at
- * +0x14, then step every record of the walk block at +0x34 (the same
- * struct Root NNSi_G2dTickMCInstance takes) through NNS_G2dSetCellAnimationSpeed -- kind 1 the flat
- * 0x5c-stride array for numCellAnims, else the 0x28-stride headers' first
- * word for numNodes.
+ * PART 1 bank walker of docs/families/cluster_02064B68.h: store `speed` at
+ * +0x14 (animCtrl.speed), then set it on every cell animation of the
+ * multi-cell instance at +0x34 through NNS_G2dSetCellAnimationSpeed -- mcType 1
+ * the flat 0x5c-stride array for numCellAnim, else the 0x28-stride nodes'
+ * pContent for numNodes.
  *
  * Two levers closed docs/notes/NNS_G2dSetMCAnimationSpeed.c.txt's last 11 bytes:
  *   - the index and base are PER-ARM locals (as in NNSi_G2dTickMCInstance);

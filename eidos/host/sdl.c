@@ -30,6 +30,10 @@
 #define SDL_MAIN_HANDLED   /* main() is host/main.c's */
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
+#if defined(SDL_PLATFORM_MACOS)
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/OpenGL.h>
+#endif
 
 #include "host.h"
 #ifdef KANTO_REPORTS
@@ -138,38 +142,59 @@ static u32 str_to_module(int slot, const char *s)
 
 /* Interned strings that SDL keeps for good (a key's name, a pad button's
  * name): copied once each, so any number of them stay valid together. */
+static struct { const char *key; u32 val; } g_interned[512];
+
 static u32 str_interned(const char *s)
 {
-    static const char *key[512];
-    static u32 val[512];
     int i;
 
     if (s == NULL) {
         return 0;
     }
-    for (i = 0; i < 512 && key[i] != NULL; i++) {
-        if (key[i] == s) {
-            return val[i];
+    for (i = 0; i < 512 && g_interned[i].key != NULL; i++) {
+        if (g_interned[i].key == s) {
+            return g_interned[i].val;
         }
     }
     if (i == 512) {
         return str_to_module(31, s);
     }
-    val[i] = host_malloc((u32)strlen(s) + 1);
-    if (val[i] != 0) {
-        memcpy(host_ptr(val[i], 0), s, strlen(s) + 1);
-        key[i] = s;
+    g_interned[i].val = host_malloc((u32)strlen(s) + 1);
+    if (g_interned[i].val != 0) {
+        memcpy(host_ptr(g_interned[i].val, 0), s, strlen(s) + 1);
+        g_interned[i].key = s;
     }
-    return val[i];
+    return g_interned[i].val;
 }
 
-enum { S_ERROR, S_DRIVER, S_RENDERER, S_KEYS, S_TEXT, S_DROP, S_DROP2, S_MODE };
+enum { S_ERROR, S_DRIVER, S_RENDERER, S_KEYS, S_TEXT, S_DROP, S_DROP2, S_MODE, S_DESKTOP };
 
 /* ------------------------------------------------------------------ */
 /* Init, hints, time                                                   */
 /* ------------------------------------------------------------------ */
 
 u32 w2c_env_SDL_Init(struct w2c_env *e, u32 flags) { (void)e; return SDL_Init(flags); }
+/* Says again, as SDL's own event, that each controller is plugged in: for a
+ * mapping learned just now, and for a module that begins while SDL is up
+ * (one already open is left as it is). */
+static void tell_pads(void)
+{
+    int i, n = 0;
+    SDL_JoystickID *ids = SDL_GetJoysticks(&n);
+
+    for (i = 0; ids != NULL && i < n; i++) {
+        SDL_Event ev;
+
+        if (SDL_IsGamepad(ids[i])) {
+            SDL_zero(ev);
+            ev.type = SDL_EVENT_GAMEPAD_ADDED;
+            ev.gdevice.which = ids[i];
+            SDL_PushEvent(&ev);
+        }
+    }
+    SDL_free(ids);
+}
+
 u32 w2c_env_SDL_InitSubSystem(struct w2c_env *e, u32 flags)
 {
     (void)e;
@@ -186,7 +211,9 @@ u32 w2c_env_SDL_InitSubSystem(struct w2c_env *e, u32 flags)
      * via libusb. Leave other HIDAPI devices on SDL's normal path. */
     if (flags & SDL_INIT_GAMEPAD) SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_SWITCH2, "0");
 #endif
+    const int pads = (SDL_WasInit(flags) & SDL_INIT_GAMEPAD) != 0;
     if (!SDL_InitSubSystem(flags)) return 0;
+    if (pads) tell_pads();
 #ifdef EIDOS_MAC_SWITCH2_USB
     if (flags & SDL_INIT_GAMEPAD) switch2_usb_start();
 #endif
@@ -198,6 +225,7 @@ u32 w2c_env_SDL_InitSubSystem(struct w2c_env *e, u32 flags)
 void w2c_env_SDL_QuitSubSystem(struct w2c_env *e, u32 flags)
 {
     (void)e;
+    if (g_host_moving) return;
 #ifdef EIDOS_SWITCH2_BLE
     if (flags & SDL_INIT_GAMEPAD) switch2_stop();
 #ifdef EIDOS_MAC_SWITCH2_USB
@@ -210,6 +238,7 @@ u32 w2c_env_SDL_WasInit(struct w2c_env *e, u32 flags) { (void)e; return SDL_WasI
 void w2c_env_SDL_Quit(struct w2c_env *e)
 {
     (void)e;
+    if (g_host_moving) return;
 #ifdef EIDOS_SWITCH2_BLE
     switch2_stop();
 #ifdef EIDOS_MAC_SWITCH2_USB
@@ -342,12 +371,10 @@ typedef struct {
 } WDisplayMode;
 _Static_assert(sizeof(WDisplayMode) == 36, "wasm32 SDL_DisplayMode");
 
-u32 w2c_env_SDL_GetCurrentDisplayMode(struct w2c_env *e, u32 id)
+static u32 mode_to_module(int slot, const SDL_DisplayMode *m)
 {
-    const SDL_DisplayMode *m = SDL_GetCurrentDisplayMode(id);
     WDisplayMode w;
 
-    (void)e;
     if (m == NULL) {
         return 0;
     }
@@ -360,7 +387,51 @@ u32 w2c_env_SDL_GetCurrentDisplayMode(struct w2c_env *e, u32 id)
     w.refresh_rate_numerator = m->refresh_rate_numerator;
     w.refresh_rate_denominator = m->refresh_rate_denominator;
     w.internal = 0;
-    return to_module(S_MODE, &w, sizeof w);
+    return to_module(slot, &w, sizeof w);
+}
+
+u32 w2c_env_SDL_GetCurrentDisplayMode(struct w2c_env *e, u32 id)
+{
+    (void)e;
+    return mode_to_module(S_MODE, SDL_GetCurrentDisplayMode(id));
+}
+
+u32 w2c_env_SDL_GetDesktopDisplayMode(struct w2c_env *e, u32 id)
+{
+    (void)e;
+    return mode_to_module(S_DESKTOP, SDL_GetDesktopDisplayMode(id));
+}
+
+/* The window from one module to the next (host/main.c): the one that ends
+ * destroys it and the one that comes makes one, so to the player it is the
+ * same window, with its last picture, at its place and size. */
+static SDL_Window *g_kept;          /* no module has it now */
+static SDL_Window *g_kept_place;    /* taken over: it does not go to the middle of the screen as a new one does */
+
+/* The kept window when it can be the new one's.  An OpenGL window cannot
+ * draw with another renderer, nor the other way round: then a new one opens
+ * where it stands, and it closes. */
+static SDL_Window *kept_window(const char *title, SDL_WindowFlags flags)
+{
+    SDL_Window *k = g_kept, *n;
+    const SDL_WindowFlags now = SDL_GetWindowFlags(k);
+    int x = SDL_WINDOWPOS_CENTERED, y = SDL_WINDOWPOS_CENTERED, w = 0, h = 0;
+
+    g_kept = NULL;
+    if ((now & SDL_WINDOW_OPENGL) == (flags & SDL_WINDOW_OPENGL)) {
+        (void)SDL_SetWindowTitle(k, title);
+        n = k;
+    } else {
+        (void)SDL_GetWindowPosition(k, &x, &y);
+        (void)SDL_GetWindowSize(k, &w, &h);
+        n = SDL_CreateWindow(title, w, h, flags | (now & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN)));
+        if (n != NULL && (now & (SDL_WINDOW_MAXIMIZED | SDL_WINDOW_FULLSCREEN)) == 0) {
+            (void)SDL_SetWindowPosition(n, x, y);
+        }
+        SDL_DestroyWindow(k);
+    }
+    g_kept_place = n;
+    return n;
 }
 
 u32 w2c_env_SDL_CreateWindow(struct w2c_env *e, u32 title, u32 w, u32 h, u64 flags)
@@ -383,14 +454,26 @@ u32 w2c_env_SDL_CreateWindow(struct w2c_env *e, u32 title, u32 w, u32 h, u64 fla
     extern void kanto_release_window(void);
     kanto_release_window();
 #endif
+    if (g_kept != NULL) {
+        return handle_of(kept_window((const char *)M(title), (SDL_WindowFlags)flags));
+    }
     return handle_of(SDL_CreateWindow((const char *)M(title), (int)w, (int)h, (SDL_WindowFlags)flags));
 }
 
 void w2c_env_SDL_DestroyWindow(struct w2c_env *e, u32 w)
 {
+    SDL_Window *win = (SDL_Window *)handle_ptr(w);
+
     (void)e;
-    SDL_DestroyWindow((SDL_Window *)handle_ptr(w));
     handle_drop(w);
+    if (win == g_kept_place) {
+        g_kept_place = NULL;
+    }
+    if (g_host_moving && g_kept == NULL) {
+        g_kept = win;
+        return;
+    }
+    SDL_DestroyWindow(win);
 }
 
 u64 w2c_env_SDL_GetWindowFlags(struct w2c_env *e, u32 w)
@@ -440,8 +523,16 @@ u32 w2c_env_SDL_GetWindowPosition(struct w2c_env *e, u32 w, u32 px, u32 py)
 
 u32 w2c_env_SDL_SetWindowPosition(struct w2c_env *e, u32 w, u32 x, u32 y)
 {
+    SDL_Window *win = (SDL_Window *)handle_ptr(w);
+
     (void)e;
-    return SDL_SetWindowPosition((SDL_Window *)handle_ptr(w), (int)x, (int)y);
+    if (win != NULL && win == g_kept_place) {
+        g_kept_place = NULL;
+        if (SDL_WINDOWPOS_ISCENTERED(x)) {
+            return 1;
+        }
+    }
+    return SDL_SetWindowPosition(win, (int)x, (int)y);
 }
 
 u32 w2c_env_SDL_SetWindowFullscreen(struct w2c_env *e, u32 w, u32 on)
@@ -458,10 +549,18 @@ u32 w2c_env_SDL_SetWindowFullscreen(struct w2c_env *e, u32 w, u32 on)
 
 u32 w2c_env_SDL_SetWindowFullscreenMode(struct w2c_env *e, u32 w, u32 mode)
 {
+    const SDL_DisplayMode *own = NULL;
+
     (void)e;
-    /* only ever NULL (desktop fullscreen, engine/platform/platform.c) */
-    (void)mode;
-    return SDL_SetWindowFullscreenMode((SDL_Window *)handle_ptr(w), NULL);
+    if (mode != 0) {
+        /* only ever a display's desktop mode (engine/platform/platform.c):
+         * SDL gets its own of that display, not the module's copy */
+        own = SDL_GetDesktopDisplayMode(((const WDisplayMode *)M(mode))->displayID);
+        if (own == NULL) {
+            return 0;
+        }
+    }
+    return SDL_SetWindowFullscreenMode((SDL_Window *)handle_ptr(w), own);
 }
 
 u32 w2c_env_SDL_SetWindowBordered(struct w2c_env *e, u32 w, u32 on)
@@ -666,6 +765,30 @@ static void report_gl(void)
     }
 }
 
+/* Whether the context has what the module draws with: OpenGL 3.3, or
+ * OpenGL ES 3.0.  Windows without a graphics driver gives its own OpenGL 1.1
+ * ("GDI Generic") whatever version was asked for, and the module's first
+ * call into it has no entry point (gl_proc: the program ends there).
+ * EIDOS_GL_TOO_OLD refuses every context, a test of what comes next. */
+static int gl_new_enough(void)
+{
+    typedef const unsigned char *(SDLCALL *GetString)(unsigned name);
+    GetString get = (GetString)SDL_GL_GetProcAddress("glGetString");
+    const char *v = get != NULL ? (const char *)get(0x1F02u) : NULL;   /* GL_VERSION */
+    int major = 0, minor = 0;
+
+    if (getenv("EIDOS_GL_TOO_OLD") != NULL) {
+        return 0;
+    }
+    if (v == NULL) {
+        return 0;
+    }
+    if (strncmp(v, "OpenGL ES", 9) == 0) {
+        return sscanf(v + 9, " %d", &major) != 1 || major >= 3;
+    }
+    return sscanf(v, "%d.%d", &major, &minor) != 2 || major * 10 + minor >= 33;
+}
+
 u32 w2c_env_SDL_GL_CreateContext(struct w2c_env *e, u32 w)
 {
     SDL_GLContext c;
@@ -688,6 +811,21 @@ u32 w2c_env_SDL_GL_CreateContext(struct w2c_env *e, u32 w)
         int ww = 0, wh = 0;
 
         report_gl();
+        if (!gl_new_enough()) {
+            host_say("eidos: this OpenGL is older than the 3.3 the game draws with; "
+                     "install the graphics card's driver\n");
+            SDL_GL_DestroyContext(c);
+            SDL_SetError("OpenGL is older than 3.3");
+            return 0;
+        }
+#if defined(SDL_PLATFORM_MACOS)
+        /* Let the driver process draw commands alongside the game. The
+         * context stays on SDL's thread, including all window swaps. */
+        CGLContextObj ctx = CGLGetCurrentContext();
+        if (ctx && CGLEnable(ctx, kCGLCEMPEngine) == kCGLNoError) {
+            host_say("eidos: multithreaded OpenGL driver enabled\n");
+        }
+#endif
         if (SDL_GetWindowSafeArea((SDL_Window *)handle_ptr(w), &safe)
             && SDL_GetWindowSize((SDL_Window *)handle_ptr(w), &ww, &wh)
             && (safe.x != 0 || safe.y != 0 || safe.w != ww || safe.h != wh)) {
@@ -731,9 +869,20 @@ u32 w2c_env_SDL_GL_GetSwapInterval(struct w2c_env *e, u32 out)
     }
     return ok;
 }
+
+/* The log says how long the window kept the last picture of the game before. */
+static void first_picture(void)
+{
+    if (host_first_picture != 0) {
+        host_say("eidos: its first picture after %u ms\n", (unsigned)(SDL_GetTicks() - host_first_picture));
+        host_first_picture = 0;
+    }
+}
+
 /* EIDOS_FPS: every 120 frames, the frames per second and how much of a
  * frame went to the game and its drawing calls (between swaps) and to the
- * swap itself (waiting for the GPU and the display). */
+ * swap itself (waiting for the GPU and the display). EIDOS_FPS=trace
+ * also records each presentation interval for frame-time percentiles. */
 u32 w2c_env_SDL_GL_SwapWindow(struct w2c_env *e, u32 w)
 {
     static int on = -1;
@@ -743,8 +892,10 @@ u32 w2c_env_SDL_GL_SwapWindow(struct w2c_env *e, u32 w)
     u32 rc;
 
     (void)e;
+    first_picture();
     if (on < 0) {
-        on = getenv("EIDOS_FPS") != NULL;
+        const char *mode = getenv("EIDOS_FPS");
+        on = mode == NULL ? 0 : strcmp(mode, "trace") == 0 ? 2 : 1;
     }
     if (!on) {
         return SDL_GL_SwapWindow((SDL_Window *)handle_ptr(w));
@@ -758,6 +909,10 @@ u32 w2c_env_SDL_GL_SwapWindow(struct w2c_env *e, u32 w)
     rc = SDL_GL_SwapWindow((SDL_Window *)handle_ptr(w));
     t1 = SDL_GetTicksNS();
     swap += t1 - t0;
+    if (on == 2 && last != 0) {
+        fprintf(stderr, "eidos: frame_ns %llu %llu\n",
+                (unsigned long long)(t1 - last), (unsigned long long)(t1 - t0));
+    }
     last = t1;
     if (++n == 120) {
         fprintf(stderr, "eidos: fps %.1f, per frame %.2f ms between swaps, %.2f ms in the swap\n",
@@ -841,6 +996,12 @@ u32 w2c_env_SDL_GetGamepadAxis(struct w2c_env *e, u32 g, u32 a)
 {
     (void)e;
     return (u32)(s32)SDL_GetGamepadAxis((SDL_Gamepad *)handle_ptr(g), (SDL_GamepadAxis)a);
+}
+
+u32 w2c_env_SDL_GamepadHasAxis(struct w2c_env *e, u32 g, u32 a)
+{
+    (void)e;
+    return SDL_GamepadHasAxis((SDL_Gamepad *)handle_ptr(g), (SDL_GamepadAxis)a);
 }
 
 u32 w2c_env_SDL_GetGamepadStringForButton(struct w2c_env *e, u32 b)
@@ -1066,4 +1227,192 @@ u32 w2c_env_SDL_UnlockAudioStream(struct w2c_env *e, u32 s)
 {
     (void)e;
     return SDL_UnlockAudioStream((SDL_AudioStream *)handle_ptr(s));
+}
+
+/* ------------------------------------------------------------------ */
+/* A test's gamepad (docs/test-switches.md, the script's `pad` steps)  */
+/* ------------------------------------------------------------------ */
+
+#if defined(__SWITCH__) || defined(__PS4__)
+u32 w2c_eidos_test_pad(struct w2c_eidos *e, u32 step)
+{
+    (void)e;
+    (void)step;
+    return (u32)-1;
+}
+#else
+#include "../engine/platform/test_pad.h"
+
+u32 w2c_eidos_test_pad(struct w2c_eidos *e, u32 step)
+{
+    (void)e;
+    return (u32)test_pad_step((const char *)M(step));
+}
+#endif
+
+/* ------------------------------------------------------------------ */
+/* A controller SDL has no mapping for (sdk/wasm_host.h, pad_learn)     */
+/* ------------------------------------------------------------------ */
+
+#if defined(__SWITCH__) || defined(__PS4__)
+u32 w2c_eidos_pad_learn(struct w2c_eidos *e, u32 what, u32 buf, u32 n)
+{
+    (void)e; (void)what; (void)buf; (void)n;
+    return 0;
+}
+#else
+#define LEARN_AXES 16
+
+static struct {
+    SDL_JoystickID id;
+    SDL_Joystick *stick;
+    Sint16 rest[LEARN_AXES];
+} g_learn;
+
+/* The first that is no gamepad and has buttons enough to be one, opened. */
+static int learn_look(char *name, size_t n)
+{
+    int count = 0, i;
+    SDL_JoystickID *ids = SDL_GetJoysticks(&count), found = 0;
+
+    for (i = 0; i < count && found == 0; i++) {
+        if (SDL_IsGamepad(ids[i])) {
+            continue;
+        }
+        if (ids[i] != g_learn.id) {
+            SDL_Joystick *j = SDL_OpenJoystick(ids[i]);
+
+            if (j == NULL || SDL_GetNumJoystickButtons(j) < 4) {
+                SDL_CloseJoystick(j);
+                continue;
+            }
+            SDL_CloseJoystick(g_learn.stick);
+            g_learn.stick = j;
+            g_learn.id = ids[i];
+        }
+        found = ids[i];
+    }
+    SDL_free(ids);
+    if (found == 0) {
+        if (g_learn.stick != NULL) {
+            SDL_CloseJoystick(g_learn.stick);
+            g_learn.stick = NULL;
+            g_learn.id = 0;
+        }
+        return 0;
+    }
+    SDL_strlcpy(name, SDL_GetJoystickName(g_learn.stick) != NULL ? SDL_GetJoystickName(g_learn.stick) : "?", n);
+    for (i = 0; i < SDL_GetNumJoystickButtons(g_learn.stick); i++) {
+        if (SDL_GetJoystickButton(g_learn.stick, i)) {
+            return 2;
+        }
+    }
+    return 1;
+}
+
+static int learn_pressed(char *out, size_t n)
+{
+    int i, a;
+
+    for (i = 0; i < SDL_GetNumJoystickButtons(g_learn.stick); i++) {
+        if (SDL_GetJoystickButton(g_learn.stick, i)) {
+            SDL_snprintf(out, n, "b%d", i);
+            return 1;
+        }
+    }
+    for (i = 0; i < SDL_GetNumJoystickHats(g_learn.stick); i++) {
+        a = SDL_GetJoystickHat(g_learn.stick, i);
+        if (a == SDL_HAT_UP || a == SDL_HAT_RIGHT || a == SDL_HAT_DOWN || a == SDL_HAT_LEFT) {
+            SDL_snprintf(out, n, "h%d.%d", i, a);
+            return 1;
+        }
+    }
+    for (i = 0; i < SDL_GetNumJoystickAxes(g_learn.stick) && i < LEARN_AXES; i++) {
+        a = SDL_GetJoystickAxis(g_learn.stick, i) - g_learn.rest[i];
+        if (a > 20000 || a < -20000) {
+            /* a trigger rests at the end of its axis: it is the whole of it */
+            SDL_snprintf(out, n, "%sa%d", g_learn.rest[i] < -20000 ? "" : a > 0 ? "+" : "-", i);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+u32 w2c_eidos_pad_learn(struct w2c_eidos *e, u32 what, u32 buf, u32 n)
+{
+    char *b = buf != 0 ? (char *)M(buf) : NULL, control[16], guid[40], *whole = NULL;
+    int i, ok;
+
+    (void)e;
+    if (what == 0) {
+        return (u32)learn_look(b, n);
+    }
+    if (what == 5) {
+        if (SDL_AddGamepadMapping(b) != 1) {
+            return 0;
+        }
+        tell_pads();                            /* one that was plugged in before it is one now */
+        return 1;
+    }
+    if (g_learn.stick == NULL) {
+        return 0;
+    }
+    switch (what) {
+    case 1:
+        for (i = 0; i < SDL_GetNumJoystickAxes(g_learn.stick) && i < LEARN_AXES; i++) {
+            g_learn.rest[i] = SDL_GetJoystickAxis(g_learn.stick, i);
+        }
+        return !learn_pressed(control, sizeof control);
+    case 2:
+        return !learn_pressed(control, sizeof control);
+    case 3:
+        return (u32)learn_pressed(b, n);
+    case 4:
+        SDL_GUIDToString(SDL_GetJoystickGUID(g_learn.stick), guid, sizeof guid);
+        SDL_asprintf(&whole, "%s,eidos controller,%splatform:%s,", guid, b, SDL_GetPlatform());
+        SDL_strlcpy(b, whole, n);
+        SDL_free(whole);
+        host_say("eidos: a controller's mapping: %s\n", b);
+        (void)w2c_eidos_pad_learn(e, 5, buf, n);
+        ok = SDL_IsGamepad(g_learn.id);
+        if (ok) {
+            SDL_CloseJoystick(g_learn.stick);
+            g_learn.stick = NULL;
+            g_learn.id = 0;
+        }
+        return (u32)ok;
+    default:
+        return 0;
+    }
+}
+#endif
+
+/*
+ * The module ends and another one comes (host/main.c).  Its own end has
+ * closed what it opened (engine/platform/platform.c, eidos_platform_quit),
+ * the window aside; the numbers it held and the answers copied into its
+ * memory mean nothing to the next one.
+ */
+void host_sdl_leave(void)
+{
+    u32 i, left = 0;
+
+    for (i = 0; i < HANDLES_MAX; i++) {
+        left += g_handle[i] != NULL;
+    }
+    if (left != 0) {
+        host_say("eidos: %u SDL objects were left open by the game before\n", (unsigned)left);
+    }
+    memset(g_handle, 0, sizeof g_handle);
+    memset(g_slot_addr, 0, sizeof g_slot_addr);
+    memset(g_slot_size, 0, sizeof g_slot_size);
+    memset(g_interned, 0, sizeof g_interned);
+    g_audio = NULL;
+#if !defined(__SWITCH__) && !defined(__PS4__)
+    if (g_learn.stick != NULL) {
+        SDL_CloseJoystick(g_learn.stick);
+        memset(&g_learn, 0, sizeof g_learn);
+    }
+#endif
+    SDL_FlushEvents(SDL_EVENT_KEY_DOWN, SDL_EVENT_LAST);     /* (presses meant for the game before) */
 }

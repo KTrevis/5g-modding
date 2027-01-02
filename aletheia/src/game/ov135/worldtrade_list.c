@@ -57,7 +57,7 @@
  *   WIPE_SYS_Start 0x0202208C thumb
  *   ARC_UTIL_UploadBgPaletteFromArchive 0x0204989C arm
  *   BMP_WIN_Create 0x020450F0 arm
- *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_MENUWORK_ClearWindowBorder 0x0201F7A8 thumb
  *   WORLDTRADE_ADAPTER_CreateString  0x02202670  thumb
  *   TOUCHPANEL_HitTrg  0x02035C08  arm  arm9
  *   GFL_USE_PlaySeDefaultVolume  0x020061E4  thumb  arm9
@@ -411,7 +411,7 @@ void WORLDTRADE_LIST_SetupBgPlanes(int unused1)
 }
 
 /*
- * Poke channel 1 then channel 2.
+ * Free the buffers of BG layers 1 and 2.
  */
 void WORLDTRADE_LIST_ExitBgPlanes(void)
 {
@@ -647,7 +647,7 @@ int WORLDTRADE_LIST_StateConfirmYesNoInput(WorldtradeWork *p)
         WORLDTRADE_LIST_DrawSelectedRecord((WorldtradeWork *)p);
     } else if (r == 2) {
         WORLDTRADE_CloseTaskMenu((WorldtradeWork *)p);
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         p->state = 1;
         WORLDTRADE_LIST_PrintHeader(p->bank, (Pane *)((u8 *)&((struct WorldtradeWork *)p)->menuWins), 0x5e, (u8 *)&((struct WorldtradeWork *)p)->printer);
         WORLDTRADE_LIST_PrintHeader(p->bank, (Pane *)((u8 *)&((struct WorldtradeWork *)p)->win3), 0x73, (u8 *)&((struct WorldtradeWork *)p)->printer);
@@ -698,7 +698,7 @@ int WORLDTRADE_LIST_StateWaitMessage(u8 *p)
 }
 
 /*
- * Tear the object down: unhook the two sub-objects, release the +0xd40 resource, wire the 0/1/2 quad, then drain the four engine hooks.
+ * Print message `msgId` in the message window.
  */
 void WORLDTRADE_LIST_PrintMessage(u8 *p, u32 msgId, u32 unused1, u32 unused2, u32 unused3)
 {

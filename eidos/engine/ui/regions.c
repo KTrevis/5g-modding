@@ -88,7 +88,7 @@ void ui_region_roamers(EidosUiCtx *c, const BwMapRegion *region, EidosUiRect are
         if (at < 0) continue;
         MapPos p = project(at, area, zoom, sx, sy);
         if (p.x < 0 || p.y < 0 || p.x >= area.w || p.y >= area.h) continue;
-        icons[used] = ui_mon_icon(pins[i].species, 0, 0);
+        icons[used] = ui_mon_icon(pins[i].species, 0, 0, 0);
         if (!icons[used]) continue;
         MapPos q = icon_position(area, p, placed, used, towns, town_count, zoom != 0);
         placed[used++] = q;
@@ -320,7 +320,7 @@ const u8 *ui_region_pixels(void)
     /* The original DS overlay consumes tiles, without an HD canvas. */
     static u8 pixels[MAP_W * MAP_H * 4];
     memcpy(pixels, image->rgba, sizeof pixels);
-    EidosUiCanvas canvas = {MAP_W, MAP_H, 1, pixels, 0};
+    EidosUiCanvas canvas = {MAP_W, MAP_H, 1, pixels, 0, 1};
     EidosUiCtx c = {.canvas=&canvas, .clip={0,0,MAP_W,MAP_H}, .bar_top=-1};
     ui_region_roamers(&c, ui_region_page(), c.clip, 4096, 0, 0);
     return pixels;

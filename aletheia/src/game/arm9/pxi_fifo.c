@@ -210,33 +210,38 @@ static inline int PXIi_GetFromFifo(u32 *data)
 }
 
 /*
- * sdk:      PXIi_HandlerRecvFifoNotEmpty (libpxi.TWL.HYB.a pxi_fifo.o)
+ * sdk:      PXIi_HandlerRecvFifoNotEmpty
+ *
+ * Drains the receive FIFO from the IRQ. Each word carries a tag. Tag 0 is
+ * skipped. A tag with a callback goes to it. A tag without one is sent back
+ * with the error bit set, unless that bit was already set.
+ * Written from the ROM listing. It matched as plain C.
  */
 void PXIi_HandlerRecvFifoNotEmpty(void)
 {
+    PXIFifoMessage msg;
+    PXIFifoCallback callback;
+    int result;
     int tag;
-    int ret_code;
-    PXIFifoMessage fifomsg;
 
-    while (1) {
-        ret_code = PXIi_GetFromFifo(&fifomsg.raw);
-        if (ret_code == PXI_FIFO_FAIL_RECV_EMPTY) {
-            break;
+    for (;;) {
+        result = PXIi_GetFromFifo(&msg.raw);
+        if (result == PXI_FIFO_FAIL_RECV_EMPTY) {
+            return;
         }
-        if (ret_code == PXI_FIFO_FAIL_RECV_ERR) {
+        if (result == PXI_FIFO_FAIL_RECV_ERR) {
             continue;
         }
-        tag = (int)fifomsg.e.tag;
-        if (tag) {
-            if (FifoRecvCallbackTable[tag]) {
-                FifoRecvCallbackTable[tag](tag, fifomsg.e.data, (BOOL)fifomsg.e.err);
-            } else {
-                if (fifomsg.e.err) {
-                } else {
-                    fifomsg.e.err = 1;
-                    (void)PXIi_SetToFifo(fifomsg.raw);
-                }
-            }
+        tag = msg.e.tag;
+        if (tag == 0) {
+            continue;
+        }
+        callback = FifoRecvCallbackTable[tag];
+        if (callback != 0) {
+            callback(tag, msg.e.data, msg.e.err);
+        } else if (!msg.e.err) {
+            msg.e.err = 1;
+            PXIi_SetToFifo(msg.raw);
         }
     }
 }

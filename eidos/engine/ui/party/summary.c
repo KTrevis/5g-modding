@@ -5,6 +5,7 @@
 #include "party.h"
 
 extern void *POKEPARTY_GetMember(void *party, u32 pos) BW_WEAK;
+extern void *ov131_P_STATUS_GetPokePara(void *wk) BW_WEAK;       /* the stored record of the Pokemon shown */
 extern void ov131_P_STATUS_RequestRefresh(void *wk) BW_WEAK;     /* the summary shows its page again */
 
 static int summary_read(SummaryView *s)
@@ -32,7 +33,11 @@ static int summary_read(SummaryView *s)
     } else {
         mon = rdp(w, SW_TEMPPP);
     }
-    if (mon == NULL) {
+    if (mon == NULL || ov131_P_STATUS_GetPokePara == NULL || POKE_TOOL_GetBoxValue == NULL) {
+        return 0;
+    }
+    s->box = ov131_P_STATUS_GetPokePara((void *)(uintptr_t)w);
+    if (s->box == NULL) {
         return 0;
     }
     s->work = w;
@@ -59,6 +64,10 @@ static int summary_read(SummaryView *s)
     return 1;
 }
 
+/* For the spoken summary (engine/access/menus_summary.c). */
+int party_summary_now(SummaryView *s) { return summary_read(s); }
+int g_party_one_screen;          /* INFO and SKILLS stand on one page */
+
 static int summary_match(void)
 {
     SummaryView s;
@@ -70,7 +79,7 @@ static int summary_match(void)
 static u32 g_prev_buttons;
 int g_party_move_hover = -1;
 
-static const u8 *ribbon_table(void)
+const u8 *party_ribbon_table(void)
 {
     const u8 *t = (const u8 *)bw_ds_try_ptr(RIBBON_TABLE_ADDR);
     int i;
@@ -95,7 +104,7 @@ static void draw_ribbon_page(EidosUiCtx *c, const SummaryView *s, int x, int y, 
                              const EidosUiFrame *in)
 {
     const void *rw = rdp(s->work, SW_RIBBON);
-    const u8 *tab = ribbon_table();
+    const u8 *tab = party_ribbon_table();
     int n = rw != NULL ? (int)rd8(rw, RB_COUNT) : 0, i, rows, rowh = 17, listw;
     char name[80], d[300];
     EidosUiRect lr;
@@ -225,7 +234,7 @@ static void neighbours_ready(const SummaryView *s, u32 frame)
     next++;
     mon = POKEPARTY_GetMember(party, (u32)((s->pos + next) % s->max));
     if (mon != NULL && pv(mon, P_IS_EGG) == 0) {
-        (void)ui_mon_front((u16)pv(mon, P_SPECIES), (u8)pv(mon, P_FORM), mon_shiny(mon));
+        (void)ui_mon_front((u16)pv(mon, P_SPECIES), (u8)pv(mon, P_FORM), gender_of(mon), mon_shiny(mon));
     }
 }
 
@@ -250,12 +259,25 @@ static void summary_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in
     if (!summary_read(&s)) {
         return;
     }
+    if (UI_THEME_PAGE(summary)) {
+        BwInputState st;
+        u32 now, edge;
+
+        bw_input_current(&st);
+        now = in->buttons | st.buttons;
+        edge = now & ~g_prev_buttons;
+        g_prev_buttons = now;
+        view->sharp = 1;
+        party_summary_page(c, &s, in, edge);
+        return;
+    }
     party_modal_rect(c, &mx, &my, &mw, &mh);
     wide_frame = ui_window(c, "summary", &mx, &my, &mw, &mh, &ui_look_party);
 
     /* a theme's wide screen holds INFO and SKILLS together when it has the
      * width for both */
     one_screen = wide_frame && c->canvas->w >= 600;
+    g_party_one_screen = one_screen;
     {
         int eviv_on = ev_iv_enabled() && !s.egg && s.mode != 2;
 

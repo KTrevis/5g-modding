@@ -110,7 +110,7 @@
  *   ARC_UTIL_LoadBgCharDataFromHandle 0x02049DF4 arm
  *   gBoxIconAllocTag 0x021E8530 data a4
  *   BG_SYS_InitBgLayer 0x0203FCA0 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   BG_SYS_PushTile 0x020409B4 arm
  *   ARC_UTIL_UploadBgCharFromHandle 0x02049658 arm
  *   ARC_UTIL_UploadBgPaletteFromHandle 0x020498F4 arm
@@ -215,7 +215,7 @@
  *   _fsub          0x0209CB8C  arm
  *   _ffix          0x0209C494  arm
  *   FILE_UTIL_IsMailItem  0x0202136C  thumb  arm9
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb  arm9
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb  arm9
  *   APP_ICON_GetMoveKindPaletteFileId  0x02027614  thumb  arm9
  *   APP_ICON_GetMoveKindAnimFileId  0x02027618  thumb  arm9
  *   APP_ICON_GetStatusCellFileId  0x0202761C  thumb  arm9
@@ -468,7 +468,9 @@ extern VecFx32 gCameraTargetC, gCameraTargetB, gCameraTargetA;
 extern const s16 gCameraParams[];
 extern const struct BgTemplate gSubBgTemplate4,gSubBgTemplate5,gSubBgTemplate7,gSubBgTemplate6;
 extern const char gDisplayConfig[];
-extern PointU32 gSubScreenWindowPos[PM_LANG_JA(26, 44)];
+/* The name initials on the sub screen: 26 letters, 44 kana or the 14 basic Hangul consonants. */
+#define POKETRADE_2D_INITIAL_COUNT PM_LANG_KO(PM_LANG_JA(26, 44), 14)
+extern PointU32 gSubScreenWindowPos[POKETRADE_2D_INITIAL_COUNT];
 extern const Pokemontrade2dCoords gSummaryIconCoords;
 extern const States gSummaryIconStates;
 extern const int gOfferIconPosA[6][2];
@@ -1314,7 +1316,7 @@ void POKETRADE_2D_SetupSummaryBgs(TradeWork *p,int mode)
  struct BgTemplate a,b;
  void *v;
  POKETRADE_2D_SetDisplayConfig(1);p->summaryActive=1;
- a=gSummaryBgTemplate6;BG_SYS_InitBgLayer(6,&a,0);BG_SYS_Init(6,0,1,0);BG_SYS_SetTileEntry(6,0,0,0,32,24,17);BG_SYS_PushTile(6);
+ a=gSummaryBgTemplate6;BG_SYS_InitBgLayer(6,&a,0);BG_SYS_FillTiles(6,0,1,0);BG_SYS_SetTileEntry(6,0,0,0,32,24,17);BG_SYS_PushTile(6);
  b=gSummaryBgTemplate7;BG_SYS_InitBgLayer(7,&b,2);
  if(mode==0) {
   v=ARC_TOOL_CreateHandle(0x67,p->heapId);
@@ -1354,10 +1356,10 @@ void POKETRADE_2D_SetupMainBgs(void *unused)
 {
  struct BgTemplate a,b,c;
  a=gMainBgTemplateC;
- BG_SYS_InitBgLayer(3,&a,0);BG_SYS_Init(3,0,1,0);
+ BG_SYS_InitBgLayer(3,&a,0);BG_SYS_FillTiles(3,0,1,0);
  BG_SYS_SetTileEntry(3,0,0,0,32,24,17);BG_SYS_PushTile(3);
  b=gMainBgTemplateB;
- BG_SYS_InitBgLayer(2,&b,0);BG_SYS_Init(2,0,1,0);
+ BG_SYS_InitBgLayer(2,&b,0);BG_SYS_FillTiles(2,0,1,0);
  BG_SYS_SetTileEntry(2,0,0,0,32,24,17);BG_SYS_PushTile(2);
  c=gMainBgTemplateA;
  BG_SYS_InitBgLayer(1,&c,0);
@@ -1409,9 +1411,9 @@ void POKETRADE_2D_SetupSubBgs(TradeWork *p)
 {
  struct BgTemplate a,b,c,d;
  a=gSubBgTemplate4;BG_SYS_InitBgLayer(4,&a,0);BG_SYS_SetTileEntry(4,0,0,0,32,24,17);
- b=gSubBgTemplate5;BG_SYS_InitBgLayer(5,&b,0);BG_SYS_Init(5,0,1,0);BG_SYS_SetTileEntry(5,0,0,0,32,24,17);BG_SYS_PushTile(5);
+ b=gSubBgTemplate5;BG_SYS_InitBgLayer(5,&b,0);BG_SYS_FillTiles(5,0,1,0);BG_SYS_SetTileEntry(5,0,0,0,32,24,17);BG_SYS_PushTile(5);
  c=gSubBgTemplate7;BG_SYS_InitBgLayer(7,&c,0);BG_SYS_SetTileEntry(7,0,0,0,64,24,17);BG_SYS_PushTile(7);
- d=gSubBgTemplate6;BG_SYS_InitBgLayer(6,&d,0);BG_SYS_Init(6,0,1,0);BG_SYS_SetTileEntry(6,0,0,0,32,24,17);BG_SYS_PushTile(6);
+ d=gSubBgTemplate6;BG_SYS_InitBgLayer(6,&d,0);BG_SYS_FillTiles(6,0,1,0);BG_SYS_SetTileEntry(6,0,0,0,32,24,17);BG_SYS_PushTile(6);
  p->markerHandled=1;
 }
 
@@ -1584,7 +1586,7 @@ void POKETRADE_2D_LoadSubScreenGfx(TradeWork *p)
     BG_SYS_ChangeScrollImmediate(6, 0, -4);
     ARC_TOOL_DeleteHandle(h);
     GF_FONT_SetTextColor(1, 2, 15);
-    for (i = 0; i < PM_LANG_JA(26, 44); i++) {
+    for (i = 0; i < POKETRADE_2D_INITIAL_COUNT; i++) {
         p->subScreenWin[i] = (void *)BMP_WIN_Create(6, (u8)gSubScreenWindowPos[i].x, (u8)gSubScreenWindowPos[i].y, 2, 2, 14, 0);
         MSGDATA_ReadString((struct MsgBank *)(p->messageBank), i + 0x35, (void *)(p->infoTextOut));
         PRINTSYS_Print(BMP_WIN_GetBmp(p->subScreenWin[i]), 0, 0, (*(void * *)&p->infoTextOut), p->font);
@@ -1607,10 +1609,10 @@ void POKETRADE_2D_ClearSubScreen(TradeWork *p)
     BG_SYS_ChangeScrollImmediate(6, 0, 0);
     if (p->cursorActor) CLACT_SetActorDrawEnable((struct ClactActor *)p->cursorActor, 1);
     if (p->actorF18) CLACT_SetActorDrawEnable((struct ClactActor *)p->actorF18, 1);
-    for (i = 0; i < PM_LANG_JA(26, 44); i++) {
+    for (i = 0; i < POKETRADE_2D_INITIAL_COUNT; i++) {
         if (p->subScreenWin[i]) {
             BMP_WIN_ClearScreen((struct BmpWin *)(p->subScreenWin[i]));
-            BMP_MENUWORK_DrawWindowBorder(p->subScreenWin[i], 2);
+            BMP_MENUWORK_ClearWindowBorder(p->subScreenWin[i], 2);
             BMP_WIN_Delete(p->subScreenWin[i]);
             p->subScreenWin[i] = 0;
         }

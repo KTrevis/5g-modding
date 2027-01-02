@@ -397,8 +397,27 @@ static int camera_profile(void)
     return 0;
 }
 
+static int cut, tracking;
+static const struct VecFx32 *loaded;
+void eidos_field_camera_cut(void) { cut = 1; }
+void FIELD_CAMERA_EnterMode(struct FieldCamera *c, unsigned mode)
+{
+    tracking = cut && c != NULL && mode == FIELD_CAMERA_MODE_TRACK_TARGET;
+}
+void FIELD_CAMERA_LoadSetting(struct FieldCamera *c, const struct VecFx32 *target)
+{
+    if (tracking && c) loaded = target;
+}
+
 int main(void)
 {
+    struct {
+        unsigned char pad[CAMERA_BOUND_TARGET];
+        const struct VecFx32 *target;
+        unsigned char tail[CAMERA_AREAS_ENABLED];
+    } field = { .target = (const struct VecFx32 *)position };
+    CHECK(FIELD_CAMERA_ReloadSetting((struct FieldCamera *)&field) == 1);
+    CHECK(loaded == field.target && ((unsigned char *)&field)[CAMERA_AREAS_ENABLED] == 1);
     custom_door = 511;
     CHECK(door_travel(384) == 511 && door_travel(385) == 0);
     custom_door = -1;

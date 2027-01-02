@@ -18,7 +18,7 @@ The project is **100% matched** and links byte-identically to the original ROM u
 | TWL (DSi) | 8 game + 331 SDK | 582 game + 46,600 SDK | 100.0% |
 | **Total** | **35,197** | **3,396,468** | **100.0%** |
 
-Decompiled C source code is located in `src/game/` across 1,392 files. File names come from the original source file names that the game's own strings give, where it gives them ([docs/restructure/BOUNDARY.md](docs/restructure/BOUNDARY.md)).
+Decompiled C source code is located in `src/game/` across 1,392 files, plus one that only the Korean cartridges have. File names come from the original source file names that the game's own strings give, where it gives them ([docs/restructure/BOUNDARY.md](docs/restructure/BOUNDARY.md)).
 
 ## Requirements
 
@@ -43,15 +43,25 @@ All tools are written in Python 3. Run `python tools/env.py` to view detected to
 python tools/ndsrom.py extract "<your-rom>.nds" -o extract
 python tools/ndsrom.py build extract -o build/pokeblack.nds
 python tools/ndsrom.py verify extract build/pokeblack.nds
+python tools/delink.py
 ```
+
+`delink.py` unpacks the ARM9 program and the overlays (`extract/arm9_dec.bin`, `extract/overlays_dec/`). The next steps and the eidos build read them.
 
 ### 2. Build from C Source
 
-Build the complete ROM from `src/game/`:
+Write the assembly listings, which the link tools read, then build the complete ROM from `src/game/`:
 
 ```bash
-python tools/romlink.py
+pip install capstone
+python tools/disasm.py arm9 --split
+python tools/disasm.py overlay --all
+python tools/romlink.py --relink
 ```
+
+`--relink` links every region first, which a new checkout needs. Without it, `romlink.py` packs the links that already exist.
+
+To build [eidos](https://github.com/Project-Holon/eidos), step 1 is enough. It compiles the sources itself.
 
 Build another cartridge (its extract and layout first, see [docs/ROMS.md](docs/ROMS.md)):
 
@@ -68,13 +78,9 @@ python tools/gamelink.py 12              # overlay 12
 
 ### 3. Reassembly and Validation
 
-To delink, disassemble, and verify assembly listings:
+To reassemble the listings from step 2 and compare them with the original program:
 
 ```bash
-pip install capstone
-python tools/delink.py
-python tools/disasm.py arm9 --split
-python tools/disasm.py overlay --all
 python tools/build.py --arm9-image
 ```
 
@@ -98,6 +104,8 @@ Join the [Project Holon Discord](https://discord.gg/5s46T9XbZm) for reverse engi
 ## Acknowledgments
 
 Development of this project is assisted by Anthropic's Claude (via Claude Code); tooling and documentation are produced with its help under human direction and review.
+
+The GameSpy network code in overlay 9 was checked against the open GameSpy SDK source published at [nitrocaster/GameSpy](https://github.com/nitrocaster/GameSpy). Parts of it follow that source, which is under the BSD 3-Clause license (`GAMESPY-LICENSE.txt`).
 
 ## License and Legal
 

@@ -1,7 +1,7 @@
 /*
  * file:     effect_encount.c
  * unit:     yes
- * function: EFFECT_ENCOUNT_Create, EFFECT_ENCOUNT_Delete, EFFECT_ENCOUNT_Init, EFFECT_ENCOUNT_Exit, EFFECT_ENCOUNT_LoadSetting, EFFECT_ENCOUNT_OnPlayerStep, EFFECT_ENCOUNT_Reset, EFFECT_ENCOUNT_UpdateOccupiedSpot, EFFECT_ENCOUNT_IsSpotAt, EFFECT_ENCOUNT_TriggerSpot, EFFECT_ENCOUNT_GetSpotDistance, EFFECT_ENCOUNT_ConsumeSpot, EFFECT_ENCOUNT_SetEffectPaused, EFFECT_ENCOUNT_SetEffectFlag, EFFECT_ENCOUNT_GetItemId, EFFECT_ENCOUNT_MarkSpotForRestore, EFFECT_ENCOUNT_RestoreSpot, EFFECT_ENCOUNT_CountStep, EFFECT_ENCOUNT_ResetStepCount, EFFECT_ENCOUNT_MakeSearchArea, EFFECT_ENCOUNT_CollectCandidates, EFFECT_ENCOUNT_PickSpot, EFFECT_ENCOUNT_IsTileOccupied, EFFECT_ENCOUNT_ClearSpotIfOccupied, EFFECT_ENCOUNT_ClearSpot, EFFECT_ENCOUNT_CreateEffectObj, EFFECT_ENCOUNT_DeleteEffectObj, EFFECT_ENCOUNT_PickItemKind4, EFFECT_ENCOUNT_PickItemKind7, EFFECT_ENCOUNT_StartItemEvent
+ * function: EFFECT_ENCOUNT_Create, EFFECT_ENCOUNT_Delete, EFFECT_ENCOUNT_Init, EFFECT_ENCOUNT_Exit, EFFECT_ENCOUNT_LoadSetting, EFFECT_ENCOUNT_OnPlayerStep, EFFECT_ENCOUNT_Reset, EFFECT_ENCOUNT_UpdateOccupiedSpot, EFFECT_ENCOUNT_IsSpotAt, EFFECT_ENCOUNT_TriggerSpot, EFFECT_ENCOUNT_GetSpotDistance, EFFECT_ENCOUNT_ConsumeSpot, EFFECT_ENCOUNT_SetEffectPaused, EFFECT_ENCOUNT_HideSpotEffect, EFFECT_ENCOUNT_GetItemId, EFFECT_ENCOUNT_MarkSpotForRestore, EFFECT_ENCOUNT_RestoreSpot, EFFECT_ENCOUNT_CountStep, EFFECT_ENCOUNT_ResetStepCount, EFFECT_ENCOUNT_MakeSearchArea, EFFECT_ENCOUNT_CollectCandidates, EFFECT_ENCOUNT_PickSpot, EFFECT_ENCOUNT_IsTileOccupied, EFFECT_ENCOUNT_ClearSpotIfOccupied, EFFECT_ENCOUNT_ClearSpot, EFFECT_ENCOUNT_CreateEffectObj, EFFECT_ENCOUNT_DeleteEffectObj, EFFECT_ENCOUNT_PickItemKind4, EFFECT_ENCOUNT_PickItemKind7, EFFECT_ENCOUNT_StartItemEvent
  * address:  0x021AA77C
  * region:   ov021
  * compiler: dsi/1.1p1
@@ -30,7 +30,7 @@
  *   sEffectEncountFileName  0x021DDFB4  data  a4
  *   FIELDMAP_GetEffect  0x02188CD0  thumb  ov021
  *   sEffectEncountSettings  0x021D8E70  data  a4
- *   GAME_DATA_GetFieldWork  0x02012974  thumb
+ *   GAME_DATA_GetMapMatrix  0x02012974  thumb
  *   FLDMMDL_GetPos  0x0216D88C  thumb  ov010
  *   MAP_MATRIX_IsInRangeByPos  0x02159C48  thumb  ov010
  *   MAP_MATRIX_GetZoneIdByPos  0x02159BD4  thumb  ov010
@@ -141,7 +141,7 @@ struct GameEvent *EFFECT_ENCOUNT_TriggerSpot(FieldEncount *encount);
 int EFFECT_ENCOUNT_GetSpotDistance(FieldEncount *encount, short *out);
 void EFFECT_ENCOUNT_ConsumeSpot(FieldEncount *encount);
 void EFFECT_ENCOUNT_SetEffectPaused(FieldEncount *encount, int paused);
-void EFFECT_ENCOUNT_SetEffectFlag(FieldEncount *encount, int flag);
+void EFFECT_ENCOUNT_HideSpotEffect(FieldEncount *encount, int flag);
 u16 EFFECT_ENCOUNT_GetItemId(FieldEncount *encount);
 void EFFECT_ENCOUNT_MarkSpotForRestore(FieldEncount *encount);
 void EFFECT_ENCOUNT_RestoreSpot(FieldEncount *encount, EffectEncount *effectEncount);
@@ -210,7 +210,7 @@ void EFFECT_ENCOUNT_OnPlayerStep(FieldEncount *encount)
 
     if (encount == 0 || encount->encountData == 0 || !encount->encountData->enabled)
         return;
-    fieldWork = GAME_DATA_GetFieldWork(encount->gameData);
+    fieldWork = GAME_DATA_GetMapMatrix(encount->gameData);
     if (encount->fieldMap == 0 || fieldWork == 0)
         return;
     playerZoneId = FIELDMAP_GetZoneId(encount->fieldMap);
@@ -315,7 +315,7 @@ struct GameEvent *EFFECT_ENCOUNT_TriggerSpot(FieldEncount *encount)
         EFFECT_ENCOUNT_ClearSpot(encount, effectEncount);
     } else {
         if (spot->kind == 5 || spot->kind == 6)
-            EFFECT_ENCOUNT_SetEffectFlag(encount, 1);
+            EFFECT_ENCOUNT_HideSpotEffect(encount, 1);
         spot->consumed = 1;
         player = FIELDMAP_GetFieldPlayer(encount->fieldMap);
         if (FIELD_PLAYER_IsGridHopping(player))
@@ -371,8 +371,8 @@ void EFFECT_ENCOUNT_SetEffectPaused(FieldEncount *encount, int paused)
     }
 }
 
-/* Sets the trigger flag of the effect object of the active spot. */
-void EFFECT_ENCOUNT_SetEffectFlag(FieldEncount *encount, int flag)
+/* Hides (flag 1) or shows the effect object of the active spot (FLDEFF_ENCOUNT_SetDrawHidden). */
+void EFFECT_ENCOUNT_HideSpotEffect(FieldEncount *encount, int flag)
 {
     EncountGimmickWork *gimmick = GAME_DATA_GetFieldGimmick(encount->gameData);
     EffectEncount *effectEncount = encount->effectEncount;

@@ -155,6 +155,41 @@ static void test_registers(void)
     BW_CHECK_EQ("spin: normal facing resumes", bw_input_draw_facing(0xff, 1), 1);
 }
 
+/* Windowed play publishes the newest controls after the mod tick. A frame
+ * boundary and an intermediate display refresh are not extra game steps. */
+static void test_late_controls(void)
+{
+    start();
+    host(BW_KEY_UP, 0);
+    bw_input_publish_late();
+    BW_CHECK_EQ("late: inject A for three steps", bw_input_inject(BW_KEY_A, 3), 0);
+    for (int step = 0; step < 4; ++step) {
+        bw_input_frame();
+        const u32 previous = step == 1 ? BW_KEY_DOWN : step == 2 ? 0 : BW_KEY_UP;
+        BW_CHECK_EQ("late: retain the direction until the game reads it",
+                    (~keyinput()) & (BW_KEY_UP | BW_KEY_DOWN), previous);
+        bw_input_publish_refresh();
+        BW_CHECK_EQ("late: a display refresh cannot restore a held player key",
+                    (~keyinput()) & (BW_KEY_UP | BW_KEY_DOWN), previous);
+        if (step == 0) {
+            bw_input_guide_dpad(1);
+            bw_input_spin_player();
+        } else if (step == 1) {
+            bw_input_hold_dpad();
+        }
+        BW_CHECK_EQ("late: only a pending stop cancels grid movement", bw_input_dpad_stop_pending(), step == 1);
+        bw_input_publish_refresh();
+        BW_CHECK_EQ("late: refresh preserves a pending stop", bw_input_dpad_stop_pending(), step == 1);
+        bw_input_publish_late();
+        BW_CHECK_EQ("late: stop consumed by the pad", bw_input_dpad_stop_pending(), 0);
+        const u32 direction = step == 0 ? BW_KEY_DOWN : step == 1 ? 0 : BW_KEY_UP;
+        BW_CHECK_EQ("late: one direction per step", (~keyinput()) & (BW_KEY_UP | BW_KEY_DOWN), direction);
+        BW_CHECK_EQ("late: guide and movement agree", bw_input_dpad_guided(), step < 2);
+        BW_CHECK_EQ("late: spin follows the scene", bw_input_draw_facing(0xff, 1), step == 0 ? 0 : 1);
+        BW_CHECK_EQ("late: one press per step", (~keyinput()) & BW_KEY_A, step < 3 ? BW_KEY_A : 0);
+    }
+}
+
 static void test_game_reads(void)
 {
     start();
@@ -455,6 +490,7 @@ static void test_restart(void)
 int main(void)
 {
     test_registers();
+    test_late_controls();
     test_game_reads();
     test_script();
     test_restart();

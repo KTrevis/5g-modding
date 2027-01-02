@@ -3107,7 +3107,7 @@ fn run() -> Result<()> {
             let rom_only = args[0] == "rom-compile";
             resources.sprites(&b, &plans, folder, rom_only)?;
             if !rom_only {
-                resources.outdoor_banks(&b, &plans, None)?;
+                resources.generated_banks(&b, &plans, None)?;
             }
             if args[0] == "check" {
                 for (&zone, plan) in &plans {
@@ -3186,7 +3186,7 @@ fn run() -> Result<()> {
                     args[0] == "build",
                 )?;
                 if rom_only {
-                    resources.outdoor_banks(&b, &plans, Some(&dir.join("generated")))?;
+                    resources.generated_banks(&b, &plans, Some(&dir.join("generated")))?;
                 }
                 if let Some(output) = &regional {
                     output.publish(&dir.join("mod"), false)?;

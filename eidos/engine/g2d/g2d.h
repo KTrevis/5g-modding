@@ -112,6 +112,8 @@ typedef struct G2dNcgr {
 } G2dNcgr;
 
 int  g2d_ncgr_parse(G2dNcgr *out, const u8 *data, u32 size);
+/* The same without the pixels unpacked (`pixels` NULL). */
+int  g2d_ncgr_parse_head(G2dNcgr *out, const u8 *data, u32 size);
 void g2d_ncgr_free(G2dNcgr *ncgr);
 
 /*
@@ -147,6 +149,8 @@ typedef struct G2dNcer {
     u16      cell_info_type;  /* 0 = 8-byte cell record, 1 = 16-byte + bbox */
     u32      mapping_type;
     G2dCell *cells;           /* owned */
+    struct G2dPageRect *rects;  /* owned, one a cell: a sheet of more than a page has
+                                   its pictures here, not in the OBJs (sheet_pages.h) */
 } G2dNcer;
 
 int  g2d_ncer_parse(G2dNcer *out, const u8 *data, u32 size);
@@ -1094,6 +1098,8 @@ void g2d_hw_state_from_dsmem(G2dHwState *hw);
  *     surface is wider than the screen keeps the sprites past column 255.
  */
 int g2d_hw_main_bgs_dsmem(int sx, int sy, u8 *out);
+/* The sub engine's screen as it stands now, before its MASTER_BRIGHT. */
+int g2d_hw_sub_graphics_dsmem(u8 *out);
 int g2d_hw_objs_at_dsmem(int screen, int dx, int dy, u8 *out);
 
 int g2d_hw_render_dsmem(const u8 *rgba3d, u8 *top, u8 *bottom,
@@ -1159,6 +1165,32 @@ int g2d_hw_main_blended_over_3d(void);
  * (the one-screen text boxes, engine/ui/textbox.c; the place-name banner's
  * letters). 0 shows all. */
 void g2d_hw_hide_main_bgs(u32 mask);
+/* Main-engine BGs (bit n: BGn, 1 to 3) the 3D layer stands in for: the port shows a picture of its own as the 3D, in
+ * place of the BG's.  They are left out as above, and what the game blends over them blends over the 3D. */
+void g2d_hw_stand_in_main_bgs(u32 mask);
+/*
+ * A picture held behind the main engine's 3D layer (a battle terrain's
+ * background, sdk/battle_held_bg.h): 16-colour tiles, a map of 64 x 64
+ * entries in the hardware's order (four blocks of 32 x 32) and the colours of
+ * palettes 8 to 15.  It has the 3D layer's priority, windows and place in the
+ * colour effects, directly under it, and it covers every BG the 3D covers.
+ * The composer keeps no pointer to it.  None of the hardware's BGs is taken:
+ * all of them show in front of the 3D as before.
+ */
+#define G2D_HELD_TILES_SIZE 0x8000u     /* a map entry names 1024 tiles     */
+#define G2D_HELD_MAP_SIZE   0x2000u
+typedef struct G2dHeldBg {
+    const u8  *tiles;                   /* G2D_HELD_TILES_SIZE bytes        */
+    const u16 *map;                     /* 4096 entries                     */
+    const u16 *colors;                  /* 128, BGR555                      */
+    s32        hofs, vofs;
+    u32        fade;                    /* 0..16: blended towards ...       */
+    u16        fade_color;              /* ... this colour                  */
+} G2dHeldBg;
+/* `fn` fills the picture in and returns non-zero while one is held.  It is
+ * asked once for each main-engine compose, on whatever thread composes. */
+void g2d_hw_set_held_bg_hook(int (*fn)(G2dHeldBg *out));
+
 /* The main engine's text BG `bg` (0..3) has a map 512 pixels wide whose right
  * half holds a column of the screen's height with nothing drawn: its picture
  * is one DS screen wide (some with a few pixels more for a shake), and past
@@ -1194,6 +1226,8 @@ typedef struct G2dRig {
     u32        owned_count;
     G2dNanr    nmar;      /* the multi-cell animation (the first RAMN) */
     int        has_nmar;
+    const u8  *ncec;      /* the cell file (member 8), in one of the buffers; NULL none */
+    u32        ncec_size;
 } G2dRig;
 
 /*
@@ -1210,6 +1244,10 @@ int  g2d_rig_load(G2dRig *rig, BwArcFile *arc, u32 block_start, u32 block_size);
  * loaded by parts (one of a species' two sprite sets) and its palette
  * apart.  Returns 0 on success. */
 int  g2d_rig_load_palette(G2dRig *rig, BwArcFile *arc, u32 index);
+/* The tile sheet member `index` in place of the one a loaded rig has (a
+ * female's own pictures on the cells she shares).  Returns 0 on success; the
+ * rig keeps its sheet when there is none there. */
+int  g2d_rig_load_sheet(G2dRig *rig, BwArcFile *arc, u32 index);
 void g2d_rig_free(G2dRig *rig);
 
 /*

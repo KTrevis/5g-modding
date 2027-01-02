@@ -888,6 +888,41 @@ static void swap(u32 param)
     g3d_hw_flush();
 }
 
+static void test_depth_textures(void)
+{
+    boot();
+    make_textures();
+    load_vram();
+    hw_setup_frame(0x0009u);
+    g3d_hw_snapshot_enable(1);
+
+    /* Check both freshly decoded textures and the following frame's pool. */
+    for (int pass = 0; pass < 2; pass++) {
+        const u32 images[] = { g_teximage0, g_teximage0, g_teximage0,
+                               g_teximage0 | (1u << 29), g_teximage1 };
+        const u32 palettes[] = { 0, 0, 1, 0, PAL1_BASE };
+        for (u32 j = 0; j < 5; j++) {
+            w32(0x040004A8u, images[j]);
+            w32(0x040004ACu, palettes[j]);
+            fullscreen_quad(0x001F00C0u, 0x7FFFu);
+        }
+        swap(0);
+        const G3dSnapshot *s = g3d_hw_snapshot();
+        BW_CHECK_EQ("five textured quads", s ? s->n_polys : 0u, 5u);
+        if (!s || s->n_polys != 5) break;
+        BW_CHECK_EQ("only like neighbours share a slot", s->n_tex, 4u);
+        if (s->n_tex != 4) break;
+        BW_CHECK_EQ("same texture and palette", s->poly_tex[0], s->poly_tex[1]);
+        BW_CHECK_EQ("different palette", s->poly_tex[1] != s->poly_tex[2], 1);
+        BW_CHECK_EQ("solid texture skips alpha testing", s->tex[0].opaque, 1);
+        BW_CHECK_EQ("palette zero is transparent", s->tex[2].opaque, 0);
+        BW_CHECK_EQ("cutout has no intermediate alpha", s->tex[2].partial, 0);
+        BW_CHECK_EQ("A3I5 needs alpha testing", s->tex[3].opaque, 0);
+        BW_CHECK_EQ("A3I5 has intermediate alpha", s->tex[3].partial, 1);
+    }
+    g3d_hw_snapshot_enable(0);
+}
+
 static u32 rgb_at(u32 x, u32 y)
 {
     const u8 *p = px(x, y);
@@ -1097,11 +1132,11 @@ static void test_lighting(void)
     BW_CHECK_EQ("lit: diffuse + ambient + emission", rgb_at(100, 100),
                 (e5(29) << 16) | (e5(4) << 8) | e5(7));
 
-    /* No light enabled in POLYGON_ATTR: NORMAL leaves COLOR alone. */
+    /* No light enabled in POLYGON_ATTR: NORMAL still sets the colour, to the emission alone (a dark cave's mask). */
     quad_at(0x001F00C0u, 0x7FFFu, -FX32_ONE, -FX32_ONE, FX32_ONE, FX32_ONE, 0,
             &n_front);
     swap(0);
-    BW_CHECK_EQ("no light enabled: COLOR", rgb_at(100, 100), 0xFFFFFFu);
+    BW_CHECK_EQ("no light enabled: emission", rgb_at(100, 100), e5(4) << 8);
     /* Only light 1, black and with no direction: the emission alone. */
     quad_at(0x001F00C2u, 0x7FFFu, -FX32_ONE, -FX32_ONE, FX32_ONE, FX32_ONE, 0,
             &n_front);
@@ -1478,6 +1513,7 @@ int main(void)
     test_sdk_paths();
     test_status();
     test_swap();
+    test_depth_textures();
     test_field_motion();
     test_current();
     test_lighting();

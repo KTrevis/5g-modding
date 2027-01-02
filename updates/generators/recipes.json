@@ -136,6 +136,13 @@
     "limit": 262144,
     "sha256": "382384c3637916daa68000c907e832825773e4f38cff7840a3f0c7704f650acb"
   },
+  "lab_furniture": {
+    "module": "station",
+    "inputs": ["base/a/2/2/9/72"],
+    "output": "a/2/2/9/72",
+    "limit": 307208,
+    "sha256": "9ad84e700036ba1983c4c0f901ed6bebfd911654faf17a51ab490a0ea47c828e"
+  },
   "station_hall": {
     "module": "station",
     "inputs": [

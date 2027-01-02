@@ -1,3 +1,10 @@
+Scope
+
+This MIT license applies to original Kanto campaign code and documentation.
+It excludes components with separate terms, game data and third-party assets.
+The modified Eidos engine and launcher are distributed under GPL version 3
+with additional permissions. See eidos/LICENSE and eidos/LEGAL.md.
+
 MIT License
 
 Copyright (c) 2026 Kanto contributors

@@ -9,11 +9,26 @@
  * isa:      arm
  * status:   EXACT
  *
- * TwlSDK libcard card_backup.o (.comment stamp 4.0.0.1024, dsi/1.1p1).
- * Static in the vendor object: fills the command block's backup spec
- * (page, sector and address sizes, timings, capability bits) from a
- * CARDBackupType word, or marks the type unsupported.  Body as in the
- * vendor source (sdk/TwlSDK/build/libraries/card), comments dropped.
+ * Fills the command block's backup spec from a backup type word: total,
+ * sector, subsector and page sizes, address width, program, write and erase
+ * timings, the initial status byte and the capability bits.  EEPROM, flash
+ * and FRAM sizes it knows get their values; any other type clears the type
+ * and total size and sets the result to unsupported.  Type 0 (no backup)
+ * only clears the spec.
+ *
+ * Written from the ROM listing.  Notes from matching:
+ *  - the capability ORs are two statements where the image has two orr
+ *    instructions (0x140 then 0x4200, 0x480 then 0x5000); one folded
+ *    constant is split by the encoder into 0x340/0x4000 and 0x1480/0x4000.
+ *  - the work sits inside if (type != CARD_BACKUP_TYPE_NOT_USE) and the
+ *    unsupported path ends in its own return, so the type 0 path is the
+ *    function's exit block.  When the unsupported path is the exit block
+ *    (no return, or an early return guard for type 0) the post-colouring
+ *    scheduler skips it and the pool load of cardi_common lands one slot
+ *    early.
+ *  - local names and types (int vender, int device, unsigned long size)
+ *    follow the library object's debug info; the types do not change the
+ *    bytes.
  *
  * symbols:
  *   MI_CpuFill8                      0x02082BCC  arm
@@ -27,29 +42,30 @@ typedef enum CARDBackupType {
     CARD_BACKUP_TYPE_NOT_USE = 0
 } CARDBackupType;
 
-#define CARD_BACKUP_TYPE_DEVICE_SHIFT  0
-#define CARD_BACKUP_TYPE_DEVICE_MASK   0xFF
-#define CARD_BACKUP_TYPE_DEVICE_EEPROM 1
-#define CARD_BACKUP_TYPE_DEVICE_FLASH  2
-#define CARD_BACKUP_TYPE_DEVICE_FRAM   3
-#define CARD_BACKUP_TYPE_SIZEBIT_SHIFT 8
-#define CARD_BACKUP_TYPE_SIZEBIT_MASK  0xFF
-#define CARD_BACKUP_TYPE_VENDER_SHIFT  16
-#define CARD_BACKUP_TYPE_VENDER_MASK   0xFF
+/* Fields of a backup type word: device in bits 0-7, log2 of the size in
+ * bits 8-15, chip maker in bits 16-23. */
+#define BKTYPE_DEVICE(t)  ((t) & 0xFF)
+#define BKTYPE_SIZELOG(t) (((t) >> 8) & 0xFF)
+#define BKTYPE_MAKER(t)   (((t) >> 16) & 0xFF)
 
-#define CARD_BACKUP_CAPS_AVAILABLE       0x003F
-#define CARD_BACKUP_CAPS_READ            0x0040
-#define CARD_BACKUP_CAPS_WRITE           0x0080
-#define CARD_BACKUP_CAPS_PROGRAM         0x0100
-#define CARD_BACKUP_CAPS_VERIFY          0x0200
-#define CARD_BACKUP_CAPS_ERASE_PAGE      0x0400
-#define CARD_BACKUP_CAPS_ERASE_SECTOR    0x0800
-#define CARD_BACKUP_CAPS_ERASE_CHIP      0x1000
-#define CARD_BACKUP_CAPS_READ_STATUS     0x2000
-#define CARD_BACKUP_CAPS_WRITE_STATUS    0x4000
-#define CARD_BACKUP_CAPS_ERASE_SUBSECTOR 0x8000
+#define BKDEV_EEPROM 1
+#define BKDEV_FLASH  2
+#define BKDEV_FRAM   3
 
-#define CARD_RESULT_UNSUPPORTED 3
+/* Bits of spec.caps.  BKCAP_ALWAYS is what every type starts with. */
+#define BKCAP_ALWAYS        0x203F
+#define BKCAP_READ          0x0040
+#define BKCAP_WRITE         0x0080
+#define BKCAP_PROGRAM       0x0100
+#define BKCAP_VERIFY        0x0200
+#define BKCAP_ERASE_PAGE    0x0400
+#define BKCAP_ERASE_SECTOR  0x0800
+#define BKCAP_ERASE_CHIP    0x1000
+#define BKCAP_WRITE_STATUS  0x4000
+#define BKCAP_ERASE_SUBSECT 0x8000
+
+/* Result code for a type the library cannot drive. */
+#define BKRESULT_UNSUPPORTED 3
 
 typedef struct CARDBackupTypeInfo {
     u32 total_size;
@@ -93,159 +109,125 @@ void MI_CpuFill8(void *dstp, u8 data, u32 size);
 
 static void CARDi_IdentifyBackupCore2(CARDBackupType type)
 {
-    {
-        CARDiCommandArg *const p = cardi_common.cmd;
-        MI_CpuFill8(&p->spec, 0, sizeof(p->spec));
-        p->type = type;
-        p->spec.caps = (CARD_BACKUP_CAPS_AVAILABLE | CARD_BACKUP_CAPS_READ_STATUS);
-        if (type != CARD_BACKUP_TYPE_NOT_USE)
-        {
-            const u32 size = (u32)(1 << ((type >> CARD_BACKUP_TYPE_SIZEBIT_SHIFT) &
-                                         CARD_BACKUP_TYPE_SIZEBIT_MASK));
-            const int device =
-                ((type >> CARD_BACKUP_TYPE_DEVICE_SHIFT) & CARD_BACKUP_TYPE_DEVICE_MASK);
-            const int vender =
-                ((type >> CARD_BACKUP_TYPE_VENDER_SHIFT) & CARD_BACKUP_TYPE_VENDER_MASK);
-            p->spec.total_size = size;
-            p->spec.initial_status = 0xFF;
-            if (device == CARD_BACKUP_TYPE_DEVICE_EEPROM)
-            {
-                switch (size)
-                {
-                default:
-                    goto invalid_type;
-                case 0x000200:
-                    p->spec.page_size = 0x10;
-                    p->spec.addr_width = 1;
-                    p->spec.program_page = 5;
-                    p->spec.initial_status = 0xF0;
-                    break;
-                case 0x002000:
-                    p->spec.page_size = 0x0020;
-                    p->spec.addr_width = 2;
-                    p->spec.program_page = 5;
-                    p->spec.initial_status = 0x00;
-                    break;
-                case 0x010000:
-                    p->spec.page_size = 0x0080;
-                    p->spec.addr_width = 2;
-                    p->spec.program_page = 10;
-                    p->spec.initial_status = 0x00;
-                    break;
-                case 0x020000:
-                    p->spec.page_size = 0x0100;
-                    p->spec.addr_width = 3;
-                    p->spec.program_page = 5;
-                    p->spec.initial_status = 0x00;
-                    break;
-                }
-                p->spec.sect_size = p->spec.page_size;
-                p->spec.caps |= CARD_BACKUP_CAPS_READ;
-                p->spec.caps |= CARD_BACKUP_CAPS_PROGRAM;
-                p->spec.caps |= CARD_BACKUP_CAPS_VERIFY;
-                p->spec.caps |= CARD_BACKUP_CAPS_WRITE_STATUS;
+    CARDiCommandArg *cmd = cardi_common.cmd;
+
+    MI_CpuFill8(&cmd->spec, 0, sizeof(cmd->spec));
+    cmd->type = type;
+    cmd->spec.caps = BKCAP_ALWAYS;
+    if (type != CARD_BACKUP_TYPE_NOT_USE) {
+        u32 size = (u32)1 << BKTYPE_SIZELOG(type);
+        int device = BKTYPE_DEVICE(type);
+        int vender = BKTYPE_MAKER(type);
+
+        cmd->spec.total_size = size;
+        cmd->spec.initial_status = 0xFF;
+        if (device == BKDEV_EEPROM) {
+            switch (size) {
+            case 0x200:
+                cmd->spec.page_size = 0x10;
+                cmd->spec.addr_width = 1;
+                cmd->spec.program_page = 5;
+                cmd->spec.initial_status = 0xF0;
+                break;
+            case 0x2000:
+                cmd->spec.page_size = 0x20;
+                cmd->spec.addr_width = 2;
+                cmd->spec.program_page = 5;
+                cmd->spec.initial_status = 0x00;
+                break;
+            case 0x10000:
+                cmd->spec.page_size = 0x80;
+                cmd->spec.addr_width = 2;
+                cmd->spec.program_page = 10;
+                cmd->spec.initial_status = 0x00;
+                break;
+            case 0x20000:
+                cmd->spec.page_size = 0x100;
+                cmd->spec.addr_width = 3;
+                cmd->spec.program_page = 5;
+                cmd->spec.initial_status = 0x00;
+                break;
+            default:
+                goto unsupported;
             }
-            else if (device == CARD_BACKUP_TYPE_DEVICE_FLASH)
-            {
-                switch (size)
-                {
-                default:
-                    goto invalid_type;
-                case 0x040000:
-                case 0x080000:
-                case 0x100000:
-                    p->spec.write_page = 25;
-                    p->spec.write_page_total = 300;
-                    p->spec.erase_page = 300;
-                    p->spec.erase_sector = 5000;
-                    p->spec.caps |= CARD_BACKUP_CAPS_WRITE;
-                    p->spec.caps |= CARD_BACKUP_CAPS_ERASE_PAGE;
-                    break;
-                case 0x200000:
-                    p->spec.write_page = 23;
-                    p->spec.write_page_total = 300;
-                    p->spec.erase_sector = 500;
-                    p->spec.erase_sector_total = 5000;
-                    p->spec.erase_chip = 10000;
-                    p->spec.erase_chip_total = 60000;
-                    p->spec.initial_status = 0x00;
-                    p->spec.caps |= CARD_BACKUP_CAPS_WRITE;
-                    p->spec.caps |= CARD_BACKUP_CAPS_ERASE_PAGE;
-                    p->spec.caps |= CARD_BACKUP_CAPS_ERASE_CHIP;
-                    p->spec.caps |= CARD_BACKUP_CAPS_WRITE_STATUS;
-                    break;
-                case 0x400000:
-                    p->spec.erase_sector = 600;
-                    p->spec.erase_sector_total = 3000;
-                    p->spec.erase_subsector = 70;
-                    p->spec.erase_subsector_total = 150;
-                    p->spec.erase_chip = 23000;
-                    p->spec.erase_chip_total = 800000;
-                    p->spec.initial_status = 0x00;
-                    p->spec.subsect_size = 0x1000;
-                    p->spec.caps |= CARD_BACKUP_CAPS_ERASE_SUBSECTOR;
-                    p->spec.caps |= CARD_BACKUP_CAPS_ERASE_CHIP;
-                    p->spec.caps |= CARD_BACKUP_CAPS_WRITE_STATUS;
-                    break;
-                case 0x800000:
-                    if (vender == 0)
-                    {
-                        p->spec.erase_sector = 1000;
-                        p->spec.erase_sector_total = 3000;
-                        p->spec.erase_chip = 68000;
-                        p->spec.erase_chip_total = 160000;
-                        p->spec.initial_status = 0x00;
-                        p->spec.caps |= CARD_BACKUP_CAPS_ERASE_CHIP;
-                        p->spec.caps |= CARD_BACKUP_CAPS_WRITE_STATUS;
-                    }
-                    else if (vender == 1)
-                    {
-                        p->spec.erase_sector = 1000;
-                        p->spec.erase_sector_total = 3000;
-                        p->spec.erase_chip = 68000;
-                        p->spec.erase_chip_total = 160000;
-                        p->spec.initial_status = 0x84;
-                        p->spec.caps |= CARD_BACKUP_CAPS_ERASE_CHIP;
-                        p->spec.caps |= CARD_BACKUP_CAPS_WRITE_STATUS;
-                    }
-                    break;
+            cmd->spec.sect_size = cmd->spec.page_size;
+            cmd->spec.caps |= BKCAP_READ | BKCAP_PROGRAM;
+            cmd->spec.caps |= BKCAP_VERIFY | BKCAP_WRITE_STATUS;
+            return;
+        } else if (device == BKDEV_FLASH) {
+            switch (size) {
+            case 0x40000:
+            case 0x80000:
+            case 0x100000:
+                cmd->spec.write_page = 25;
+                cmd->spec.write_page_total = 300;
+                cmd->spec.erase_page = 300;
+                cmd->spec.erase_sector = 5000;
+                cmd->spec.caps |= BKCAP_WRITE | BKCAP_ERASE_PAGE;
+                break;
+            case 0x200000:
+                cmd->spec.write_page = 23;
+                cmd->spec.write_page_total = 300;
+                cmd->spec.erase_sector = 500;
+                cmd->spec.erase_sector_total = 5000;
+                cmd->spec.erase_chip = 10000;
+                cmd->spec.erase_chip_total = 60000;
+                cmd->spec.initial_status = 0x00;
+                cmd->spec.caps |= BKCAP_WRITE | BKCAP_ERASE_PAGE;
+                cmd->spec.caps |= BKCAP_ERASE_CHIP | BKCAP_WRITE_STATUS;
+                break;
+            case 0x400000:
+                cmd->spec.erase_sector = 600;
+                cmd->spec.erase_sector_total = 3000;
+                cmd->spec.erase_subsector = 70;
+                cmd->spec.erase_subsector_total = 150;
+                cmd->spec.erase_chip = 23000;
+                cmd->spec.erase_chip_total = 800000;
+                cmd->spec.initial_status = 0x00;
+                cmd->spec.subsect_size = 0x1000;
+                cmd->spec.caps |= BKCAP_ERASE_CHIP | BKCAP_WRITE_STATUS | BKCAP_ERASE_SUBSECT;
+                break;
+            case 0x800000:
+                if (vender == 0) {
+                    cmd->spec.erase_sector = 1000;
+                    cmd->spec.erase_sector_total = 3000;
+                    cmd->spec.erase_chip = 68000;
+                    cmd->spec.erase_chip_total = 160000;
+                    cmd->spec.initial_status = 0x00;
+                    cmd->spec.caps |= BKCAP_ERASE_CHIP | BKCAP_WRITE_STATUS;
+                } else if (vender == 1) {
+                    cmd->spec.erase_sector = 1000;
+                    cmd->spec.erase_sector_total = 3000;
+                    cmd->spec.erase_chip = 68000;
+                    cmd->spec.erase_chip_total = 160000;
+                    cmd->spec.initial_status = 0x84;
+                    cmd->spec.caps |= BKCAP_ERASE_CHIP | BKCAP_WRITE_STATUS;
                 }
-                p->spec.sect_size = 0x010000;
-                p->spec.page_size = 0x0100;
-                p->spec.addr_width = 3;
-                p->spec.program_page = 5;
-                p->spec.caps |= CARD_BACKUP_CAPS_READ;
-                p->spec.caps |= CARD_BACKUP_CAPS_PROGRAM;
-                p->spec.caps |= CARD_BACKUP_CAPS_VERIFY;
-                p->spec.caps |= CARD_BACKUP_CAPS_ERASE_SECTOR;
+                break;
+            default:
+                goto unsupported;
             }
-            else if (device == CARD_BACKUP_TYPE_DEVICE_FRAM)
-            {
-                switch (size)
-                {
-                default:
-                    goto invalid_type;
-                case 0x002000:
-                case 0x008000:
-                    break;
-                }
-                p->spec.page_size = size;
-                p->spec.sect_size = size;
-                p->spec.addr_width = 2;
-                p->spec.initial_status = 0x00;
-                p->spec.caps |= CARD_BACKUP_CAPS_READ;
-                p->spec.caps |= CARD_BACKUP_CAPS_PROGRAM;
-                p->spec.caps |= CARD_BACKUP_CAPS_VERIFY;
-                p->spec.caps |= CARD_BACKUP_CAPS_WRITE_STATUS;
-            }
-            else
-            {
-              invalid_type:
-                p->type = CARD_BACKUP_TYPE_NOT_USE;
-                p->spec.total_size = 0;
-                cardi_common.cmd->result = CARD_RESULT_UNSUPPORTED;
+            cmd->spec.sect_size = 0x10000;
+            cmd->spec.page_size = 0x100;
+            cmd->spec.addr_width = 3;
+            cmd->spec.program_page = 5;
+            cmd->spec.caps |= BKCAP_READ | BKCAP_PROGRAM | BKCAP_VERIFY | BKCAP_ERASE_SECTOR;
+            return;
+        } else if (device == BKDEV_FRAM) {
+            if (size == 0x2000 || size == 0x8000) {
+                cmd->spec.page_size = size;
+                cmd->spec.sect_size = size;
+                cmd->spec.addr_width = 2;
+                cmd->spec.initial_status = 0x00;
+                cmd->spec.caps |= BKCAP_READ | BKCAP_PROGRAM;
+                cmd->spec.caps |= BKCAP_VERIFY | BKCAP_WRITE_STATUS;
                 return;
             }
         }
+unsupported:
+        cmd->type = CARD_BACKUP_TYPE_NOT_USE;
+        cmd->spec.total_size = 0;
+        cardi_common.cmd->result = BKRESULT_UNSUPPORTED;
+        return;
     }
 }

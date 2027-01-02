@@ -12,8 +12,8 @@
  * What is checked:
  *
  *   - the demo runs a few frames and exits 0,
- *   - the BMP it wrote is 24-bit, bottom-up, and exactly 256 x 384: the two
- *     DS screens stacked, at 1x,
+ *   - the demo has no world UI, so the one-screen fallback places the two
+ *     256 x 192 images side by side in a 24-bit, bottom-up BMP,
  *   - two screenshots, one after the first frame and one after the last,
  *     differ on the bottom screen and are identical on the top.  That is
  *     the check that game code ran: the bottom screen's pose is advanced
@@ -47,8 +47,9 @@
 
 #include "types.h"
 
-#define SHOT_W 256u
-#define SHOT_H 384u
+#define HALF_W 256u
+#define SHOT_W (2u * HALF_W)
+#define SHOT_H 192u
 
 /*
  * Twelve frames rather than five: the first screenshot is taken after frame
@@ -143,11 +144,11 @@ static int bmp_load(Bmp *out, const char *path)
  */
 #define SLOTS 4096u
 
-static int half_is_blank(const Bmp *bmp, u32 y0, u32 rows, const char *name)
+static int half_is_blank(const Bmp *bmp, u32 x0, const char *name)
 {
     u32 keys[SLOTS];
     u32 counts[SLOTS];
-    u32 used = 0, best = 0, total = rows * bmp->width;
+    u32 used = 0, best = 0, total = HALF_W * bmp->height;
     u32 x, y, i;
 
     memset(counts, 0, sizeof(counts));
@@ -155,8 +156,8 @@ static int half_is_blank(const Bmp *bmp, u32 y0, u32 rows, const char *name)
         keys[i] = 0xFFFFFFFFu;
     }
 
-    for (y = y0; y < y0 + rows; y++) {
-        for (x = 0; x < bmp->width; x++) {
+    for (y = 0; y < bmp->height; y++) {
+        for (x = x0; x < x0 + HALF_W; x++) {
             const u8 *p = bmp->pixels + ((size_t)y * bmp->width + x) * 3u;
             u32 key = ((u32)p[0] << 16) | ((u32)p[1] << 8) | (u32)p[2];
             u32 h = (key * 2654435761u) % SLOTS;
@@ -196,16 +197,17 @@ done:
  * How many pixels differ between the same rectangle of two images.  -1 if
  * the two are not the same size, which is a failure in itself.
  */
-static long half_diff(const Bmp *a, const Bmp *b, u32 y0, u32 rows)
+static long half_diff(const Bmp *a, const Bmp *b, u32 x0)
 {
     long n = 0;
     u32 x, y;
 
-    if (a->width != b->width || a->height != b->height) {
+    if (a->width != SHOT_W || a->height != SHOT_H
+        || a->width != b->width || a->height != b->height) {
         return -1;
     }
-    for (y = y0; y < y0 + rows; y++) {
-        for (x = 0; x < a->width; x++) {
+    for (y = 0; y < a->height; y++) {
+        for (x = x0; x < x0 + HALF_W; x++) {
             size_t o = ((size_t)y * a->width + x) * 3u;
             if (a->pixels[o] != b->pixels[o]
                 || a->pixels[o + 1] != b->pixels[o + 1]
@@ -232,12 +234,12 @@ static int run_demo(const char *exe, const char *data_root, const char *shot,
      * again. */
     rc = snprintf(cmd, sizeof(cmd),
                   "\"\"%s\" --data-root \"%s\" --frames " DEMO_FRAMES
-                  " --shot \"%s\" --shot-first \"%s\" --no-audio %s\"",
+                  " --shot \"%s\" --shot-first \"%s\" --windowed --layout one --no-audio %s\"",
                   exe, data_root, shot, shot_first, extra);
 #else
     rc = snprintf(cmd, sizeof(cmd),
                   "\"%s\" --data-root \"%s\" --frames " DEMO_FRAMES
-                  " --shot \"%s\" --shot-first \"%s\" --no-audio %s",
+                  " --shot \"%s\" --shot-first \"%s\" --windowed --layout one --no-audio %s",
                   exe, data_root, shot, shot_first, extra);
 #endif
     if (rc < 0 || rc >= (int)sizeof(cmd)) {
@@ -294,13 +296,12 @@ int main(int argc, char **argv)
     printf("screenshot %s: %u x %u, %u bpp\n", shot, bmp.width, bmp.height,
            bmp.bits);
     if (bmp.width != SHOT_W || bmp.height != SHOT_H) {
-        printf("  FAIL expected %u x %u, the two DS screens stacked at 1x\n",
+        printf("  FAIL expected %u x %u, the one-screen fallback at 1x\n",
                SHOT_W, SHOT_H);
         failed = 1;
     } else {
-        failed |= half_is_blank(&bmp, 0, SHOT_H / 2u, "top screen");
-        failed |= half_is_blank(&bmp, SHOT_H / 2u, SHOT_H / 2u,
-                                "bottom screen");
+        failed |= half_is_blank(&bmp, 0, "top screen");
+        failed |= half_is_blank(&bmp, HALF_W, "bottom screen");
     }
 
     /*
@@ -311,8 +312,8 @@ int main(int argc, char **argv)
      * simply redrew everything differently".
      */
     if (have_first) {
-        long top = half_diff(&first, &bmp, 0, SHOT_H / 2u);
-        long bottom = half_diff(&first, &bmp, SHOT_H / 2u, SHOT_H / 2u);
+        long top = half_diff(&first, &bmp, 0);
+        long bottom = half_diff(&first, &bmp, HALF_W);
 
         printf("frame 1 against frame " DEMO_FRAMES
                ": top %ld pixels differ, bottom %ld\n", top, bottom);
@@ -368,9 +369,8 @@ int main(int argc, char **argv)
                 } else {
                     long moved;
 
-                    failed |= half_is_blank(&map_bmp, 0, SHOT_H / 2u,
-                                            "top screen (3D)");
-                    moved = half_diff(&bmp, &map_bmp, 0, SHOT_H / 2u);
+                    failed |= half_is_blank(&map_bmp, 0, "top screen (3D)");
+                    moved = half_diff(&bmp, &map_bmp, 0);
                     printf("3D top screen differs from the 2D one on %ld "
                            "pixels\n", moved);
                     if (moved < (long)MOVED_PIXELS) {

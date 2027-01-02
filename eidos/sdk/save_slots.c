@@ -2,6 +2,7 @@
  * sdk/save_slots.c -- several single-player saves (save_slots.h).
  */
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -244,29 +245,56 @@ static void set_current(int n)
  * reads it), or live (the chip keeps its type and reads the file again). */
 /* The per-save layer's name for the save in force (save_tidy.h): its
  * mods' files beside it are its own. */
-static void tell_state_layer(void)
+static int tell_state_layer(const char *outside, const char *guest, int have)
 {
-    char rel[64], name[64];
+    const char *dir = bw_save_dir();
+    char rel[512], name[64];
     int n = bw_slots_current();
 
     if (bw_mod_savedata_set_save == NULL) {
-        return;
+        return 0;
     }
-    if (n == 1) {
+    if (outside != NULL) {
+        /* a multiplayer game's own: named by its place in the saves folder */
+        const size_t len = dir != NULL ? strlen(dir) : 0;
+
+        snprintf(rel, sizeof rel, "%s", len > 0 && strncmp(outside, dir, len) == 0 && outside[len] == '/'
+                                        ? outside + len + 1 : "multiplayer.sav");
+        if (guest != NULL && *guest != '\0') {
+            snprintf(name, sizeof name, "multiplayer-guest-%.32s", guest);
+        } else if (bw_save_state_name(rel, name, sizeof name) != 0) {
+            return -1;
+        }
+        if (len > 0) {
+            n = have ? bw_save_state_claim(dir, rel, name) : bw_save_state_new_game(dir, name);
+            if (n < 0) {
+                fprintf(stderr, "eidos: save: the mods' files could not be prepared for %s\n", rel);
+                return -1;
+            }
+            if (n > 0) {
+                fprintf(stderr, "eidos: save: %d mods' data written with %s now have files of its own\n", n, rel);
+            }
+        }
+    } else if (n == 1) {
         snprintf(rel, sizeof rel, "pokeblack.sav");
     } else if (n > 1) {
         snprintf(rel, sizeof rel, "slots/save%d.sav", n);
     } else {
         snprintf(rel, sizeof rel, "games/game%d.sav", -n);
     }
-    if (bw_save_state_name(rel, name, sizeof name) == 0) {
-        bw_mod_savedata_set_save(name);
+    if (outside == NULL && bw_save_state_name(rel, name, sizeof name) != 0) {
+        return -1;
     }
+    bw_mod_savedata_set_save(name);
+    return 0;
 }
 
 /* The chip is on a file outside the player's slots (a multiplayer game's,
- * bw_slots_load_file) instead of the slot in force. */
+ * bw_slots_load_file) instead of the slot in force.  It stays there until
+ * bw_slots_own: nothing the title does with the player's saves may put one
+ * of them in its place, or the multiplayer game saves over it. */
 static int g_outside;
+static char g_outside_path[512];
 
 static void apply(int live)
 {
@@ -276,7 +304,7 @@ static void apply(int live)
     char dir[512];
 
     g_outside = 0;
-    tell_state_layer();
+    (void)tell_state_layer(NULL, NULL, 0);
     if (set == NULL) {
         return;
     }
@@ -600,6 +628,9 @@ void bw_slots_settle(void)
     int cur = bw_slots_current(), i;
 
     bw_slots_try_end();             /* back at the title menu: the player's own save */
+    if (g_outside) {
+        return;                     /* (a new multiplayer game's file holds no save yet) */
+    }
     judge_all();
     if (hidden(cur) && bw_slots_used(cur) && g_pending == 0 &&
         !(bw_mod_title_autostart_pending != NULL && bw_mod_title_autostart_pending())) {
@@ -672,21 +703,40 @@ void bw_slots_settle(void)
     (void)reload(0);
 }
 
-int bw_slots_load_file(const char *path)
+int bw_slots_load_guest_file(const char *path, const char *host_id)
 {
-    FILE *f;
-    int have = 0;
+    long length;
+    int have;
 
-    if (path != NULL && (f = fopen(path, "rb")) != NULL) {
-        have = fseek(f, 0, SEEK_END) == 0 && ftell(f) > 0;
-        fclose(f);
+    if (path == NULL || (host_id != NULL && *host_id != '\0' &&
+        (strlen(host_id) != 32 || strspn(host_id, "0123456789abcdef") != 32))) {
+        return -1;
+    }
+    errno = 0;
+    length = bw_save_read(path, NULL, 0);
+    if ((length < 0 && errno != ENOENT) || (length >= 0 && bw_plat_path_kind(path) != BW_PATH_FILE)) {
+        return -1;    /* unreadable is not a request for a new game */
+    }
+    have = length > 0;
+    /* A temporary import check reloads the same chip. Keep the chosen
+     * guest's identity, including when its new game has no file yet. */
+    if (path != g_outside_path && tell_state_layer(path, host_id, have) != 0) {
+        return -1;
     }
     if (bw_arm7_backup_switch_path != NULL) {
         bw_arm7_backup_switch_path(path);
     }
+    if (path != g_outside_path) {
+        snprintf(g_outside_path, sizeof g_outside_path, "%s", path != NULL ? path : "");
+    }
     g_outside = 1;
     reload(have);
     return have;
+}
+
+int bw_slots_load_file(const char *path)
+{
+    return bw_slots_load_guest_file(path, NULL);
 }
 
 int bw_slots_outside(void)
@@ -705,7 +755,7 @@ int bw_slots_flip(int d)
     int cur = bw_slots_current(), last = last_slot();
     int i;
 
-    if (last < 1) {
+    if (last < 1 || g_outside) {
         return 0;
     }
     if (cur < 1) {
@@ -866,8 +916,12 @@ int bw_slots_judge_bytes(const unsigned char *data, u32 size, int *rom_code)
 
         *rom_code = st != NULL ? (int)MYSTATUS_GetRomCode(st) : -1;
     }
-    apply(1);                       /* the slot in force's file again: a path ends the memory */
-    (void)reload(bw_slots_used(bw_slots_current()));
+    if (g_outside) {                /* the file in force again: a path ends the memory */
+        (void)bw_slots_load_file(g_outside_path);
+    } else {
+        apply(1);
+        (void)reload(bw_slots_used(bw_slots_current()));
+    }
     fprintf(stderr, "eidos: save: a file to import was read by the game: %s\n", ok ? "it loads" : "it does not load");
     return ok;
 }
@@ -882,6 +936,10 @@ int bw_slots_added(int n)
         return 0;
     }
     set_current(n);
+    if (g_outside) {                /* the title shows it once the multiplayer game is over */
+        g_changed = 1;
+        return 1;
+    }
     apply(1);                       /* the chip reads the new file (it may have read the slot before it was there) */
     ok = reload(1);
     if (!ok) {
@@ -943,7 +1001,7 @@ void bw_slots_label(char *out, u32 size)
             }
         }
     }
-    if (used == 0 || at == 0) {
+    if (used == 0 || at == 0 || g_outside) {
         out[0] = '\0';
         return;
     }

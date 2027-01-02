@@ -13,7 +13,7 @@
  *   PALANM_LoadArcPaletteToSlotAt 0x020215EC thumb
  *   PALANM_CopyToSlot 0x020215BC thumb
  *   BG_SYS_SetTileEntry 0x02041300 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   BTLV_SCU_LoadArcTiles 0x021EB1D8 thumb ov093
  *   func_0204989C 0x0204989C arm
  *   BMP_WIN_Create 0x020450F0 arm
@@ -24,7 +24,7 @@
  *   BMP_WIN_TransferChars 0x02045334 arm
  *   BTLV_SCU_InitMsgWinFade 0x021ED76C thumb ov093
  *   BTLV_SCU_InitMonSlots 0x021ED930 thumb ov093
- *   BTLV_SCU_InitNamePlates 0x021EDB3C thumb ov093
+ *   BTLV_SCU_InitAbilityPlates 0x021EDB3C thumb ov093
  *   BG_SYS_PushTile 0x020409B4 arm
  *   func_02040588 0x02040588 arm
  *   BG_SYS_SetMainPlaneVisible 0x020434DC arm
@@ -50,7 +50,7 @@ struct PalAnmSlot;
 extern void PALANM_LoadArcPaletteToSlotAt(struct PalAnmSlot *slots, u32 arcId, u32 fileId, u32 tag, u32 idx, u32 count, u16 off, u16 srcOff);
 extern void PALANM_CopyToSlot(struct PalAnmSlot *slots, const void *src, u32 idx, u32 off, u16 size);
 extern void BG_SYS_SetTileEntry(u32, int, int, int, u8, u8, u8);
-extern void BG_SYS_Init(u32, u32, u32, u32);
+extern void BG_SYS_FillTiles(u32, u32, u32, u32);
 extern u16 BTLV_SCU_LoadArcTiles(u8 *, u32, u32, u32);
 extern void func_0204989C(u32 a0, u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u16 flags);
 extern u32 BMP_WIN_Create(u32 layer, u32 a, u32 b, u32 tiles, u8 c, u8 d, u8 slot);
@@ -61,7 +61,7 @@ extern void BMP_Clear(struct CharBuf *buf, u8 value);
 extern void BMP_WIN_TransferChars(struct Descriptor *d);
 extern void BTLV_SCU_InitMsgWinFade(struct S *s, int a);
 extern void BTLV_SCU_InitMonSlots(char *s);
-extern void BTLV_SCU_InitNamePlates(struct S *s, char *a1);
+extern void BTLV_SCU_InitAbilityPlates(struct S *s, char *a1);
 extern void BG_SYS_PushTile(u32 index);
 extern void func_02040588(unsigned char which, unsigned char enable);
 extern void BG_SYS_SetMainPlaneVisible(u32 mask, u32 enable);
@@ -78,7 +78,7 @@ void BTLV_SCU_SetupDisplay(u8 *p)
     zero = 0;
     PALANM_CopyToSlot((struct PalAnmSlot *)BTLV_EFFECT_GetPalanm(), &zero, 0, 0, 2);
     BG_SYS_SetTileEntry(1, 0, 0, 0, 0x20, 0x20, 0x11);
-    BG_SYS_Init(1, 0, 1, 0);
+    BG_SYS_FillTiles(1, 0, 1, 0);
     tile = BTLV_SCU_LoadArcTiles(p, 0xb, 0x59, 1);
     *(u32 *)&((struct Obj00970 *)p)->f14 = BTLV_SCU_LoadArcTiles(p, 0xb, 0xd5, 3);
     func_0204989C(0xb, 0xd7, 2, 0, 0, 0, ((struct Obj00970 *)p)->f13C);
@@ -94,7 +94,7 @@ void BTLV_SCU_SetupDisplay(u8 *p)
     ((struct Obj00970 *)p)->fC = BMP_WIN_GetBmp(((struct Obj00970 *)p)->f8);
     BTLV_SCU_InitMsgWinFade((struct S *)(p + 0x154), (int)(((struct Obj00970 *)p)->f0));
     BTLV_SCU_InitMonSlots((char *)p);
-    BTLV_SCU_InitNamePlates((struct S *)p, ((struct Obj00970 *)p)->f14);
+    BTLV_SCU_InitAbilityPlates((struct S *)p, ((struct Obj00970 *)p)->f14);
     BG_SYS_PushTile(1);
     BG_SYS_PushTile(2);
     BG_SYS_PushTile(3);

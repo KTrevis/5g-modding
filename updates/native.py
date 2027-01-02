@@ -80,6 +80,12 @@ def rom_tables(extract):
             raise ValueError("Missing extracted Black data. Run ./scripts/game/play once, then build again.")
         if region == "arm9":
             source, base = extract / "arm9_dec.bin", 0x02004000
+        elif region.startswith("arm9_autoload"):
+            layout = json.loads((ROOT / "aletheia/layout/layout.json").read_text())
+            block = next(b for b in layout["arm9"]["autoloads"]
+                         if region == f"arm9_autoload{b['index']}_{b['kind']}")
+            source = extract / "arm9_dec.bin"
+            base = block["ram_start"] - block["src_offset"]
         else:
             number = int(region.removeprefix("ov"))
             source = extract / f"overlays_dec/y9_{number:04}.bin"
@@ -88,7 +94,8 @@ def rom_tables(extract):
         if len(data) != size:
             raise ValueError(f"Unexpected Black data - {source}")
         folder.mkdir(parents=True, exist_ok=True)
-        dest.write_text(gendata.render(data, words=not name.startswith("h16_"), halves=name.startswith("h16_")))
+        dest.write_text(gendata.render(data, words=name.startswith(("microcode_", "words_")),
+                                       halves=name.startswith("h16_"), raw=name.startswith("bytes_")))
 
 
 def build64(channel, out, *, host=False, prebuilt=False):
@@ -286,6 +293,8 @@ def mac_app(host):
         subprocess.run(["strip", "-x", binary], check=True)
         shutil.copy2(EIDOS / "launcher/src-tauri/icons/icon.icns", resources)
         shutil.copy2(EIDOS / "LICENSE", resources / "Eidos.txt")
+        for notice in ("LICENSE-MIT", "LEGAL.md", "GAMESPY-LICENSE.txt"):
+            shutil.copy2(EIDOS / notice, resources / notice)
         shutil.copy2(host / "_deps/yoga-src/LICENSE", resources / "Yoga.txt")
         shutil.copy2(host / "_deps/lua54-src/doc/readme.html", resources / "Lua.html")
         info = dict(CFBundleExecutable="eidos", CFBundleIconFile="icon.icns",

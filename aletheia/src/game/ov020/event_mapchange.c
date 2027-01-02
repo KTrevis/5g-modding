@@ -44,7 +44,7 @@
  *   GAME_DATA_GetSaveControl  0x02012EBC  thumb
  *   CONSOLE_STAMP_GetFromSave  0x02008B08  thumb
  *   CONSOLE_STAMP_SetIdentity  0x02008B20  thumb
- *   PALANM_StartTimer  0x02021444  thumb
+ *   PALANM_StartPlayTimer  0x02021444  thumb
  *   GAME_DATA_GetMoveModelSys  0x02012B38  thumb
  *   FIELD_STATUS_SetContinueFlag  0x0201445C  thumb
  *   GAME_DATA_GetSpecialLocation  0x02012894  thumb
@@ -113,7 +113,7 @@
  *   INTRUDE_COMM_SendUnionInfoRequest  0x021746AC  thumb  ov011
  *   INTRUDE_COMM_GetUnionInfoReceived  0x02158428  thumb  ov010
  *   GAME_DATA_GetBgmInfo  0x02012A30  thumb
- *   EVENT_FIELD_PROCLINK_CreateAnimEvent  0x02161824  thumb  ov010
+ *   EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent  0x02161824  thumb  ov010
  *   FIELD_SOUND_SYSTEM_PostZoneBgmReplace  0x02029D44  thumb
  *   FIELD_SOUND_SYSTEM_PostFadeIn  0x02029D7C  thumb
  *   EVENT_FIELDMAP_CONTROL_StartFadeOut  0x021BE8D4  thumb  ov021
@@ -223,7 +223,7 @@
  *   ZONEDATA_IsZone34  0x02013D20  thumb
  *   GAME_DATA_GetSubscreenType  0x020129AC  thumb
  *   GAME_DATA_SetSubscreenType  0x020129B8  thumb
- *   GAME_DATA_GetFieldWork  0x02012974  thumb
+ *   GAME_DATA_GetMapMatrix  0x02012974  thumb
  *   ZONEDATA_GetMatrixId  0x02013B44  thumb
  *   EVENTDATA_SYSTEM_Load  0x02162408  thumb  ov010
  *   MAP_MATRIX_Load  0x02159B94  thumb  ov010
@@ -653,7 +653,7 @@ struct GameEvent *EVENT_MAPCHANGE_CreateNewGameStartEvent(struct GameSystem *gam
     ZONEDATA_SetGameStartLocation(&work->startLocation);
     EVENT_MAPCHANGE_InitUnionInfo(gameSystem);
     CONSOLE_STAMP_SetIdentity(CONSOLE_STAMP_GetFromSave(GAME_DATA_GetSaveControl(work->gameData)));
-    PALANM_StartTimer();
+    PALANM_StartPlayTimer();
     EVENT_MAPCHANGE_AddPresetMail(work->gameData);
     GX_SetBankForLCDC(0x1ff);
     MIi_CpuClearFast(0, (void *)(0x1a << 22), 0x29 << 14);
@@ -772,7 +772,7 @@ struct GameEvent *EVENT_MAPCHANGE_CreateContinueEvent(struct GameSystem *gameSys
     CONSOLE_STAMP_SetIdentity((struct ConsoleStamp *)consoleInfo);
     FORMCHANGE_UpdateSeasonForms(work->gameData, partySave, GAME_DATA_GetSeason(work->gameData));
     EVENT_MAPCHANGE_RefreshUnionInfo(gameSystem);
-    PALANM_StartTimer();
+    PALANM_StartPlayTimer();
     GX_SetBankForLCDC(0x1FF);
     MIi_CpuClearFast(0, (void *)HW_LCDC_VRAM, 0xA4000);
     GX_DisableBankForLCDC();
@@ -943,7 +943,7 @@ int EVENT_MAPCHANGE_ChangeFieldEvent(struct GameEvent *event, int *seq, void *wo
     return 0;
 }
 
-/* Starts the change field event as a child of the work's game system. */
+/* Creates the change field event for the work's game system; the caller calls it. */
 struct GameEvent *EVENT_MAPCHANGE_CreateChangeFieldEvent(MapChangeWork *work, int changeKind)
 {
     struct GameEvent *event;
@@ -1066,7 +1066,7 @@ int EVENT_MAPCHANGE_DetachedTailEvent(struct GameEvent *event, int *seq, void *w
 
     switch (*seq) {
     case 0:
-        child = EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap);
+        child = EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap);
         GAME_EVENT_CallEvent(event, child);
         (*seq)++;
         break;
@@ -1099,7 +1099,7 @@ int EVENT_MAPCHANGE_FadeEvent(struct GameEvent *event, int *seq, void *workPtr)
     switch (*seq) {
     case 0:
         EVENT_MAPCHANGE_CheckSeasonChange(work);
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*seq)++;
         break;
     case 1:
@@ -1144,7 +1144,7 @@ int EVENT_MAPCHANGE_FadeDelayedEvent(struct GameEvent *event, int *seq, void *wo
 
     switch (*seq) {
     case 0:
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*seq)++;
         break;
     case 8:
@@ -1190,7 +1190,7 @@ int EVENT_MAPCHANGE_TargetPositionEvent(struct GameEvent *event, int *seq, void 
 
     switch (*seq) {
     case 0:
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*seq)++;
         break;
     case 1:
@@ -1233,7 +1233,7 @@ int EVENT_MAPCHANGE_SeasonEffectAEvent(struct GameEvent *event, int *seq, void *
     switch (*seq) {
     case 0:
         EVENT_MAPCHANGE_CheckSeasonChange(work);
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*seq)++;
         break;
     case 1:
@@ -1274,7 +1274,7 @@ int EVENT_MAPCHANGE_SeasonEffectBEvent(struct GameEvent *event, int *seq, void *
     switch (*seq) {
     case 0:
         EVENT_MAPCHANGE_CheckSeasonChange(work);
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*seq)++;
         break;
     case 1:
@@ -1318,7 +1318,7 @@ int EVENT_MAPCHANGE_ResetPlayerFormEvent(struct GameEvent *event, int *seq, void
 
     switch (*seq) {
     case 0:
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*seq)++;
         break;
     case 1:
@@ -1361,7 +1361,7 @@ int EVENT_MAPCHANGE_FadeWaitEvent(struct GameEvent *event, int *seq, void *workP
         break;
     case 1:
         if (FIELD_TASK_MANAGER_IsEmpty(transition)) {
-            GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+            GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
             (*seq)++;
         }
         break;
@@ -1391,7 +1391,7 @@ int EVENT_MAPCHANGE_FadeDetachEvent(struct GameEvent *event, int *seq, void *wor
 
     switch (*seq) {
     case 0:
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*seq)++;
         break;
     case 1:
@@ -1432,7 +1432,7 @@ int EVENT_MAPCHANGE_EffectCEvent(struct GameEvent *event, int *seq, void *workPt
 
     switch (*seq) {
     case 0:
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*seq)++;
         break;
     case 1:
@@ -1495,7 +1495,7 @@ int EVENT_MAPCHANGE_RunFixedZoneEvent(struct GameEvent *event, int *state, void 
 
     switch (*state) {
     case 0:
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*state)++;
         break;
     case 1:
@@ -2236,7 +2236,7 @@ void EVENT_MAPCHANGE_UpdateFieldStateForZone(GameSystem *gameSystem, u16 zoneId)
     }
 
     EVENTDATA_SYSTEM_Load(eventData, zoneId, GAME_DATA_GetSeason(gameData));
-    fieldWork = GAME_DATA_GetFieldWork(gameData);
+    fieldWork = GAME_DATA_GetMapMatrix(gameData);
     MAP_MATRIX_Load(fieldWork, ZONEDATA_GetMatrixId(zoneId), zoneId, 0x8001);
     MAP_MATRIX_ApplyReplace(fieldWork, gameSystem, 0x8001);
     EVENT_MAPCHANGE_SetMapEffectMask(gameData, zoneId);

@@ -71,5 +71,4 @@ string(REGEX REPLACE "(..)" "0x\\1," _channel "${_channel}")
 file(WRITE "${CMAKE_BINARY_DIR}/kanto_channel.h" "static const char kanto_channel[] = {${_channel}0};\n")
 target_include_directories(eidos PRIVATE "${_core}")
 target_compile_definitions(eidos PRIVATE EIDOS_KANTO_CHANNEL)
-target_sources(eidos PRIVATE kanto_channel.c kanto_ui.c kanto_notes.c kanto_update.c kanto_import.c
-    ${_root}/install/ndsrom.c ${_root}/install/blz.c ${_root}/install/sha1.c ${_root}/install/fsutil.c)
+target_sources(eidos PRIVATE kanto_channel.c kanto_ui.c kanto_notes.c kanto_update.c ${_kanto_import_sources})

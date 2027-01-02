@@ -4,7 +4,9 @@
  */
 
 #include "map.h"
+#include "../sunk/sunk.h"
 #include "game_addr.h"
+#include "overlay_image.h"
 
 /* Overlay 21's two tables the game's tile planes index (field_g3d_tile_plane.c: gTileNormalTable at 0x021DB9A0,
  * s16 triples; gTilePlaneDistTable at 0x021DC158, fx32), read once from the extract beside the data root (the
@@ -27,33 +29,15 @@ static const u8 *tile_tables(size_t *len)
         tried = 0;
     }
     if (!tried) {
-        static const char *const dirs[] = { "overlays_dec", "overlays" };
-        int i;
+        u32 sz = 0;
 
         tried = 1;
-        for (i = 0; i < 2 && ov == NULL; i++) {
-            char path[1024];
-            FILE *f;
-            long sz;
-
-            snprintf(path, sizeof path, "%s/../%s/y9_0021.bin", bw_data_root(), dirs[i]);
-            f = fopen(path, "rb");
-            if (f == NULL) {
-                continue;
-            }
-            fseek(f, 0, SEEK_END);
-            sz = ftell(f);
-            fseek(f, 0, SEEK_SET);
-            if (sz > (long)OV21_DISTS && (ov = (u8 *)malloc((size_t)sz)) != NULL) {
-                if (fread(ov, 1, (size_t)sz, f) != (size_t)sz) {
-                    free(ov);
-                    ov = NULL;
-                } else {
-                    n = (size_t)sz;
-                }
-            }
-            fclose(f);
+        ov = bw_ovl_file_copy(21u, &sz);
+        if (ov != NULL && sz <= (u32)OV21_DISTS) {
+            free(ov);
+            ov = NULL;
         }
+        n = ov != NULL ? sz : 0u;
     }
     *len = n;
     return ov;
@@ -113,6 +97,8 @@ void bmap_add_walk(Ctx *c, Buf bb, unsigned planes, int cx, int cz)
                  : (attr >> 16) & 1u ? BMAP_TILE_BLOCKED : BMAP_TILE_OPEN;
             u8 enc = (attr >> 16) & 4u ? BMAP_TILE_ENCOUNTER : 0u;
 
+            sunk_tiles_note(c, (unsigned)c->nwalk, (int)pl, i, t);
+
             if ((w->cls[i] & 3u) == BMAP_TILE_NONE || k > (w->cls[i] & 3u)) {
                 w->cls[i] = (u8)((w->cls[i] & BMAP_TILE_ENCOUNTER) | k);
             }
@@ -136,7 +122,7 @@ void bmap_add_walk(Ctx *c, Buf bb, unsigned planes, int cx, int cz)
                 }
                 if (ok) {
                     w->y[pl][i] = y;
-                    w->enc[pl][i] = enc != 0u;
+                    w->enc[pl][i] = (u8)((enc != 0u ? LEVEL_WILD : 0) | (k == BMAP_TILE_WATER ? LEVEL_WATER : 0));
                 }
             }
         }

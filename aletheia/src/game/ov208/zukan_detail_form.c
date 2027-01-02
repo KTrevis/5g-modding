@@ -81,14 +81,14 @@
  *   GX_SetGraphicsMode  0x0207D4B0  arm
  *   ZUKAN_DETAIL_COMMON_LoadBgPaletteAlloc  0x021BC844  thumb  ov208
  *   ZUKAN_DETAIL_COMMON_CopyHwPalettesToSlots  0x021BC758  thumb  ov208
- *   ZUKAN_DETAIL_COMMON_StartFadeIn  0x021BC718  thumb  ov208
+ *   ZUKAN_DETAIL_COMMON_SetBlack  0x021BC718  thumb  ov208
  *   ZUKAN_DETAIL_COMMON_SetBrightnessFull  0x021BC4F4  thumb  ov208
- *   ZUKAN_DETAIL_COMMON_StartFadeOut  0x021BC6D8  thumb  ov208
+ *   ZUKAN_DETAIL_COMMON_StartFadeIn  0x021BC6D8  thumb  ov208
  *   ZUKAN_DETAIL_COMMON_GetEntryCount  0x021BC3BC  thumb  ov208
  *   ZUKAN_DETAIL_COMMON_GetSource  0x021BC3A4  thumb  ov208
  *   ZUKAN_DETAIL_TOUCHBAR_SetButtonAnimSeq  0x021BDC14  thumb  ov208
  *   ZUKAN_DETAIL_COMMON_IsFadeBusy  0x021BC6C8  thumb  ov208
- *   ZUKAN_DETAIL_COMMON_StartFadeOutAlt  0x021BC6F8  thumb  ov208
+ *   ZUKAN_DETAIL_COMMON_StartFadeOut  0x021BC6F8  thumb  ov208
  *   ZUKAN_DETAIL_TOUCHBAR_SetButtonEnabled  0x021BDAE8  thumb  ov208
  *   ZUKAN_DETAIL_COMMON_SetBrightnessNone  0x021BC508  thumb  ov208
  *   ZUKAN_DETAIL_COMMON_TickFlashEffect  0x021BC99C  thumb  ov208
@@ -184,7 +184,7 @@
  *   ZUKAN_DETAIL_FORM_UpdateSlideBoth 0x021C7860 thumb ov208
  *   ZUKAN_DETAIL_FORM_SetActorsNormalMode 0x021C7E74 thumb ov208
  *   ZUKAN_DETAIL_FORM_SetActorsAlphaMode 0x021C7EF8 thumb ov208
- *   TCB_GetTaskOffset 0x02030CB0 arm
+ *   TCB_GetSystemSize 0x02030CB0 arm
  *   TCB_Init 0x02030CBC arm
  *   TCB_Noop 0x02030DA4 arm
  *   MCSS_Init  0x02014B08  thumb
@@ -205,7 +205,7 @@
  *   MCSS_GetPosition  0x02015C30  thumb
  *   data_021C8E40  0x021C8E40  data
  *   MCSS_GetAnimCtrl  0x02015EE8  thumb
- *   NNS_G2dSetCellAnimationParam  0x02063000  arm
+ *   NNS_G2dSetAnimCtrlCallBackFunctor  0x02063000  arm
  *   NNS_G2dRestartMCAnimation 0x02064CBC arm
  *   MCSS_ResetAnmStopFlag 0x02015E4C thumb
  *   MCSS_RequestAnimeStopAtStart  0x02016380  thumb
@@ -653,7 +653,7 @@ int ZUKAN_DETAIL_FORM_Main(void *proc, int *seq, u16 *heap, struct Ov208Form *p,
         p->mainBgPalette = ZUKAN_DETAIL_COMMON_LoadBgPaletteAlloc(*heap, (unsigned int)3, 3, 1, 2);
         p->subBgPalette = ZUKAN_DETAIL_COMMON_LoadBgPaletteAlloc(*heap, (unsigned int)3, 4, 2, 3);
         ZUKAN_DETAIL_COMMON_CopyHwPalettesToSlots((struct Ov208PalFade *)(p->paletteAnim));
-        ZUKAN_DETAIL_COMMON_StartFadeIn((struct Ov208PalFade *)(p->paletteAnim));
+        ZUKAN_DETAIL_COMMON_SetBlack((struct Ov208PalFade *)(p->paletteAnim));
         break;
     case 1:
         *seq = 2;
@@ -672,7 +672,7 @@ int ZUKAN_DETAIL_FORM_Main(void *proc, int *seq, u16 *heap, struct Ov208Form *p,
             done = 0;
         if (done) {
             *seq = 4;
-            ZUKAN_DETAIL_COMMON_StartFadeOut((struct Ov208PalFade *)(p->paletteAnim));
+            ZUKAN_DETAIL_COMMON_StartFadeIn((struct Ov208PalFade *)(p->paletteAnim));
             if (ZUKAN_DETAIL_TOUCHBAR_GetMode(scene) != 2) {
                 ZUKAN_DETAIL_TOUCHBAR_SetMode(scene, 0, 3, ZUKAN_DETAIL_COMMON_GetEntryCount(key) > 1);
                 ZUKAN_DETAIL_TOUCHBAR_SetEnabled(scene, 0);
@@ -727,7 +727,7 @@ int ZUKAN_DETAIL_FORM_Main(void *proc, int *seq, u16 *heap, struct Ov208Form *p,
         }
         if (settled) {
             *seq = 7;
-            ZUKAN_DETAIL_COMMON_StartFadeOutAlt((struct Ov208PalFade *)(p->paletteAnim));
+            ZUKAN_DETAIL_COMMON_StartFadeOut((struct Ov208PalFade *)(p->paletteAnim));
             ZUKAN_DETAIL_HEADBAR_SetIconForm(icon);
             if (p->mode == 2)
                 ZUKAN_DETAIL_TOUCHBAR_SetButtonEnabled(scene, 0);
@@ -1487,13 +1487,13 @@ void ZUKAN_DETAIL_FORM_InitModelSystem(u16 *heap, struct Ov208Form *p, struct Ov
     MCSS_SetTextureTransAdrs((void *)p->cam, 0);
     MCSS_SetOrthoMode((void *)p->cam);
     MCSS_OpenHandle((struct McssSys *)p->cam, POKEGRA_GetArcID());
-    p->mem = GFL_HEAP_Alloc(*heap, TCB_GetTaskOffset(4), 0, data_021C8E64, 0xa53);
+    p->mem = GFL_HEAP_Alloc(*heap, TCB_GetSystemSize(4), 0, data_021C8E64, 0xa53);
     p->heap3d = TCB_Init(4, p->mem);
     MCSS_SetTaskSystem((struct McssSys *)p->cam, p->heap3d);
 }
 
 /*
- * Releases the file and the two allocations held in the 0x10-byte records.
+ * Closes and exits the MCSS system and frees the memory of its task system.
  */
 void ZUKAN_DETAIL_FORM_ExitModelSystem(u16 *heap, struct Ov208Form *p, struct Ov208Ctx *key)
 {
@@ -1558,7 +1558,7 @@ void ZUKAN_DETAIL_FORM_CreateModelItem(struct Ov208Mdl *item, u32 heap, void *sy
 {
     item->obj = ZUKAN_DETAIL_FORM_AddModel(sys, species, form, gender, shiny, isEgg, direction, extra);
     item->state = GFL_HEAP_Alloc(heap, sizeof(struct Ov208AnmState), 1, data_021C8E64, 0xab1);
-    NNS_G2dSetCellAnimationParam(MCSS_GetAnimCtrl((void *)item->obj), 1, item->state, ZUKAN_DETAIL_FORM_OnAnimStopRequest);
+    NNS_G2dSetAnimCtrlCallBackFunctor(MCSS_GetAnimCtrl((void *)item->obj), 1, item->state, ZUKAN_DETAIL_FORM_OnAnimStopRequest);
     ZUKAN_DETAIL_FORM_GetModelOffsets(item->pos, species, form, gender, shiny, isEgg, direction, extra);
 }
 

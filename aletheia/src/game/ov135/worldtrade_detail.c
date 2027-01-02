@@ -61,7 +61,7 @@
  *   POKE_TOOL_GetPartyValue  0x02017E1C  thumb
  *   WIPE_SYS_Start 0x0202208C thumb
  *   BMP_WIN_Create 0x020450F0 arm
- *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_MENUWORK_ClearWindowBorder 0x0201F7A8 thumb
  *   tbl_02202EB0   0x02202EB0  data
  *   WORLDTRADE_ADAPTER_CreateString  0x02202670  thumb
  *   BMP_MENUWORK_Create  0x0201F81C  thumb  arm9
@@ -393,7 +393,7 @@ void WORLDTRADE_DETAIL_SetupBgPlanes(void)
 }
 
 /*
- * Poke the channel-selection helper with 0, 1, 2, 3 in turn.
+ * Free the buffers of BG layers 0 to 3.
  */
 void WORLDTRADE_DETAIL_ExitBgPlanes(void)
 {
@@ -546,7 +546,7 @@ int WORLDTRADE_DETAIL_StateConfirmYesNoInput(WorldtradeWork *p)
     } else if (r == 2) {
         WORLDTRADE_CloseTaskMenu((WorldtradeWork *)p);
         p->state_i = 0;
-        BMP_MENUWORK_DrawWindowBorder(p->d40, 0);
+        BMP_MENUWORK_ClearWindowBorder(p->d40, 0);
         WORLDTRADE_DETAIL_DrawRequestWindow(p);
     }
     return 2;
@@ -692,11 +692,11 @@ void WORLDTRADE_DETAIL_PrintMonInfo(void *bank, void *names, void *words, void *
     if (mode != 3 && flag != 0) {
         WORLDTRADE_INPUT_PrintStringAlignedLine(win[0], smode, 0x40, 0, 0, WORLDTRADE_DETAIL_GetModeColor(mode), printer);
     }
-    WORLDTRADE_INPUT_PrintStringAlignedLine(win[1], sname, PM_LANG_JA(1, 0), 0, 0, 0x440, printer);
+    WORLDTRADE_INPUT_PrintStringAlignedLine(win[1], sname, PM_LANG_JA_KO(1, 0), 0, 0, 0x440, printer);
     WORLDTRADE_INPUT_PrintStringAlignedLine(win[2], s70, 0, 0, 0, 0x440, printer);
     WORLDTRADE_INPUT_PrintStringAlignedLine(win[3], s71, 0, 0, 0, 0x440, printer);
     WORLDTRADE_INPUT_PrintStringAlignedLine(win[4], s4f, 0, 0, 0, 0x3C40, printer);
-    WORLDTRADE_INPUT_PrintStringAlignedLine(win[5], ot, PM_LANG_JA(1, 0), 0, 0, 0x440, printer);
+    WORLDTRADE_INPUT_PrintStringAlignedLine(win[5], ot, PM_LANG_JA_KO(1, 0), 0, 0, 0x440, printer);
     WORLDTRADE_INPUT_PrintStringAlignedLine(win[6], s41, 0, 0, 0, 0x3C40, printer);
     STRBUF_Delete(s4f);
     STRBUF_Delete(ot);
@@ -724,7 +724,7 @@ void WORLDTRADE_DETAIL_PrintMonName(void *bank, Pane2 *pane, const u16 *name, vo
     WORLDTRADE_INPUT_PrintStringAlignedLine(pane->win0, t0, 0, 0, 0, 0x3C40, printer);
     WORLDTRADE_INPUT_PrintStringAlignedLine(pane->win1, s0, 0, 0, 0, 0x440, printer);
     WORLDTRADE_INPUT_PrintStringAlignedLine(pane2->win0, t1, 0, 0, 0, 0x3C40, printer);
-    WORLDTRADE_INPUT_PrintStringAlignedLine(pane2->win1, s1, PM_LANG_JA(1, 0), 0, 0, 0x440, printer);
+    WORLDTRADE_INPUT_PrintStringAlignedLine(pane2->win1, s1, PM_LANG_JA_KO(1, 0), 0, 0, 0x440, printer);
     STRBUF_Delete(t0);
     STRBUF_Delete(s0);
     STRBUF_Delete(t1);

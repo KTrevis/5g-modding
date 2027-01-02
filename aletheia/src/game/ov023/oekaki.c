@@ -153,7 +153,7 @@
  *   GFL_USE_PlaySeDefaultVolume  0x020061E4  thumb
  *   G2x_SetBlendBrightness_  0x0207D658  arm
  *   APP_TASKMENU_TransWinAfterPrint  0x020278F4  thumb
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb
  *   OEKAKI_OpenGroup  0x02184560  thumb  ov023
  *   GFL_NET_HANDLE_GetCurrentHandle  0x020399A8  arm
  *   GFL_NET_SendToHandle  0x0203D3A8  arm
@@ -589,7 +589,7 @@ void OEKAKI_RecvSyncMessage(int netId, int size, const OekakiSyncMsg *msg, Oekak
 }
 
 /*
- * Net command 0x2907: a child answers; its bit is set in ackBits (parent only).
+ * Net command 0x2907: a child answers; its bit is set in waitMemberBits (parent only).
  */
 void OEKAKI_RecvAck(int netId, int size, int unused, OekakiWork *work)
 {
@@ -1338,7 +1338,7 @@ int OEKAKI_StepQuitMenuResult(OekakiWork *p, int procState)
             OEKAKI_PrintMessage(p, 4, 1);
         } else {
             OEKAKI_SetNextScene(p, 8);
-            BMP_MENUWORK_DrawWindowBorder(p->messageWindow, 2);
+            BMP_MENUWORK_ClearWindowBorder(p->messageWindow, 2);
         }
         window = p->canvasWindow;
         BMP_WIN_TransferChars(window);
@@ -1348,7 +1348,7 @@ int OEKAKI_StepQuitMenuResult(OekakiWork *p, int procState)
     case 1:
         OEKAKI_SetNextScene(p, 4);
         OEKAKI_SetQuitButtonPressed(p->quitButton, 0);
-        BMP_MENUWORK_DrawWindowBorder(p->messageWindow, 2);
+        BMP_MENUWORK_ClearWindowBorder(p->messageWindow, 2);
         window = p->canvasWindow;
         BMP_WIN_TransferChars(window);
         BMP_WIN_MakeScreen(window);
@@ -1475,7 +1475,7 @@ int OEKAKI_StepFinishMenuResult(OekakiWork *p, int procState)
     case 1:
         OEKAKI_SetNextScene(p, 4);
         OEKAKI_SetQuitButtonPressed(p->quitButton, 0);
-        BMP_MENUWORK_DrawWindowBorder(p->messageWindow, 2);
+        BMP_MENUWORK_ClearWindowBorder(p->messageWindow, 2);
         if (GFL_NET_SYSTEM_GetCurrentAid() == 0) {
             OEKAKI_OpenGroup(p, 1);
             p->syncMode = 1;
@@ -1888,7 +1888,7 @@ void OEKAKI_RefreshNamePlates(struct BmpWin **windows, u16 color, OekakiWork *p)
             MYSTATUS_NameToStrbuf((const u16 *)p->memberSlot[i].current, p->playerName[i]);
             if (selfId == i) {
                 printer = p->namePrinter;
-                PRINTSYS_PrintQueColor(printer, BMP_WIN_GetBmp(p->printJob[i].window), 0, 0, p->playerName[i], p->font, 0xc80);
+                PRINTSYS_PrintQueColor(printer, BMP_WIN_GetBmp(p->printJob[i].window), 0, 0, p->playerName[i], p->font, PM_LANG_KO(0xc80, 0x35c0)); /* own name: letter 3 shadow 4, Korean 13 and 14 */
                 p->printJob[i].busy = 1;
             } else {
                 printer = p->namePrinter;
@@ -2014,7 +2014,7 @@ int OEKAKI_IsMessageDone(OekakiWork *p)
 
 void OEKAKI_ClearMessageWindow(OekakiWork *p)
 {
-    BMP_MENUWORK_DrawWindowBorder(p->messageWindow, 0);
+    BMP_MENUWORK_ClearWindowBorder(p->messageWindow, 0);
 }
 
 /*

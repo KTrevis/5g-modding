@@ -5,7 +5,7 @@ import shutil
 import subprocess
 import tempfile
 
-from lua_fixtures import game_env, kanto_mods, make_mod
+from lua_fixtures import game_command, game_env, kanto_mods, make_mod
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -16,6 +16,25 @@ local function at(zone, x, z, dir)
     assert(G.FieldReady() and G.Zone() == zone and pos, "expected idle field in "..zone)
     assert(pos.x == x and pos.z == z, "unexpected position "..pos.x..","..pos.z)
     if dir then assert(G.GetPlayerFacing() == dir, "unexpected facing") end
+end
+-- Pallet Town and Route 1 share a matrix. Check all four rolls for an
+-- adjacent spot at the open boundary, without stepping into an encounter.
+local function checkBoundary(zone, z, neighbor, guestZ)
+    at(zone, 48, z)
+    for roll = 0, 3 do
+        local x, target = G.StartWildSpot("floor", 1, 1, roll)
+        G.StopWildSpot()
+        assert(x and target, "expected a spot next to (48," .. z .. ")")
+        assert((target >= 256) == (zone == 428),
+               ("spot (%d,%d) outside zone %d"):format(x, target, zone))
+    end
+    -- A placed NPC can be visible across the boundary before its zone is active.
+    -- Use a walkable tile outside the current view so it can also enter after a fade.
+    local status = G.Actor("guest", 4, 1, neighbor, 48, guestZ)
+    assert(status == 0, ("expected guest in zone %d from %d at (48,%d), got %s")
+           :format(neighbor, zone, guestZ, tostring(status)))
+    assert(G.Actor("guest", 4, 1, neighbor + 0x10000, 48, guestZ) == 0)
+    assert(G.Actor("guest", 4, 1, zone, 48, guestZ) == 3, "guest in current zone must be rejected")
 end
 local phase, held = "start", 0
 local function press(dir)
@@ -72,8 +91,16 @@ Mod.OnFrame(function()
         print("warp-zone-ok")
         assert(G.Warp(473, 32, 52, 2))
     elseif phase == "kanto" and G.Zone() == 473 then
-        phase = "done"
         at(473, 32, 52, 2)
+        phase = "pallet"
+        assert(G.Warp(428, 48, 256, 1))
+    elseif phase == "pallet" and G.Zone() == 428 then
+        checkBoundary(428, 256, 429, 244)
+        phase = "route"
+        assert(G.Warp(429, 48, 255, 1))
+    elseif phase == "route" and G.Zone() == 429 then
+        checkBoundary(429, 255, 428, 267)
+        phase = "done"
         print("test:warp-kanto-ok")
     end
 end)
@@ -94,13 +121,11 @@ def main():
         mod = make_mod(root, source=SCENARIO)
         kanto = root / 'kanto'
         shutil.copytree(ROOT / 'mods/kanto', kanto)
-        cmd = [args.game.resolve(), '--profile-dir', profile, '--data-root', args.data.resolve(),
-               '--window', '--windowed', '--layout', 'one',
-               '--mod', f'{mod};{kanto_mods(kanto)}', '--volume', '0']
         script = root / 'steps'
         script.write_text("mash field A 35\nawait warp-kanto-ok\nquit\n")
         env = game_env(EIDOS_UI_SCRIPT=str(script))
         env.pop('EIDOS_DEBUG_WARP', None)
+        cmd = game_command(args, profile, f'{mod};{kanto_mods(kanto)}', env)
         run = subprocess.run(cmd, env=env, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                              text=True, errors='replace', timeout=120)
         markers = ['warp-grid-ok', 'warp-collision-ok', 'warp-zone-ok', 'warp-kanto-ok']

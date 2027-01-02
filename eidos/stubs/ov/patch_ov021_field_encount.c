@@ -1,5 +1,5 @@
 /*
- * patches: src/game/ov021/field_encount.c FIELD_ENCOUNT_ApplyLeadAbility FIELD_ENCOUNT_CheckFishingEncount FIELD_ENCOUNT_PickFishingSlot FIELD_ENCOUNT_CheckEncountRoll
+ * patches: src/game/ov021/field_encount.c FIELD_ENCOUNT_ApplyLeadAbility FIELD_ENCOUNT_CheckFishingEncount FIELD_ENCOUNT_PickFishingSlot FIELD_ENCOUNT_CheckEncountRoll FIELD_ENCOUNT_GetEncountRate
  * keeps declarations
  *
  * symbols:
@@ -10,6 +10,8 @@
  *   WEATHER_GetWeatherId  0x021A1BF4  thumb  ov021
  *   BTL_SETUP_Create  0x02013090  thumb
  *   BTL_SETUP_SetStatusFlag  0x02013144  thumb
+ *   GAME_DATA_GetMyParty  0x02012934  thumb
+ *   POKEPARTY_GetCount  0x0201AA18  thumb
  *
  * The lead Pokemon's ability outside battle: more or fewer wild Pokemon
  * (Illuminate, Arena Trap, No Guard; Stench, White Smoke, Quick Feet; Sand
@@ -176,6 +178,19 @@ extern void FIELD_ENCOUNT_SetupWildBattle(FieldEncount *, FieldEncountParam *, s
 extern int bw_fishing_member(u16, u16);
 extern u16 bw_fishing_take_rod(void);
 extern int bw_fishing_pick_slot(u16, u16, u32);
+extern void *GAME_DATA_GetMyParty(const struct GameData *);
+extern u32 POKEPARTY_GetCount(const struct Party *);
+
+/* A campaign can expose tall grass before the player gets a partner.
+ * SetupParam reads party slot zero even before the encounter roll. */
+int FIELD_ENCOUNT_GetEncountRate(FieldEncount *encount, int encountType, int rateBonus)
+{
+    if ((unsigned)encountType >= 7) return 0;
+    int rate = encount->encountData->rate[encountType];
+    if (!rate || !POKEPARTY_GetCount(GAME_DATA_GetMyParty(encount->gameData))) return 0;
+    rate += rateBonus;
+    return rate < 0 ? 0 : rate;
+}
 
 /* The picker in sSlotPickFuncs takes only a slot count. Scope custom
  * weights to the synchronous roll, including any encounter.wild reroll. */
@@ -233,7 +248,8 @@ struct BattleSetupParam *FIELD_ENCOUNT_CheckFishingEncount(FieldEncount *encount
         alternate.enabled = 1;
         data = &alternate;
     }
-    if (!data || !data->enabled || !data->rate[type]) return 0;
+    if (!data || !data->enabled || !data->rate[type] ||
+        !POKEPARTY_GetCount(GAME_DATA_GetMyParty(encount->gameData))) return 0;
 
     FieldEncountParam param;
     FIELD_ENCOUNT_SetupParam(&param, encount->gameData, type, triggerMode,

@@ -84,7 +84,7 @@ extern const char g_pmsWordSourceFile[];
 extern const u16 g_pmsWordBankFileIds[];
 extern const u16 g_pmsWordBankSizes[];
 extern const u8 g_pmsWordDefaultFlagTable[][2];
-#define PMS_WORD_GROUP_COUNT PM_LANG_EU(13, 12, 7, 2, 10)
+#define PMS_WORD_GROUP_COUNT PM_LANG_KO(PM_LANG_EU(13, 12, 7, 2, 10), 4)
 
 #if LANGUAGE != LANGUAGE_JAPANESE
 extern const Group g_pmsWordSimilarGroups[];
@@ -221,7 +221,7 @@ u32 PMS_WORD_GetSaveSize(void)
 /*
  * pms_word.c: clear the flag words, seed all forty word slots to 0xFFFF,
  * then set the flag bit named by the first row of the 7 x 2 byte table at
- * 0x0209F784 whose kind is 2.  The table is a 2D array: `tbl[k][1]` is what
+ * 0x0209F784 whose language is the build's (PM_LANG_ID, 2 in English).  The table is a 2D array: `tbl[k][1]` is what
  * gives the image's second pool word 0x0209F785 (symbol + 1, indexed by
  * the same 2k), where a struct {kind, val} folds the +1 into the load
  * (docs/notes/pkt_02024938.c.txt).  k is unsigned (`blo`); the first two

@@ -1,0 +1,57 @@
+#!/bin/sh
+# Run desktop regressions on fresh profiles and private copies of the demo save.
+set -eu
+cd "$(dirname "$0")/../.."
+export EIDOS_WINDOW_HIDDEN=1 SDL_MAC_BACKGROUND_APP=1 EIDOS_NO_AUDIO=1
+unset EIDOS_DEBUG_WARP EIDOS_TEST_MOD_SAVES EIDOS_UI_SCRIPT EIDOS_FAST_FORWARD PYTHONOPTIMIZE
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+export SAVE=${SAVE:-"$(dirname "$common")/eidos/build-play/profile/saves/pokeblack.sav"}
+[ -f "$SAVE" ] || { echo "Set SAVE to the empty-party zone 391 demo save." >&2; exit 1; }
+./scripts/assets/game-assets prepare
+DATA=$(realpath "${DATA:-$PWD/extract/black/raw}")
+SAVE=$(realpath "$SAVE")
+GAME=${GAME:-$(python3 eidos/tools/play_build.py)}
+export DATA GAME SAVE
+work=$(mktemp -d "${TMPDIR:-/tmp}/kanto-check.XXXXXX")
+trap 'rm -rf "$work"' EXIT
+
+check_kanto_case() {
+    test_name=$1
+    shift
+    python3 "eidos/tests/$test_name.py" --game "$PWD/scripts/game/play-test" \
+        --save "$SAVE" --data "$DATA" "$@"
+}
+
+python3 eidos/tools/patch_originals.py aletheia
+python3 eidos/tests/test_encounter_grace.py
+python3 eidos/tests/test_look.py
+python3 eidos/tests/test_bench_kanto.py
+# Check pacing through the engine profile without a machine-specific FPS threshold.
+python3 eidos/tests/bench_kanto.py --rate display --uncapped --ticks 240 --zones 433 \
+    --scale 100 --engine-profile "$work/benchmark.json"
+python3 eidos/tests/bench_kanto.py --rate display --uncapped --ticks 240 --zones 442 \
+    --look original --shadows original --engine-profile "$work/benchmark-original.json"
+python3 eidos/tests/kanto_prologue.py
+check_kanto_case kanto_pilot --case pilot --case escort-48 --case escort-49 --case empty-party \
+    --case fly --case fly-hm --case round-trip --case roamers --case restart
+export EIDOS_FAST_FORWARD=max
+check_kanto_case lua_warp
+check_kanto_case lua_npc
+check_kanto_case lua_extensions --case clear-ok --case audio-ok \
+    --case repel-ok --case menu-ok --case trade-ok --case pc-ok \
+    --case shop-ok --case mart-ok --case input-ok --case daycare-ok --case terrain-ok \
+    --case journal-ok --case camera-ok --case followers-ok
+unset EIDOS_FAST_FORWARD
+check_kanto_case kanto_gym_doors
+check_kanto_case kanto_card
+check_kanto_case kanto_card --second-region
+check_kanto_case kanto_journey
+for state in pokedex regions; do
+    check_kanto_case lua_pokedex --state "$state" --output "$work/$state"
+done
+python3 eidos/tests/campaign_zones.py
+python3 eidos/tests/campaign_restart.py
+python3 eidos/tests/lua_discovery.py
+python3 eidos/tests/kanto_camera.py
+uv run eidos/tests/test_look_render.py
+echo "Kanto desktop checks passed."

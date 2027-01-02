@@ -123,7 +123,7 @@
  *   GAMESYSTEM_CallProc  0x020120B4  thumb
  *   GAMESYSTEM_GetProcStatus  0x020120F0  thumb
  *   d_02172548     0x02172548  data  ov010  a4
- *   EVENT_FIELD_PROCLINK_CreateAnimEvent  0x02161824  thumb  ov010
+ *   EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent  0x02161824  thumb  ov010
  *   FIELD_SOUND_SYSTEM_StartPushOrFadeOutAndPlayTask  0x02029BCC  thumb
  *   FIELDMAP_GetEncount  0x02188CE8  thumb  ov021
  *   EFFECT_ENCOUNT_ConsumeSpot  0x021AAABC  thumb  ov021
@@ -296,7 +296,7 @@ typedef struct HistoryScreenWork {
     int historyTagA;            /* 0x0C */
     int historyTagB;            /* 0x10 */
 } HistoryScreenWork;
-/* Parameter block of the sub proc call (the last three words of ProcCallWork). */
+/* Parameter block of the sub proc call (ProcCallWork.param at 0x0C). */
 typedef struct ProcCallParam {
     GameData *gameData;         /* 0x00 */
     TransitionInfo *transitionInfo; /* 0x04 */
@@ -666,8 +666,9 @@ void NAMEIN_SETUP_SnapObjToGrid(LandEventWork *work)
 
 /*
  * Seven-state proc of a field event in ov010: animate the actor until it
- * lands on the grid, push the result screen with a fixed Param, then
- * settle the ov050 gimmick and drop the object back to the ground height.
+ * lands on the grid, shake the camera (FIELD_CAMERA_CreateShakeTask with a
+ * fixed parameter block), then stop the ov050 gimmick models and drop the
+ * player back to the ground height.
  * First draft; the 0x021F37xx callees are declared ov050, the only
  * overlay that labels all six.
  */
@@ -1172,7 +1173,7 @@ int NAMEIN_SETUP_RunSceneEvent(struct GameEvent *event, int *state, void *workPt
     FieldMap *fieldMap = work->fieldMap;
     switch (*state) {
     case 0:
-        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreateAnimEvent(gameSystem, fieldMap));
+        GAME_EVENT_CallEvent(event, EVENT_FIELD_PROCLINK_CreatePauseObjectsEvent(gameSystem, fieldMap));
         (*state)++;
         break;
     case 1:

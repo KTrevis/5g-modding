@@ -33,7 +33,7 @@
  *   BG_SYS_ClearGraphicsMemory 0x0204335C arm
  *   BG_SYS_SetVramBanks 0x020433E0 arm
  *   BG_SYS_SetLcdSwap 0x0204363C arm
- *   BG_SYS_ResetSubDisplay 0x0204361C arm
+ *   BG_SYS_DispOn 0x0204361C arm
  *   BG_SYS_ClearMainPlanes 0x020434CC arm
  *   GFL_USE_AddMainTask 0x020056A0 thumb
  *   sResultVramBankConfig 0x021B89D8 data a4
@@ -48,7 +48,7 @@
  *   ARC_UTIL_UploadPaletteFromHandleWhole 0x02049B68 arm
  *   ARC_UTIL_UploadBgCharFromHandle 0x02049658 arm
  *   ARC_UTIL_UploadBgPaletteFromHandle 0x020498F4 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   ARC_UTIL_RegisterObjCharFromHandle 0x02049740 arm
  *   ARC_TOOL_DeleteHandle 0x02049238 arm
  *   sResultDisplayConfig 0x021B8964 data ov105 a4
@@ -131,7 +131,7 @@
  *   GF_FONT_InitTextColor  0x0201DD60  thumb  arm9
  *   BG_SYS_Update  0x020419E4  arm  arm9
  *   PRINTSYS_MeasureWidestLine  0x0201D304  thumb  arm9
- *   PRINTSYS_CountLines  0x0201D42C  thumb  arm9
+ *   PRINTSYS_MeasureTextHeight  0x0201D42C  thumb  arm9
  *   MSGDATA_CreateFromArchive  0x02045B38  arm  arm9
  *   IRC_RANKING_IsEntryNew  0x0200A9A4  thumb  arm9
  *   IRC_RANKING_AddEntry  0x0200AA68  thumb  arm9
@@ -424,7 +424,7 @@ int IRC_RESULT_Main(void *proc,u32 *state,void *unused,IrcResult *work)
 
 void IRC_RESULT_InitScreen(IrcResultScreen *screen,u16 heapId) {
  MI_CpuFill8(screen,0,sizeof(*screen)); BG_SYS_ClearGraphicsMemory(0); BG_SYS_SetVramBanks((struct DispVram *)sResultVramBankConfig);
- BG_SYS_SetLcdSwap(0); BG_SYS_ResetSubDisplay(); BG_SYS_ClearMainPlanes();
+ BG_SYS_SetLcdSwap(0); BG_SYS_DispOn(); BG_SYS_ClearMainPlanes();
  IRC_RESULT_InitActorSystem(&screen->actorSystem,sResultVramBankConfig,heapId); IRC_RESULT_InitBackgrounds(screen,heapId);
  screen->vblankTask=GFL_USE_AddMainTask(IRC_RESULT_ScreenVBlankTask,screen,0);
 }
@@ -471,7 +471,7 @@ void IRC_RESULT_InitBackgrounds(IrcResultScreen *screen,u16 heapId)
     ARC_UTIL_UploadBgPaletteFromHandle(archive,4,6,0,0,0,heapId);
     ARC_UTIL_UploadBgPaletteFromHandle(archive,46,4,0,0,0,heapId);
     ARC_UTIL_UploadBgPaletteFromHandle(archive,14,1,0,0,0,heapId);
-    BG_SYS_Init(5,0,1,0);
+    BG_SYS_FillTiles(5,0,1,0);
     screen->bgCharRegion=(u32)ARC_UTIL_RegisterObjCharFromHandle(archive,49,5,0,0,heapId);
     ARC_TOOL_DeleteHandle(archive);
 }
@@ -625,7 +625,7 @@ void IRC_RESULT_PrintCenteredMessage(IrcTextWindow *win,IrcTextSystem *text,int 
  MSGDATA_ReadString(messages,msgId,win->buffer);
  x=BMP_WIN_GetWidth(win->window)*4; y=BMP_WIN_GetHeight(win->window)*4;
  x-= (u16)(PRINTSYS_MeasureWidestLine(win->buffer,font,0)/2);
- y-= (u16)(PRINTSYS_CountLines(win->buffer,font)/2);
+ y-= (u16)(PRINTSYS_MeasureTextHeight(win->buffer,font)/2);
  PRINTSYS_PrintQueColor(printQueue,BMP_WIN_GetBmp(win->printTarget),(s16)x,(s16)y,win->buffer,font,15812);
  win->isPrinting=1;
 }

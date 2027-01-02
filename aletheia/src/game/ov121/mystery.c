@@ -136,7 +136,7 @@
  *   MYSTERY_UTIL_CreateDetailWindow 0x021DA4DC thumb ov121
  *   BG_SYS_ClearSlot 0x020414EC arm
  *   MYSTERY_UTIL_DeleteDetailWindow 0x021DA698 thumb ov121
- *   MYSTERY_UTIL_SetVoice 0x021DA6D0 thumb ov121
+ *   MYSTERY_UTIL_UpdateDetailInput 0x021DA6D0 thumb ov121
  *   MYSTERY_UTIL_CreateWindowList 0x021DA1BC thumb ov121
  *   d_021DF544 0x021DF544 data a4
  *   MYSTERY_UTIL_ClearWindowList 0x021DA2A8 thumb ov121
@@ -1583,7 +1583,7 @@ void MYSTERY_DeleteCardMenu(MysteryWork *p) {
 }
 
 int MYSTERY_PollCardMenu(MysteryWork *p) {
- int n=MYSTERY_UTIL_SetVoice(p->msgDialog);
+ int n=MYSTERY_UTIL_UpdateDetailInput(p->msgDialog);
  MYSTERY_RotateActors(&p->clact);
  return n;
 }
@@ -1812,7 +1812,7 @@ void MYSTERY_CreateReceivedMon(MysteryCardView *out,void *owner,const u8 *desc,s
         }
         year=(u16)((int)D(172)>>16);month=(u8)((int)D(172)>>8);day=(u8)D(172);
         if(desc[92]) place=H(56);else place=H(58);
-        SAVE_EVENT_WriteWithDate((struct SaveData *)POKE_TOOL_CastToBoxParam(allocated),place,year-2000,month,day);
+        SAVE_EVENT_WriteWithDate(POKE_TOOL_CastToBoxParam(allocated),place,year-2000,month,day);
         POKE_TOOL_RecalcParam(allocated);
         if(POKE_TOOL_GetPartyValue(allocated,3,0)!=0) {GFL_HEAP_Free(allocated);mon=0;}
         else mon=allocated;

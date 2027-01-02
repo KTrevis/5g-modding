@@ -29,6 +29,7 @@ set(EIDOS_REMADE_MODEL_SOURCES
     ${_world}/remade/building/picture.c
     ${_world}/remade/building/roof.c
     ${_world}/remade/building/wall.c
+    ${_world}/remade/bush.c
     ${_world}/remade/candle.c
     ${_world}/remade/chandelier.c
     ${_world}/remade/common.c
@@ -63,6 +64,7 @@ set(EIDOS_REMADE_MODEL_SOURCES
     ${_world}/remade/tower/closes.c
     ${_world}/remade/tower/copies.c
     ${_world}/remade/tower/faces.c
+    ${_world}/remade/tower/foot.c
     ${_world}/remade/tower/geometry.c
     ${_world}/remade/tower/props.c
     ${_world}/remade/tower/room.c
@@ -82,23 +84,32 @@ set(EIDOS_WORLD_SOURCES
     ${_world}/map/chunk.c
     ${_world}/map/clouds.c
     ${_world}/map/finish.c
+    ${_world}/map/closeup.c
     ${_world}/map/ground.c
     ${_world}/map/light.c
     ${_world}/map/live.c
     ${_world}/map/mesh.c
     ${_world}/map/npc_model.c
+    ${_world}/map/repair/arena.c
     ${_world}/map/repair/cliff_foot.c
     ${_world}/map/repair/coast.c
+    ${_world}/map/repair/sea_bed.c
     ${_world}/map/repair/ledge.c
+    ${_world}/map/repair/rock_water.c
     ${_world}/map/repair/shore_lip.c
     ${_world}/map/repair/stadium.c
     ${_world}/map/repair/sunk_ground.c
     ${_world}/map/repair/water_pictures.c
+    ${_world}/map/pattern.c
     ${_world}/map/research.c
     ${_world}/map/scene.c
     ${_world}/map/extend.c
     ${_world}/map/walk.c
     ${_world}/map/wfbc.c
+    ${_world}/sunk/depth.c
+    ${_world}/sunk/effects.c
+    ${_world}/sunk/sunk.c
+    ${_world}/sunk/terrain.c
     ${EIDOS_REMADE_MODEL_SOURCES})
 
 # the built map stood under a battle (bmap_place.h)
@@ -106,12 +117,20 @@ set(EIDOS_PLACE_SOURCES
     ${_world}/place/camera.c
     ${_world}/place/cards.c
     ${_world}/place/decals.c
+    ${_world}/place/decals.h
     ${_world}/place/drift.c
     ${_world}/place/forest.c
     ${_world}/place/grass.c
+    ${_world}/place/level.c
     ${_world}/place/place.c
     ${_world}/place/research.c
     ${_world}/place/rest.c
+    ${_world}/place/rock_foam.c
     ${_world}/place/search.c
+    ${_world}/place/sight.c
+    ${_world}/place/shallows.c
     ${_world}/place/trees.c
+    ${_world}/still.c               # a built map in a still picture
+    ${_world}/shot.c                # a built map as a frame for the renderer
+    ${_world}/card.c                # a place's field and battle for the style chooser's cards
 )

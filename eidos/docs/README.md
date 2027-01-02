@@ -30,7 +30,11 @@ is changed with it. A finished plan moves to `archive/`.
 | [audio.md](audio.md) | sound and the ARM7's driver |
 | [battle-map.md](battle-map.md) | battles on the real map: from the game's files to the picture |
 | [battle-backdrop.md](battle-backdrop.md) | the same, in detail: placement, cameras, shadows, the spot editor |
+| [sprite-shading.md](sprite-shading.md) | light and shade on the battle's Pokémon and trainers, and Glow |
+| [battle-sheets.md](battle-sheets.md) | a Pokémon's battle sheet of more than one page |
+| [sunk-sprites.md](sunk-sprites.md) | the Pokémon that stand in water, snow and sand |
 | [remade-models.md](remade-models.md) | the flat objects rebuilt as bodies |
+| [frame-rate.md](frame-rate.md) | the field at any frame rate: what counts, what moves, and which side new code is on |
 | [map-edges.md](map-edges.md), [zone-people.md](zone-people.md), [scene-walks.md](scene-walks.md) | what a wide view shows past the DS's screen: ground, people, scenes |
 | [look.md](look.md) | the light of the field: sun, shadows, lamps, mist and camera, set by a mod |
 | [field-vram.md](field-vram.md) | texture memory for the people mods add to a field |
@@ -43,6 +47,8 @@ is changed with it. A finished plan moves to `archive/`.
 | [ui-kit.md](ui-kit.md), [ui-themes.md](ui-themes.md) | its pieces and its three styles |
 | [unified-view-recipes.md](unified-view-recipes.md) | for each of the game's screens, how to tell it is up and what its record holds |
 | [controls.md](controls.md) | keys, pads, mouse, touch, the settings |
+| [accessibility-sweep.md](accessibility-sweep.md) | the test that walks everywhere by speech alone: how to run it, the last results |
+| [accessibility.md](accessibility.md), [accessibility-players.md](accessibility-players.md), [accessibility-screens.md](accessibility-screens.md) | speech and navigation for players who cannot see the screen: the code, the player's page, and every screen with what speaks there |
 | [platforms.md](platforms.md) | each system: what it runs, what differs |
 | [consoles.md](consoles.md) | the Switch, the Vita and the PS4 |
 | [installer.md](installer.md) | the first run and the ROM |
@@ -69,6 +75,7 @@ is changed with it. A finished plan moves to `archive/`.
 | [multiplayer.md](multiplayer.md) | playing together through the relay |
 | [mod-coop.md](mod-coop.md) | the co-op mode |
 | [link-play.md](link-play.md) | the game's own link features: trades, the Union Room |
+| [discord-status.md](discord-status.md) | the player's status in Discord |
 
 ## Building and testing
 

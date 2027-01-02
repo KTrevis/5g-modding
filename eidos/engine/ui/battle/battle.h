@@ -51,12 +51,14 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "../game_state.h"
 #include "../game_mem.h"
 #include "../game_text.h"
 #include "../ui.h"
 #include "../ui_lang.h"
 #include "../kit.h"
 #include "../theme.h"
+#include "../theme_pages.h"
 #include "../assets.h"
 #include "settings.h"
 #include "dsmem.h"
@@ -94,6 +96,8 @@ enum {
     MSG_ITEM = 54,          /* item names                                  */
     MSG_SPECIES = 70,       /* species names                               */
     MSG_SUMMARY = 158,      /* the summary's labels (POWER, ACCURACY)      */
+    MSG_ABILITY = 182,      /* Ability names                               */
+    MSG_ABILITY_DESC = 183, /* what they do                                */
     MSG_MOVE_DESC = 202,    /* move descriptions, one per move id          */
     MSG_MOVE = 203          /* move names                                  */
 };
@@ -377,14 +381,13 @@ static inline u32 bt_sig(const Bt *b, u32 kind)
 
 /* The game's key cursor is hidden after a touch, and the first key then
  * only shows it again (BtlvInput.cursorVisible, +0x274): with the mouse and
- * the keys mixed freely, the cursor is kept shown, so a key acts at once. */
+ * the keys mixed freely, the cursor is kept shown, so a key acts at once.
+ * Always, not at a press: the game has read the press before this runs. */
 static inline void keys_live(const Bt *b)
 {
     u8 *vis = rdp(b->in, 0x274);
 
-    if (vis != NULL && *vis == 0 && (eidos_ui_keys_pressed() & (BW_KEY_A | BW_KEY_B | BW_KEY_UP |
-                                                               BW_KEY_DOWN | BW_KEY_LEFT |
-                                                               BW_KEY_RIGHT)) != 0) {
+    if (vis != NULL && *vis == 0) {
         *vis = 1;
     }
 }
@@ -456,9 +459,7 @@ static inline int back_w(void)
  * whatever menu is open. */
 static inline void cursor_wake(u8 *cm)
 {
-    if (gptr_ok(cm) && rd32(cm, 4) == 0 && cm[0x0C] == 1 &&
-        (eidos_ui_keys_pressed() & (BW_KEY_A | BW_KEY_B | BW_KEY_UP | BW_KEY_DOWN | BW_KEY_LEFT |
-                                    BW_KEY_RIGHT)) != 0) {
+    if (gptr_ok(cm) && rd32(cm, 4) == 0 && cm[0x0C] == 1) {
         u32 one = 1;
 
         memcpy(cm + 4, &one, 4);
@@ -520,12 +521,14 @@ void bt_draw_name_plates(EidosUiCtx *c, const Bt *b, const UiBattleLayout *l);
 
 /* plain.c */
 extern const EidosUiRecipe bt_recipe_plain;
+void bt_say_page(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in, const Bt *b);
 
 /* gauges.c */
 int bt_plate_read(const Bt *b, int vp, GaugeView *g);
 u8 *bt_gauge_poke(const Bt *b, int vp, u8 *place);
 void bt_own_exp(u8 *poke, int *num, int *den);
 int bt_balls_now(const Bt *b, int side, int kinds[6], u32 *t);
+int bt_balls_shown(int side);
 void bt_ballbar_draw(EidosUiCtx *c, const Bt *b, int side, int x, int y, int right);
 int bt_plate_with_balls(const Bt *b, int side, int kinds[6]);
 
@@ -546,6 +549,16 @@ void bt_rot_draw(EidosUiCtx *c, const Bt *b, const UiBattleLayout *l);
 void bt_shell_layout(EidosUiCtx *c, const Bt *b, Shell *s);
 void bt_battle_place(EidosUiCtx *c, const Shell *s, UiBattleLayout *l, int what);
 void bt_battle_begin(EidosUiCtx *c, Shell *s, UiBattleLayout *l, int what);
+/* The four commands, all on, `cur` chosen, and their key hints (action.c). */
+void bt_commands_draw(EidosUiCtx *c, const UiBattleLayout *l, int cur);
+void bt_commands_hints(EidosUiCtx *c, int can_back);
+const char *bt_prompt_for(const char *name, char *buf, int cap);
+void bt_weather(EidosUiCtx *c, int w, int h);       /* the field's weather over the view: before anything drawn on it */
+/* plain.c: 1 when the battle's view holds a background (a terrain's,
+ * sdk/battle_held_bg.h) in place of its scenery; the view then shows it.
+ * Every screen of a battle calls it, after it asked for the 2D's hiding. */
+int bt_held_view(EidosUiView *view);
+extern u32 g_ui_hidden_bgs;     /* core/frame.c: the layers it left out */
 void bt_shell_draw(EidosUiCtx *c, const Bt *b, const Shell *s, const char *prompt,
                        int own);
 
@@ -583,9 +596,12 @@ extern const EidosUiRecipe bt_recipe_action;
 
 /* move.c */
 int bt_move_name(int id, char *out, int cap);
+int bt_gimmick_focus(void);
+int bt_can_shift(const Bt *b);      /* a triple battle's Shift button: SELECT, with speech on */
 extern const EidosUiRecipe bt_recipe_move;
 
 /* target.c */
+int bt_target_lit(void);
 extern const EidosUiRecipe bt_recipe_target;
 
 /* modal.c */
@@ -595,6 +611,7 @@ void bt_modal_frame(EidosUiCtx *c, const Modal *m, const char *title, const char
                         const char *right, u32 accent, u32 fill, u32 edge);
 
 /* bag.c */
+int bt_bag_theme_focus(int *which);
 extern const EidosUiRecipe bt_recipe_bag;
 
 /* party.c */
@@ -602,5 +619,31 @@ extern const EidosUiRecipe bt_recipe_party;
 
 /* choice.c */
 extern const EidosUiRecipe bt_recipe_choice;
+
+/* page.c: the battle for a theme that draws it whole (theme_battle.h) */
+/* The screen's entry i can be chosen (the game's own list of its regions). */
+static inline int bt_entry_on(const Bt *b, int i)
+{
+    return b->in[0x25A + i] != 0;
+}
+
+UiBattle *bt_page_begin(EidosUiCtx *c, const EidosUiFrame *in, const Bt *b, int state);
+const UiBattle *bt_page_was(void);
+const char *bt_page_keep(const char *s);
+EidosUiRect bt_page_box(const UiSpot *s);
+int  bt_page_step(const EidosUiRect *at, const int *enabled, int n, int cur);
+void bt_page_cursor(UiBattle *m, int cur, int pressed);
+void bt_page_moves_of(UiBattle *m, int who);
+void bt_page_move_info(UiBattleInfo *info, int id, int type, int category, int power, int accuracy, int pp, int maxpp);     /* move.c */
+void bt_page_level(UiBattle *m, const Bt *b);
+void bt_page_hint(UiBattle *m, const char *key, const char *what);
+void bt_page_draw(EidosUiCtx *c, EidosUiView *view, UiBattle *m, void (*page)(EidosUiCtx *c, UiBattle *m));
+int  bt_page_level_read(const Bt *b, UiBattleLevel *l, const u8 **poke);        /* levelup.c */
+void bt_page_ability(const Bt *b, UiBattle *m);
+int  bt_refusal_now(const Bt *b);                                               /* message.c */
+void bt_page_say(const Bt *b, UiBattleSay *say);                                /* message.c */
+int  bt_rot_turn_of(int vp);                                                    /* rotation.c */
+void bt_plates_under(EidosUiCtx *c, const Bt *b);                              /* shell.c */
+void bt_right_free(int y);                                                      /* shell.c */
 
 #endif /* EIDOS_ENGINE_UI_BATTLE_H */

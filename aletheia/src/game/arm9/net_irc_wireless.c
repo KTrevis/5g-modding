@@ -1,7 +1,7 @@
 /*
  * file:     net_irc_wireless.c
  * unit:     yes
- * function: GFL_NET_IRC_WIRELESS_Create, GFL_NET_IRC_WIRELESS_Destroy, GFL_NET_IRC_WIRELESS_DestroyIfIdle, GFL_NET_IRC_WIRELESS_IsActive, GFL_NET_IRC_WIRELESS_SetSessionParamValue, GFL_NET_IRC_WIRELESS_SetCallbacks, GFL_NET_IRC_WIRELESS_AddMacAddress, GFL_NET_IRC_WIRELESS_CopyMacAddress, GFL_NET_IRC_WIRELESS_OnSyncReady, GFL_NET_IRC_WIRELESS_OnConnectEnd, GFL_NET_IRC_WIRELESS_SetState, GFL_NET_IRC_WIRELESS_Main, GFL_NET_IRC_WIRELESS_GetBeaconData, GFL_NET_IRC_WIRELESS_GetBeaconCompare, GFL_NET_IRC_WIRELESS_AddMacList, GFL_NET_IRC_WIRELESS_RetryStep, GFL_NET_IRC_WIRELESS_RequestRetry, GFL_NET_IRC_WIRELESS_GetRetryCountValue, GFL_NET_IRC_WIRELESS_SetGameKindOverride
+ * function: GFL_NET_IRC_WIRELESS_Create, GFL_NET_IRC_WIRELESS_Destroy, GFL_NET_IRC_WIRELESS_DestroyIfIdle, GFL_NET_IRC_WIRELESS_IsActive, GFL_NET_IRC_WIRELESS_SetSessionParamValue, GFL_NET_IRC_WIRELESS_SetCallbacks, GFL_NET_IRC_WIRELESS_AddMacAddress, GFL_NET_IRC_WIRELESS_CopyMacAddress, GFL_NET_IRC_WIRELESS_OnSyncReady, GFL_NET_IRC_WIRELESS_OnConnectEnd, GFL_NET_IRC_WIRELESS_SetState, GFL_NET_IRC_WIRELESS_Main, GFL_NET_IRC_WIRELESS_GetBeaconData, GFL_NET_IRC_WIRELESS_GetBeaconSize, GFL_NET_IRC_WIRELESS_AddMacList, GFL_NET_IRC_WIRELESS_RetryStep, GFL_NET_IRC_WIRELESS_RequestRetry, GFL_NET_IRC_WIRELESS_GetRetryCountValue, GFL_NET_IRC_WIRELESS_SetGameKindOverride
  * address:  0x0203D8F0
  * region:   arm9
  * compiler: dsi/1.1p1
@@ -39,7 +39,7 @@
  *   GFL_NET_GetScanResult 0x0203CF10 arm arm9
  *   GFL_NET_GetScanResultMac 0x0203CF3C arm arm9
  *   GFL_NET_ConnectMacAddressParent 0x0203CFF0 arm arm9
- *   GFL_NET_ConnectMacAddressChild 0x0203D000 arm arm9
+ *   GFL_NET_ConnectMacAddressWithoutScan 0x0203D000 arm arm9
  *   GFL_NET_BeaconScanStart 0x0203D010 arm arm9
  *   GFL_NET_StartByNetType 0x0203D01C arm arm9
  *   GFL_NET_StartChangeoverChild 0x0203D0DC arm arm9
@@ -116,7 +116,7 @@ void GFL_NET_IRC_WIRELESS_Main(void);
 
 void *GFL_NET_IRC_WIRELESS_GetBeaconData(void *beaconArg);
 
-int GFL_NET_IRC_WIRELESS_GetBeaconCompare(void *beaconArg);
+int GFL_NET_IRC_WIRELESS_GetBeaconSize(void *beaconArg);
 
 void GFL_NET_IRC_WIRELESS_AddMacList(u32 unusedA, u32 unusedB, struct NetMacList *macList);
 
@@ -165,7 +165,7 @@ GFLNetInitializeStruct *GFL_NET_IRC_WIRELESS_Create(const GFLNetInitializeStruct
     link->init.bNetType = 3;
     link->init.connectEndFunc = GFL_NET_IRC_WIRELESS_OnConnectEnd;
     link->init.getBeaconDataFunc = GFL_NET_IRC_WIRELESS_GetBeaconData;
-    link->init.getBeaconSizeFunc = GFL_NET_IRC_WIRELESS_GetBeaconCompare;
+    link->init.getBeaconSizeFunc = GFL_NET_IRC_WIRELESS_GetBeaconSize;
     link->savedBMPMode = link->init.bMPMode;
     link->init.bMPMode = 0;
     link->expectedMemberNum = link->init.maxConnectNum;
@@ -446,7 +446,7 @@ void GFL_NET_IRC_WIRELESS_Main(void)
                 return;
             for (slot = 0; slot < 4; slot++) {
                 if (GF_STANDARD_CompareBytes(ownMac, scanEntry + 4 + slot * 8, 6) == 0) {
-                    GFL_NET_ConnectMacAddressChild(GFL_NET_GetScanResultMac((u32)scanIndex));
+                    GFL_NET_ConnectMacAddressWithoutScan(GFL_NET_GetScanResultMac((u32)scanIndex));
                     GFL_NET_IRC_WIRELESS_SetState(link, 0xC);
                     break;
                 }
@@ -542,7 +542,7 @@ void *GFL_NET_IRC_WIRELESS_GetBeaconData(void *beaconArg)
     return &link->macs;
 }
 
-int GFL_NET_IRC_WIRELESS_GetBeaconCompare(void *beaconArg)
+int GFL_NET_IRC_WIRELESS_GetBeaconSize(void *beaconArg)
 {
     int compareSize;
     if (gNetIrcWirelessLink == 0)
@@ -574,7 +574,7 @@ void GFL_NET_IRC_WIRELESS_AddMacList(u32 unusedA, u32 unusedB, struct NetMacList
 
 /*
  * Retry step: only a link in state 0x10 advances. It seeds the expected member
- * count from the retry count, restarts the session and parks the state at 9.
+ * count from the retry count, ends the session (GFL_NET_Exit(0)) and parks the state at 9.
  * Returns 1 when it advanced, otherwise 0.
  */
 u32 GFL_NET_IRC_WIRELESS_RetryStep(void)

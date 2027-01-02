@@ -75,9 +75,9 @@ def replaced(cuts):
             out += [(m.group(1), n, "stubs/ov/" + os.path.basename(path)) for n in m.group(2).split()]
     if cuts:
         for line in read(cuts).splitlines():
-            unit, names = line.split("\t")
+            unit, names = line.split("\t")[:2]
             unit = unit[unit.index("src/game/"):]
-            out += [(unit, n, "the port's own (sdk/ or stubs/)") for n in names.split(",")]
+            out += [(unit, n, "the port's own (sdk/ or stubs/)") for n in names.split(",") if n]
     return out
 
 
@@ -95,8 +95,14 @@ def main():
             if line and not line.startswith("#"):
                 unit, name, mark = line.split("\t")
                 table[unit, name] = mark
-    units, new, bad = {}, {}, 0
+    units, owners, new, bad = {}, {}, {}, 0
     for unit, name, who in replaced(a.cuts):
+        # ovlink can compile both patches but call only the first one.
+        if (unit, name) in owners:
+            print("%s: %s is already replaced by %s" % (who, name, owners[unit, name]))
+            bad += 1
+            continue
+        owners[unit, name] = who
         if unit not in units:
             path = os.path.join(a.aletheia, unit)
             units[unit] = originals(path) if os.path.exists(path) else None

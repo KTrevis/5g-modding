@@ -1,7 +1,7 @@
 /*
  * file:     mb_parent_sys.c
  * unit:     yes
- * function: MB_COMM_SYS_Init, MB_COMM_SYS_Exit, MB_COMM_SYS_Main, MB_COMM_SYS_VBlank, MB_COMM_SYS_VBlankRefreshBg, MB_COMM_SYS_VBlankRefreshBgStandalone, MB_COMM_SYS_InitDisplay, MB_COMM_SYS_ExitDisplay, MB_COMM_SYS_InitBgLayer, MB_COMM_SYS_LoadGraphics, MB_COMM_SYS_DrawTitle, MB_COMM_SYS_BuildGameStrings, MB_COMM_SYS_FreeGameStrings, MB_COMM_SYS_MainWireless, MB_COMM_SYS_StartParent, MB_COMM_SYS_MainRecruit, MB_COMM_SYS_WmEndCallback, MB_COMM_SYS_UpdateSaveState, MB_COMM_SYS_ResetHook, MB_COMM_SYS_FinishReceive, MB_COMM_SYS_RegisterReceivedMons, MB_COMM_SYS_NoOp, MB_COMM_SYS_MainSave, MB_COMM_SYS_MainChildFlow, MB_COMM_SYS_ShowTextPlane, MB_COMM_SYS_ProcInit, MB_COMM_SYS_ProcExit, MB_COMM_SYS_ProcMain
+ * function: MB_COMM_SYS_Init, MB_COMM_SYS_Exit, MB_COMM_SYS_Main, MB_COMM_SYS_VBlank, MB_COMM_SYS_VBlankScrollBg, MB_COMM_SYS_VBlankScrollBgStandalone, MB_COMM_SYS_InitDisplay, MB_COMM_SYS_ExitDisplay, MB_COMM_SYS_InitBgLayer, MB_COMM_SYS_LoadGraphics, MB_COMM_SYS_DrawTitle, MB_COMM_SYS_BuildGameStrings, MB_COMM_SYS_FreeGameStrings, MB_COMM_SYS_MainWireless, MB_COMM_SYS_StartParent, MB_COMM_SYS_MainRecruit, MB_COMM_SYS_WmEndCallback, MB_COMM_SYS_UpdateSaveState, MB_COMM_SYS_ResetHook, MB_COMM_SYS_FinishReceive, MB_COMM_SYS_RegisterReceivedMons, MB_COMM_SYS_NoOp, MB_COMM_SYS_MainSave, MB_COMM_SYS_MainChildFlow, MB_COMM_SYS_ShowTextPlane, MB_COMM_SYS_ProcInit, MB_COMM_SYS_ProcExit, MB_COMM_SYS_ProcMain
  * address:  0x021EE740
  * region:   ov107
  * compiler: dsi/1.1p1
@@ -187,7 +187,7 @@
  *   MISC_SetBestScore 0x0200C18C thumb
  *   ZUKAN_SAVE_GetFromGameData  0x0200CA1C  thumb
  *   RECORD_AddCounter  0x02008DAC  thumb
- *   SAVE_EVENT_StoreTodayDate  0x0202F27C  thumb
+ *   SAVE_EVENT_SetMetDateToday  0x0202F27C  thumb
  *   BOX_SAVEDATA_AddPokemon  0x020074D8  thumb
  *   POKE_TOOL_CreateFromBoxParam  0x0201747C  thumb
  *   ZUKAN_SAVE_RegisterCaught  0x0200CDE0  thumb
@@ -486,8 +486,8 @@ void MB_COMM_SYS_Init(MbCommSysWork *p);
 void MB_COMM_SYS_Exit(MbCommSysWork *p);
 int MB_COMM_SYS_Main(MbCommSysWork *p);
 void MB_COMM_SYS_VBlank(struct TcbTask *unused0, void *unused1);
-void MB_COMM_SYS_VBlankRefreshBg(void *unused0);
-void MB_COMM_SYS_VBlankRefreshBgStandalone(void *unused0);
+void MB_COMM_SYS_VBlankScrollBg(void *unused0);
+void MB_COMM_SYS_VBlankScrollBgStandalone(void *unused0);
 void MB_COMM_SYS_InitDisplay(MbCommSysWork *p);
 void MB_COMM_SYS_ExitDisplay(MbCommSysWork *p);
 void MB_COMM_SYS_InitBgLayer(const void *bgTemplate, u32 layer, u32 mode);
@@ -538,9 +538,9 @@ void MB_COMM_SYS_Init(MbCommSysWork *p)
     }
     p->vblankTask = GFL_USE_AddMainTask(MB_COMM_SYS_VBlank, (void *)p, 8);
     if (!p->standalone) {
-        GFL_USE_SetVBlankHook(MB_COMM_SYS_VBlankRefreshBg, 0);
+        GFL_USE_SetVBlankHook(MB_COMM_SYS_VBlankScrollBg, 0);
     } else {
-        GFL_USE_SetVBlankHook(MB_COMM_SYS_VBlankRefreshBgStandalone, 0);
+        GFL_USE_SetVBlankHook(MB_COMM_SYS_VBlankScrollBgStandalone, 0);
         GFL_USE_CancelChangeAndPlayBgm(1154, 0xffff);
     }
     p->wmActive = 0;
@@ -881,8 +881,8 @@ void MB_COMM_SYS_VBlank(struct TcbTask *unused0, void *unused1)
     CLACT_VBlankSystem();
 }
 
-/* VBlank hook, in-game mode: refreshes the BG planes of both engines every third frame. */
-void MB_COMM_SYS_VBlankRefreshBg(void *unused0)
+/* VBlank hook, in-game mode: every third frame scrolls BG 3 and BG 7 by one pixel in x and y. */
+void MB_COMM_SYS_VBlankScrollBg(void *unused0)
 {
     if (gMbParentUi.vblankDivider > 1) {
         gMbParentUi.vblankDivider = 0;
@@ -898,8 +898,9 @@ void MB_COMM_SYS_VBlankRefreshBg(void *unused0)
 /*
  * volatile: 021EEF02 re-reads counter after 021EEF00 store.
  */
-/* VBlank hook, standalone mode: refreshes plane 5 of both engines every fifth frame. */
-void MB_COMM_SYS_VBlankRefreshBgStandalone(void *unused0)
+/* VBlank hook, standalone mode: every fifth frame scrolls BG 3 and BG 7 by one pixel in y
+ * (scroll operation 5). */
+void MB_COMM_SYS_VBlankScrollBgStandalone(void *unused0)
 {
     gMbParentUi.vblankCounter++;
     if (gMbParentUi.vblankCounter >= 5) {
@@ -1102,7 +1103,7 @@ void MB_COMM_SYS_DrawTitle(MbCommSysWork *p)
 /*
  * 2026-10-05 (integrator): the fullwidth-to-ASCII constants are plain literals (0xFF29, 0xFF24, 0xFF10..0xFF19, c - 0xFEE0); mwcc derives them from one held value itself, so the earlier `u32 k = 0xFF24` local was not needed. EXACT in c99 and c.
  */
-/* Builds the game name and description strings (with the player name) for the registry. */
+/* Builds the game name and description strings (with the ID number of the player) for the registry. */
 void MB_COMM_SYS_BuildGameStrings(MbCommSysWork *p)
 {
     void *ownerData;
@@ -1505,7 +1506,7 @@ void MB_COMM_SYS_FinishReceive(MbCommSysWork *p)
     }
 }
 
-/* Registers each received mon in the Pokedex and adds it to the party. */
+/* Registers each received mon in the Pokedex and adds it to the boxes. */
 void MB_COMM_SYS_RegisterReceivedMons(MbCommSysWork *p)
 {
     void *party;
@@ -1526,7 +1527,7 @@ void MB_COMM_SYS_RegisterReceivedMons(MbCommSysWork *p)
     }
     for (i = 0; i < received; i++) {
         mon = MB_COMM_SYS_GetMon(p->net, i);
-        SAVE_EVENT_StoreTodayDate(mon);
+        SAVE_EVENT_SetMetDateToday(mon);
         added = BOX_SAVEDATA_AddPokemon(party, mon);
         mon = POKE_TOOL_CreateFromBoxParam(mon, p->heapId);
         ZUKAN_SAVE_RegisterCaught(dex, mon);

@@ -1,7 +1,7 @@
 /*
  * file:     nns_snd_system.c
  * unit:     yes
- * function: NNS_SndInit, NNS_SndBoot, NNS_SndSetMasterVolume, NNS_SndSetMasterPan, NNS_SndReadDriverInfo, NNS_SndReadTrackInfo, NNS_SndPrependPostSleepCallback, NNS_SndAppendPostSleepCallback
+ * function: NNS_SndInit, NNS_SndMain, NNS_SndSetMasterVolume, NNS_SndSetMasterPan, NNS_SndReadDriverInfo, NNS_SndReadTrackInfo, NNS_SndPrependPostSleepCallback, NNS_SndAppendPostSleepCallback
  * address:  0x020726D0
  * region:   arm9
  * compiler: dsi/../2.0/sp2
@@ -22,7 +22,7 @@
  *   NNS_SndPlayerInit  0x0207312C  arm
  *   SND_RecvCommandReply  0x02089978  arm
  *   NNS_SndPlayerMain  0x020731E0  arm
- *   NNS_SndMain  0x02073D7C  arm
+ *   NNSi_SndCaptureMain  0x02073D7C  arm
  *   NNSi_SndArcPlayerUpdate  0x02075858  arm
  *   SND_FlushCommand  0x02089B38  arm
  *   SND_SetMasterVolume  0x0208970C  arm
@@ -95,7 +95,7 @@ struct Sys {
 
 void NNS_SndInit(void);
 
-void NNS_SndBoot(void);
+void NNS_SndMain(void);
 
 void NNS_SndSetMasterVolume(int volume);
 
@@ -169,9 +169,11 @@ void NNS_SndInit(void)
 }
 
 /*
- * Not a member of the 0x02071CDC constructor family: the subsystem's boot
- * sequence. Spins until SND_RecvCommandReply(0) reports ready, runs the three
- * initialisers, then hands 0 to SND_FlushCommand.
+ * Not a member of the 0x02071CDC constructor family: the sound update that runs
+ * every frame (called from the sound update of gfl_use.c). It takes the replies
+ * of the sound processor (SND_RecvCommandReply until 0), runs the updates of the
+ * players, the capture and the archive player, then sends the commands
+ * (SND_FlushCommand(0)).
  *
  * PINNED ../2.0/sp2 on the "kept constants" tell (docs/FRONTEND-PINS.md).
  * The image rematerialises the last call's zero argument, `mov r0, #0`
@@ -186,7 +188,7 @@ void NNS_SndInit(void)
  * difference is gone.
  *
  * CAPPED AT MATCH for lack of an outside witness, not for codegen. Three of
- * the five PC24 sites (NNS_SndPlayerMain, NNS_SndMain, NNSi_SndArcPlayerUpdate) have no
+ * the five PC24 sites (NNS_SndPlayerMain, NNSi_SndCaptureMain, NNSi_SndArcPlayerUpdate) have no
  * branch anywhere in the image outside this function's own 48 bytes, and
  * nothing under src/matched/ reproduces the ranges that define them, so the
  * `label` and `matched` classes both refuse. There is nothing to split: this
@@ -197,20 +199,20 @@ void NNS_SndInit(void)
  * 2026-09-21, unblock lane: ONE OF THE THREE BLOCKING SITES IS NOW CLEARED.
  * NNS_SndPlayerMain (the +0x18 site) was promoted to src/matched/ this pass and
  * resolves `matched x1`; the file is now MATCH* with 3 of 5 relocations
- * resolved.  The two that remain are +0x1C (NNS_SndMain, 128 bytes at
+ * resolved.  The two that remain are +0x1C (NNSi_SndCaptureMain, 128 bytes at
  * 0x02073D7C) and +0x20 (NNSi_SndArcPlayerUpdate, 272 bytes at 0x02075858), neither of
  * which has any branch outside this function's own bytes.  Both must be
  * written and filed EXACT in their own right -- there is no second caller to
  * find for either -- and then this file promotes with no change to the C.
  * Verify it with `--cc ../2.0/sp2 --arm`, not the default 1.1p1.
  */
-void NNS_SndBoot(void)
+void NNS_SndMain(void)
 {
     while (SND_RecvCommandReply(0) != 0)
         ;
 
     NNS_SndPlayerMain();
-    NNS_SndMain();
+    NNSi_SndCaptureMain();
     NNSi_SndArcPlayerUpdate();
     SND_FlushCommand(0);
 }

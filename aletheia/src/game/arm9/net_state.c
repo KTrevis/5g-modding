@@ -1,7 +1,7 @@
 /*
  * file:     net_state.c
  * unit:     yes
- * function: GFL_NET_STATE_ChangeState, GFL_NET_STATE_ChangeStateDebug, GFL_NET_STATE_InitWork, GFL_NET_STATE_InitRandom, GFL_NET_STATE_FreeWork, GFL_NET_STATE_DeviceInitialized, GFL_NET_STATE_DeviceInitialize, GFL_NET_STATE_ConnectMacDone, GFL_NET_STATE_ExtendConnectTimer, GFL_NET_STATE_ConnectMac, GFL_NET_STATE_StartConnectMac, GFL_NET_STATE_ConnectMacAddress, GFL_NET_STATE_BeaconScanIdle, GFL_NET_STATE_StartBeaconScan, GFL_NET_STATE_BeaconScan, GFL_NET_STATE_Main, GFL_NET_STATE_ParentConnected, GFL_NET_STATE_ParentWait, GFL_NET_STATE_ParentConnectCallback, GFL_NET_STATE_StartParent, GFL_NET_STATE_ChangeParentWait, GFL_NET_STATE_InitParent, GFL_NET_STATE_RollChildWaitTime, GFL_NET_STATE_RollParentWaitTime, GFL_NET_STATE_ChangeoverConnect, GFL_NET_STATE_ChangeoverWaitDevice, GFL_NET_STATE_ChangeoverStopParent, GFL_NET_STATE_ChangeoverStopParentRetry, GFL_NET_STATE_ChangeoverParentConnectWait, GFL_NET_STATE_ChangeoverParentMain, GFL_NET_STATE_ChangeoverParentRestart, GFL_NET_STATE_ChangeoverParentCallback, GFL_NET_STATE_ChangeoverStartParent, GFL_NET_STATE_ChangeoverChildNegotiation, GFL_NET_STATE_ChildNegotiationWait, GFL_NET_STATE_ParentNegotiationWait, GFL_NET_STATE_ChangeoverChildConnected, GFL_NET_STATE_ChangeoverStopChild, GFL_NET_STATE_ChangeoverChildMain, GFL_NET_STATE_ChangeoverChildScan, GFL_NET_STATE_StartChangeover, GFL_NET_STATE_ChangeoverRestart, GFL_NET_STATE_ChangeChangeoverMode, GFL_NET_STATE_ChangeoverStopChildDevice, GFL_NET_STATE_SetChangeoverMode, GFL_NET_STATE_WaitDisconnect, GFL_NET_STATE_RecvExitCommand, GFL_NET_STATE_ExitIfChild, GFL_NET_STATE_ExitWait, GFL_NET_STATE_ExitStopDevice, GFL_NET_STATE_Exit, GFL_NET_STATE_ClearExitFlag, GFL_NET_STATE_Idle, GFL_NET_STATE_EndDevice, GFL_NET_STATE_SetMPMode, GFL_NET_STATE_WifiError, GFL_NET_STATE_WifiLoggedOut, GFL_NET_STATE_WifiFatal, GFL_NET_STATE_WifiErrorWait, GFL_NET_STATE_WifiStopError, GFL_NET_STATE_SetWifiErrorCode, GFL_NET_STATE_WifiLoginMain, GFL_NET_STATE_WifiLoginStart, GFL_NET_STATE_WifiEnterLogin, GFL_NET_STATE_WifiEnterRandomMatch, GFL_NET_STATE_WifiEnterFriendMatch, GFL_NET_STATE_WifiEnterLoginDefault, GFL_NET_STATE_GetWifiState, GFL_NET_STATE_WifiConnected, GFL_NET_STATE_WifiMatchDisconnect, GFL_NET_STATE_WifiDisconnect, GFL_NET_STATE_WifiDisconnectFinal, GFL_NET_STATE_IsWifiDisconnectFinal, GFL_NET_STATE_IsWifiLoginState, GFL_NET_STATE_IsWifiLoginOrConnected, GFL_NET_STATE_WifiLogoutWait, GFL_NET_STATE_WifiLogoutStop, GFL_NET_STATE_WifiLogout, GFL_NET_STATE_WifiMatchWait, GFL_NET_STATE_WifiMatchStart, GFL_NET_STATE_WifiStartMatch, GFL_NET_STATE_SetAutoExit, GFL_NET_STATE_SetLoginOption, GFL_NET_STATE_NoProc, GFL_NET_STATE_SetErrorMode, GFL_NET_STATE_ClearErrorMode, GFL_NET_STATE_GetErrorMode, GFL_NET_STATE_SetError, GFL_NET_STATE_SetWifiError, GFL_NET_STATE_GetError, GFL_NET_STATE_FatalError, GFL_NET_STATE_IsFatalError
+ * function: GFL_NET_STATE_ChangeState, GFL_NET_STATE_ChangeStateDebug, GFL_NET_STATE_InitWork, GFL_NET_STATE_InitRandom, GFL_NET_STATE_FreeWork, GFL_NET_STATE_DeviceInitialized, GFL_NET_STATE_DeviceInitialize, GFL_NET_STATE_ConnectMacDone, GFL_NET_STATE_ExtendConnectTimer, GFL_NET_STATE_ConnectMac, GFL_NET_STATE_StartConnectMac, GFL_NET_STATE_ConnectMacAddress, GFL_NET_STATE_BeaconScanIdle, GFL_NET_STATE_StartBeaconScan, GFL_NET_STATE_BeaconScan, GFL_NET_STATE_Main, GFL_NET_STATE_ParentConnected, GFL_NET_STATE_ParentWait, GFL_NET_STATE_ParentConnectCallback, GFL_NET_STATE_StartParent, GFL_NET_STATE_ChangeParentWait, GFL_NET_STATE_InitParent, GFL_NET_STATE_RollChildWaitTime, GFL_NET_STATE_RollParentWaitTime, GFL_NET_STATE_ChangeoverConnect, GFL_NET_STATE_ChangeoverWaitDevice, GFL_NET_STATE_ChangeoverStopParent, GFL_NET_STATE_ChangeoverStopParentRetry, GFL_NET_STATE_ChangeoverParentConnectWait, GFL_NET_STATE_ChangeoverParentMain, GFL_NET_STATE_ChangeoverParentRestart, GFL_NET_STATE_ChangeoverParentCallback, GFL_NET_STATE_ChangeoverStartParent, GFL_NET_STATE_ChangeoverChildNegotiation, GFL_NET_STATE_ChildNegotiationWait, GFL_NET_STATE_ParentNegotiationWait, GFL_NET_STATE_ChangeoverChildConnected, GFL_NET_STATE_ChangeoverStopChild, GFL_NET_STATE_ChangeoverChildMain, GFL_NET_STATE_ChangeoverChildScan, GFL_NET_STATE_StartChangeover, GFL_NET_STATE_ChangeoverRestart, GFL_NET_STATE_ChangeChangeoverMode, GFL_NET_STATE_ChangeoverStopChildDevice, GFL_NET_STATE_SetChangeoverMode, GFL_NET_STATE_WaitDisconnect, GFL_NET_STATE_RecvExitCommand, GFL_NET_STATE_ExitIfChild, GFL_NET_STATE_ExitWait, GFL_NET_STATE_ExitStopDevice, GFL_NET_STATE_Exit, GFL_NET_STATE_ClearExitFlag, GFL_NET_STATE_Idle, GFL_NET_STATE_StartAutoSearch, GFL_NET_STATE_SetMPMode, GFL_NET_STATE_WifiError, GFL_NET_STATE_WifiLoggedOut, GFL_NET_STATE_WifiFatal, GFL_NET_STATE_WifiErrorWait, GFL_NET_STATE_WifiStopError, GFL_NET_STATE_SetWifiErrorCode, GFL_NET_STATE_WifiLoginMain, GFL_NET_STATE_WifiLoginStart, GFL_NET_STATE_WifiEnterLogin, GFL_NET_STATE_WifiEnterRandomMatch, GFL_NET_STATE_WifiEnterFriendMatch, GFL_NET_STATE_WifiEnterLoginDefault, GFL_NET_STATE_GetWifiState, GFL_NET_STATE_WifiConnected, GFL_NET_STATE_WifiMatchDisconnect, GFL_NET_STATE_WifiDisconnect, GFL_NET_STATE_WifiDisconnectFinal, GFL_NET_STATE_IsWifiDisconnectFinal, GFL_NET_STATE_IsWifiLoginState, GFL_NET_STATE_IsWifiLoginOrConnected, GFL_NET_STATE_WifiLogoutWait, GFL_NET_STATE_WifiLogoutStop, GFL_NET_STATE_WifiLogout, GFL_NET_STATE_WifiMatchWait, GFL_NET_STATE_WifiMatchStart, GFL_NET_STATE_WifiStartMatch, GFL_NET_STATE_SetAutoExit, GFL_NET_STATE_SetLoginOption, GFL_NET_STATE_NoProc, GFL_NET_STATE_SetErrorMode, GFL_NET_STATE_ClearErrorMode, GFL_NET_STATE_GetErrorMode, GFL_NET_STATE_SetError, GFL_NET_STATE_SetWifiError, GFL_NET_STATE_GetError, GFL_NET_STATE_FatalError, GFL_NET_STATE_IsFatalError
  * address:  0x0203AD74
  * region:   arm9
  * compiler: dsi/1.1p1
@@ -56,7 +56,7 @@
  *   GFL_NET_SYSTEM_ConnectDevice  0x020377B8  arm
  *   GFL_NET_SYSTEM_StartParent  0x02037894  arm
  *   GFL_NET_SYSTEM_StartBeaconScan  0x02037928  arm
- *   GFL_NET_SYSTEM_EndDevice  0x020379C8  arm
+ *   GFL_NET_SYSTEM_StartAutoSearch  0x020379C8  arm
  *   GFL_NET_SYSTEM_ConnectToParent  0x02037A6C  arm
  *   GFL_NET_SYSTEM_FreeWork  0x02037B08  arm
  *   GFL_NET_SYSTEM_ResetAll  0x02037D78  arm
@@ -191,7 +191,7 @@ void GFL_NET_STATE_ConnectMac(struct NetStateWork *work);
 
 void GFL_NET_STATE_StartConnectMac(void);
 
-void GFL_NET_STATE_ConnectMacAddress(void *mac, int anyParent);
+void GFL_NET_STATE_ConnectMacAddress(void *mac, int scanBeacons);
 
 void GFL_NET_STATE_BeaconScanIdle(void);
 
@@ -273,7 +273,7 @@ void GFL_NET_STATE_Exit(NetStateExitFunc exitCallback);
 
 void GFL_NET_STATE_ClearExitFlag(void);
 
-void GFL_NET_STATE_EndDevice(void);
+void GFL_NET_STATE_StartAutoSearch(void);
 
 GFLNetSession *GFL_NET_STATE_SetMPMode(int netID, int size, u8 *data, int work);
 
@@ -561,11 +561,11 @@ void GFL_NET_STATE_DeviceInitialize(u32 heapId, GFLNetUserFunc initCallback)
  *   python tools/match.py tu --src src/matched/unit_0203B018.c \
  *       --addr 0x0203B018 --arm
  *
- * net_state.c.  GFL_NET_STATE_ConnectMacDone is the 4-byte `bx lr` no-op that
- * GFL_NET_STATE_ConnectMac hands to GFL_NET_SYSTEM_ConnectToParent as its completion callback (the
- * pool word at 0x0203B080 is its only referrer).  GFL_NET_STATE_ExtendConnectTimer is the
- * unlabelled leaf that bumps the state record's +0x46 countdown by 0x3C;
- * GFL_NET_STATE_ChangeoverConnect names it through a pool word.  Filing both here gives the
+ * net_state.c.  GFL_NET_STATE_ConnectMacDone is the 4-byte `bx lr` no-op
+ * state GFL_NET_STATE_ConnectMac changes to once GFL_NET_SYSTEM_ConnectToParent
+ * has started.  GFL_NET_STATE_ExtendConnectTimer is the leaf that bumps the
+ * state record's +0x46 countdown by 0x3C; GFL_NET_STATE_ConnectMac hands it
+ * to GFL_NET_SYSTEM_ConnectToParent as the completion callback.  Filing both here gives the
  * `matched` class a witness for each (docs/families/net_state.h, THE REPORT
  * TAG RULE, "the two genuine exceptions").
  *
@@ -624,9 +624,9 @@ void GFL_NET_STATE_ConnectMac(struct NetStateWork *work)
 }
 
 /*
- * Starts a 0x200-byte transfer over channel 1 and reports at line 0x17C
- * (380) when it answers zero.  The report site names GFL_NET_STATE_ConnectMac, the
- * sibling entry that put the read in flight.
+ * Starts a beacon scan (GFL_NET_SYSTEM_StartBeaconScan, 1, packets of 0x200
+ * bytes); when that answers non-zero, changes the state to GFL_NET_STATE_ConnectMac
+ * (debug line 0x17C, 380).
  *
  * Addresses are Black-image addresses.
  *
@@ -641,7 +641,7 @@ void GFL_NET_STATE_StartConnectMac(void)
         GFL_NET_STATE_ChangeStateDebug(_pNetState, (void *)GFL_NET_STATE_ConnectMac, 0, (int)0x17C);
 }
 
-void GFL_NET_STATE_ConnectMacAddress(void *mac, int anyParent)
+void GFL_NET_STATE_ConnectMacAddress(void *mac, int scanBeacons)
 {
     if ((sptr)_pNetState->aMacAddress & 1) {
         GF_PANIC_Fail(_FileName, 395, _AssertMacAlign);
@@ -649,7 +649,7 @@ void GFL_NET_STATE_ConnectMacAddress(void *mac, int anyParent)
     if (mac != 0) {
         MI_CpuCopy8((void *)mac, _pNetState->aMacAddress, 6);
     }
-    if (anyParent != 0) {
+    if (scanBeacons != 0) {
         GFL_NET_STATE_ChangeStateDebug(_pNetState, (void *)GFL_NET_STATE_StartConnectMac, 0, 400);
     } else {
         GFL_NET_STATE_ChangeStateDebug(_pNetState, (void *)GFL_NET_STATE_ConnectMac, 0, 403);
@@ -717,8 +717,9 @@ int GFL_NET_STATE_ParentConnectCallback(void)
 }
 
 /*
- * Starts a 0x200-entry transfer over channel 1 and reports through
- * GFL_NET_STATE_ChangeStateDebug at line 517 when the start call answers zero.  The line comes
+ * Starts the parent (GFL_NET_SYSTEM_StartParent, packets of 0x200 bytes); when that
+ * answers non-zero, changes the state to GFL_NET_STATE_ParentWait through
+ * GFL_NET_STATE_ChangeStateDebug at line 517.  The line comes
  * out as `add r3, r4, #5` because r4 already holds the 0x200 argument, the
  * same constant-rematerialisation the consecutive-`__LINE__` idiom records.
  *
@@ -1373,7 +1374,7 @@ void GFL_NET_STATE_ExitStopDevice(void)
 /*
  * 116 bytes, three functions: the setter, the 28-byte leaf that clears the
  * same flag, and the four-byte `bx lr` stub the card task is handed as a
- * callback (src/pending/GFL_NET_STATE_EndDevice.c passes it at 0x0203C00C).
+ * callback (src/pending/GFL_NET_STATE_StartAutoSearch.c passes it at 0x0203C00C).
  *
  * The two leaves carry no label in the generated listing - neither saves `lr`
  * - so this range used to stop at 0x0203BF9C with an `EXACT*`, the inferred
@@ -1418,23 +1419,19 @@ void GFL_NET_STATE_Idle(void)
  * The callback stub this file passes, 0x0203C00C, is matched as well now, as
  * the last function of src/matched/unit_0203BF9C.c.
  *
- * Allocates 0x200 bytes, then starts the card task on the object at
- * 0x021469DC with the four-byte `bx lr` stub at 0x0203C00C as its callback and
- * 0x4DA (1242) as the fourth argument - the source file/line pair of an assert
- * style entry point.  The stub is a real 4-byte ARM function in the listing, so
- * its address is declared as the function it is and passed as a function
- * pointer; the pool word for it is attested by a dozen other pools elsewhere
- * in the image, and unk_021469DC likewise.
+ * Starts the automatic search for a connection (GFL_NET_SYSTEM_StartAutoSearch
+ * with 0x200), then changes the state to GFL_NET_STATE_Idle; 0x4DA (1242) is
+ * the source line given to the debug state change.
  *
  * Addresses are Black-image addresses.
  *
  * Verified with:
- *   python tools/match.py one --src src/pending/GFL_NET_STATE_EndDevice.c \
- *       --func GFL_NET_STATE_EndDevice --addr 0x0203C010 --cc 1.1p1 --arm
+ *   python tools/match.py one --src src/pending/GFL_NET_STATE_StartAutoSearch.c \
+ *       --func GFL_NET_STATE_StartAutoSearch --addr 0x0203C010 --cc 1.1p1 --arm
  */
-void GFL_NET_STATE_EndDevice(void)
+void GFL_NET_STATE_StartAutoSearch(void)
 {
-    GFL_NET_SYSTEM_EndDevice(0x200);
+    GFL_NET_SYSTEM_StartAutoSearch(0x200);
     GFL_NET_STATE_ChangeStateDebug(_pNetState, GFL_NET_STATE_Idle, 0, 0x4DA);
 }
 
@@ -1464,9 +1461,9 @@ void GFL_NET_STATE_WifiFatal(void)
 }
 
 /*
- * Calls the virtual at +0xC of the object at *(net context + 0x340) with a
- * zero argument and reports through GFL_NET_STATE_ChangeStateDebug when it answers a negative
- * result.  The `mov r4, #0` local is what feeds both the call's r0 and the
+ * Calls the session's update hook (session->ops->update) with a zero
+ * argument and, when it answers a negative result, changes the state to
+ * GFL_NET_STATE_WifiError (through GFL_NET_STATE_ChangeStateDebug).  The `mov r4, #0` local is what feeds both the call's r0 and the
  * report's r2, hence its placement; the `popge` is the `>= 0` half of the
  * signed comparison.
  *

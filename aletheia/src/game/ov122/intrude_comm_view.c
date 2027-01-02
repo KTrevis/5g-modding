@@ -23,18 +23,18 @@
  *   BG_SYS_PushTile 0x020409B4 arm
  *   BG_SYS_SetPriority 0x0204047C arm
  *   BG_SYS_SetPlaneVisible 0x02040588 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   BG_SYS_SetTileEntry 0x02041300 arm
  *   ARC_UTIL_UploadPaletteFromArchiveWhole 0x02049B40 arm
  *   BMP_WIN_ClearScreen 0x020456F8 arm
- *   BMP_MENUWORK_DrawWindowBorder 0x0201F7A8 thumb
+ *   BMP_MENUWORK_ClearWindowBorder 0x0201F7A8 thumb
  *   BMP_WIN_Delete 0x020452E8 arm
  *   BMP_WIN_Create 0x020450F0 arm
  *   BMP_WIN_GetBmp 0x02045770 arm
  *   BMP_Clear 0x02043B5C arm
  *   MSGDATA_ReadString 0x02045CAC arm
  *   PRINTSYS_MeasureWidestLine 0x0201D304 thumb
- *   PRINTSYS_CountLines 0x0201D42C thumb
+ *   PRINTSYS_MeasureTextHeight 0x0201D42C thumb
  *   PRINTSYS_PrintColor 0x0201C7D0 thumb
  *   BMP_WIN_TransferChars 0x02045334 arm
  *   BMP_WIN_MakeScreen 0x02045374 arm
@@ -424,7 +424,7 @@ void INTRUDE_COMM_VIEW_SetupBackgrounds(void *unused)
     BG_SYS_PushTile(4);
     bg5 = d_021D57C0;
     BG_SYS_InitBgLayer(5, (const struct BgTemplate *)(&bg5), 0);
-    BG_SYS_Init(5, 0, 1, 0);
+    BG_SYS_FillTiles(5, 0, 1, 0);
     BG_SYS_SetTileEntry(5, 0, 0, 0, 32, 32, 17);
     BG_SYS_PushTile(5);
     BG_SYS_SetPlaneVisible(5, 1);
@@ -450,7 +450,7 @@ void INTRUDE_COMM_VIEW_BuildRowList(int count, int *values, IntrudeCommView *p, 
     for (i = 0; i < 11; i++) {
         if (p->rows[i]) {
             BMP_WIN_ClearScreen(p->rows[i]);
-            BMP_MENUWORK_DrawWindowBorder(p->rows[i], 2);
+            BMP_MENUWORK_ClearWindowBorder(p->rows[i], 2);
             BMP_WIN_Delete(p->rows[i]);
         }
         p->rows[i] = 0;
@@ -464,7 +464,7 @@ void INTRUDE_COMM_VIEW_BuildRowList(int count, int *values, IntrudeCommView *p, 
 #else
         if (xs) x = xs[i] - (PRINTSYS_MeasureWidestLine(p->textBuf, p->font, 0) >> 1);
         else x = 0;
-        if (ys) y = ys[i] - (PRINTSYS_CountLines(p->textBuf, p->font) >> 1);
+        if (ys) y = ys[i] - (PRINTSYS_MeasureTextHeight(p->textBuf, p->font) >> 1);
         else y = 0;
         PRINTSYS_PrintColor(BMP_WIN_GetBmp(p->rows[i]), x, y, p->textBuf, p->font, 0x39e3);
 #endif
@@ -488,7 +488,7 @@ void INTRUDE_COMM_VIEW_RebuildRow(int i, IntrudeCommView *p, Row *row, const int
     int x, y;
     if (p->rows[i]) {
         BMP_WIN_ClearScreen(p->rows[i]);
-        BMP_MENUWORK_DrawWindowBorder(p->rows[i], 2);
+        BMP_MENUWORK_ClearWindowBorder(p->rows[i], 2);
         BMP_WIN_Delete(p->rows[i]);
         p->rows[i] = 0;
     }
@@ -500,7 +500,7 @@ void INTRUDE_COMM_VIEW_RebuildRow(int i, IntrudeCommView *p, Row *row, const int
     x = 0;
     BMP_Clear(BMP_WIN_GetBmp(p->rows[i]), 0);
     if (xs) x = xs[i] - (PRINTSYS_MeasureWidestLine(((IntrudeCommView *)p)->textBuf, (struct GfFont *)(((IntrudeCommView *)p)->font), 0) >> 1);
-    if (ys) y = ys[i] - (PRINTSYS_CountLines(((IntrudeCommView *)p)->textBuf, ((IntrudeCommView *)p)->font) >> 1);
+    if (ys) y = ys[i] - (PRINTSYS_MeasureTextHeight(((IntrudeCommView *)p)->textBuf, ((IntrudeCommView *)p)->font) >> 1);
     else y = 0;
     PRINTSYS_PrintColor(BMP_WIN_GetBmp(p->rows[i]), x, y, ((IntrudeCommView *)p)->textBuf, ((IntrudeCommView *)p)->font, 0x39e3);
 #endif
@@ -509,9 +509,9 @@ void INTRUDE_COMM_VIEW_RebuildRow(int i, IntrudeCommView *p, Row *row, const int
     BG_SYS_MarkTileDirty(7);
 }
 
-void INTRUDE_COMM_VIEW_DeleteRowSlot(u32 i,IntrudeCommView *p) {if(p->rows[i]) {BMP_WIN_ClearScreen(p->rows[i]);BMP_MENUWORK_DrawWindowBorder(p->rows[i],2);BMP_WIN_Delete(p->rows[i]);}p->rows[i]=0;BG_SYS_MarkTileDirty(5);}
+void INTRUDE_COMM_VIEW_DeleteRowSlot(u32 i,IntrudeCommView *p) {if(p->rows[i]) {BMP_WIN_ClearScreen(p->rows[i]);BMP_MENUWORK_ClearWindowBorder(p->rows[i],2);BMP_WIN_Delete(p->rows[i]);}p->rows[i]=0;BG_SYS_MarkTileDirty(5);}
 
-void INTRUDE_COMM_VIEW_ResetRowSlot(u32 i,IntrudeCommView *p) {if(p->rows[i]) {BMP_WIN_ClearScreen(p->rows[i]);BMP_MENUWORK_DrawWindowBorder(p->rows[i],2);BMP_WIN_Delete(p->rows[i]);}p->rows[i]=0;BG_SYS_MarkTileDirty(7);}
+void INTRUDE_COMM_VIEW_ResetRowSlot(u32 i,IntrudeCommView *p) {if(p->rows[i]) {BMP_WIN_ClearScreen(p->rows[i]);BMP_MENUWORK_ClearWindowBorder(p->rows[i],2);BMP_WIN_Delete(p->rows[i]);}p->rows[i]=0;BG_SYS_MarkTileDirty(7);}
 
 /*
  * extent: Two zero padding bytes after the return, next function 021D4630.
@@ -525,7 +525,7 @@ void INTRUDE_COMM_VIEW_DeleteRows(IntrudeCommView *p)
         if (p->rows[i]) {
             BMP_WIN_ClearScreen(p->rows[i]);
             BG_SYS_MarkTileDirty(5);
-            BMP_MENUWORK_DrawWindowBorder(p->rows[i], 2);
+            BMP_MENUWORK_ClearWindowBorder(p->rows[i], 2);
             BMP_WIN_Delete(p->rows[i]);
         }
         p->rows[i] = 0;

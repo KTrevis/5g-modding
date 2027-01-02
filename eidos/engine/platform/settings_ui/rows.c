@@ -3,16 +3,23 @@
  */
 
 #include "sui.h"
+#include "discord_ipc.h"
 
 #define TAB_NETWORK 5
 #define TAB_EXTRAS 6
 
 SuiState g_sui;
 
+/* An option that does nothing in the game this program runs (games/): it has no row. */
+extern int eidos_game_lacks_option(int id) __attribute__((weak));
+
 /* One more row.  The list grows as it needs: the Mods section holds a
  * row per mod, per setting and per folder. */
 void sui_add_row(int type, int arg, int arg2)
 {
+    if (type == ROW_OPTION && eidos_game_lacks_option != NULL && eidos_game_lacks_option(arg)) {
+        return;
+    }
     if (g_sui.nrows >= g_sui.rowcap) {
         int cap = g_sui.rowcap != 0 ? g_sui.rowcap * 2 : 32;
         Row *rows = (Row *)realloc(g_sui.rows, (size_t)cap * sizeof(Row));
@@ -103,6 +110,9 @@ static void build_net_rows(void)
         /* (the launcher updates its own game) */
         sui_add_row(ROW_OPTION, EIDOS_OPT_UPDATE_CHECK, 0);
     }
+    if (bw_discord_available()) {
+        sui_add_row(ROW_OPTION, EIDOS_OPT_DISCORD, 0);
+    }
     sui_add_row(ROW_NET_DEFAULTS, 0, 0);
 }
 
@@ -150,6 +160,15 @@ u32 sui_modtab_sig(void)
     return h;
 }
 
+/* The renderer in use draws the sun's and the moon's shadows (engine/g3d/hw3d.h): no row where it does not. */
+extern int g3d_hw_gpu_draws(u32 snap_mask) __attribute__((weak));
+#define SNAP_SUN 0x40u          /* hw3d.h's G3D_SNAP_SUN */
+
+static int sui_shadows_drawn(void)
+{
+    return g3d_hw_gpu_draws != NULL && g3d_hw_gpu_draws(SNAP_SUN);
+}
+
 void sui_build_rows(void)
 {
     int i;
@@ -172,21 +191,24 @@ void sui_build_rows(void)
     }
     switch (g_sui.tab) {
     case 0: {
-        const char *look_es = getenv("EIDOS_LOOK_ES");
         sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_MODE, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_PIXEL_SCALE, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_DISPLAY_RESOLUTION, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_OUTLINES, 0);
-        if ((look_es == NULL || look_es[0] == '1') &&
-            eidos_settings_get(EIDOS_OPT_LAYOUT_ARRANGEMENT) == EIDOS_LAYOUT_ONE) {
+        if (eidos_settings_lighting_available()) {
             sui_add_row(ROW_OPTION, EIDOS_OPT_LOOK, 0);
             sui_add_row(ROW_OPTION, EIDOS_OPT_FPS, 0);
+            if (sui_shadows_drawn() && eidos_settings_get(EIDOS_OPT_LOOK) == EIDOS_LOOK_HD_2D) {
+                sui_add_row(ROW_OPTION, EIDOS_OPT_LIGHT_COLOUR, 0);
+                sui_add_row(ROW_OPTION, EIDOS_OPT_GLOW, 0);
+            }
         }
 #ifdef EIDOS_PS4
         sui_add_row(ROW_OPTION, EIDOS_OPT_AA, 0);
 #endif
         sui_add_row(ROW_OPTION, EIDOS_OPT_GPU_2D, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_RENDERER, 0);
+        sui_add_row(ROW_OPTION, EIDOS_OPT_FRAME_RATE, 0);
         sui_add_row(ROW_OPTION, EIDOS_OPT_VSYNC, 0);
         break;
     }
@@ -201,7 +223,9 @@ void sui_build_rows(void)
     case 2:
         sui_add_row(ROW_OPTION, EIDOS_OPT_PAD_ICONS, 0);
         for (i = 0; i < eidos_settings_button_count(); i++) {
-            sui_add_row(ROW_BIND, i, 0);
+            if (eidos_settings_button(i)->mask != EIDOS_PAD_SPEECH) {
+                sui_add_row(ROW_BIND, i, 0);
+            }
         }
         /* (fast forward's control is the last of them: its three settings under it) */
         sui_add_row(ROW_OPTION, EIDOS_OPT_FAST_MODE, 0);
@@ -212,6 +236,20 @@ void sui_build_rows(void)
         break;
     case 3:
         sui_add_row(ROW_OPTION, EIDOS_OPT_SOUND_VOLUME, 0);
+        break;
+    case TAB_ACCESS:
+        sui_add_row(ROW_OPTION, EIDOS_OPT_SPEECH, 0);
+        if (!ACC_ASK(acc_on)) {
+            return;                 /* nothing to restore */
+        }
+        sui_add_row(ROW_OPTION, EIDOS_OPT_FOOTSTEPS, 0);
+        sui_add_row(ROW_OPTION, EIDOS_OPT_WALK_SOUNDS, 0);
+        sui_add_row(ROW_OPTION, EIDOS_OPT_PROGRESS, 0);
+        for (i = 0; i < eidos_settings_button_count(); i++) {
+            if (eidos_settings_button(i)->mask == EIDOS_PAD_SPEECH) {
+                sui_add_row(ROW_BIND, i, 0);
+            }
+        }
         break;
     case TAB_GAME:
         for (i = EIDOS_OPT_GAME_TEXT_SPEED; i <= EIDOS_OPT_GAME_BUTTON_MODE; i++) {

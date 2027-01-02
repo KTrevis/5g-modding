@@ -2,7 +2,7 @@
 from pathlib import Path
 import shutil
 
-from lua_fixtures import game_env, kanto_mods
+from lua_fixtures import game_command, game_env, kanto_mods
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -16,18 +16,17 @@ def prepare(args, work):
     return mod
 
 
-def window(args, work, *, record=False, steps="play"):
+def window(args, work, *, record=False, steps="play", reuse_profile=False):
     script = work / 'ui.txt'
     script.write_text('mash field A 35\n' + steps + '\n')
-    env = game_env(EIDOS_UI_THEME='bw', EIDOS_UI_SCRIPT=str(script))
+    env = game_env(EIDOS_UI_THEME='kosmos', EIDOS_UI_SCRIPT=str(script))
     env.pop('EIDOS_DEBUG_WARP', None)
     if record:
         env.pop('EIDOS_FAST_FORWARD', None)
     else:
         env['EIDOS_FAST_FORWARD'] = 'max'
-    cmd = [args.game.resolve(), '--profile-dir', work / 'profile', '--data-root', args.data.resolve(),
-           '--mod', kanto_mods(work / 'kanto'), '--volume', '0',
-           '--window', '--windowed', '--layout', 'one', '--resolution', '1']
+    cmd = game_command(args, work / 'profile', kanto_mods(work / 'kanto'), env,
+                       '--resolution', '1', reuse_profile=reuse_profile)
     return cmd, env
 
 

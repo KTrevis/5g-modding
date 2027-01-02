@@ -1,7 +1,7 @@
 /*
  * file:     game_sync.c
  * unit:     yes
- * function: GAME_SYNC_GetBlock, GAME_SYNC_GetBlockSize, GAME_SYNC_ClearBlock
+ * function: DREAM_WORLD_SAVE_GetBlock, WIFI_HISTORY_GetBlockSize, WIFI_HISTORY_ClearBlock
  * address:  0x02009448
  * region:   arm9
  * compiler: dsi/1.1p1
@@ -15,13 +15,22 @@
  * symbols:
  *   MIi_CpuClear32  0x02082A7C  arm
  *   SAVE_CONTROL_GetBlock    0x020071CC  thumb
+ *   WIFI_HISTORY_SetCountryRegionState  0x020094D8  thumb
  */
 #include "game_sync_shared_types.h"
+#include "../version.h"
 
 #define GAME_SYNC_BLOCK_ID 0x23
 
-/* Save block 0x23 (0x1338 bytes). This file only sizes, fetches and clears it. */
-struct GameSyncData {
+/*
+ * Two save blocks meet here.  DREAM_WORLD_SAVE_GetBlock fetches block 0x23, the Game Sync
+ * (Dream World) block of 0x1AC bytes laid out in dream_world_save.c.  The size and the
+ * clear after it are the save table's functions for block 0x1D, the Wi-Fi history of
+ * 0x1338 bytes laid out in wifi_history.c.
+ */
+struct DreamWorldSave;
+
+struct WifiHistoryBlock {
     u8 data[0x1338];
 };
 
@@ -29,11 +38,19 @@ struct GameSyncData {
 
 #include "mi_memory.h"
 
-struct GameSyncData *GAME_SYNC_GetBlock(struct SaveControl *saveControl);
+#if LANGUAGE == LANGUAGE_KOREAN
+#include "wifi_history.h"
 
-u32 GAME_SYNC_GetBlockSize(void);
+/* The Wi-Fi country code the Korean cartridge starts with, and the map state of the player's own region. */
+#define COUNTRY_KOREA 0xAA
+#define COUNTRY_REGION_OWN 3
+#endif
 
-void GAME_SYNC_ClearBlock(struct GameSyncData *data);
+struct DreamWorldSave *DREAM_WORLD_SAVE_GetBlock(struct SaveControl *saveControl);
+
+u32 WIFI_HISTORY_GetBlockSize(void);
+
+void WIFI_HISTORY_ClearBlock(struct WifiHistoryBlock *data);
 
 static inline void MI_CpuClear32(void *dest, u32 size)
 {
@@ -45,14 +62,15 @@ static inline void MI_CpuClear32(void *dest, u32 size)
  * Part of a translation unit, matched as one byte range.  Written from the
  * disassembly in asm/arm9/src/001_02007664.s.
  *
- * alias: the whole of the save block with id 0x23, 0x1338 bytes: the getter,
- * the size and a constructor that clears it and does nothing else.  Three
- * functions, forty bytes, and not one of them carries a label.
+ * alias: the getter of save block 0x23, then the size and the constructor of
+ * save block 0x1D (the save table at 0x0209DA28 pairs 0x1D with 0x02009454 and
+ * 0x0200945C, and 0x23 with 0x02009228).  Three functions, forty bytes, and not
+ * one of them carries a label.
  *
- * GAME_SYNC_GetBlockSize is `ldr r0, [pc, #0]; bx lr` over its own pool word: 0x1338 is
+ * WIFI_HISTORY_GetBlockSize is `ldr r0, [pc, #0]; bx lr` over its own pool word: 0x1338 is
  * past every Thumb immediate and past `movs` plus one `lsls`, so the constant
- * costs a word.  GAME_SYNC_ClearBlock loads the same constant into its own pool rather
- * than calling GAME_SYNC_GetBlockSize, so the source spells the size out in both, which
+ * costs a word.  WIFI_HISTORY_ClearBlock loads the same constant into its own pool rather
+ * than calling WIFI_HISTORY_GetBlockSize, so the source spells the size out in both, which
  * is what `sizeof` does.
  *
  * `MI_CpuClear32` is the SDK header's inline wrapper over MIi_CpuClear32 with
@@ -64,17 +82,21 @@ static inline void MI_CpuClear32(void *dest, u32 size)
  *   python tools/match.py tu --src src/matched/unit_02009448.c \
  *       --addr 0x02009448 --thumb
  */
-struct GameSyncData *GAME_SYNC_GetBlock(struct SaveControl *saveControl)
+struct DreamWorldSave *DREAM_WORLD_SAVE_GetBlock(struct SaveControl *saveControl)
 {
     return SAVE_CONTROL_GetBlock(saveControl, GAME_SYNC_BLOCK_ID);
 }
 
-u32 GAME_SYNC_GetBlockSize(void)
+u32 WIFI_HISTORY_GetBlockSize(void)
 {
-    return sizeof(struct GameSyncData);
+    return sizeof(struct WifiHistoryBlock);
 }
 
-void GAME_SYNC_ClearBlock(struct GameSyncData *data)
+void WIFI_HISTORY_ClearBlock(struct WifiHistoryBlock *data)
 {
-    MI_CpuClear32(data, sizeof(struct GameSyncData));
+    MI_CpuClear32(data, sizeof(struct WifiHistoryBlock));
+#if LANGUAGE == LANGUAGE_KOREAN
+    /* The same save block, with the layout of wifi_history.c. */
+    WIFI_HISTORY_SetCountryRegionState((struct WifiHistory *)data, COUNTRY_KOREA, 0, COUNTRY_REGION_OWN);
+#endif
 }

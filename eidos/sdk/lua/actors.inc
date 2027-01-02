@@ -433,7 +433,7 @@ static void *guest_field;
 
 extern int eidos_ui_enabled(void) BW_PORT_WEAK;
 extern int eidos_scene_tile_shown(int x, int z, int height) BW_PORT_WEAK;
-extern void *GAME_DATA_GetFieldWork(const void *) BW_PORT_WEAK;
+extern void *GAME_DATA_GetMapMatrix(const void *) BW_PORT_WEAK;
 extern int ov010_MAP_MATRIX_GetZoneIdByPos(const void *, int, int) BW_PORT_WEAK;
 extern int ov010_MAP_MATRIX_IsInRangeByPos(const void *, int, int) BW_PORT_WEAK;
 extern void ov010_FLDMMDL_GetPos(const struct Mmdl *, int *) BW_PORT_WEAK;
@@ -443,7 +443,7 @@ static int blocked(struct Mmdl *m, s16 x, s16 z, u16 dir);
 static int guests_on(void)
 {
     return eidos_ui_enabled && eidos_ui_enabled() && eidos_scene_tile_shown &&
-           GAME_DATA_GetFieldWork && ov010_MAP_MATRIX_GetZoneIdByPos &&
+           GAME_DATA_GetMapMatrix && ov010_MAP_MATRIX_GetZoneIdByPos &&
            ov010_MAP_MATRIX_IsInRangeByPos && ov010_FLDMMDL_GetPos;
 }
 
@@ -526,7 +526,7 @@ static int add_guest(u32 owner, BwLuaRequest *r, int fading)
         return ACTOR_OK;
     }
     struct Mmdl *player = FLDMMDL_SysSearchObjId(pool(), BW_MOD_AVATAR_OBJ_ID_PLAYER);
-    const void *matrix = guests_on() ? GAME_DATA_GetFieldWork(g_game_data) : NULL;
+    const void *matrix = guests_on() ? GAME_DATA_GetMapMatrix(g_game_data) : NULL;
     int cx = x * 65536 + 32768, cz = z * 65536 + 32768, pos[3];
     if (!player || !matrix || zone == current_zone() || x < 0 || z < 0 ||
         ov010_MAP_MATRIX_IsInRangeByPos(matrix, cx, cz) != 1 ||

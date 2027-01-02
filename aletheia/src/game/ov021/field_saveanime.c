@@ -178,7 +178,7 @@ void FIELD_SAVEANIME_Stop(FieldSaveAnime *work)
     }
 }
 
-/* Loads the icon palette for the player's version and the icon frames. */
+/* Loads the icon palette for the player's sex and the icon frames. */
 void FIELD_SAVEANIME_LoadResource(FieldSaveAnime *work, u32 heapId)
 {
     void *arc = ARC_TOOL_CreateHandle(200, heapId);
@@ -198,7 +198,7 @@ u32 FIELD_SAVEANIME_DeleteResource(FieldSaveAnime *work)
 }
 
 /*
- * Places the 4x4 tile window 0x1C units above the player along the camera
+ * Places the 5x5 tile window 0x1C units above the player along the camera
  * up vector, at the player's screen position.
  */
 void FIELD_SAVEANIME_CreateWindow(FieldSaveAnime *work)

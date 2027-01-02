@@ -160,7 +160,7 @@ static struct {
 
 static void walk_tick(int start)
 {
-    u64 pos = w2c_game_dev_walk_position(&g_game);
+    u64 pos = w2c_game_dev_walk_position((w2c_game *)&g_game);
     int x = (int16_t)(pos >> 16), z = (int16_t)pos;
     unsigned zone = (uint16_t)(pos >> 32);
     if (!pos || (!start && zone != walk.zone)) {
@@ -196,7 +196,7 @@ static void walk_tick(int start)
     if (!reached) {
         unsigned key = walk.horizontal ? (x < walk.tx ? BW_KEY_RIGHT : BW_KEY_LEFT)
                                        : (z < walk.tz ? BW_KEY_DOWN : BW_KEY_UP);
-        if (!w2c_game_dev_key(&g_game, key, 1)) {
+        if (!w2c_game_dev_key((w2c_game *)&g_game, key, 1)) {
             walk.reason = "input-error";
             return;
         }
@@ -251,12 +251,12 @@ static void dispatch(char *cmd)
         append("%u", frame + steps);
     } else if (!strcmp(cmd, "prompt")) {
         append("{\"message\":%s,\"question\":%u,\"ending\":%s}",
-               w2c_game_dev_message(&g_game) ? "true" : "false", w2c_game_dev_question(&g_game),
-               w2c_game_dev_ending(&g_game) ? "true" : "false");
+               w2c_game_dev_message((w2c_game *)&g_game) ? "true" : "false", w2c_game_dev_question((w2c_game *)&g_game),
+               w2c_game_dev_ending((w2c_game *)&g_game) ? "true" : "false");
     } else if (!strcmp(cmd, "native_prompt")) {
-        append("%s", w2c_game_dev_native_prompt(&g_game) ? "true" : "false");
+        append("%s", w2c_game_dev_native_prompt((w2c_game *)&g_game) ? "true" : "false");
     } else if (!strcmp(cmd, "question")) {
-        append("%u", w2c_game_dev_question(&g_game));
+        append("%u", w2c_game_dev_question((w2c_game *)&g_game));
     } else if (!strcmp(cmd, "walk")) {
         int x, z;
         char extra;
@@ -275,7 +275,7 @@ static void dispatch(char *cmd)
         else string(walk.reason);
     } else if (!strcmp(cmd, "draw")) {
         if (!paused || steps) { fail("draw requires pause"); return; }
-        w2c_game_dev_draw(&g_game);
+        w2c_game_dev_draw((w2c_game *)&g_game);
         steps = 1;
         append("%u", frame + steps);
     } else if (!strcmp(cmd, "show") || !strcmp(cmd, "hide")) {
@@ -292,25 +292,25 @@ static void dispatch(char *cmd)
         steps = 0;
         append("true");
     } else if (!strcmp(cmd, "save") || !strcmp(cmd, "saved")) {
-        int result = (int)w2c_game_dev_save(&g_game, !strcmp(cmd, "save"));
+        int result = (int)w2c_game_dev_save((w2c_game *)&g_game, !strcmp(cmd, "save"));
         if (result < 0) { fail("save failed or field busy"); return; }
         append("%d", result);
     } else if (!strcmp(cmd, "flush") || !strcmp(cmd, "restore")) {
-        if (!paused || !w2c_game_dev_checkpoint(&g_game, !strcmp(cmd, "restore"))) {
+        if (!paused || !w2c_game_dev_checkpoint((w2c_game *)&g_game, !strcmp(cmd, "restore"))) {
             fail("checkpoint requires pause and clean save"); return;
         }
         append("true");
     } else if (!strcmp(cmd, "key")) {
         unsigned buttons, hold;
         if (sscanf(arg, "%u %u", &buttons, &hold) != 2 || !hold ||
-            !w2c_game_dev_key(&g_game, buttons, hold)) { fail("invalid key"); return; }
+            !w2c_game_dev_key((w2c_game *)&g_game, buttons, hold)) { fail("invalid key"); return; }
         append("true");
     } else if (!strcmp(cmd, "screenshot")) {
         size_t len = strlen(arg) + 1;
-        char *path = host_ptr(w2c_game_dev_shot_path(&g_game), 1024);
+        char *path = host_ptr(w2c_game_dev_shot_path((w2c_game *)&g_game), 1024);
         if (!path || len > 1024) { fail("invalid path"); return; }
         memcpy(path, arg, len);
-        if (!w2c_game_dev_shot(&g_game)) { fail("screenshot failed"); return; }
+        if (!w2c_game_dev_shot((w2c_game *)&g_game)) { fail("screenshot failed"); return; }
         append("true");
     } else if (!strcmp(cmd, "events")) {
         append("[");

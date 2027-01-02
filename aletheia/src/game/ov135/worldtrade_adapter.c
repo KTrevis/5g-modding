@@ -1,7 +1,7 @@
 /*
  * file:     worldtrade_adapter.c
  * unit:     yes
- * function: WORLDTRADE_ADAPTER_RemovePartyMon, WORLDTRADE_ADAPTER_RegisterReceivedMon, WORLDTRADE_ADAPTER_RegisterReceivedMonB, WORLDTRADE_ADAPTER_StoreDateAsLastId, WORLDTRADE_ADAPTER_RegisterLanguageVersion, WORLDTRADE_ADAPTER_CheckPartyHasOther, WORLDTRADE_ADAPTER_SetPair, WORLDTRADE_ADAPTER_CanProceed, WORLDTRADE_ADAPTER_CreateMail, WORLDTRADE_ADAPTER_CreateMonFromBox, WORLDTRADE_ADAPTER_AllocHeapBuf, WORLDTRADE_ADAPTER_CopyMon, WORLDTRADE_ADAPTER_ClearWindowScreen, WORLDTRADE_ADAPTER_CreateString, WORLDTRADE_ADAPTER_CopyBoxMon, WORLDTRADE_ADAPTER_GetBoxParam, WORLDTRADE_ADAPTER_StrObjThunk, WORLDTRADE_ADAPTER_InitPrinter, WORLDTRADE_ADAPTER_ExitPrinter, WORLDTRADE_ADAPTER_UpdatePrinter, WORLDTRADE_ADAPTER_IsStreamBusy, WORLDTRADE_ADAPTER_QueuePrintDefaultColor, WORLDTRADE_ADAPTER_StartPrintStream, WORLDTRADE_ADAPTER_PrintQueColor, WORLDTRADE_ADAPTER_DeletePrintStream, WORLDTRADE_ADAPTER_InitMessageSystem, WORLDTRADE_ADAPTER_ExitMessageSystem, WORLDTRADE_ADAPTER_UpdateMessageSystem, WORLDTRADE_ADAPTER_PrintNumber, WORLDTRADE_ADAPTER_QueueMessagePrint
+ * function: WORLDTRADE_ADAPTER_RemovePartyMon, WORLDTRADE_ADAPTER_RegisterReceivedMon, WORLDTRADE_ADAPTER_RegisterReceivedMonB, WORLDTRADE_ADAPTER_StoreDateAsLastId, WORLDTRADE_ADAPTER_RegisterLanguageVersion, WORLDTRADE_ADAPTER_CheckPartyHasOther, WORLDTRADE_ADAPTER_SetPair, WORLDTRADE_ADAPTER_CanProceed, WORLDTRADE_ADAPTER_CreateMail, WORLDTRADE_ADAPTER_SetSlotMonNickname, WORLDTRADE_ADAPTER_AllocHeapBuf, WORLDTRADE_ADAPTER_CopyMon, WORLDTRADE_ADAPTER_ClearWindowScreen, WORLDTRADE_ADAPTER_CreateString, WORLDTRADE_ADAPTER_CopyBoxMon, WORLDTRADE_ADAPTER_GetBoxParam, WORLDTRADE_ADAPTER_StrObjThunk, WORLDTRADE_ADAPTER_InitPrinter, WORLDTRADE_ADAPTER_ExitPrinter, WORLDTRADE_ADAPTER_UpdatePrinter, WORLDTRADE_ADAPTER_IsStreamBusy, WORLDTRADE_ADAPTER_QueuePrintDefaultColor, WORLDTRADE_ADAPTER_StartPrintStream, WORLDTRADE_ADAPTER_PrintQueColor, WORLDTRADE_ADAPTER_DeletePrintStream, WORLDTRADE_ADAPTER_InitMessageSystem, WORLDTRADE_ADAPTER_ExitMessageSystem, WORLDTRADE_ADAPTER_UpdateMessageSystem, WORLDTRADE_ADAPTER_PrintNumber, WORLDTRADE_ADAPTER_QueueMessagePrint
  * address:  0x022021F8
  * region:   ov135
  * compiler: dsi/1.1p1
@@ -28,7 +28,7 @@
  *   WORLDTRADE_ADAPTER_DeletePrintStream 0x02202940 thumb ov135
  *   STRBUF_Create 0x020457B0 arm
  *   GFL_HEAP_Alloc 0x02030734 arm
- *   WORLDTRADE_ADAPTER_CreateMonFromBox  0x022025E4  thumb
+ *   WORLDTRADE_ADAPTER_SetSlotMonNickname  0x022025E4  thumb
  *   WORLDTRADE_ADAPTER_IsStreamBusy  0x02202840  thumb  ov135
  *   WORDSET_CopyTaggedText  0x0201F250  thumb
  *   BMP_WIN_GetBmp   0x02045770  arm
@@ -291,7 +291,7 @@ u32 WORLDTRADE_ADAPTER_CanProceed(WorldtradeWork *p);
 
 void WORLDTRADE_ADAPTER_CreateMail(void *mon, u32 heap);
 
-void WORLDTRADE_ADAPTER_CreateMonFromBox(void *a, u32 b, void *c);
+void WORLDTRADE_ADAPTER_SetSlotMonNickname(void *a, u32 b, void *c);
 
 void *WORLDTRADE_ADAPTER_AllocHeapBuf(u32 heap);
 
@@ -509,9 +509,9 @@ void WORLDTRADE_ADAPTER_CreateMail(void *mon, u32 heap)
 }
 
 /*
- * Allocate a 0x48-byte block and hand it to the writer, then free the block.
+ * Build a Pokemon from the box data (heap 0x48), put its nickname in word set slot `slot`, then free it.
  */
-void WORLDTRADE_ADAPTER_CreateMonFromBox(void *wordSet, u32 slot, void *boxMon)
+void WORLDTRADE_ADAPTER_SetSlotMonNickname(void *wordSet, u32 slot, void *boxMon)
 {
     void *blk = POKE_TOOL_CreateFromBoxParam(boxMon, 0x48);
 
@@ -520,7 +520,7 @@ void WORLDTRADE_ADAPTER_CreateMonFromBox(void *wordSet, u32 slot, void *boxMon)
 }
 
 /*
- * Create the table entry and register the 0x47 callback against it.
+ * Allocate a buffer the size of a party Pokemon (line tag 0x47).
  */
 void *WORLDTRADE_ADAPTER_AllocHeapBuf(u32 heap)
 {
@@ -528,7 +528,7 @@ void *WORLDTRADE_ADAPTER_AllocHeapBuf(u32 heap)
 }
 
 /*
- * Hand the size guess back to the main writer with the caller's handle.
+ * Copy a party Pokemon from `src` to `dst`.
  */
 void WORLDTRADE_ADAPTER_CopyMon(const void *src, struct PokemonParam *dst)
 {
@@ -552,7 +552,7 @@ void WORLDTRADE_ADAPTER_ClearWindowScreen(void *win, int kind)
 }
 
 /*
- * Encode one record through the two stage helpers and flush it to the writer.
+ * Make a new string of message `msgId` with its tags filled in from the word set.
  */
 struct Strbuf *WORLDTRADE_ADAPTER_CreateString(struct WordSet *wordSet, struct MsgBank *bank, u32 msgId, u32 heapId)
 {
@@ -565,7 +565,7 @@ struct Strbuf *WORLDTRADE_ADAPTER_CreateString(struct WordSet *wordSet, struct M
 }
 
 /*
- * Create the 0x48 sub-object, register the handle and hand it to the callback.
+ * Build a party Pokemon from the box data (heap 0x48), copy it to `dst` and free it.
  */
 void WORLDTRADE_ADAPTER_CopyBoxMon(u8 *p, struct PokemonParam *dst)
 {
@@ -612,7 +612,7 @@ void WORLDTRADE_ADAPTER_InitPrinter(Printer *ctx, u32 arg)
 }
 
 /*
- * Free every buffer the object owns and blank the 0x13c-byte tail.
+ * Delete the printer's key cursor, print queue, font and task list, then clear the whole printer.
  */
 void WORLDTRADE_ADAPTER_ExitPrinter(Printer *p)
 {
@@ -705,7 +705,7 @@ void WORLDTRADE_ADAPTER_StartPrintStream(void *win, unsigned unused1, struct Str
         p->stream = 0;
     }
     v = MSG_SPEED_GetWait();
-    p->stream = PRINTSYS_PrintStream((struct BmpWin *)win, x, y, (struct Strbuf *)str, p->font, v, p->msgData, 0, 0x48, 0xF);
+    p->stream = PRINTSYS_PrintStream((struct BmpWin *)win, x, y, (struct Strbuf *)str, p->font, v, p->taskList, 0, 0x48, 0xF);
     p->streamWin = win;
 }
 #endif

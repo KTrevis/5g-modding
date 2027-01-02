@@ -19,7 +19,7 @@
  *   MSGDATA_ReadString 0x02045CAC arm
  *   GF_FONT_SetDefaultTextColor  0x0201DD68  thumb
  *   BMP_WIN_ClearScreen  0x020456F8  arm
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb
  *   ARC_UTIL_UploadPaletteFromArchiveWhole  0x02049B40  arm
  *   BMP_WIN_Create  0x020450F0  arm
  *   BMP_WIN_GetBmp  0x02045770  arm
@@ -325,12 +325,13 @@ void GSYNC_MESSAGE_PrintStreamId(GsyncMessageWork *work, int msgId)
     GSYNC_MESSAGE_PrintStream(work, 0);
 }
 
-/* Loads message msgId into tmpBuf, with a Pokemon name and a number (digits wide) registered in the word set. */
-void GSYNC_MESSAGE_SetMonName(GsyncMessageWork *work, int msgId, int digits, void *mon)
+/* Loads message msgId with a Pokemon name and number (3 digits wide) in the word set; the
+ * finished text goes to msgBuf. */
+void GSYNC_MESSAGE_SetMonName(GsyncMessageWork *work, int msgId, int number, void *mon)
 {
     MSGDATA_ReadString(work->msgData, msgId, work->tmpBuf);
     WORDSET_SetSlotMonNickname(work->wordSet, 0, mon);
-    WORDSET_SetSlotNumber(work->wordSet, 1, digits, 3, 1, GSYNC_MESSAGE_NUMBER_HALF_WIDTH);
+    WORDSET_SetSlotNumber(work->wordSet, 1, number, 3, 1, GSYNC_MESSAGE_NUMBER_HALF_WIDTH);
     WORDSET_CopyTaggedText(work->wordSet, work->msgBuf, work->tmpBuf);
 }
 
@@ -358,7 +359,7 @@ void GSYNC_MESSAGE_ClearStream(GsyncMessageWork *work)
         work->printStream = 0;
     }
     if (work->mainWindow) {
-        BMP_MENUWORK_DrawWindowBorder(work->mainWindow, 2);
+        BMP_MENUWORK_ClearWindowBorder(work->mainWindow, 2);
         BMP_WIN_ClearScreen(work->mainWindow);
         BG_SYS_MarkTileDirty(5);
     }
@@ -435,7 +436,7 @@ void GSYNC_MESSAGE_PrintInSubWindow(GsyncMessageWork *work)
 
 void GSYNC_MESSAGE_ClearWindow(GsyncMessageWork *work)
 {
-    BMP_MENUWORK_DrawWindowBorder(work->subWindow, 2);
+    BMP_MENUWORK_ClearWindowBorder(work->subWindow, 2);
     BMP_WIN_ClearScreen(work->subWindow);
     BG_SYS_MarkTileDirty(6);
 }

@@ -1,7 +1,7 @@
 /*
  * file:     wifi_club.c
  * unit:     yes
- * function: WIFICLUB_GetMessageIdByIndex, WIFICLUB_OpenYesNoMenu, WIFICLUB_PollYesNoMenu, WIFICLUB_SetPartnerNameWord, WIFICLUB_DeleteWindow, WIFICLUB_DeleteTimeIcon, WIFICLUB_ClearTalkWindow, WIFICLUB_UpdateTalkStream, WIFICLUB_PrintTalkMessage, WIFICLUB_ShowStreamedMessage, WIFICLUB_ShowMessage, WIFICLUB_ShowNoticeWindow, WIFICLUB_SetMenuListColors, WIFICLUB_CreateMenuList, WIFICLUB_CreateMainMenu, WIFICLUB_CreateAnswerMenu, WIFICLUB_DrawPlayerInfoWindow, WIFICLUB_DrawHeaderWindow, WIFICLUB_DeleteAllWindows, WIFICLUB_CreateTextBuffers, WIFICLUB_DeleteTextBuffers, WIFICLUB_OpenPartnerPanel, WIFICLUB_OpenPartnerPanelWithBg, WIFICLUB_CreateTrainerActor, WIFICLUB_DeleteTrainerActor, WIFICLUB_CreateTouchBar, WIFICLUB_DeleteTouchBar, WIFICLUB_LoadPanelGraphics, WIFICLUB_DrawPartnerPanel, WIFICLUB_GetVisitorMessageId, WIFICLUB_SetupRuleMenu, WIFICLUB_CreateKindMenu, WIFICLUB_CreateLevelMenu, WIFICLUB_CreateOptionMenu, WIFICLUB_DrawPartyListWindow, WIFICLUB_DeletePartyListWindow, WIFICLUB_CreatePartyIcons, WIFICLUB_LoadPartyIcons, WIFICLUB_DeletePartyIcons, WIFICLUB_ShowPartyIconHalf, WIFICLUB_FreezePartyIcons, WIFICLUB_CreateRuleChoiceMenu, WIFICLUB_ShowRuleWindow, WIFICLUB_DeleteRuleWindow, WIFICLUB_ResetTimeIcon, WIFICLUB_DeleteMenuAndIcons, WIFICLUB_StartVoiceChat, WIFICLUB_StateStartInvite, WIFICLUB_StateOpenInviteYesNo, WIFICLUB_StateInviteYesNo, WIFICLUB_StateRestartInvite, WIFICLUB_StateOpenMainMenu, WIFICLUB_StateMainMenu, WIFICLUB_StateOpenNoticeYesNo, WIFICLUB_StateNoticeYesNo, WIFICLUB_StateOpenVoiceYesNo, WIFICLUB_StateVoiceYesNo, WIFICLUB_StateWaitKeyRetry, WIFICLUB_ShowScenePrompt, WIFICLUB_StatePickScene4, WIFICLUB_StatePickScene5, WIFICLUB_StatePickScene6, WIFICLUB_StateOpenSceneYesNo, WIFICLUB_StateSceneYesNo, WIFICLUB_StateKeyThenExit, WIFICLUB_StateSyncAsGuest, WIFICLUB_StateCountdownExit, WIFICLUB_StateExitAccepted, WIFICLUB_StateExitDeclined, WIFICLUB_StateExitRuleFail, WIFICLUB_StateStartScene, WIFICLUB_StateOpenRuleMenu, WIFICLUB_StateRuleMenu, WIFICLUB_StateOpenKindMenu, WIFICLUB_StateKindMenu, WIFICLUB_StateOpenLevelMenu, WIFICLUB_StateLevelMenu, WIFICLUB_StateOpenOptionMenu, WIFICLUB_StateOptionMenu, WIFICLUB_CheckPartyAgainstRules, WIFICLUB_LoadSavedRegulation, WIFICLUB_FreeRegulation, WIFICLUB_CheckSavedRegulation, WIFICLUB_LoadPickedRegulation, WIFICLUB_LoadOwnRegulation, WIFICLUB_ApplyRuleId, WIFICLUB_StateCheckRules, WIFICLUB_StateRuleViolationKey, WIFICLUB_StateViolationListKey, WIFICLUB_StateRuleTextKey, WIFICLUB_StateShowRuleSet, WIFICLUB_StateRuleSetKey, WIFICLUB_StateShowRulePreview, WIFICLUB_StateRulePreviewDone, WIFICLUB_StateRulePreviewKey, WIFICLUB_StateRulePreviewClose, WIFICLUB_StateIdle, WIFICLUB_StateOpenEntryPrompt, WIFICLUB_StatePollEntryPrompt, WIFICLUB_StateCancelOnKey, WIFICLUB_StateCheckEntryRules, WIFICLUB_StateCancelOnKeyAfterMessage, WIFICLUB_StateRegisterEntryParty, WIFICLUB_StateOpenPartyMenu, WIFICLUB_StateUpdatePartyMenu, WIFICLUB_StateSendRegisteredParty, WIFICLUB_StateSyncAfterPartySend, WIFICLUB_StateShowRuleMatchMessage, WIFICLUB_StateWaitRuleMessageTimer, WIFICLUB_ApplyChosenRule, WIFICLUB_StateShowPartyViolations, WIFICLUB_StateShowBoxPartyViolations, WIFICLUB_StateCloseViolationList, WIFICLUB_StateBranchOnSeat, WIFICLUB_StateOpenWaitPrompt, WIFICLUB_StatePollWaitPrompt, WIFICLUB_StateWaitSyncAndResume, WIFICLUB_StateWaitSyncAndReturnToIdle, WIFICLUB_StateStartLeaveSync, WIFICLUB_StateShowLeaveMessageParent, WIFICLUB_StateDisableAutoExitA, WIFICLUB_StateShowLeaveMessageByRoleA, WIFICLUB_StateDisableAutoExitB, WIFICLUB_StateShowLeaveMessageByRoleB, WIFICLUB_StateReturnToIdle, WIFICLUB_StateShowLeaveMessageBySeat, WIFICLUB_StateResetNetOptions, WIFICLUB_StateShowRuleChoiceMessage, WIFICLUB_StateOpenRuleChoicePrompt, WIFICLUB_StatePollRuleChoicePrompt, WIFICLUB_StateShowMenuReject, WIFICLUB_StateSendSeatRequest, WIFICLUB_StateSendModeToPeer, WIFICLUB_StateShowDeclineMessage, WIFICLUB_StateStartReplySync, WIFICLUB_StateSendReplyCode, WIFICLUB_StateShowDisconnectNotice, WIFICLUB_StateBranchOnSeatAfterNotify, WIFICLUB_StateOpenLeavePrompt, WIFICLUB_StatePollLeavePrompt, WIFICLUB_StateWaitSyncAndContinue, WIFICLUB_StateHandlePeerPhase, WIFICLUB_StateCloseMessageOnKey, WIFICLUB_StateApplyRuleSelection, WIFICLUB_LoadFriendRoster, WIFICLUB_GetFirstFriendEntry, WIFICLUB_CopyFriendEntry, WIFICLUB_StartNetSession, WIFICLUB_GetStatusKind, WIFICLUB_GetStatusPhase, WIFICLUB_IsBusyPhase, WIFICLUB_IsActivePhase, WIFICLUB_IsKindActive, WIFICLUB_ShouldEnterWaitMode, WIFICLUB_HasEnoughPartyMembers, WIFICLUB_HasRuleViolation, WIFICLUB_ChangeNetMode, WIFICLUB_InitScreen, WIFICLUB_ExitScreen, WIFICLUB_VBlankTask, WIFICLUB_InitVram, WIFICLUB_InitBackgrounds, WIFICLUB_AddPeerActor, WIFICLUB_RemovePeerActor, WIFICLUB_ClearPeerActors, WIFICLUB_FindPeerActor, WIFICLUB_LoadBgResources, WIFICLUB_FreeBgResources, WIFICLUB_DrawTileBlock, WIFICLUB_GetPhaseIconTile, WIFICLUB_DrawPhaseIcon, WIFICLUB_GetIconPalette, WIFICLUB_BeginIdle, WIFICLUB_ExitHook, WIFICLUB_InitPlanesAndText, WIFICLUB_TaskHook, WIFICLUB_InitSprites, WIFICLUB_StateEnterClub, WIFICLUB_StateResetBgScroll, WIFICLUB_PublishOwnStatus, WIFICLUB_BuildOwnStatus, WIFICLUB_RefreshVisibleList, WIFICLUB_SyncActorsWithPeers, WIFICLUB_OnFatalError, WIFICLUB_StateWaitIntroMessage, WIFICLUB_StateOpenExitPrompt, WIFICLUB_StatePollExitPrompt, WIFICLUB_StateRestartMatch, WIFICLUB_StateWatchLogin, WIFICLUB_StateWatchLoginAndSave, WIFICLUB_StateWaitSave, WIFICLUB_StateWatchConnection, WIFICLUB_StateShowSaveNotice, WIFICLUB_StateWaitSaveNotice, WIFICLUB_CreateTitleWindows, WIFICLUB_IsFriendRequestFromPeer, WIFICLUB_StateHandleNetError, WIFICLUB_ResetClubScreen, WIFICLUB_StateReturnToClub, WIFICLUB_IsNetStateConnected, WIFICLUB_HasNewClientAid, WIFICLUB_IsNetStateDisconnecting, WIFICLUB_SyncPresenceLists, WIFICLUB_DropActorsOfMissingPeers, WIFICLUB_RequestSelectionRefresh, WIFICLUB_UpdatePeerActors, WIFICLUB_ReleaseSlotActors, WIFICLUB_StateLobbyMain, WIFICLUB_StateLobbyConnected, WIFICLUB_StateCheckPeerSelection, WIFICLUB_StateWaitKeyReturnToLobby, WIFICLUB_StateWaitPeerReply, WIFICLUB_StateStartMessageDismiss, WIFICLUB_StateWaitMessage, WIFICLUB_StateSyncTimingStart, WIFICLUB_UpdateVchatIndicator, WIFICLUB_StateVchatInvite, WIFICLUB_StateVchatAnswerWait, WIFICLUB_StateVchatYesNo, WIFICLUB_StateSendVchatReady, WIFICLUB_StateWaitVchatEnd, WIFICLUB_StateLeaveSyncWait, WIFICLUB_StateDisconnectSync, WIFICLUB_StateLeaveDelay, WIFICLUB_StateErrorMessageWait, WIFICLUB_StateDisconnectAckWait, WIFICLUB_StateLeaveTimeout, WIFICLUB_StateLeaveCancel, WIFICLUB_StateUnusedA, WIFICLUB_StateUnusedB, WIFICLUB_StateUnusedC, WIFICLUB_StateCountdownThenConfirm, WIFICLUB_StateStartPrompt, WIFICLUB_StateWaitPrompt, WIFICLUB_StatePollPrompt, WIFICLUB_StateOpenPartnerMenu, WIFICLUB_StateShowPartnerMenuMessage, WIFICLUB_ClosePartnerMenu, WIFICLUB_StatePartnerMenu, WIFICLUB_StateSendChoiceAfterDelay, WIFICLUB_StateOpenMenuChoicePrompt, WIFICLUB_StatePollMenuChoicePrompt, WIFICLUB_StateOpenRequestPrompt, WIFICLUB_StatePollRequestPrompt, WIFICLUB_StateWaitKeyDisconnectToLobby, WIFICLUB_StateDisconnectToLobby, WIFICLUB_StateSelectionMenu, WIFICLUB_StateShowPartnerStatusMessage, WIFICLUB_StateOpenAnswerMenu, WIFICLUB_TryStartPartnerRequest, WIFICLUB_StateWaitPartnerResponse, WIFICLUB_StatePollCancelRequestPrompt, WIFICLUB_StateAnswerMenu, WIFICLUB_DisableVoiceChat, WIFICLUB_StatePartnerMenuResult, WIFICLUB_StateRequestJoinPartner, WIFICLUB_StateWaitJoinAnswer, WIFICLUB_ReturnSecondArgA, WIFICLUB_ReturnSecondArgB, WIFICLUB_StateLeaveLinkToLobby, WIFICLUB_StateUnusedD, WIFICLUB_StateUnusedE, WIFICLUB_StateOnPartnerConnected, WIFICLUB_HandleNetFailure, WIFICLUB_StateWaitNegotiation, WIFICLUB_RecvFriendTrainerCard, WIFICLUB_NoOpNetCommand, WIFICLUB_RecvSceneResult, WIFICLUB_GetSeatPartyBuffer, WIFICLUB_RecvResumeState, WIFICLUB_RecvRuleId, WIFICLUB_RecvPeerChoice, WIFICLUB_StateSendTrainerCard, WIFICLUB_StateSendChoiceMessage, WIFICLUB_StateCheckPeerPhase, WIFICLUB_StateWaitSyncEnableAutoExit, WIFICLUB_IsTalkFinishedOrClosed, WIFICLUB_StateBranchOnPartnerPhase, WIFICLUB_StateBeginIdleAfterNet, WIFICLUB_StateGotoWaitKey, WIFICLUB_StateWaitKeyOrNetUp, WIFICLUB_StateClearTalkToLobby, WIFICLUB_StateOpenQuitYesNo, WIFICLUB_StatePollQuitYesNo, WIFICLUB_StateExitNetwork, WIFICLUB_StateCountdownToLobby, WIFICLUB_StateOpenRetryYesNo, WIFICLUB_StatePollRetryYesNo, WIFICLUB_StateOpenSeatYesNo, WIFICLUB_StatePollSeatYesNo, WIFICLUB_ResolveNetRunState, WIFICLUB_SetOwnStatusAndPublish, WIFICLUB_SetOwnStatusKindPhase, WIFICLUB_ToggleOwnSeat, WIFICLUB_ResetOwnSeatStatus, WIFICLUB_ClosePartnerPanel, WIFICLUB_ClosePanelIfSlotSelected, WIFICLUB_ClosePanelIfTouchActive, WIFICLUB_IsSlotPanelOpen, WIFICLUB_OpenSlotPanel, WIFICLUB_CloseSlotPanel, WIFICLUB_UpdateSlotPanel, WIFICLUB_RedrawSlotPanelIfPending, WIFICLUB_IsSlotPanelDismissed, WIFICLUB_GetSelectedSlotPlusOne, WIFICLUB_ResetSlotSelection, WIFICLUB_OnSlotButtonEvent, WIFICLUB_TickSlotBlink, WIFICLUB_CreateSlotPanelWindows, WIFICLUB_DeleteSlotPanelWindows, WIFICLUB_AddTileOffsetToTileMap, WIFICLUB_SetSlotState, WIFICLUB_ClearSlotState, WIFICLUB_GetSlotState, WIFICLUB_OpenPanelOrRedrawPage, WIFICLUB_RequestPanelRedraw, WIFICLUB_EmptyHook, WIFICLUB_RedrawSlotPanels, WIFICLUB_DrawSlotFrame, WIFICLUB_PrintSlotName, WIFICLUB_DrawSlotStatusIcons, WIFICLUB_SetFriendNameWord, WIFICLUB_GetFriendStatus, WIFICLUB_GetFriendConnectionStatus, WIFICLUB_AddNetCommandsAndCheckFriend, WIFICLUB_EnableTouchBar, WIFICLUB_DisableTouchBar, WIFICLUB_UpdateBgmFade, WIFICLUB_StartBgmFade, WIFICLUB_InitBgmVolume, WIFICLUB_ProcInit, WIFICLUB_ProcMain, WIFICLUB_ProcExit, WIFICLUB_GetStatusActionState, WIFICLUB_SetStatusActionState, WIFICLUB_GetStatusActionArg, WIFICLUB_SetStatusActionArg, WIFICLUB_GetStatusSeatFlag, WIFICLUB_SetStatusSeatFlag, WIFICLUB_IsPeerAddrOfStatus, WIFICLUB_CountChangeAndCopyPeerAddr, WIFICLUB_CopyZeroToDeviceAddr, WIFICLUB_RunPeerAddrRoutine, WIFICLUB_GetStatusModeFlag, WIFICLUB_SetStatusModeFlag, WIFICLUB_GetStatusChangeCount
+ * function: WIFICLUB_GetMessageIdByIndex, WIFICLUB_OpenYesNoMenu, WIFICLUB_PollYesNoMenu, WIFICLUB_SetPartnerNameWord, WIFICLUB_DeleteWindow, WIFICLUB_DeleteTimeIcon, WIFICLUB_ClearTalkWindow, WIFICLUB_UpdateTalkStream, WIFICLUB_PrintTalkMessage, WIFICLUB_ShowStreamedMessage, WIFICLUB_ShowMessage, WIFICLUB_ShowNoticeWindow, WIFICLUB_SetMenuListColors, WIFICLUB_CreateMenuList, WIFICLUB_CreateMainMenu, WIFICLUB_CreateAnswerMenu, WIFICLUB_DrawPlayerInfoWindow, WIFICLUB_DrawHeaderWindow, WIFICLUB_DeleteAllWindows, WIFICLUB_CreateTextBuffers, WIFICLUB_DeleteTextBuffers, WIFICLUB_OpenPartnerPanel, WIFICLUB_OpenPartnerPanelWithBg, WIFICLUB_CreateTrainerActor, WIFICLUB_DeleteTrainerActor, WIFICLUB_CreateTouchBar, WIFICLUB_DeleteTouchBar, WIFICLUB_LoadPanelGraphics, WIFICLUB_DrawPartnerPanel, WIFICLUB_GetVisitorMessageId, WIFICLUB_SetupRuleMenu, WIFICLUB_CreateKindMenu, WIFICLUB_CreateLevelMenu, WIFICLUB_CreateOptionMenu, WIFICLUB_DrawPartyListWindow, WIFICLUB_DeletePartyListWindow, WIFICLUB_CreatePartyIcons, WIFICLUB_LoadPartyIcons, WIFICLUB_DeletePartyIcons, WIFICLUB_ShowPartyIconHalf, WIFICLUB_FreezePartyIcons, WIFICLUB_CreateRuleChoiceMenu, WIFICLUB_ShowRuleWindow, WIFICLUB_DeleteRuleWindow, WIFICLUB_ResetTimeIcon, WIFICLUB_DeleteMenuAndIcons, WIFICLUB_StartVoiceChat, WIFICLUB_StateStartInvite, WIFICLUB_StateOpenInviteYesNo, WIFICLUB_StateInviteYesNo, WIFICLUB_StateRestartInvite, WIFICLUB_StateOpenMainMenu, WIFICLUB_StateMainMenu, WIFICLUB_StateOpenNoticeYesNo, WIFICLUB_StateNoticeYesNo, WIFICLUB_StateOpenVoiceYesNo, WIFICLUB_StateVoiceYesNo, WIFICLUB_StateWaitKeyRetry, WIFICLUB_ShowScenePrompt, WIFICLUB_StatePickScene4, WIFICLUB_StatePickScene5, WIFICLUB_StatePickScene6, WIFICLUB_StateOpenSceneYesNo, WIFICLUB_StateSceneYesNo, WIFICLUB_StateKeyThenExit, WIFICLUB_StateSyncAsGuest, WIFICLUB_StateCountdownExit, WIFICLUB_StateExitAccepted, WIFICLUB_StateExitDeclined, WIFICLUB_StateExitRuleFail, WIFICLUB_StateStartScene, WIFICLUB_StateOpenRuleMenu, WIFICLUB_StateRuleMenu, WIFICLUB_StateOpenKindMenu, WIFICLUB_StateKindMenu, WIFICLUB_StateOpenLevelMenu, WIFICLUB_StateLevelMenu, WIFICLUB_StateOpenOptionMenu, WIFICLUB_StateOptionMenu, WIFICLUB_CheckPartyAgainstRules, WIFICLUB_LoadSavedRegulation, WIFICLUB_FreeRegulation, WIFICLUB_CheckSavedRegulation, WIFICLUB_LoadPickedRegulation, WIFICLUB_LoadOwnRegulation, WIFICLUB_ApplyRuleId, WIFICLUB_StateCheckRules, WIFICLUB_StateRuleViolationKey, WIFICLUB_StateViolationListKey, WIFICLUB_StateRuleTextKey, WIFICLUB_StateShowRuleSet, WIFICLUB_StateRuleSetKey, WIFICLUB_StateShowRulePreview, WIFICLUB_StateRulePreviewDone, WIFICLUB_StateRulePreviewKey, WIFICLUB_StateRulePreviewClose, WIFICLUB_StateIdle, WIFICLUB_StateOpenEntryPrompt, WIFICLUB_StatePollEntryPrompt, WIFICLUB_StateCancelOnKey, WIFICLUB_StateCheckEntryRules, WIFICLUB_StateCancelOnKeyAfterMessage, WIFICLUB_StateRegisterEntryParty, WIFICLUB_StateOpenPartyMenu, WIFICLUB_StateUpdatePartyMenu, WIFICLUB_StateSendRegisteredParty, WIFICLUB_StateSyncAfterPartySend, WIFICLUB_StateShowRuleMatchMessage, WIFICLUB_StateWaitRuleMessageTimer, WIFICLUB_ApplyChosenRule, WIFICLUB_StateShowPartyViolations, WIFICLUB_StateShowBoxPartyViolations, WIFICLUB_StateCloseViolationList, WIFICLUB_StateBranchOnSeat, WIFICLUB_StateOpenWaitPrompt, WIFICLUB_StatePollWaitPrompt, WIFICLUB_StateWaitSyncAndResume, WIFICLUB_StateWaitSyncAndReturnToIdle, WIFICLUB_StateStartLeaveSync, WIFICLUB_StateShowLeaveMessageParent, WIFICLUB_StateDisableAutoExitA, WIFICLUB_StateShowLeaveMessageByRoleA, WIFICLUB_StateDisableAutoExitB, WIFICLUB_StateShowLeaveMessageByRoleB, WIFICLUB_StateReturnToIdle, WIFICLUB_StateShowLeaveMessageBySeat, WIFICLUB_StateResetNetOptions, WIFICLUB_StateShowRuleChoiceMessage, WIFICLUB_StateOpenRuleChoicePrompt, WIFICLUB_StatePollRuleChoicePrompt, WIFICLUB_StateShowMenuReject, WIFICLUB_StateSendSeatRequest, WIFICLUB_StateSendModeToPeer, WIFICLUB_StateShowDeclineMessage, WIFICLUB_StateStartReplySync, WIFICLUB_StateSendReplyCode, WIFICLUB_StateShowDisconnectNotice, WIFICLUB_StateBranchOnSeatAfterRefuse, WIFICLUB_StateOpenLeavePrompt, WIFICLUB_StatePollLeavePrompt, WIFICLUB_StateWaitSyncAndContinue, WIFICLUB_StateHandlePeerPhase, WIFICLUB_StateCloseMessageOnKey, WIFICLUB_StateApplyRuleSelection, WIFICLUB_LoadFriendRoster, WIFICLUB_GetFirstFriendEntry, WIFICLUB_CopyFriendEntry, WIFICLUB_StartNetSession, WIFICLUB_GetStatusKind, WIFICLUB_GetStatusPhase, WIFICLUB_IsBusyPhase, WIFICLUB_IsActivePhase, WIFICLUB_IsKindActive, WIFICLUB_ShouldEnterWaitMode, WIFICLUB_HasEnoughPartyMembers, WIFICLUB_HasUsableParty, WIFICLUB_ChangeNetMode, WIFICLUB_InitScreen, WIFICLUB_ExitScreen, WIFICLUB_VBlankTask, WIFICLUB_InitVram, WIFICLUB_InitBackgrounds, WIFICLUB_AddPeerActor, WIFICLUB_RemovePeerActor, WIFICLUB_ClearPeerActors, WIFICLUB_FindPeerActor, WIFICLUB_LoadBgResources, WIFICLUB_FreeBgResources, WIFICLUB_DrawTileBlock, WIFICLUB_GetPhaseIconTile, WIFICLUB_DrawPhaseIcon, WIFICLUB_GetIconPalette, WIFICLUB_BeginIdle, WIFICLUB_ExitHook, WIFICLUB_InitPlanesAndText, WIFICLUB_TaskHook, WIFICLUB_InitSprites, WIFICLUB_StateEnterClub, WIFICLUB_StateResetBgScroll, WIFICLUB_PublishOwnStatus, WIFICLUB_BuildOwnStatus, WIFICLUB_RefreshVisibleList, WIFICLUB_SyncActorsWithPeers, WIFICLUB_OnFatalError, WIFICLUB_StateWaitIntroMessage, WIFICLUB_StateOpenExitPrompt, WIFICLUB_StatePollExitPrompt, WIFICLUB_StateRestartMatch, WIFICLUB_StateWatchLogin, WIFICLUB_StateWatchLoginAndSave, WIFICLUB_StateWaitSave, WIFICLUB_StateWatchConnection, WIFICLUB_StateShowSaveNotice, WIFICLUB_StateWaitSaveNotice, WIFICLUB_CreateTitleWindows, WIFICLUB_IsFriendRequestFromPeer, WIFICLUB_StateHandleNetError, WIFICLUB_ResetClubScreen, WIFICLUB_StateReturnToClub, WIFICLUB_IsNetStateConnected, WIFICLUB_HasNewClientAid, WIFICLUB_IsNetStateDisconnecting, WIFICLUB_SyncPresenceLists, WIFICLUB_SpawnMissingPeerActors, WIFICLUB_RequestSelectionRefresh, WIFICLUB_UpdatePeerActors, WIFICLUB_ReleaseSlotActors, WIFICLUB_StateLobbyMain, WIFICLUB_StateLobbyConnected, WIFICLUB_StateCheckPeerSelection, WIFICLUB_StateWaitKeyReturnToLobby, WIFICLUB_StateWaitPeerReply, WIFICLUB_StateStartMessageDismiss, WIFICLUB_StateWaitMessage, WIFICLUB_StateSyncTimingStart, WIFICLUB_UpdateVchatIndicator, WIFICLUB_StateVchatInvite, WIFICLUB_StateVchatAnswerWait, WIFICLUB_StateVchatYesNo, WIFICLUB_StateSendVchatReady, WIFICLUB_StateWaitVchatEnd, WIFICLUB_StateLeaveSyncWait, WIFICLUB_StateDisconnectSync, WIFICLUB_StateLeaveDelay, WIFICLUB_StateErrorMessageWait, WIFICLUB_StateDisconnectAckWait, WIFICLUB_StateLeaveTimeout, WIFICLUB_StateLeaveCancel, WIFICLUB_StateUnusedA, WIFICLUB_StateUnusedB, WIFICLUB_StateUnusedC, WIFICLUB_StateCountdownThenConfirm, WIFICLUB_StateStartPrompt, WIFICLUB_StateWaitPrompt, WIFICLUB_StatePollPrompt, WIFICLUB_StateOpenPartnerMenu, WIFICLUB_StateShowPartnerMenuMessage, WIFICLUB_ClosePartnerMenu, WIFICLUB_StatePartnerMenu, WIFICLUB_StateSendChoiceAfterDelay, WIFICLUB_StateOpenMenuChoicePrompt, WIFICLUB_StatePollMenuChoicePrompt, WIFICLUB_StateOpenRequestPrompt, WIFICLUB_StatePollRequestPrompt, WIFICLUB_StateWaitKeyDisconnectToLobby, WIFICLUB_StateDisconnectToLobby, WIFICLUB_StateSelectionMenu, WIFICLUB_StateShowPartnerStatusMessage, WIFICLUB_StateOpenAnswerMenu, WIFICLUB_TryStartPartnerRequest, WIFICLUB_StateWaitPartnerResponse, WIFICLUB_StatePollCancelRequestPrompt, WIFICLUB_StateAnswerMenu, WIFICLUB_DisableVoiceChat, WIFICLUB_StatePartnerMenuResult, WIFICLUB_StateRequestJoinPartner, WIFICLUB_StateWaitJoinAnswer, WIFICLUB_ReturnSecondArgA, WIFICLUB_ReturnSecondArgB, WIFICLUB_StateLeaveLinkToLobby, WIFICLUB_StateUnusedD, WIFICLUB_StateUnusedE, WIFICLUB_StateOnPartnerConnected, WIFICLUB_HandleNetFailure, WIFICLUB_StateWaitNegotiation, WIFICLUB_RecvFriendTrainerCard, WIFICLUB_NoOpNetCommand, WIFICLUB_RecvSceneResult, WIFICLUB_GetSeatPartyBuffer, WIFICLUB_RecvResumeState, WIFICLUB_RecvRuleId, WIFICLUB_RecvPeerChoice, WIFICLUB_StateSendTrainerCard, WIFICLUB_StateSendChoiceMessage, WIFICLUB_StateCheckPeerPhase, WIFICLUB_StateWaitSyncEnableAutoExit, WIFICLUB_IsTalkFinishedOrClosed, WIFICLUB_StateBranchOnPartnerPhase, WIFICLUB_StateBeginIdleAfterNet, WIFICLUB_StateGotoWaitKey, WIFICLUB_StateWaitKeyOrNetUp, WIFICLUB_StateClearTalkToLobby, WIFICLUB_StateOpenQuitYesNo, WIFICLUB_StatePollQuitYesNo, WIFICLUB_StateExitNetwork, WIFICLUB_StateCountdownToLobby, WIFICLUB_StateOpenRetryYesNo, WIFICLUB_StatePollRetryYesNo, WIFICLUB_StateOpenSeatYesNo, WIFICLUB_StatePollSeatYesNo, WIFICLUB_ResolveNetRunState, WIFICLUB_SetOwnStatusAndPublish, WIFICLUB_SetOwnStatusKindPhase, WIFICLUB_ToggleOwnSeat, WIFICLUB_ResetOwnSeatStatus, WIFICLUB_ClosePartnerPanel, WIFICLUB_ClosePanelIfSlotSelected, WIFICLUB_ClosePanelIfTouchActive, WIFICLUB_IsSlotPanelOpen, WIFICLUB_OpenSlotPanel, WIFICLUB_CloseSlotPanel, WIFICLUB_UpdateSlotPanel, WIFICLUB_RedrawSlotPanelIfPending, WIFICLUB_IsSlotPanelDismissed, WIFICLUB_GetSelectedSlotPlusOne, WIFICLUB_ResetSlotSelection, WIFICLUB_OnSlotButtonEvent, WIFICLUB_TickSlotBlink, WIFICLUB_CreateSlotPanelWindows, WIFICLUB_DeleteSlotPanelWindows, WIFICLUB_AddTileOffsetToTileMap, WIFICLUB_SetSlotState, WIFICLUB_ClearSlotState, WIFICLUB_GetSlotState, WIFICLUB_OpenPanelOrRedrawPage, WIFICLUB_RequestPanelRedraw, WIFICLUB_EmptyHook, WIFICLUB_RedrawSlotPanels, WIFICLUB_DrawSlotFrame, WIFICLUB_PrintSlotName, WIFICLUB_DrawSlotStatusIcons, WIFICLUB_SetFriendNameWord, WIFICLUB_GetFriendStatus, WIFICLUB_GetFriendConnectionStatus, WIFICLUB_AddNetCommandsAndCheckFriend, WIFICLUB_EnableTouchBar, WIFICLUB_DisableTouchBar, WIFICLUB_UpdateBgmFade, WIFICLUB_StartBgmFade, WIFICLUB_InitBgmVolume, WIFICLUB_ProcInit, WIFICLUB_ProcMain, WIFICLUB_ProcExit, WIFICLUB_GetStatusActionState, WIFICLUB_SetStatusActionState, WIFICLUB_GetStatusActionArg, WIFICLUB_SetStatusActionArg, WIFICLUB_GetStatusSeatFlag, WIFICLUB_SetStatusSeatFlag, WIFICLUB_IsPeerAddrOfStatus, WIFICLUB_CountChangeAndCopyPeerAddr, WIFICLUB_CopyZeroToDeviceAddr, WIFICLUB_RunPeerAddrRoutine, WIFICLUB_GetStatusModeFlag, WIFICLUB_SetStatusModeFlag, WIFICLUB_GetStatusChangeCount
  * address:  0x021BA81C
  * region:   ov099
  * compiler: dsi/1.1p1
@@ -21,7 +21,7 @@
  *   WIFILIST_GetFriendInfoField  0x02009864  thumb
  *   WIFILIST_CopyFriendNameToStrbuf  0x020099E4  thumb
  *   WORDSET_SetSlotTag  0x0201EE0C  thumb
- *   BMP_MENUWORK_DrawWindowBorder  0x0201F7A8  thumb
+ *   BMP_MENUWORK_ClearWindowBorder  0x0201F7A8  thumb
  *   BMP_WIN_Delete  0x020452E8  arm
  *   TIME_ICON_Delete  0x0202F038  thumb
  *   PRINTSYS_QUE_IsFinished 0x0201C6B4 thumb
@@ -168,7 +168,7 @@
  *   WIFILIST_GetDwcFriendData  0x020099C8  thumb
  *   WIFILIST_MergeFriendRecord  0x02009C24  thumb
  *   GFL_NET_StartSession  0x0203CBAC  arm
- *   GFL_NET_CopyInitParam  0x0203D844  arm
+ *   GFL_NET_SetInitParam  0x0203D844  arm
  *   OS_IsRunOnTwl  0x02085D3C  arm
  *   d_021C3B9C     0x021C3B9C  data
  *   GAME_DATA_GetBoxManager 0x0201293C thumb
@@ -199,7 +199,7 @@
  *   BG_SYS_Create 0x0203F8F4 arm
  *   BG_SYS_SetGraphicsMode 0x0203FC28 arm
  *   BG_SYS_InitBgLayer 0x0203FCA0 arm
- *   BG_SYS_Init 0x02040C14 arm
+ *   BG_SYS_FillTiles 0x02040C14 arm
  *   BG_SYS_InitSlot 0x020414C4 arm
  *   BG_SYS_SetPriority 0x0204047C arm
  *   d_021C37F4 0x021C37F4 data a4
@@ -282,7 +282,7 @@
  *   WIFICLUBACTOR_Update 0x021B96D0 thumb ov099
  *   WIFICLUBACTOR_StartBlinkOnTile 0x021B9B24 thumb ov099
  *   GFL_USE_IsSeSlotBusy 0x02006224 thumb
- *   DWC_RAP_GetVchatState 0x02156B68 thumb ov009
+ *   DWC_RAP_GetVoiceLevel 0x02156B68 thumb ov009
  *   DWC_RAP_IsVchatActive 0x021563EC thumb ov009
  *   GFL_NET_HANDLE_GetNegotiationNum 0x020399EC arm
  *   WIFICLUBACTOR_RestoreActorUpdate 0x021B9AE0 thumb ov099
@@ -542,7 +542,7 @@ extern int DWC_RAP_GetNewClientAid(void);
 #include "../arm9/gf_standard.h"
 extern int DWC_RAP_GetCanceledPeerIndex(void);
 extern s16 DWC_RAP_GetVchatEnabled(void);
-extern int DWC_RAP_GetVchatState(char *unused);
+extern int DWC_RAP_GetVoiceLevel(char *unused);
 extern int DWC_RAP_IsVchatActive(void);
 extern unsigned DWC_RAP_GetResult(void);
 #include "../arm9/met_trainers_savedata.h"
@@ -697,7 +697,7 @@ int WIFICLUB_StateShowDeclineMessage(WifiClubWork *work, int state);
 int WIFICLUB_StateStartReplySync(WifiClubWork *work, int state);
 int WIFICLUB_StateSendReplyCode(WifiClubWork *work, int state);
 int WIFICLUB_StateShowDisconnectNotice(WifiClubWork *work, int state);
-int WIFICLUB_StateBranchOnSeatAfterNotify(WifiClubWork *work, int state);
+int WIFICLUB_StateBranchOnSeatAfterRefuse(WifiClubWork *work, int state);
 int WIFICLUB_StateOpenLeavePrompt(WifiClubWork *work, int state);
 int WIFICLUB_StatePollLeavePrompt(WifiClubWork *work, int state);
 int WIFICLUB_StateWaitSyncAndContinue(WifiClubWork *work, int state);
@@ -715,7 +715,7 @@ int WIFICLUB_IsActivePhase(int phase);
 BOOL WIFICLUB_IsKindActive(int phase);
 BOOL WIFICLUB_ShouldEnterWaitMode(int kind, int value);
 int WIFICLUB_HasEnoughPartyMembers(WifiClubWork *work);
-int WIFICLUB_HasRuleViolation(WifiClubWork *work);
+int WIFICLUB_HasUsableParty(WifiClubWork *work);
 void WIFICLUB_ChangeNetMode(WifiClubWork *work, int kind, int value);
 void WIFICLUB_InitScreen(WifiClubWork *work);
 void WIFICLUB_ExitScreen(WifiClubWork *work);
@@ -763,7 +763,7 @@ BOOL WIFICLUB_IsNetStateConnected(WifiClubWork *work);
 BOOL WIFICLUB_HasNewClientAid(WifiClubWork *work);
 BOOL WIFICLUB_IsNetStateDisconnecting(WifiClubWork *work);
 int WIFICLUB_SyncPresenceLists(WifiClubWork *work);
-void WIFICLUB_DropActorsOfMissingPeers(WifiClubWork *work);
+void WIFICLUB_SpawnMissingPeerActors(WifiClubWork *work);
 void WIFICLUB_RequestSelectionRefresh(WifiClubWork *work, int selector);
 void WIFICLUB_UpdatePeerActors(WifiClubWork *work, int selector);
 void WIFICLUB_ReleaseSlotActors(WifiClubWork *work);
@@ -979,7 +979,7 @@ void WIFICLUB_SetPartnerNameWord(WifiClubWork *work, int friendIndex)
 BmpWin *WIFICLUB_DeleteWindow(BmpWin *win)
 {
     if (win != 0) {
-        BMP_MENUWORK_DrawWindowBorder(win, 0);
+        BMP_MENUWORK_ClearWindowBorder(win, 0);
         BMP_WIN_Delete(win);
     }
 
@@ -1222,7 +1222,7 @@ void WIFICLUB_DrawPlayerInfoWindow(WifiClubWork *work)
     if (MYSTATUS_GetSex(myStatus) == 0)
         GF_FONT_SetTextColor(5, 6, 0);
     else
-        GF_FONT_SetTextColor(3, 4, 0);
+        GF_FONT_SetTextColor(PM_LANG_KO(3, 13), PM_LANG_KO(4, 14), 0);
     PRINTSYS_Print(BMP_WIN_GetBmp(work->playerInfoWin), 32, 0, (struct Strbuf *)name, work->textFont);
     STRBUF_Delete((struct Strbuf *)name);
     kind = WIFICLUB_GetStatusKind(work, work->localStatus);
@@ -1236,7 +1236,7 @@ void WIFICLUB_DrawPlayerInfoWindow(WifiClubWork *work)
             if (sex == 0)
                 GF_FONT_SetTextColor(5, 6, 0);
             else if (sex == 1)
-                GF_FONT_SetTextColor(3, 4, 0);
+                GF_FONT_SetTextColor(PM_LANG_KO(3, 13), PM_LANG_KO(4, 14), 0);
             WIFILIST_CopyFriendNameToStrbuf(work->friendList, DWC_RAP_GetTargetFriendIndex(), (struct Strbuf *)work->rawText);
         }
     } else {
@@ -1637,7 +1637,7 @@ void WIFICLUB_DeletePartyListWindow(WifiClubWork *work)
 {
     if (work->partyWin != 0) {
         BMP_WIN_ClearScreen(work->partyWin);
-        BMP_MENUWORK_DrawWindowBorder(work->partyWin, 1);
+        BMP_MENUWORK_ClearWindowBorder(work->partyWin, 1);
         BMP_WIN_Delete(work->partyWin);
         work->partyWin = 0;
     }
@@ -1839,8 +1839,9 @@ void WIFICLUB_StartVoiceChat(WifiClubWork *work)
 
 
 /*
- * Invite start: the parent seat shows the invite message and waits for the yes/no menu;
- * the child seat shows the wait message and starts the time icon.
+ * Invite start: stops new connections, then the child seat (GFL_NET_IsParentAid() == 0)
+ * shows the invite message and opens the yes/no menu; the parent seat shows the wait
+ * message and starts the time icon.
  */
 int WIFICLUB_StateStartInvite(WifiClubWork *work, int result)
 {
@@ -2069,8 +2070,9 @@ int WIFICLUB_StateWaitKeyRetry(WifiClubWork *work, int result)
 
 
 /*
- * Scene pick follow-up shared by the three stubs below: the parent shows the scene message
- * (message id table indexed by the picked scene) and the child waits for the sync.
+ * Scene pick follow-up shared by the three stubs below: the child (GFL_NET_IsParentAid() == 0)
+ * shows the scene message (message id table indexed by the picked scene) and opens the
+ * yes/no menu; the parent shows the wait message and waits for the sync.
  */
 int WIFICLUB_ShowScenePrompt(WifiClubWork *work, int result)
 {
@@ -2519,7 +2521,7 @@ int WIFICLUB_StateCheckRules(WifiClubWork *work, int result)
     } else {
         WIFICLUB_LoadPickedRegulation(work, 0);
     }
-    if (WIFICLUB_HasRuleViolation(work) == 0) {
+    if (WIFICLUB_HasUsableParty(work) == 0) {
         WIFICLUB_ShowStreamedMessage(work, 0x68, 0);
         work->state = WIFICLUB_STATE_RULE_VIOLATION_KEY;
         return result;
@@ -2696,8 +2698,8 @@ int WIFICLUB_StateOpenEntryPrompt(WifiClubWork *work, int state)
 
 
 /*
- * Polls the entry prompt: yes goes on to the party check, no (or an unusable mode)
- * returns to the menu with a message.
+ * Polls the entry prompt: yes goes on to the party check. No sets exitCode 0x4A (modes 1
+ * and 2, with message 0x4A) or 0x90 and starts the reply sync.
  */
 int WIFICLUB_StatePollEntryPrompt(WifiClubWork *work, int state)
 {
@@ -2724,7 +2726,7 @@ int WIFICLUB_StatePollEntryPrompt(WifiClubWork *work, int state)
 }
 
 
-/* Waits for a key press, then shows the cancel message and returns to the menu. */
+/* Waits for a key press, then sets exitCode 0x6E and starts the reply sync. */
 int WIFICLUB_StateCancelOnKey(WifiClubWork *work, int state)
 {
     if (KEY_GetTrg() != 0) {
@@ -2736,13 +2738,13 @@ int WIFICLUB_StateCancelOnKey(WifiClubWork *work, int state)
 
 
 /*
- * Checks the party against the rules; shows the failure message for the current mode
- * or goes on.
+ * Checks the party against the rules. When no party is usable, shows message 0x68 (the next
+ * state depends on the mode); otherwise sets exitCode 0x64 and starts the reply sync.
  */
 int WIFICLUB_StateCheckEntryRules(WifiClubWork *work, int state)
 {
     WIFICLUB_LoadOwnRegulation(work);
-    if (WIFICLUB_HasRuleViolation(work) == 0) {
+    if (WIFICLUB_HasUsableParty(work) == 0) {
         switch (work->connectionMode) {
         case 3:
             work->state = WIFICLUB_STATE_CANCEL_ON_KEY_AFTER_MESSAGE;
@@ -2766,8 +2768,8 @@ int WIFICLUB_StateCheckEntryRules(WifiClubWork *work, int state)
 
 
 /*
- * When the message has ended and a key is pressed, shows the cancel message and
- * returns to the menu.
+ * When the message has ended and a key is pressed, sets exitCode 0x6E and starts the
+ * reply sync.
  */
 int WIFICLUB_StateCancelOnKeyAfterMessage(WifiClubWork *work, int state)
 {
@@ -2780,8 +2782,8 @@ int WIFICLUB_StateCancelOnKeyAfterMessage(WifiClubWork *work, int state)
 
 
 /*
- * Copies the valid party into the seat buffer of this console, or shows the rule
- * violation message.
+ * When the party is valid and there is no saved party, copies the own party into the seat
+ * buffer of this console. Otherwise shows message 0x71 and opens the party choice.
  */
 int WIFICLUB_StateRegisterEntryParty(WifiClubWork *work, int state)
 {
@@ -3057,7 +3059,7 @@ int WIFICLUB_StateOpenWaitPrompt(WifiClubWork *work, int state)
 }
 
 
-/* Polls the wait prompt and returns to the menu with the matching message. */
+/* Polls the wait prompt: yes sets exitCode 0x44, no 0x4A, then the reply sync starts. */
 int WIFICLUB_StatePollWaitPrompt(WifiClubWork *work, int state)
 {
     int promptAnswer;
@@ -3358,8 +3360,8 @@ int WIFICLUB_StateShowDisconnectNotice(WifiClubWork *work, int state)
 }
 
 
-/* Notifies the net layer, then the child waits and the parent syncs. */
-int WIFICLUB_StateBranchOnSeatAfterNotify(WifiClubWork *work, int state)
+/* Stops new connections (GFL_NET_SetAcceptConnection 0), then the child shows the leave prompt and the parent the wait message. */
+int WIFICLUB_StateBranchOnSeatAfterRefuse(WifiClubWork *work, int state)
 {
     int noFlag;
     noFlag = 0;
@@ -3484,7 +3486,7 @@ int WIFICLUB_StateApplyRuleSelection(WifiClubWork *work, int state)
 {
     WifiClubRuleTable ruleTable;
     WIFICLUB_LoadPickedRegulation(work, 1);
-    if (WIFICLUB_HasRuleViolation(work) == 0) {
+    if (WIFICLUB_HasUsableParty(work) == 0) {
         WIFICLUB_ShowStreamedMessage(work, 0x68, 0);
         work->state = WIFICLUB_STATE_RULE_VIOLATION_KEY;
         return state;
@@ -3532,7 +3534,7 @@ void WIFICLUB_StartNetSession(WifiClubWork *work, int startSession)
     if (startSession)
         GFL_NET_StartSession(&d_021C3B9C, 0, work);
     else
-        GFL_NET_CopyInitParam(&d_021C3B9C);
+        GFL_NET_SetInitParam(&d_021C3B9C);
 }
 
 
@@ -3615,8 +3617,8 @@ int WIFICLUB_HasEnoughPartyMembers(WifiClubWork *work)
 }
 
 
-/* Returns 0 when both the party and the box party pass the rules, else 1. */
-int WIFICLUB_HasRuleViolation(WifiClubWork *work)
+/* Returns 0 when both the party and the saved party break the rules, else 1. */
+int WIFICLUB_HasUsableParty(WifiClubWork *work)
 {
     int violationMask;
     if (WIFICLUB_CheckPartyAgainstRules(work->regulationData, work->gameData, (u32 *)&violationMask)
@@ -3740,7 +3742,7 @@ void WIFICLUB_InitBackgrounds(u16 heapId)
     BG_SYS_PushTile(1);
     bg2 = d_021C384C;
     BG_SYS_InitBgLayer(2, &bg2, 0);
-    BG_SYS_Init(2, 0, 1, 0);
+    BG_SYS_FillTiles(2, 0, 1, 0);
     BG_SYS_FreeSlot(2);
     BG_SYS_PushTile(2);
     bg3 = d_021C386C;
@@ -4559,10 +4561,10 @@ int WIFICLUB_SyncPresenceLists(WifiClubWork *work)
 
 
 /*
- * Removes the actors of visible members that have no peer actor any more.
- * Plays a sound when it removed one.
+ * Spawns an actor for each visible member that has none.
+ * Plays a sound when it spawned one.
  */
-void WIFICLUB_DropActorsOfMissingPeers(WifiClubWork *work)
+void WIFICLUB_SpawnMissingPeerActors(WifiClubWork *work)
 {
     int changed = 0;
     int i;
@@ -4616,7 +4618,7 @@ void WIFICLUB_UpdatePeerActors(WifiClubWork *work, int selector)
 {
     WIFICLUB_SyncPresenceLists(work);
     WIFICLUB_RequestSelectionRefresh(work, selector);
-    WIFICLUB_DropActorsOfMissingPeers(work);
+    WIFICLUB_SpawnMissingPeerActors(work);
 }
 
 
@@ -4875,7 +4877,7 @@ int WIFICLUB_StateLobbyConnected(WifiClubWork *work,int procState)
 /*
  * State handler: checks the member picked by the cursor.
  * Waits for the sound slot, then starts the request when the member is valid.
- * The member change count is stored with base + index + 0x24 arithmetic to avoid an indexed store.
+ * The member's status change count is stored in memberChangeCount[memberIndex].
  */
 int WIFICLUB_StateCheckPeerSelection(WifiClubWork *work, int procState)
 {
@@ -5014,7 +5016,7 @@ int WIFICLUB_StateSyncTimingStart(WifiClubWork *work, int procState)
  */
 void WIFICLUB_UpdateVchatIndicator(WifiClubWork *work)
 {
-    if (DWC_RAP_GetVchatState((char *)work)) {
+    if (DWC_RAP_GetVoiceLevel((char *)work)) {
         WIFICLUB_DrawTileBlock(&work->bgLoad, 1, 2, 1, 0x3c, 0);
     } else {
         WIFICLUB_DrawTileBlock(&work->bgLoad, 1, 2, 1, 0x33, 0);
@@ -5990,7 +5992,7 @@ int WIFICLUB_StatePartnerMenuResult(WifiClubWork *work, int procState)
         work->ruleKind = (phase - 7) / 2;
         work->ruleLevel = (phase - 7) % 2;
         WIFICLUB_LoadOwnRegulation(work);
-        if (!WIFICLUB_HasRuleViolation(work)) {
+        if (!WIFICLUB_HasUsableParty(work)) {
             WIFICLUB_ShowStreamedMessage(work, 0x68, 0);
             work->state = WIFICLUB_STATE_WAIT_KEY_DISCONNECT_TO_LOBBY;
         }
@@ -6879,8 +6881,8 @@ void WIFICLUB_ResetOwnSeatStatus(WifiClubWork *work)
 
 
 /*
- * Closes the partner panel. It deletes the trainer actor, the touch bar and the
- * panel graphics, then re-opens the panel layer.
+ * Closes the partner panel. It deletes the trainer actor and the touch bar, loads the
+ * panel graphics again, then re-opens the panel layer.
  */
 void WIFICLUB_ClosePartnerPanel(WifiClubWork *work, int panelPlane)
 {
@@ -7745,8 +7747,8 @@ BOOL WIFICLUB_IsPeerAddrOfStatus(WifiClubPlayerStatus *status, WifiClubPlayerSta
 
 
 /*
- * Counts one change on status and runs an arm9 routine on the peer address of
- * peer and the device address of status.
+ * Counts one change on status and copies the 6 bytes of the peer address of peer to
+ * the device address of status.
  */
 void WIFICLUB_CountChangeAndCopyPeerAddr(WifiClubPlayerStatus *status, WifiClubPlayerStatus *peer)
 {

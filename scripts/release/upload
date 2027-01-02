@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -16,11 +17,40 @@ def api(path, *args):
     return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}", *args]))
 
 
-def assets():
-    data = api("releases/tags/" + os.environ["GITHUB_REF_NAME"])
-    if data["draft"] or data["prerelease"]:
-        raise ValueError("Expected a published stable release")
-    return {entry["name"]: entry["digest"] for entry in data["assets"]}
+def source_url():
+    return f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/archive/{os.environ['GITHUB_SHA']}.zip"
+
+
+def source_notice():
+    return f"[Source code and build scripts for this release]({source_url()}) (modified Eidos engine under GPLv3)."
+
+
+def has_source(data):
+    return re.search(r"(?:^|[\s<(])" + re.escape(source_url()) + r"(?=$|[\s)>])", data.get("body") or "")
+
+
+def ensure_source(data):
+    if not has_source(data):
+        body = data.get("body") or ""
+        body += ("\n\n" if body else "") + source_notice()
+        updated = api(f"releases/{data['id']}", "-X", "PATCH", "-f", f"body={body}")
+        if updated["id"] != data["id"] or not has_source(updated):
+            raise ValueError("GitHub did not save the source archive link")
+
+
+def published_release(event):
+    target = api(f"releases/{event['id']}")
+    if (target["id"] != event["id"] or target["tag_name"] != event["tag_name"]
+            or target["draft"] or target["prerelease"]):
+        raise ValueError("Release changed since publication")
+    return target
+
+
+def checked_tag(event):
+    tag = os.environ["GITHUB_REF_NAME"]
+    if event["tag_name"] != tag or api("commits/" + tag)["sha"] != os.environ["GITHUB_SHA"]:
+        raise ValueError("Release tag differs from the tested commit")
+    return tag
 
 
 def fingerprint(data, *, legacy=False):
@@ -39,9 +69,7 @@ def digest_set(files):
 
 def latest(event, expected=None):
     """Keep downloads available during a build. Never promote a stale retry."""
-    target = api(f"releases/{event['id']}")
-    if target["tag_name"] != event["tag_name"] or target["draft"] or target["prerelease"]:
-        raise ValueError("Release changed since publication")
+    target = published_release(event)
     current = api("releases/latest")
     if current["id"] != target["id"] and current["published_at"] >= target["published_at"]:
         raise ValueError("A newer release is already latest")
@@ -54,6 +82,10 @@ def latest(event, expected=None):
         target = max(candidates, key=lambda r: r["published_at"])
     elif not expected or fingerprint(target) != expected:
         raise ValueError("Release assets differ from the verified upload")
+    elif not has_source(target):
+        raise ValueError("Missing source archive link for the verified upload")
+    else:
+        checked_tag(event)
     if current["id"] != target["id"]:
         api(f"releases/{target['id']}", "-X", "PATCH", "-f", "make_latest=true")
     if api("releases/latest")["id"] != target["id"]:
@@ -63,10 +95,6 @@ def latest(event, expected=None):
 def first_release(digests):
     tag = "v1.0.0"
     sha = os.environ["GITHUB_SHA"]
-    repo = os.environ["GITHUB_REPOSITORY"]
-
-    def api(path, *args):
-        return json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/{path}", *args]))
 
     if api("branches/main")["commit"]["sha"] != sha:
         raise ValueError("main has moved since the tests started")
@@ -79,7 +107,8 @@ def first_release(digests):
         if api("git/matching-refs/tags/" + tag):
             raise ValueError("The first release tag already exists")
         notes = ("Download the installer for your platform below. "
-                 "See https://k5-wiki.pages.dev/download/ for setup and signing instructions.")
+                 "See https://k5-wiki.pages.dev/download/ for setup and signing instructions.\n\n"
+                 + source_notice())
         subprocess.run(["gh", "release", "create", tag, "--draft", "--target", sha,
                         "--title", "Kanto v1.0.0", "--notes", notes, *digests], check=True)
         draft, = api("releases")
@@ -90,11 +119,14 @@ def first_release(digests):
     if draft["draft"]:
         if api("git/matching-refs/tags/" + tag):
             raise ValueError("A tag appeared during upload")
+        ensure_source(draft)
         published = api(f"releases/{draft['id']}", "-X", "PATCH", "-F", "draft=false")
         if published["draft"]:
             raise ValueError("The release is still a draft")
     if api("git/ref/tags/" + tag)["object"]["sha"] != sha:
         raise ValueError("Unexpected first release tag target")
+    if not draft["draft"]:
+        ensure_source(draft)
 
 
 def reuse(names=INSTALLERS, base=None):
@@ -124,16 +156,24 @@ def upload(first=False):
     digests[checksums.name] = hashlib.sha256(checksums.read_bytes()).hexdigest()
     if first:
         return first_release(digests)
-    existing = assets()
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())["release"]
+    tag = checked_tag(event)
+    target = published_release(event)
+    existing = {a["name"]: a["digest"] for a in target["assets"]}
     missing = []
     for name, digest in digests.items():
         if name not in existing:
             missing.append(name)
         elif existing[name] != "sha256:" + digest:
             raise ValueError(f"{name} already exists with different content. Publish a new tag.")
+    ensure_source(target)
     if missing:
-        subprocess.run(["gh", "release", "upload", os.environ["GITHUB_REF_NAME"], *missing], check=True)
-    published = assets()
+        subprocess.run(["gh", "release", "upload", tag, *missing], check=True)
+        checked_tag(event)
+    target = published_release(event)
+    if not has_source(target):
+        raise ValueError("Missing source archive link after upload")
+    published = {a["name"]: a["digest"] for a in target["assets"]}
     for name, digest in digests.items():
         if published.get(name) != "sha256:" + digest:
             raise ValueError(f"GitHub digest mismatch: {name}")

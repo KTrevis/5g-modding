@@ -338,6 +338,36 @@ pub fn model_files(bytes: &[u8]) -> impl Iterator<Item = (usize, u16, &[u8])> {
     })
 }
 
+/// Give a generated prop with one unlit material its texture's own colours.
+/// The terrain encoder starts its quads with NORMAL. On an unlit material
+/// that selects the emission colour (black), so use COLOR white instead.
+pub fn unlit_quads(pack: &[u8], material: &str) -> Option<Vec<u8>> {
+    let mut name = [0; 16];
+    name.get_mut(..material.len())?.copy_from_slice(material.as_bytes());
+    let (slot, _, file) = model_files(pack).find(|(_, _, file)| {
+        crate::nsbmd::material_range(file)
+            .and_then(|range| file.get(range))
+            .is_some_and(|dict| dict.get(1) == Some(&1) && dict.ends_with(&name))
+    })?;
+    let mut lists = crate::nsbmd::model_lists(file)?;
+    let [list] = lists.as_mut_slice() else {
+        return None;
+    };
+    if rd32(list, 0)? != 0x2140 || rd32(list, 4)? != 1 || rd32(list, 8)? != 511 << 10 {
+        return None;
+    }
+    list[1] = 0x20;
+    list[8..12].copy_from_slice(&0x7fffu32.to_le_bytes());
+    let model = crate::nsbmd::replace_map_lists(file, &lists)?;
+    if model.len() != file.len() {
+        return None;
+    }
+    let start = rd32(pack, 4 + (pack[2] as usize / 2 + slot) * 4)? as usize;
+    let mut out = pack.to_vec();
+    out[start..start + model.len()].copy_from_slice(&model);
+    Some(out)
+}
+
 pub fn imported_model(bridge: &Bridge, id: u16) -> Option<crate::nsbmd::Model> {
     let (indoor, index, slot) = unpack_model(id)?;
     let arc = if indoor {

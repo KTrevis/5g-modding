@@ -1,7 +1,7 @@
 /*
  * file:     scrcmd_musical.c
  * unit:     yes
- * function: SCRCMD_MUSICAL_StartMusical, SCRCMD_MUSICAL_ShowPartyMonMusical, SCRCMD_MUSICAL_GetValue, SCRCMD_MUSICAL_GetProgramInfo, SCRCMD_MUSICAL_AddOwnedProp, SCRCMD_MUSICAL_BufferString, SCRCMD_MUSICAL_ResetProgramRank, SCRCMD_MUSICAL_SelectPartyMon, SCRCMD_MUSICAL_LinkControl, SCRCMD_MUSICAL_CreateLinkWork, SCRCMD_MUSICAL_DeleteLinkWork, SCRCMD_MUSICAL_BeginCommSession, SCRCMD_MUSICAL_CloseCommSession, SCRCMD_MUSICAL_TaskStartMusical, SCRCMD_MUSICAL_TaskShowMusicalProc, SCRCMD_MUSICAL_FreeProcArgs, SCRCMD_MUSICAL_LinkProcCallback, SCRCMD_MUSICAL_WaitEntryMenuParent, SCRCMD_MUSICAL_WaitEntryMenuChild, SCRCMD_MUSICAL_WaitSetMemberCount, SCRCMD_MUSICAL_WaitSessionReady, SCRCMD_MUSICAL_WaitCommAttach, SCRCMD_MUSICAL_WaitCommIdle, SCRCMD_MUSICAL_WaitSessionFinish, SCRCMD_MUSICAL_WifiListCommand
+ * function: SCRCMD_MUSICAL_StartMusical, SCRCMD_MUSICAL_ShowPartyMonMusical, SCRCMD_MUSICAL_GetValue, SCRCMD_MUSICAL_GetProgramInfo, SCRCMD_MUSICAL_AddOwnedProp, SCRCMD_MUSICAL_BufferString, SCRCMD_MUSICAL_ResetProgramRank, SCRCMD_MUSICAL_SelectPartyMon, SCRCMD_MUSICAL_LinkControl, SCRCMD_MUSICAL_CreateLinkWork, SCRCMD_MUSICAL_DeleteLinkWork, SCRCMD_MUSICAL_BeginCommSession, SCRCMD_MUSICAL_CloseCommSession, SCRCMD_MUSICAL_TaskStartMusical, SCRCMD_MUSICAL_TaskShowMusicalProc, SCRCMD_MUSICAL_FreeProcArgs, SCRCMD_MUSICAL_LinkProcCallback, SCRCMD_MUSICAL_WaitEntryMenuParent, SCRCMD_MUSICAL_WaitEntryMenuChild, SCRCMD_MUSICAL_WaitSetMemberCount, SCRCMD_MUSICAL_WaitSessionReady, SCRCMD_MUSICAL_WaitCommAttach, SCRCMD_MUSICAL_WaitCommIdle, SCRCMD_MUSICAL_WaitSessionFinish, SCRCMD_MUSICAL_DreamWorldItemCommand
  * address:  0x0215D34C
  * region:   ov010
  * compiler: dsi/1.1p1
@@ -112,8 +112,8 @@
  *   GAME_COMM_GetWork  0x02026474  thumb
  *   STA_NET_GetRecordsReceived  0x021FD910  thumb  ov132
  *   GAME_DATA_GetSaveControl  0x02012EBC  thumb
- *   GAME_SYNC_GetBlock  0x02009448  thumb
- *   BLOCK20_SAVEDATA_CountEntries  0x02009370  thumb
+ *   DREAM_WORLD_SAVE_GetBlock  0x02009448  thumb
+ *   DREAM_WORLD_SAVE_CountEntries  0x02009370  thumb
  *   PDW_POSTMAN_CountUnreceivable  0x021B76F8  thumb  ov021
  *   PDW_POSTMAN_CreateListEvent  0x021B7794  thumb  ov021
  *   PDW_POSTMAN_ReceiveItems  0x021B76B4  thumb  ov021
@@ -141,7 +141,7 @@ struct Strbuf;
 
 struct BgmInfo;
 
-struct CgearSaveBlock;
+struct DreamWorldSave;
 
 typedef void (*SubProcCallback)(void *callbackArg);
 
@@ -330,7 +330,7 @@ struct CommEntryMenu;
 
 
 
-struct GameSyncData;
+struct DreamWorldSave;
 
 
                              
@@ -338,11 +338,11 @@ struct GameSyncData;
 
                                         
 #include "../arm9/game_sync.h"
-struct CgearSaveBlock;
-struct CgearSaveBlock;
+struct DreamWorldSave;
+struct DreamWorldSave;
 
-#include "../arm9/block20_savedata.h"
-struct CgearSaveBlock;
+#include "../arm9/dream_world_save.h"
+struct DreamWorldSave;
 
 #include "../ov021/pdw_postman.h"
 #include "../ov132/mus_comm_func.h"
@@ -409,7 +409,7 @@ int SCRCMD_MUSICAL_WaitCommIdle(ScriptVm *vm, void *scriptWork);
 
 int SCRCMD_MUSICAL_WaitSessionFinish(ScriptVm *vm, void *scriptWork);
 
-int SCRCMD_MUSICAL_WifiListCommand(ScriptVm *vm, struct ScrcmdWork *scriptWork);
+int SCRCMD_MUSICAL_DreamWorldItemCommand(ScriptVm *vm, struct ScrcmdWork *scriptWork);
 
 extern u8 ov112_id[];
 
@@ -1359,7 +1359,8 @@ int SCRCMD_MUSICAL_WaitCommAttach(ScriptVm *vm, void *scriptWork)
     return 0;
 }
 
-/* Wait: the comm is gone and the musical event is idle (command 11). */
+/* Wait: ends when the comm is gone, or at once when the musical event was
+ * aborted (command 11). */
 int SCRCMD_MUSICAL_WaitCommIdle(ScriptVm *vm, void *scriptWork)
 {
     struct GameComm *gameComm;
@@ -1401,18 +1402,18 @@ int SCRCMD_MUSICAL_WaitSessionFinish(ScriptVm *vm, void *scriptWork)
 
 /*
  * Script command with a six-way sub-command switch over an ov021 service
- * (0x021B76B4..0x021B7794) on the wifi list GAME_SYNC_GetBlock returns;
+ * (0x021B76B4..0x021B7794) on the wifi list DREAM_WORLD_SAVE_GetBlock returns;
  * sub-commands 0, 1 and 4 write a halfword result through the result
  * variable, 5 formats a value into the word set.
  */
-int SCRCMD_MUSICAL_WifiListCommand(ScriptVm *vm, struct ScrcmdWork *scriptWork)
+int SCRCMD_MUSICAL_DreamWorldItemCommand(ScriptVm *vm, struct ScrcmdWork *scriptWork)
 {
     u32 cmd;
     u16 *resultVar;
     u16 key;
     struct GameSystem *gameSys;
     struct GameData *gameData;
-    struct CgearSaveBlock *wifiList;
+    struct DreamWorldSave *wifiList;
     u32 limit;
     void *postEvent;
     struct WordSet *wordSet;
@@ -1422,14 +1423,14 @@ int SCRCMD_MUSICAL_WifiListCommand(ScriptVm *vm, struct ScrcmdWork *scriptWork)
     key = SCRCMD_WORK_GetHeapId(scriptWork);
     gameSys = SCRCMD_WORK_GetGameSystem(scriptWork);
     gameData = SCRCMD_WORK_GetGameData(scriptWork);
-    wifiList = (struct CgearSaveBlock *)GAME_SYNC_GetBlock(GAME_DATA_GetSaveControl(gameData));
-    limit = (int)BLOCK20_SAVEDATA_CountEntries(wifiList);
+    wifiList = (struct DreamWorldSave *)DREAM_WORLD_SAVE_GetBlock(GAME_DATA_GetSaveControl(gameData));
+    limit = (int)DREAM_WORLD_SAVE_CountEntries(wifiList);
     if (GAMESYSTEM_GetFieldMap(gameSys) == 0 && cmd != 0) {
         return 0;
     }
     switch (cmd) {
     case 0:
-        *resultVar = (int)BLOCK20_SAVEDATA_CountEntries(wifiList) > 0 ? 1 : 0;
+        *resultVar = (int)DREAM_WORLD_SAVE_CountEntries(wifiList) > 0 ? 1 : 0;
         break;
     case 1:
         if (PDW_POSTMAN_CountUnreceivable(gameData, key, (struct PdwPostmanSave *)wifiList) < limit) {

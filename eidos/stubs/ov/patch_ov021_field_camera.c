@@ -1,5 +1,5 @@
 /*
- * patches: src/game/ov021/field_camera.c FIELD_CAMERA_UpdateTargetMode
+ * patches: src/game/ov021/field_camera.c FIELD_CAMERA_UpdateTargetMode FIELD_CAMERA_ReloadSetting
  * keeps declarations
  *
  * Optional orbit for a pedestrian ring. Kenon stores its focus in an
@@ -7,6 +7,8 @@
  * Keep the normal follow delay, projection and view yaw for field models.
  *
  * symbols:
+ *   FIELD_CAMERA_EnterMode  0x0218E124  thumb  ov021
+ *   FIELD_CAMERA_LoadSetting  0x0218E18C  thumb  ov021
  *   EVENTDATA_SYSTEM_GetConnectData  0x021625CC  thumb  ov010
  *   FIELDMAP_GetGameSystem  0x02188C80  thumb  ov021
  *   FLDMMDL_GetDirDisp  0x0216D5F8  thumb  ov010
@@ -570,4 +572,26 @@ int eidos_stair_walk(void *model, unsigned dir)
 void eidos_stair_draw(void *model, int *x, int *y, int *z)
 {
     stair_step(model, -1, x, y, z);
+}
+
+struct VecFx32;
+
+/* FieldCamera (src/game/ov021/field_camera_types.h) by offset */
+#define CAMERA_BOUND_TARGET  0x18
+#define CAMERA_AREAS_ENABLED 0xE9
+#define FIELD_CAMERA_MODE_TRACK_TARGET 0
+
+struct FieldCamera;
+extern void FIELD_CAMERA_EnterMode(struct FieldCamera *camera, unsigned int mode);
+extern void FIELD_CAMERA_LoadSetting(struct FieldCamera *camera, const struct VecFx32 *targetSrc);
+
+extern void eidos_field_camera_cut(void);
+
+int FIELD_CAMERA_ReloadSetting(struct FieldCamera *camera)
+{
+    eidos_field_camera_cut();
+    FIELD_CAMERA_EnterMode(camera, FIELD_CAMERA_MODE_TRACK_TARGET);
+    FIELD_CAMERA_LoadSetting(camera, *(const struct VecFx32 **)((char *)camera + CAMERA_BOUND_TARGET));
+    *((unsigned char *)camera + CAMERA_AREAS_ENABLED) = 1;
+    return 1;
 }

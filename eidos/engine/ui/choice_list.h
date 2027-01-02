@@ -53,6 +53,14 @@ int  ui_choice_list(EidosUiCtx *c, const EidosUiFrame *in, void *list, const voi
 typedef const UiImage *(*UiChoiceIcon)(const char *text, u32 value);
 void ui_choice_list_place(int x, int y, int minw, const char *title, UiChoiceIcon icon);
 
+/* The same list for a theme's page (theme_pages.h).  Read: the rows in view
+ * and the cursor (0: there is no list, or its words are gone); the spots
+ * stay the last frame's.  Input, after the page is drawn: what the pointer
+ * does on them, as in ui_choice_list. */
+struct UiAnswers;
+int  ui_answers_read(const void *list, const EidosUiFrame *in, struct UiAnswers *a);
+void ui_answers_input(const void *list, const EidosUiFrame *in, const struct UiAnswers *a);
+
 /* No list is open this frame: a pending walk of the cursor is dropped. */
 void ui_choice_list_idle(void);
 

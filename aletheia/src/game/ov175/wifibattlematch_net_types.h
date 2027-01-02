@@ -13,8 +13,8 @@ struct PrintQueue;
 struct MsgBank;
 struct Proc;
 struct GameData;
-struct GameSyncData;
-struct CgearSaveBlock;
+struct DreamWorldSave;
+struct DreamWorldSave;
 struct Strbuf;
 struct MsgRec;
 struct PmsData;
@@ -140,7 +140,7 @@ struct WifiBattleMatchSysHead {
 };
 
 /* The session/peer object reached through WifiBattleMatchParams.session
- * (0x30); only its state byte at +5 is touched here. */
+ * (0x30); flag4, the sub-state byte at +5 and flag6 are read. */
 struct WifiBattleMatchSession {
     unsigned char pad_00[4];     /* 0x00..0x03 */
     unsigned char flag4;         /* 0x04 */
@@ -455,7 +455,7 @@ struct WifiBattleMatchNetCtx {
     int profanityCount;              /* 0x1488 */
     unsigned short profanityTag;     /* 0x148C */
     unsigned char pad_148E[2];       /* 0x148E..0x148F */
-    void *profanityWindow;           /* 0x1490 */
+    void *profanityMyStatus;         /* 0x1490 */
     unsigned int reportFlag;         /* 0x1494 */
     unsigned char pad_1498[4];       /* 0x1498..0x149B, to the 0x149c alloc */
 };

@@ -82,7 +82,7 @@ def build():
     tools = runpy.run_path(str(ROOT / "eidos/tools/fetch_wasm.py"))
     sdk = tools["locate"](tools["cache_dir"](None), tools["host_key"]())["WASI_SDK_PREFIX"]
     subprocess.run([Path(sdk)/"bin/clang", "-O2", "-mexec-model=reactor", "-Iinstall", "-Isdk",
-                    "web/import.c", "install/ndsrom.c", "install/blz.c", "install/sha1.c",
+                    "web/import.c", "install/ndsrom.c", "install/family.c", "install/blz.c", "install/sha1.c",
                     "-o", OUT/"extract.wasm"], cwd=ROOT/"eidos", check=True)
     package = generators.package_files(json.loads((ROOT/"updates/roms.json").read_bytes()))
     with zipfile.ZipFile(io.BytesIO(next(iter(package.values())))) as bundle:
