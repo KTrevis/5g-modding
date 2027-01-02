@@ -43,6 +43,7 @@ ROOT = os.path.dirname(HERE)
 sys.dont_write_bytecode = True     # no __pycache__ in the source tree
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import dsaddr  # noqa: E402
+import gamecut  # noqa: E402
 
 CFG = argparse.Namespace(aletheia_root=None, sources=None, cc=None,
                          cc_id="GNU", cflags="")
@@ -667,6 +668,20 @@ class Compiles(unittest.TestCase):
         subprocess.run([CFG.cc, "-ffunction-sections", linker, "-I", self.tmp.name, "-I", arm9,
                         *flags, os.path.join(HERE, fixture), "-o", executable], check=True)
         subprocess.run([executable], check=True)
+
+    def test_party_mail(self):
+        if not CFG.aletheia_root:
+            self.skipTest("requires aletheia")
+        arm9 = os.path.join(CFG.aletheia_root, "src/game/arm9")
+        out = os.path.join(self.tmp.name, "poke_tool.c")
+        dsaddr.main([os.path.join(arm9, "poke_tool.c"), "--cut-asm", "-o", out])
+        with open(out) as f:
+            source = f.read()
+        # Exercise both constructors without linking the rest of the game.
+        names = {"POKE_TOOL_SetupPartyParamEx", "POKE_TOOL_CreateFromBoxParam"}
+        self.write("constructors.h", "\n".join(source[start:end]
+                   for name, start, _, end, _ in gamecut.functions(source) if name in names))
+        self.run_fixture("party_mail.c", None)
 
     def test_party_menu(self):
         if not CFG.aletheia_root:
