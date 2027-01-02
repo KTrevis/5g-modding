@@ -1572,5 +1572,13 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
         ui_text(&g_ui_ctx, x + 4, g_ui_ctx.safe_t + ui_text_y(18, UI_FONT_LARGE), t, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
     }
     g_fps_seen = 0;
+    const char *version = ui_getenv("EIDOS_GAME_VERSION");
+    if (version && *version) {
+        int x = g_ui_canvas.w - g_ui_ctx.safe_r - ui_text_w(version, UI_FONT_LARGE) - 5;
+        int bottom = g_ui_canvas.h - g_ui_ctx.safe_b;
+        /* Keep the menu's bottom-right action clear. */
+        if (!strcmp(g_ui_scene, "field-menu")) bottom = g_ui_canvas.h - ui_bar_h(&g_ui_ctx);
+        ui_text(&g_ui_ctx, x, bottom - 18, version, UI_RAW(0xFFFFFFu), UI_RAW(0x101014u), UI_FONT_LARGE, 1);
+    }
     *canvas = &g_ui_canvas;
 }

@@ -4,6 +4,16 @@ The [native updater](core/) verifies signed packages and builds local resources
 from the player’s game files. [native.py](native.py) also provides the mod
 catalog and theme used by the local web player.
 
+## Identifying a release in a recording
+
+The single-screen client shows the installed release in the lower right
+with a text shadow and no background.
+Tagged builds use the GitHub release tag (for example, `v1.0.6`) as the signed
+`release.version`. The numeric revision still determines update order.
+Older manifests and untagged builds display the UTC stamp as `vYYMMDD-HHMMSS` when available.
+The updater writes the selected version to `profile/game-version` even when
+error reporting is off. Local runs without a release stamp omit the label.
+
 ## Generating resources on the client
 
 The [WebAssembly generators](generators/) run on the client. The maps archive
