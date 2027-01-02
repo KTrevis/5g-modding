@@ -22,7 +22,7 @@ It increases once when the targeted battle starts, even if you flee.
 Random encounters do not count. Search levels never require a chain. The optional [Shiny Chain](../shiny-chain/README.md) mod tracks a separate streak.
 During a search its counter and odds replace the bottom line of the banner.
 Searching for another species previews its own odds at x0. The current chain
-survives until the encounter is resolved.
+changes only when the battle starts, even if you flee.
 
 | Level | Reward for subsequent searches |
 | --- | --- |
