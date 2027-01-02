@@ -1,5 +1,29 @@
 [
   {
+    "date": "2027-01-02",
+    "changes": [
+      "See other players' Pokémon follow them online.",
+      "Multiplayer saves on disconnect when possible.",
+      "Fixed NavDex and controls in the browser."
+    ]
+  },
+  {
+    "date": "2027-01-01",
+    "changes": [
+      "Shiny Chains and the Shiny Charm boost shiny odds.",
+      "Enable Party Exp. Share in Settings > QoL.",
+      "Explore the new Vermilion Gym and Route 22 gate."
+    ]
+  },
+  {
+    "date": "2027-01-01",
+    "changes": [
+      "Windows now installs all NavDex files.",
+      "Stuck in Oak's lab? Walk to the exit again.",
+      "If you already left, your NavDex arrives on its own."
+    ]
+  },
+  {
     "date": "2027-01-01",
     "changes": [
       "NavDex was missing by mistake. It's now included.",
@@ -13,28 +37,6 @@
       "Snorlax now lies down at the Route 11 junction.",
       "HD-2D battles run faster in fast-forward mode.",
       "Fixed flickering shop and dialogue boxes."
-    ]
-  },
-  {
-    "date": "2026-12-31",
-    "changes": [
-      "Explore the refreshed streets of Vermilion City.",
-      "Fixed windows aboard the S.S. Anne."
-    ]
-  },
-  {
-    "date": "2026-12-31",
-    "changes": [
-      "K5 now counts active games, including solo play.",
-      "Play online together on web and native platforms."
-    ]
-  },
-  {
-    "date": "2026-12-31",
-    "changes": [
-      "Choose Italian in Options under Game > Language.",
-      "See translator credits when you select a language.",
-      "Fixed flashing dialogue and a crash during travel."
     ]
   }
 ]
