@@ -290,10 +290,13 @@ void eidos_pkb_type(const char *utf8)
 {
     int i;
 
-    for (i = 0; g_up && utf8 != NULL && utf8[i] != '\0'; i++) {
+    for (i = 0; g_up && !g_result && utf8 != NULL && utf8[i] != '\0'; i++) {
         unsigned char ch = (unsigned char)utf8[i];
 
-        if (ch == 0x08) {
+        if (ch == '\n') {
+            /* In text mode the platform delivers Return as a newline. */
+            (void)press_bar(EIDOS_PKB_OK);
+        } else if (ch == '\b') {
             (void)backspace();
         } else if (ch >= 0x20 && ch < 0x7F) {
             (void)insert((char)ch);
