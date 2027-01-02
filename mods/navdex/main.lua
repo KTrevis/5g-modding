@@ -14,7 +14,6 @@ Mod.ExportTable("item_codes", {[ITEM]=SHORTCUT})
 
 local POKEDEX = 0x962 -- event flag of the menu's Pokédex button
 local KEY = {A=1, B=2, right=16, left=32, up=64, down=128, R=256, L=512, X=1024, Y=2048}
-local COLUMNS = 5
 local RUNNING, CYCLING = 1, 2
 local TOO_FAR = 16
 local NO_SPOT = {grass="No tall grass nearby", darkGrass="No dark grass nearby",
@@ -85,7 +84,7 @@ end)
 local function open(last)
     if not loaded or not Mod.SceneLock(true) then return end
     locked = true
-    ui = {area=encounters.read(), tab=1, cursor=1, scroll=0}
+    ui = {area=encounters.read(), tab=1, cursor=1}
     -- Never expose unseen species through cells, totals or cursor positions.
     for _, tab in ipairs(ui.area.tabs) do
         local visible = {}
@@ -98,7 +97,7 @@ local function open(last)
     for t, tab in ipairs(last and ui.area.tabs or {}) do
         for i, entry in ipairs(tab.entries) do
             if entry.species == last.species and entry.form == last.form and tab.id == last.method then
-                ui.tab, ui.cursor, ui.scroll = t, i, math.max(0, (i-1)//COLUMNS - 1)
+                ui.tab, ui.cursor = t, i
             end
         end
     end
@@ -180,16 +179,15 @@ local function closed()
 end
 
 local function move(keys)
+    local columns = view.layout(size).columns
     local entries = ui.area.tabs[ui.tab].entries
     if keys & KEY.right ~= 0 and ui.cursor < #entries then ui.cursor = ui.cursor + 1 end
     if keys & KEY.left ~= 0 and ui.cursor > 1 then ui.cursor = ui.cursor - 1 end
     if keys & KEY.down ~= 0 then
-        local rows, row = (#entries - 1)//COLUMNS, (ui.cursor - 1)//COLUMNS
-        if row < rows then ui.cursor = math.min(#entries, ui.cursor + COLUMNS) end
+        local rows, row = (#entries - 1)//columns, (ui.cursor - 1)//columns
+        if row < rows then ui.cursor = math.min(#entries, ui.cursor + columns) end
     end
-    if keys & KEY.up ~= 0 and ui.cursor > COLUMNS then ui.cursor = ui.cursor - COLUMNS end
-    local row = (ui.cursor - 1)//COLUMNS
-    ui.scroll = math.max(math.min(ui.scroll, row), row - 1)
+    if keys & KEY.up ~= 0 and ui.cursor > columns then ui.cursor = ui.cursor - columns end
 end
 
 local function panel()
@@ -199,10 +197,10 @@ local function panel()
     if keys & KEY.B ~= 0 then return closed() end
     if #tabs == 0 then return end
     local before = ui.tab * 1000 + ui.cursor
-    if #tabs > 1 and keys & KEY.R ~= 0 then ui.tab, ui.cursor, ui.scroll = ui.tab % #tabs + 1, 1, 0 end
-    if #tabs > 1 and keys & KEY.L ~= 0 then ui.tab, ui.cursor, ui.scroll = (ui.tab - 2) % #tabs + 1, 1, 0 end
+    if #tabs > 1 and keys & KEY.R ~= 0 then ui.tab, ui.cursor = ui.tab % #tabs + 1, 1 end
+    if #tabs > 1 and keys & KEY.L ~= 0 then ui.tab, ui.cursor = (ui.tab - 2) % #tabs + 1, 1 end
     if input.hit and tabs[input.hit - view.TAB] then
-        ui.tab, ui.cursor, ui.scroll = input.hit - view.TAB, 1, 0
+        ui.tab, ui.cursor = input.hit - view.TAB, 1
     elseif input.hit and input.hit > view.CELL then
         ui.cursor = input.hit - view.CELL
     end
