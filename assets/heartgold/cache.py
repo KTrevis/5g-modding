@@ -171,7 +171,9 @@ def prepare(rom, black2_rom=None):
     build(raw, unpack)
     link(raw, LOCAL / "heartgold/raw")
     run_generator("intro", ROOT / "mods/kanto/kanto.intro", {"raw/": raw})
-    run_generator("alert", ROOT / "mods/kanto/hgss/overworld/65534.png", {"raw/": raw})
+    for name, job in black2.RECIPES.items():
+        if job["output"].startswith("hgss/overworld/"):
+            run_generator(name, ROOT / "mods/kanto" / job["output"], {"raw/": raw})
     if DATA.is_dir():
         followers()
         link(DATA, LOCAL / "black/raw")

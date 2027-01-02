@@ -32,7 +32,10 @@ conversion patches. It also needs the WASI SDK and the Rust target
 extractor reads the selected file in blocks using C cookie streams. The
 other two slots validate the cartridge header, NitroFS ranges and required
 resources, then run the same Wasm generators as the launcher. Only the data
-needed for Kanto is retained. The installer stores its recipe version and
+needed for Kanto is retained. The build stops if a published file holds
+a PNG or a Nitro resource beyond the limits in
+[rom_leaks.py](../../updates/rom_leaks.py). Never raise these limits. Build
+the resource in the browser with a [generator](../../updates/README.md#generating-resources-on-the-client). The installer stores its recipe version and
 commits a replacement with all dependent outputs in one transaction.
 
 To test in an isolated browser profile, use the wiki test URL. Select a wrong

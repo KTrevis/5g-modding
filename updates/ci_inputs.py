@@ -39,9 +39,8 @@ def export(dest):
         work = Path(tmp)
         import_recipes(z, work)
         subprocess.run([cache.python(), ROOT / "eidos/web/prepare_import.py", "--export", work], check=True)
-        for name in ("web.json", "graphics", "casino", "sound", "trainers", "overworld"):
-            if (work / name).exists():
-                z.write(work / name, name)
+        for name in ("web.json", "graphics", "casino", "sound", "trainers"):
+            z.write(work / name, name)
         for name, (_, _, region) in gendata.SPECS.items():
             if region != "twl":
                 z.write(Path(gendata.OUT_DIR) / (name + ".inc"), name + ".inc")

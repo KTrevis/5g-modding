@@ -30,6 +30,8 @@ when the inputs, program and size limit match.
   little-endian selector before `rom/black2/418`.
   [portrait.c](generators/portrait.c) builds a trainer's eight battle members
   from a HeartGold picture, with the still pose of another Kanto trainer.
+  [overworld.c](generators/overworld.c) builds the sheet of a walking HeartGold
+  character. Add one operation for each `hgss:<member>` line of the overworld table.
   Outputs can vary in size. The optional `sha256` field pins the output hash.
   It is required for the diploma Lua table that [diploma.c](generators/diploma.c)
   builds from Black’s local `a/2/0/1` archive.
