@@ -27,7 +27,7 @@ end
 -- The native row sets the party size. Only the current battle changes teams.
 -- Each NPC tracks victories independently of the row.
 local boy, lass, hiker, scientist = {11, 2}, {15, 3}, {64, 74}, {73, 52}
-local bug = {0x3129, classes.bugCatcher}
+local bug, youngster = {0x3129, classes.bugCatcher}, {0x312B, classes.youngster}
 local function trainer(zone, key, kind, name, x, z, dir, range, party, before, defeat, after)
     x, z = world(zone, x, z)
     Trainer.place {zone = zone, id = key,
@@ -57,7 +57,7 @@ trainer(ROAD, "moonRoute3_4", bug, L("moon.greg"), 35, 9, 2, 3,
 trainer(ROAD, "moonRoute3_5", lass, L("moon.sally"), 40, 8, 2, 4,
     {{19,10,50,33,39,98}, {29,10,38,45,10,39}},
     L("moon.its_a_long_way_to_the"), L("moon.that_was_quick"), L("moon.the_pok_mon_center_is_just"))
-trainer(ROAD, "moonRoute3_6", boy, L("moon.calvin"), 37, 14, 2, 3,
+trainer(ROAD, "moonRoute3_6", youngster, L("moon.calvin"), 37, 14, 2, 3,
     {{21,14,51,64,45,43,31}},
     L("moon.one_spearow_is_all_i_need"), L("moon.just_one_wasnt_enough"), L("moon.ill_work_on_my_spearows_speed"))
 trainer(ROAD, "moonRoute3_7", bug, L("moon.james"), 42, 10, 3, 2,

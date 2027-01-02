@@ -292,7 +292,7 @@ for i, team in ipairs({
     outcome = 1
     local dx, dz = ({0,0,-1,1})[dir+1], ({-1,1,0,0})[dir+1]
     step(actor.x + dx - dz, actor.z + dz + dx)
-    encounterTheme = assert(({[11]=2154, [15]=2153, [44]=2154, [12574]=2154, [12571]=2154})[actor.sprite])
+    encounterTheme = assert(({[0x312B]=2154, [15]=2153, [44]=2154, [12574]=2154, [12571]=2154})[actor.sprite])
     step(actor.x + dx, actor.z + dz)
     assert(music == 1018)
     encounterTheme = nil

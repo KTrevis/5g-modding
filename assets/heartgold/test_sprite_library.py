@@ -70,11 +70,13 @@ class TestSpriteLibrary(unittest.TestCase):
             self.assertEqual(len(data), job["limit"])
             self.assertEqual(hashlib.sha256(data).hexdigest(), job["sha256"])
 
-    def test_bug_catcher_portrait(self):
+    def test_young_trainer_portraits(self):
         root = RAW.parents[2]
-        source = dict(sprites.trainer(files("a/0/5/8"), 30, False))
-        for member in range(8):
-            data = (root / f"mods/kanto/a/0/7/2/{936 + member}").read_bytes()
+        bank = files("a/0/5/8")
+        # Bug Catcher, Camper and Youngster
+        for first, picture, member in ((f, p, m) for f, p in ((936, 30), (944, 20), (952, 10)) for m in range(8)):
+            source = dict(sprites.trainer(bank, picture, False))
+            data = (root / f"mods/kanto/a/0/7/2/{first + member}").read_bytes()
             if member in (0, 1):
                 self.assertEqual(decompress_lz11(data), decompress_lz77(source[member]))
             elif member == 7:

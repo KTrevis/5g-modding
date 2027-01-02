@@ -36,7 +36,7 @@ visitor(440, "forest-maze", 14, 38, 133, 3, L("forest.going_into_viridian_forest
 visitor(440, "forest-rattata", 154, 43, 133, 2, L("forest.rattata_may_be_small_but_its"))
 visitor(440, "forest-habitats", 12, 38, 92, 3, L("forest.some_pok_mon_live_only_in"))
 visitor(440, "forest-bushes", 69, 43, 92, 2, L("forest.have_you_noticed_the_bushes_by"))
-visitor(441, "route2-flash", 11, 5, 8, 3, L("forest.once_a_pok_mon_learns_flash"))
+visitor(441, "route2-flash", 12, 5, 8, 3, L("forest.once_a_pok_mon_learns_flash"))
 visitor(441, "route2-scientist", 73, 11, 8, 2, L("forest.a_fainted_pok_mon_cant_fight"))
 
 -- Red walks out from the centre of the north gate once per visit.

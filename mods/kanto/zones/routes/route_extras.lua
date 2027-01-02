@@ -13,7 +13,7 @@ resident(440, "forest-evolution", 14, 37, 89, 3,
     L("route_extras.my_caterpie_started_to_glow_i"))
 resident(453, "moon-boxes", 8, 9, 15, 2,
     L("route_extras.my_team_was_full_when_i"))
-resident(510, "tunnel-rumor", 11, 9, 15, 2,
+resident(510, "tunnel-rumor", 10, 9, 15, 2,
     L("route_extras.a_friend_in_lavender_says_the"))
 resident(522, "gate-name", 72, 10, 4, 1,
     L("route_extras.i_named_both_my_pidgey_pip"))
@@ -75,7 +75,7 @@ end
 
 pair(495, "pair8", 209,182, 9,9,16, L("route_extras.eve_flo"), {{35,22,56,47,3,266,107}, {39,22,56,111,1,50,205}},
     L("route_extras.two_beats_on_the_tambourine_means"), L("route_extras.i_take_the_high_notes_eve"), L("route_extras.we_missed_a_beat"))
-pair(524, "pair12", 271,242, 11,11,2, L("route_extras.bo_gil"), {{32,24,38,24,40,30,270}, {29,24,38,24,40,44,270}},
+pair(524, "pair12", 271,242, 11,0x312B,2, L("route_extras.bo_gil"), {{32,24,38,24,40,30,270}, {29,24,38,24,40,44,270}},
     L("route_extras.we_came_here_on_a_date"), L("route_extras.two_hearts_two_pok_mon_one"), L("route_extras.we_still_make_a_good_pair"))
 pair(530, "pair14", 210,375, 30,30,50, L("route_extras.cal_kit"), {{4,29,66,52,232,108,184}, {7,29,67,55,44,229,182}},
     L("route_extras.i_picked_fire_so_my_sister"), L("route_extras.we_always_finish_each_others_battles"), L("route_extras.fire_and_water_still_get_along"))

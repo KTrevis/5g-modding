@@ -21,3 +21,5 @@
 125 = Team Rocket
 126 = Hoenn Champion
 127 = Bug Catcher
+128 = Camper
+129 = Youngster

@@ -17,7 +17,7 @@ function bag:Add(id)
     return true
 end
 local teams = {
-    ["Brock"] = {{74,12}, {95,14}}, ["Jr. Trainer"] = {{74,10}, {27,11}},
+    ["Brock"] = {{74,12}, {95,14}}, Liam = {{74,10}, {27,11}},
     ["Scout2"] = {{13,6}, {10,6}}, ["Scout3"] = {{13,7}, {14,7}, {13,7}}, ["Scout1"] = {{13,9}},
 }
 local starts, pickups, heals = {}, {}, 0
@@ -145,8 +145,8 @@ Mod = {
                 assert(row == 89 and class == 122 and heals == 0)
             elseif name == "Brock" then
                 assert(row == 11 and class == 105)
-            elseif name == "Jr. Trainer" then
-                assert(row == 616 and class == 2) -- Youngster, field sprite 11.
+            elseif name == "Liam" then
+                assert(row == 616 and class == 128) -- Camper
             else
                 assert(row == ({26,33,34})[#teams[key]])
             end
@@ -339,14 +339,14 @@ for z = 46, 47 do
 end
 enter(446)
 Mod.Game.DefineTrainer = function(name, class, party, line, ai, rate)
-    assert(name == "Jr. Trainer" and class == 2)
+    assert(name == "Liam" and class == 128)
     assert(ai == 7 and rate == 15)
     return 616
 end
 outcome = 1
 step(7,23,false)
 step(7,22,true)
-assert(starts["Jr. Trainer"] == 1 and not state.beatPewterTrainer)
+assert(starts.Liam == 1 and not state.beatPewterTrainer)
 talk(0)
 assert(not state.beatBrock and badge == 0 and whiteouts == 3)
 outcome, bag.full, rejectBadge = 0, true, true
@@ -364,7 +364,7 @@ enter(443)
 assert(not collision[46] and not collision[47] and not actors["pewter-guide"])
 enter(446)
 talk(1)
-assert(starts["Jr. Trainer"] == 1)
+assert(starts.Liam == 1)
 bag.full = false
 talk(0)
 reload()

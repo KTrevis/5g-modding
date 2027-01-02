@@ -37,7 +37,7 @@ trainer(24, 1, 169, 54, 2, 2, 0x3129, classes.bugCatcher, L("cape.bug_catcher"),
     L("cape.welcome_to_nugget_bridge_im_the"), L("cape.four_more_to_go_try_to"))
 trainer(24, 2, 167, 51, 3, 2, 15, 3, L("cape.ali"), {{16,12,51,33,28,16}, {43,12,34,71,230}, {69,12,34,22,74,35}},
     L("cape.im_number_two_lets_see_how"), L("cape.you_got_past_my_pidgey_in"))
-trainer(24, 3, 169, 48, 2, 2, 11, 2, L("cape.timmy"), {{27,14,8,10,111,28}, {23,14,22,35,43,40,44}},
+trainer(24, 3, 169, 48, 2, 2, 0x312B, classes.youngster, L("cape.timmy"), {{27,14,8,10,111,28}, {23,14,22,35,43,40,44}},
     L("cape.third_in_line_my_partners_love"), L("cape.i_should_have_asked_for_the"))
 trainer(24, 4, 167, 45, 3, 2, 15, 3, L("cape.reli"), {{32,16,38,43,64,116,24}, {29,16,38,45,10,39,24}},
     L("cape.im_fourth_my_team_trains_with"), L("cape.only_one_trainer_stands_between_you"))
@@ -80,7 +80,7 @@ end)
 -- The routes meet at x = 192. Sight lines stop at the bushes.
 trainer(25, 1, 199, 25, 1, 2, 11, 2, L("cape.joey"), {{19,15,50,33,39,98,158}, {21,15,51,64,45,43,31}},
     L("cape.my_dad_took_me_up_mt"), L("cape.i_still_need_to_practice_with"))
-trainer(25, 2, 203, 27, 0, 2, 11, 2, L("cape.dan"), {{79,17,12,33,45,55,93}},
+trainer(25, 2, 203, 27, 0, 2, 0x312B, classes.youngster, L("cape.dan"), {{79,17,12,33,45,55,93}},
     L("cape.my_slowpoke_takes_a_while_to"), L("cape.i_think_its_only_just_noticed"))
 trainer(25, 3, 209, 27, 1, 3, 30, 50, L("cape.flint"), {{19,14,50,33,39,98,158}, {23,14,22,35,43,40,44}},
     L("cape.this_stretch_of_the_cape_is"), L("cape.theres_a_shortcut_through_the_bushes"))

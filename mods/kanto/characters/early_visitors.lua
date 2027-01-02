@@ -30,7 +30,7 @@ visitor(447, "pewter-trade-spark", 30, 4, 14, function()
     Q.say(L("early_visitors.im_sending_pikachu_home_with_my"))
 end, 2)
 
-visitor(463, "cerulean-boxes", 11, 3, 15, function()
+visitor(463, "cerulean-boxes", 12, 3, 15, function()
     Q.say(L("early_visitors.bill_spent_weeks_looking_for_one"))
 end, 2)
 visitor(463, "cerulean-upstairs", 26, 10, 13, function()

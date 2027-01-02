@@ -40,7 +40,7 @@ citizen("saffron-staff", 24, 53, 52, 3, L("saffron.the_president_is_safe_have_yo
 citizen("saffron-worker", 54, 41, 53, 0, L("saffron.i_can_finally_walk_to_work"), free)
 citizen("saffron-owner", 33, 18, 44, 1, L("saffron.my_pidgeot_brought_word_that_the"), free)
 citizen("saffron-pidgeot", 34, 18, 4114, 1, L("saffron.pidgeot_keeeyah"), free)
-citizen("saffron-fan", 15, 28, 11, 3, L("saffron.copycat_collects_pok_dolls_theres_a"), free)
+citizen("saffron-fan", 15, 28, 0x312B, 3, L("saffron.copycat_collects_pok_dolls_theres_a"), free)
 
 -- Four lines of sight span the mat. The master also intercepts visitors
 -- trying to walk around him to either of the gifts.
@@ -225,7 +225,7 @@ local function member(id, sprite, x, z, dir, before, after)
 end
 member("sabrina", 9, 5, 4, 2, L("saffron.i_want_to_be_just_like"),
     L("saffron.youre_the_champion_could_you_show"))
-member("brock", 11, 3, 5, 3, L("saffron.brocks_my_hero_he_never_loses"),
+member("brock", 10, 3, 5, 3, L("saffron.brocks_my_hero_he_never_loses"),
     L("saffron.champion_could_you_autograph_my_shorts"))
 member("gentleman", 44, 10, 4, 0, L("saffron.keep_winning_and_soon_everyone_here"),
     L("saffron.i_had_the_pleasure_of_watching"))
