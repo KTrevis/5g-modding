@@ -3,6 +3,7 @@ local speak = require("mods.actors.speaker")
 local tradeGift = require("systems.services.trade_gift")
 local World = require("mods.world-kit.world")
 local Trainer = require("systems.trainers.trainer")
+local classes = require("data.classes")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("characters.actors")
 local north, south = Q.map(471), Q.map(515)
@@ -135,11 +136,11 @@ trainer(1, 133, 233, 3, 0, 30, 50, L("passages.finn"), {{7,20,67,145,110,55,44}}
     L("passages.were_comparing_moves_want_to_see"), L("passages.a_strong_shell_can_only_take"))
 trainer(2, 134, 233, 2, 0, 31, 49, L("passages.mia"), {{19,16,50,33,39,98,158}, {25,16,9,39,86,98,104}},
     L("passages.finn_counts_on_defense_i_like"), L("passages.you_read_my_opening_move_perfectly"))
-trainer(3, 129, 227, 3, 4, 11, 2, L("passages.roy"), {{13, 16, 19, 40, 81}, {10, 16, 19, 33, 81}, {13, 16, 19, 40, 81}},
+trainer(3, 129, 227, 3, 4, 0x3129, classes.bugCatcher, L("passages.roy"), {{13, 16, 19, 40, 81}, {10, 16, 19, 33, 81}, {13, 16, 19, 40, 81}},
     L("passages.i_found_a_whole_team_in"), L("passages.my_team_could_use_some_time"))
 trainer(4, 140, 246, 2, 3, 30, 50, L("passages.max"), {{21,16,51,64,45,43,31}, {20,16,50,33,39,98,158}},
     L("passages.race_you_to_the_harbor_first"), L("passages.i_can_hear_the_ship_from"))
 trainer(5, 140, 245, 2, 3, 31, 49, L("passages.tess"), {{16,16,51,33,28,16,98}, {16,16,51,33,28,16,98}, {16,16,51,33,28,16,98}},
     L("passages.my_three_pidgey_fly_in_formation"), L("passages.well_practice_our_landings_next"))
-trainer(6, 147, 239, 2, 3, 11, 2, L("passages.nico"), {{12,20,14,77,78,79,48}},
+trainer(6, 147, 239, 2, 3, 0x3129, classes.bugCatcher, L("passages.nico"), {{12,20,14,77,78,79,48}},
     L("passages.butterfree_spotted_you_from_across_the"), L("passages.the_flowers_by_the_shore_are"))

@@ -86,6 +86,7 @@ static void townmap(EidosUiCtx *c, UiTownMapPage *m)
 {
     const int foot = bw_foot(c, &m->in), line = foot - MAP_BAND, left = m->in.safe_l;
     const EidosUiRect box = { 0, 0, m->in.w, line };
+    const int down = m->region != NULL ? 30 : 0;        /* the region's row, over the words */
     int i, y, px, py;
 
     plasma_page_ground(c, MAP_HUE, m->in.w, foot);
@@ -123,6 +124,11 @@ static void townmap(EidosUiCtx *c, UiTownMapPage *m)
         rx_slab(c, y, 1, x * FP, x * FP, (x + 3) * FP, (x + 3) * FP, 0, 1, 0, 0, 0xFFFFFFu, 0xFFFFFFu, 255);
     }
     bw_text(c, left + 14, 8, m->pick ? m->prompt : m->top.title, 0xFFFFFFu, PAPER_SHADOW);
+    if (m->region != NULL) {
+        rx_slab(c, 36, 24, 0, 0, (wall(left, 36) - 6) * FP, (wall(left, 60) - 6) * FP, 0, 24, 0, 0, 0, 0, 110);
+        bw_turner(c, left + 14, 36, wall(left, 60) - left - 32, 24, m->region, 0xFFFFFFu, PAPER_SHADOW, &m->region_before,
+                  &m->region_after);
+    }
     if (m->there) {
         char words[400];
         int n = 0, rows;
@@ -131,8 +137,8 @@ static void townmap(EidosUiCtx *c, UiTownMapPage *m)
         for (i = 0; i < m->n_line && n < (int)sizeof words; i++) {
             n += snprintf(words + n, sizeof words - (size_t)n, "%s%s", i > 0 ? " " : "", m->line[i]);
         }
-        rows = ui_text_wrapped(c, left + 14, 44, 130, 18, 6, words, R(0xE8F0F8u), (s32)R(PAPER_SHADOW), UI_FONT_LARGE);
-        y = rows <= 3 ? 112 : 58 + 18 * rows;
+        rows = ui_text_wrapped(c, left + 14, 44 + down, 130, 18, 6, words, R(0xE8F0F8u), (s32)R(PAPER_SHADOW), UI_FONT_LARGE);
+        y = down + (rows <= 3 ? 112 : 58 + 18 * rows);
         for (i = 0; i < m->n_fact; i++, y += 26) {
             rx_slab(c, y, 24, 0, 0, (wall(left, y) - 6) * FP, (wall(left, y + 24) - 6) * FP, 0, 24, 0, 0, 0, 0, 110);
             bw_text_in(c, left + 14, y + ui_text_y(24, UI_FONT_LARGE), wall(left, y + 24) - left - 26, m->fact[i], 0xFFFFFFu,
@@ -254,27 +260,43 @@ static void shop_goods(EidosUiCtx *c, UiShopPage *m, int left, int right, int li
     }
 }
 
-static void shop_amount(EidosUiCtx *c, UiShopPage *m, int left, int line)
+void plasma_quantity(EidosUiCtx *c, EidosUiRect row, int amount, UiQuantitySpots *spots, u32 hue)
 {
-    const int asked = m->step == UI_SHOP_AMOUNT, x = left + 14, y = line + 46, ty = y + ui_text_y(48, UI_FONT_LARGE);
-    const u32 ink = asked ? RX_INK : 0xF8F8F8u;
+    const int x = row.x, y = row.y, w = row.w, h = row.h, mid = x + w / 2 + h / 4;
+    const int ty = y + ui_text_y(h, UI_FONT_LARGE);
+    const u32 ink = spots ? RX_INK : 0xF8F8F8u;
     char t[24];
 
-    plasma_lean(c, x, y, 236, 48, asked ? 0x141414u : 0, asked ? 0x141414u : 0, asked ? 255 : 120);
-    if (asked) {
-        plasma_lean(c, x + 1, y + 1, 234, 46, 0xFFFFFFu, 0xDCDEE8u, 255);
-        plasma_lean(c, x + 1, y + 1, 9, 46, rx_mix(SHOP_HUE, 0xFFFFFFu, 40, 100), SHOP_HUE, 255);
-        bw_text(c, x + 36, ty, "-10", 0x606068u, -1);
-        bw_arrow(c, x + 70, y + 20, -1, ink);
-        bw_arrow(c, x + 186, y + 20, 1, ink);
-        bw_text(c, x + 206, ty, "+10", 0x606068u, -1);
-        m->less10 = bw_spot(x + 24, y, 60, 48);
-        m->more10 = bw_spot(x + 176, y, 60, 48);
-        m->more1 = bw_spot(x + 90, y, 82, 24);
-        m->less = bw_spot(x + 90, y + 24, 82, 24);
+    plasma_lean(c, x, y, w, h, spots ? 0x141414u : 0, spots ? 0x141414u : 0, spots ? 255 : 120);
+    if (spots) {
+        plasma_lean(c, x + 1, y + 1, w - 2, h - 2, 0xFFFFFFu, 0xDCDEE8u, 255);
+        plasma_lean(c, x + 1, y + 1, 9, h - 2, rx_mix(hue, 0xFFFFFFu, 40, 100), hue, 255);
+        bw_text(c, x + h / 4 + 19, ty, "-10", 0x606068u, -1);
+        bw_arrow(c, mid - 60, y + h / 2 - 4, -1, ink);
+        bw_arrow(c, mid + 56, y + h / 2 - 4, 1, ink);
+        bw_text(c, x + w + h / 4 - 36, ty, "+10", 0x606068u, -1);
+        *spots->less10 = bw_spot(x + h / 2, y, mid - 42 - x - h / 2, h);
+        *spots->more10 = bw_spot(mid + 42, y, x + w - mid - 42, h);
+        *spots->more = bw_spot(mid - 41, y, 82, h / 2);
+        *spots->less = bw_spot(mid - 41, y + h / 2, 82, h / 2);
     }
-    snprintf(t, sizeof t, "\xC3\x97%d", m->amount);
-    ui_text(c, x + 134 - ui_text_w(t, UI_FONT_LARGE), y + 8, t, R(ink), (s32)R(asked ? RX_INK_SH : (u32)PAPER_SHADOW), UI_FONT_LARGE, 2);
+    snprintf(t, sizeof t, "\xC3\x97%d", amount);
+    ui_text(c, mid - ui_text_w(t, UI_FONT_LARGE), y + (h - 32) / 2, t, R(ink),
+            (s32)R(spots ? RX_INK_SH : (u32)PAPER_SHADOW), UI_FONT_LARGE, 2);
+}
+
+static void quantity(EidosUiCtx *c, EidosUiRect row, int amount, UiQuantitySpots *spots)
+{
+    plasma_quantity(c, row, amount, spots, SHOP_HUE);
+}
+
+static void shop_amount(EidosUiCtx *c, UiShopPage *m, int left, int line)
+{
+    const int ty = line + 46 + ui_text_y(48, UI_FONT_LARGE);
+    UiQuantitySpots spots = {&m->less10, &m->less, &m->more1, &m->more10};
+    char t[24];
+
+    quantity(c, (EidosUiRect){left + 14, line + 46, 236, 48}, m->amount, m->step == UI_SHOP_AMOUNT ? &spots : NULL);
     bw_text(c, left + 290, ty, ui_tr("Total"), 0xA8A8B0u, PAPER_SHADOW);
     bw_price(m, t, sizeof t, m->price * m->amount);
     bw_text_right(c, left + 380, ty, t, RX_ACCENT, PAPER_SHADOW);
@@ -331,6 +353,7 @@ const UiThemePages plasma_pages = {
     .hints = bw_hints,
     .card = plasma_card,
     .shop = shop,
+    .quantity = quantity,
     .townmap = townmap,
     .pc = plasma_pc,
     .cgear = plasma_cgear,

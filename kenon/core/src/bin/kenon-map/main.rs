@@ -416,6 +416,9 @@ struct Plan {
     // Optional native walkable grass cells with both movement flag bytes clear.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     neutral_grass: Vec<[usize; 2]>,
+    // Tiles closed by the WASM generator after the HeartGold import.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    closed_after_import: Vec<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     mall: Option<[usize; 2]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -829,11 +832,21 @@ impl Plan {
     fn can_surf(&self, x: usize, z: usize) -> bool {
         // A docked ship keeps the player out of the water below it.
         !self.moored(x, z)
+            && !self.center_wing(x, z)
             && (self.surfable
                 || self.surfable_water
                 || self.surf_channel.is_some_and(|[left, top, w, h]| {
                     x >= left && z >= top && x - left < w && z - top < h
                 }))
+    }
+
+    /// A Pokémon Center is seven tiles wide behind its entrance, as in Black.
+    /// Plans only bound the five tiles around the door.
+    fn center_wing(&self, x: usize, z: usize) -> bool {
+        self.props.iter().filter(|p| p.model == 0 && !p.passable).any(|p| {
+            let (left, top) = (p.at[0] as usize, p.at[1] as usize);
+            x.abs_diff(left) == 3 && z + 2 >= top && z < top + 2
+        })
     }
 
     fn moored(&self, x: usize, z: usize) -> bool {
@@ -1523,6 +1536,7 @@ impl Plan {
             surf_channel: None,
             shore_landings: Vec::new(),
             neutral_grass: Vec::new(),
+            closed_after_import: Vec::new(),
             rows,
             props: Vec::new(),
         }
@@ -1897,6 +1911,12 @@ impl Plan {
                 }
             }
         }
+        // The wings may stand against scenery that already closes these tiles.
+        for row in 0..height {
+            for col in 0..stride {
+                blocked[row * stride + col] |= self.center_wing(col, row);
+            }
+        }
         let [x, z] = self.spawn;
         if x >= stride || z >= height || blocked[z * stride + x] {
             return Err("Spawn point blocked or outside the map".into());
@@ -1939,7 +1959,9 @@ impl Plan {
                 || z >= height
                 || !(0.0..32768.0).contains(&n.elevation)
                 || (n.elevation > 0. && !on_furniture)
+                || (n.on_blocked && !blocked[z * stride + x])
                 || (n.elevation == 0.
+                    && !n.on_blocked
                     && blocked[z * stride + x]
                     && !(matches!(n.sprite, 40 | 41 | 12577 | 12578) && self.rows[z][x].terrain() == Water))
                 || n.at == self.spawn
@@ -2225,6 +2247,33 @@ impl Plan {
         }
         Ok(blocked)
     }
+}
+
+/// Write the blocks that `closed_tiles.c` builds on the client.
+/// The imported blocks in `mod` keep their distributed tiles.
+fn generated_blocks(plans: &BTreeMap<usize, Plan>, dir: &Path) -> Result<()> {
+    for plan in plans.values().filter(|p| !p.closed_after_import.is_empty()) {
+        for (index, chunk) in plan.chunks.iter().enumerate() {
+            let [left, top] = plan.block_origin(index, 0);
+            let tiles: Vec<_> = plan.closed_after_import.iter()
+                .filter(|[x, z]| x / 32 == left / 32 && z / 32 == top / 32)
+                .map(|[x, z]| z % 32 * 32 + x % 32)
+                .collect();
+            if tiles.is_empty() {
+                continue;
+            }
+            let name = format!("a/0/0/8/{chunk}");
+            let mut block = fs::read(dir.join("mod").join(&name))?;
+            let grid = u32::from_le_bytes(block[8..12].try_into()?) as usize + 4;
+            for tile in tiles {
+                block[grid + tile * 8 + 4..grid + tile * 8 + 8].copy_from_slice(&[0, 0, 1, 0]);
+            }
+            let path = dir.join("generated").join(name);
+            fs::create_dir_all(path.parent().unwrap())?;
+            save(&path, &block)?;
+        }
+    }
+    Ok(())
 }
 
 fn save(path: &Path, bytes: &[u8]) -> Result<()> {
@@ -2960,6 +3009,15 @@ fn run() -> Result<()> {
             if plans.is_empty() {
                 return Err("No plans found".into());
             }
+            for plan in plans.values_mut() {
+                for [x, z] in plan.closed_after_import.clone() {
+                    let cell = plan.rows.get_mut(z).and_then(|row| row.get_mut(x))
+                        .ok_or_else(|| format!("Closed tile outside the map at ({x}, {z})"))?;
+                    if args[0] != "rom-compile" {
+                        *cell = Cell::Auto(Blocked);
+                    }
+                }
+            }
             for plan in plans.values_mut().filter(|p| p.pokemon_center) {
                 // Use the original walkable floor, including counters and stairs.
                 let map = zonemap::zone_map(&b, 1)?;
@@ -3187,6 +3245,7 @@ fn run() -> Result<()> {
                 )?;
                 if rom_only {
                     resources.generated_banks(&b, &plans, Some(&dir.join("generated")))?;
+                    generated_blocks(&plans, dir)?;
                 }
                 if let Some(output) = &regional {
                     output.publish(&dir.join("mod"), false)?;
@@ -4516,6 +4575,22 @@ mod tests {
         assert!(!plan.can_surf(7, 8) && plan.can_surf(8, 8));
         plan.props[0].passable = true;
         assert!(plan.can_surf(7, 8));
+    }
+
+    #[test]
+    fn pokemon_center_wings_close_land_and_water() {
+        let mut plan: Plan =
+            serde_json::from_str(include_str!("../../../../../maps/plans/sevii-island-4.json")).unwrap();
+        let blocked = plan.validate().unwrap();
+        for z in 31..35 {
+            assert!(blocked[z * plan.width() + 23] && blocked[z * plan.width() + 29]);
+            assert!(!plan.can_surf(29, z));
+        }
+        // The tiles beside the door and the open water stay free.
+        assert!(!blocked[35 * plan.width() + 23]);
+        assert!(plan.can_surf(29, 35) && plan.can_surf(30, 33));
+        plan.props.iter_mut().find(|p| p.model == 0).unwrap().passable = true;
+        assert!(plan.can_surf(29, 33));
     }
 
     #[test]

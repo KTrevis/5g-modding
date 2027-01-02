@@ -128,6 +128,20 @@ Each piece has a fixed height and a width chosen by the screen.
 | Name tag | text width x 16 | per player colour | other players in multiplayer |
 | Stat row | w x 15 | value bar | summary |
 
+### Quantity picker
+
+Use `ui_quantity_dialog` from [quantity.h](../engine/ui/quantity.h) for a
+modal picker. Supply the prompt, current amount, optional detail (such as
+a price or target level), translated back label and whether input is live.
+Use `ui_quantity_input` for a row embedded in a theme page. Pass the four
+touch targets in order from −10 to +10. The wheel changes the amount by one.
+
+The menu owns the value. Keep the native quantity handler when one exists.
+For a new menu, call `bw_quantity_step(amount, minimum, maximum, KEY_GetRepeat())`
+from [quantity_step.h](../sdk/quantity_step.h) with inclusive bounds.
+Handle A and B in the menu so keyboard, controller and touch share the same
+confirmation and cancellation logic.
+
 ## Screens
 
 | Screen | Layout | Width | Height | Drops when short |

@@ -96,8 +96,11 @@ def run_generator(name, dest, sources):
         subprocess.run(["cc", "-shared", "-fPIC", folder / f"{job['module']}.c", "-o", lib], check=True)
         src = bytearray()
         for path in job["inputs"]:
-            prefix = next(p for p in sources if path.startswith(p))
-            archive = (sources[prefix] / path.removeprefix(prefix)).read_bytes()
+            if path.startswith("u32/"):
+                archive = struct.pack("<I", int(path.removeprefix("u32/")))
+            else:
+                prefix = next(p for p in sources if path.startswith(p))
+                archive = (sources[prefix] / path.removeprefix(prefix)).read_bytes()
             src.extend(struct.pack("<I", len(archive)))
             src.extend(archive)
             src.extend(bytes(-len(archive) % 4))
@@ -205,6 +208,9 @@ def prepare(rom, black2_rom=None):
     build(generated, reconstruct)
     link(generated, LOCAL / "heartgold/kanto")
     install(generated, overrides)
+    for name, job in black2.RECIPES.items():
+        if job["module"] == "portrait":
+            run_generator(name, ROOT / "mods/kanto" / job["output"], {"raw/": raw, "base/": ROOT / "mods/kanto"})
     return raw
 
 

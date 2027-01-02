@@ -17,11 +17,12 @@ function bag:Add(id)
     return true
 end
 local teams = {
-    ["Brock"] = {{74,12}, {95,14}}, ["Jr. Trainer"] = {{74,10}, {27,11}},
+    ["Brock"] = {{74,12}, {95,14}}, ["Liam"] = {{74,10}, {27,11}},
+    ["Edwin"] = {{74,10}, {111,10}},
     ["Scout2"] = {{13,6}, {10,6}}, ["Scout3"] = {{13,7}, {14,7}, {13,7}}, ["Scout1"] = {{13,9}},
 }
 local starts, pickups, heals = {}, {}, 0
-local shown, music = 0, 2143
+local challenges, music, party = 0, 2143, 1
 local function move(dx, dz)
     return function(n) return {dx * n, dz * n} end
 end
@@ -79,15 +80,7 @@ Mod = {
         Money = function() return money end,
         MoneySet = function(n) money = n return 0 end,
         Ask = function(text)
-            if text:find("Red holds up", 1, true) then
-                assert(music == 2157)
-                local red = actors["red-forest"]
-                if pos.z == 24 then
-                    assert(red.x == pos.x and red.z == 23 and red.dir == 1)
-                else
-                    assert(red.dir == 2 and pos.x == 9 and pos.z == 22)
-                end
-            end
+            assert(zone ~= 442, "Red must not offer a choice")
             asking = true
             return 42
         end,
@@ -97,19 +90,26 @@ Mod = {
             collision[z] = value
             return true
         end,
-        PartyCount = function() return 1 end,
+        PartyCount = function() return party end,
         Flag = function(id) assert(id == 0x961 or id == 0x963) return 1 end,
-        ShowMessage = function(line) assert(#line > 0) return true end,
-        ShowReward = function(id, title, subtitle, jingle)
-            if zone == 442 and type(id) == "table" then
+        ShowMessage = function(text)
+            assert(#text > 0)
+            if text:find("Red holds up", 1, true) then
+                assert(music == 2157)
                 local red = actors["red-forest"]
-                -- Eidos can refresh placements while Red is still speaking.
-                assert(entries[442]() ~= false and actors["red-forest"] == red)
-                assert(red.x == pos.x and red.z == 23 and red.dir == 1)
-                assert(id.badge == 0 and title == "Red's Boulder Badge" and jingle == 0)
-                shown = shown + 1
+                challenges = challenges + 1
+                if pos.z == 24 then
+                    -- Eidos can refresh placements while Red is still speaking.
+                    assert(entries[442]() ~= false and actors["red-forest"] == red)
+                    assert(red.x == pos.x and red.z == 23 and red.dir == 1)
+                else
+                    assert(red.dir == 2 and pos.x == 9 and pos.z == 22)
+                end
             end
-            if type(id) == "table" then assert(id.badge == 0) return true end
+            return true
+        end,
+        ShowReward = function(id, title, subtitle)
+            if type(id) == "table" then assert(zone ~= 442 and id.badge == 0) return true end
 
             if id == 628 then assert(state.gotTM34) return true end
             assert(bag[id] == 1 and not pickups[id] and subtitle == "Added to the Bag")
@@ -135,14 +135,18 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class, theme)
             local key = name
-            if name == "Bug Catcher" then key = "Scout" .. ({[26]=1,[33]=2,[34]=3})[row] end
+            local scout = ({Sammy=1, Rick=2, Doug=3})[name]
+            if scout then
+                assert(class == 127) -- HeartGold's Bug Catcher
+                key = "Scout" .. scout
+            end
             if name == "Red" then
                 assert(music == 2157 and theme == 2158)
                 assert(row == 89 and class == 122 and heals == 0)
             elseif name == "Brock" then
                 assert(row == 11 and class == 105)
-            elseif name == "Jr. Trainer" then
-                assert(row == 616 and class == 2) -- Youngster, field sprite 11.
+            elseif name == "Liam" or name == "Edwin" then
+                assert(row == (name == "Liam" and 616 or 617) and class == 74) -- Hiker, field sprite 64.
             else
                 assert(row == ({26,33,34})[#teams[key]])
             end
@@ -170,7 +174,12 @@ end, {
     position = function() return nil end,
     control = function() return {ApproachPlayer = yes, Stop = yes} end,
     sight = function(id, range, dir)
-        assert(zone == 446 and id == 1 and range == 5 and dir == 3)
+        assert(zone == 446)
+        if id == 2 then
+            assert(range == 1 and dir == 2)
+            return pos.x == 7 and pos.z == 14 and 1 or nil
+        end
+        assert(id == 1 and range == 5 and dir == 3)
         if pos.x > 5 and pos.x <= 10 then return pos.x - 5 end
     end,
 })
@@ -238,18 +247,18 @@ for choice, starter in ipairs({{7,8,67,33,39,145}, {1,8,65,33,45,73}, {4,8,66,10
     state.starterChoice1g, state.foughtRedForest = choice, false
     teams.Red = {{16,7,51,33,28}, starter, {25,9,9,84,45,39}}
     enter(442)
-    local previous = shown
-    answer = 0
+    local previous = challenges
+    party = 0 -- Without a Pokémon, Red steps back.
     local lane = choice == 1 and 9 or 10
     step(lane, 25)
-    assert(not actors["red-forest"] and shown == previous)
+    assert(not actors["red-forest"] and challenges == previous)
     local attempts = starts.Red or 0
     step(lane, 24)
     local red = actors["red-forest"]
-    assert(shown == previous + 1 and badge == 0 and awards == 0)
+    assert(challenges == previous and (starts.Red or 0) == attempts and badge == 0 and awards == 0)
     assert(music == 2143 and red.x == 10 and red.z == 22 and red.dir == 1)
     assert(not state.foughtRedForest and heals == 0)
-    outcome, answer = ({Mod.Game.OUTCOME_LOSS, Mod.Game.OUTCOME_DRAW, Mod.Game.OUTCOME_WIN})[choice], 1
+    outcome, party = ({Mod.Game.OUTCOME_LOSS, Mod.Game.OUTCOME_DRAW, Mod.Game.OUTCOME_WIN})[choice], 1
     step(lane, 25)
     step(lane, 24)
     assert(not state.foughtRedForest)
@@ -262,7 +271,7 @@ for choice, starter in ipairs({{7,8,67,33,39,145}, {1,8,65,33,45,73}, {4,8,66,10
         step(lane, 24)
     end
     assert(music == 2143)
-    assert(shown == previous + (choice == 2 and 1 or 2))
+    assert(challenges == previous + 1)
     assert(badge == 0 and awards == 0)
     assert(starts.Red == attempts + 1)
     if outcome ~= Mod.Game.OUTCOME_WIN then
@@ -335,19 +344,26 @@ for z = 46, 47 do
 end
 enter(446)
 Mod.Game.DefineTrainer = function(name, class, party, line, ai, rate)
-    assert(name == "Jr. Trainer" and class == 2)
+    assert((name == "Liam" or name == "Edwin") and class == 74)
     assert(ai == 7 and rate == 15)
-    return 616
+    return name == "Liam" and 616 or 617
 end
 outcome = 1
 step(7,23,false)
 step(7,22,true)
-assert(starts["Jr. Trainer"] == 1 and not state.beatPewterTrainer)
+assert(starts["Liam"] == 1 and not state.beatPewterTrainer)
+-- The second Hiker leaves the entrance of the east loop open.
+outcome = 0
+step(7,15,false)
+assert(not starts["Edwin"] and not state.beatPewterHiker)
+step(7,14)
+assert(starts["Edwin"] == 1 and state.beatPewterHiker)
+state.beatPewterHiker, outcome = nil, 1
 talk(0)
 assert(not state.beatBrock and badge == 0 and whiteouts == 3)
 outcome, bag.full, rejectBadge = 0, true, true
 talk(0)
-assert(state.beatBrock and state.beatPewterTrainer and not state.gotTM34)
+assert(state.beatBrock and state.beatPewterTrainer and state.beatPewterHiker and not state.gotTM34)
 reload()
 enter(443)
 assert(badge == 0 and collision[46] and collision[47] and actors["pewter-guide"])
@@ -360,7 +376,7 @@ enter(443)
 assert(not collision[46] and not collision[47] and not actors["pewter-guide"])
 enter(446)
 talk(1)
-assert(starts["Jr. Trainer"] == 1)
+assert(starts["Liam"] == 1)
 bag.full = false
 talk(0)
 reload()

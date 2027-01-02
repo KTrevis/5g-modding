@@ -62,9 +62,10 @@ int boot_audio_is_sped_up(void)
  *      FIELD_SOUND_SYSTEM_GetFinalValue() holds 1x from the first frame the
  *      healing animation and jingle start until the jingle pops back to the
  *      Pokemon Center BGM.
- *   4. Direct one-shot PCM voices (overworld / Pokedex Pokemon cries via
- *      NNS_SndWaveOut / PM_VOICE) outside active battle (seq != 4).
+ *   4. Direct one-shot PCM voices outside free movement and active battle.
+ *      Ambient cries play over movement and do not pace the field.
  */
+extern void *bw_mod_state_quiet_field(void) __attribute__((weak));
 extern void *bw_dsref__GameSystemGlobal __attribute__((weak));
 extern void *GAMESYSTEM_GetEvent(const void *gameSystem) __attribute__((weak));
 extern void *GAMESYSTEM_GetGameData(const void *gameSystem) __attribute__((weak));
@@ -201,8 +202,8 @@ void boot_audio_sync_step(void)
         want = 1;
     }
 
-    if (!want && seq != 4 && snd_oneshot_busy()) {
-        /* Direct one-shot PCM voice outside active battle (e.g. overworld/Pokedex cry). */
+    if (!want && seq != 4 && snd_oneshot_busy() &&
+        !(bw_mod_state_quiet_field && bw_mod_state_quiet_field())) {
         want = 1;
     }
 

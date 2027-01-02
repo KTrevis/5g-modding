@@ -1318,6 +1318,7 @@ if(EIDOS_SDL_FOUND)
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/world/bweather.c       # ... replayed from the game's weather kinds
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_bag.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/bag_page.c
+        ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/quantity.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/recipe_shop.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/shop_page.c
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/ui/name_page.c

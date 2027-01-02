@@ -21,3 +21,6 @@
 124 = Team Rocket
 125 = Team Rocket
 126 = Campione di Hoenn
+127 = Pigliamosche
+128 = Campeggiatore
+129 = Bullo

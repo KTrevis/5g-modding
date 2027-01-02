@@ -8,6 +8,7 @@ local rocket = require("characters.rocket")
 local Q, G = require("mods.scenario-kit.quest"), Mod.Game
 local state, actors = Q.data, require("characters.actors")
 local items = require("data.items")
+local classes = require("data.classes")
 local ROAD, WEST, CENTER, EAST, GROUND, DEEP = 451, 452, 453, 454, 455, 457
 
 -- Outdoor maps share matrix coordinates.
@@ -26,6 +27,7 @@ end
 -- The native row sets the party size. Only the current battle changes teams.
 -- Each NPC tracks victories independently of the row.
 local boy, lass, hiker, scientist = {11, 2}, {15, 3}, {64, 74}, {73, 52}
+local bug, youngster = {0x3129, classes.bugCatcher}, {0x312B, classes.youngster}
 local function trainer(zone, key, kind, name, x, z, dir, range, party, before, defeat, after)
     x, z = world(zone, x, z)
     Trainer.place {zone = zone, id = key,
@@ -40,7 +42,7 @@ local function pickup(zone, key, x, z, item, name)
     groundItem(zone, key, x, z, item, name, {named = true})
 end
 
-trainer(ROAD, "moonRoute3_1", boy, L("moon.colton"), 22, 10, 3, 3,
+trainer(ROAD, "moonRoute3_1", bug, L("moon.colton"), 22, 10, 3, 3,
     {{10,10,19,33,81}, {13,10,19,40,81}, {10,10,19,33,81}},
     L("moon.can_your_team_get_through_all"), L("moon.you_tore_through_it"), L("moon.i_caught_these_three_back_in"))
 trainer(ROAD, "moonRoute3_2", boy, L("moon.ben"), 27, 8, 1, 2,
@@ -49,16 +51,16 @@ trainer(ROAD, "moonRoute3_2", boy, L("moon.ben"), 27, 8, 1, 2,
 trainer(ROAD, "moonRoute3_3", lass, L("moon.janice"), 27, 13, 2, 3,
     {{16, 9, 51, 33, 28, 16}, {16, 9, 51, 33, 28, 16}},
     L("moon.were_you_looking_at_my_pidgey"), L("moon.they_both_need_a_rest"), L("moon.i_can_tell_them_apart_by"))
-trainer(ROAD, "moonRoute3_4", boy, L("moon.greg"), 35, 9, 2, 3,
+trainer(ROAD, "moonRoute3_4", bug, L("moon.greg"), 35, 9, 2, 3,
     {{13,9,19,40,81}, {14,9,61,106}, {10,9,19,33,81}, {11,9,61,106}},
     L("moon.my_bugs_are_about_to_change"), L("moon.maybe_tomorrow"), L("moon.kakuna_and_metapod_are_almost_ready"))
 trainer(ROAD, "moonRoute3_5", lass, L("moon.sally"), 40, 8, 2, 4,
     {{19,10,50,33,39,98}, {29,10,38,45,10,39}},
     L("moon.its_a_long_way_to_the"), L("moon.that_was_quick"), L("moon.the_pok_mon_center_is_just"))
-trainer(ROAD, "moonRoute3_6", boy, L("moon.calvin"), 37, 14, 2, 3,
+trainer(ROAD, "moonRoute3_6", youngster, L("moon.calvin"), 37, 14, 2, 3,
     {{21,14,51,64,45,43,31}},
     L("moon.one_spearow_is_all_i_need"), L("moon.just_one_wasnt_enough"), L("moon.ill_work_on_my_spearows_speed"))
-trainer(ROAD, "moonRoute3_7", boy, L("moon.james"), 42, 10, 3, 2,
+trainer(ROAD, "moonRoute3_7", bug, L("moon.james"), 42, 10, 3, 2,
     {{10,11,19,33,81}, {11,11,61,106}},
     L("moon.i_train_my_bugs_on_this"), L("moon.that_was_a_steep_climb"), L("moon.butterfree_can_learn_moves_that_put"))
 trainer(ROAD, "moonRoute3_8", lass, L("moon.robin"), 50, 15, 0, 2,
@@ -113,10 +115,10 @@ trainer(GROUND, "moonGround4", scientist, L("moon.jovan"), 38, 47, 0, 3,
 trainer(GROUND, "moonGround5", lass, L("moon.iris"), 28, 38, 1, 2,
     {{35,14,56,45,227,47,3}},
     L("moon.i_found_a_clefairy_in_this"), L("moon.my_little_star"), L("moon.ive_heard_a_moon_stone_makes"))
-trainer(GROUND, "moonGround6", boy, L("moon.kent"), 15, 38, 1, 3,
+trainer(GROUND, "moonGround6", bug, L("moon.kent"), 15, 38, 1, 3,
     {{13,11,19,40,81}, {14,11,61,106}},
     L("moon.looking_for_bugs_down_here_too"), L("moon.no_luck_today"), L("moon.paras_likes_dark_places_like_this"))
-trainer(GROUND, "moonGround7", boy, L("moon.robby"), 44, 42, 3, 2,
+trainer(GROUND, "moonGround7", bug, L("moon.robby"), 44, 42, 3, 2,
     {{10,10,19,33,81}, {11,10,61,106}, {10,10,19,33,81}},
     L("moon.ill_show_you_my_best_catch"), L("moon.back_to_the_forest_for_me"), L("moon.metapod_can_take_a_lot_of"))
 pickup(GROUND, "moonPotion1", 10, 34, items.potion, L("moon.a_potion"))

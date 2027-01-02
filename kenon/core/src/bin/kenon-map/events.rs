@@ -146,6 +146,9 @@ pub struct Npc {
     pub sheet: Option<String>,
     #[serde(default)]
     pub elevation: f32,
+    /// Stands on a scenery tile that stays closed to the player.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub on_blocked: bool,
 }
 
 pub fn validate(plans: &BTreeMap<usize, Plan>) -> Result<()> {
@@ -975,10 +978,32 @@ fn a_cave_exit_shows_daylight() {
             at: [5, 2],
             elevation: 1.,
             sheet: None,
+            on_blocked: false,
         });
         let bytes = encode(lab, [0, 0]).unwrap();
         let at = 8 + 36 * index + 32;
         assert_eq!(&bytes[at..at + 4], &65536i32.to_le_bytes());
+        lab.npcs[index].at = [7, 7];
+        assert!(lab.validate().is_err());
+    }
+
+    #[test]
+    fn people_stand_on_blocked_tiles_only_when_the_plan_says_so() {
+        let mut plans = pallet_plans();
+        let lab = plans.get_mut(&433).unwrap();
+        let index = lab.npcs.len();
+        lab.npcs.push(Npc {
+            sprite: 64,
+            dir: None,
+            at: [5, 2],
+            elevation: 0.,
+            sheet: None,
+            on_blocked: false,
+        });
+        assert!(lab.validate().is_err());
+        lab.npcs[index].on_blocked = true;
+        lab.validate().unwrap();
+        // The option describes a blocked tile. It is a mistake anywhere else.
         lab.npcs[index].at = [7, 7];
         assert!(lab.validate().is_err());
     }

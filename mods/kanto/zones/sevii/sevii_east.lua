@@ -1,4 +1,5 @@
 local L = require("campaign.kanto_text")
+local classes = require("data.classes")
 local Q, actors = require("mods.scenario-kit.quest"), require("characters.actors")
 local Trainer, moves = require("systems.trainers.trainer"), require("systems.field.field_moves")
 local Patrol, World = require("mods.actors.patrol"), require("mods.world-kit.world")
@@ -50,7 +51,7 @@ local six = island(815,function(x,z)
     if x<45 and z<135 then return "6W" end
     return z>=173 and "6R" or bank(z)
 end)
-local lass, boy, bird, hiker, swimmer, diver = {15,3},{11,2},{30,50},{64,74},{12577,84},{12578,85}
+local lass, boy, bird, hiker, swimmer, diver = {15,3},{0x312B,classes.youngster},{30,50},{64,74},{12577,84},{12578,85}
 local painter,lady,breeder,psychic = {28,33},{17,42},{35,18},{184,36}
 -- Swimmers come up to the player. Their line of sight stays over water.
 local function fight(group,n,name,x,z,kind,party,before,after,when,dir)
@@ -179,11 +180,11 @@ local function sailor(island,register,group,n)
 end
 sailor(5,five,"5V",7)
 sailor(6,six,"6C",12)
-five("5V",1,{sprite=11,x=68,z=57,dir=1,talk=function()
+five("5V",1,{sprite=12,x=68,z=57,dir=1,talk=function()
     Q.say(s.depotClear and L("sevii_east.the_meadow_is_ours_again_im")
         or L("sevii_east.i_used_to_chase_bugs_through"))
 end})
-six("6C",8,{sprite=11,x=76,z=149,dir=2,talk=text(L("sevii_east.follow_water_path_to_the_east"))})
+six("6C",8,{sprite=10,x=76,z=149,dir=2,talk=text(L("sevii_east.follow_water_path_to_the_east"))})
 six("6C",9,{sprite=64,x=81,z=144,dir=1,talk=text(L("sevii_east.in_town_i_can_count_a"))})
 resident(856,"dinner",28,10,5,2,L("sevii_east.my_husband_went_fishing_before_dawn"))
 resident(857,"meadow",44,4,8,1,function()

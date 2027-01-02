@@ -90,7 +90,7 @@ clerk(579, "gifts", 10, 8, {
     {item=140, label=L("celadon_residents.thanks_mail"), price=50},
 })
 resident(579, "boyfriend-gift", 19, 5, 10, 3, L("celadon_residents.i_came_to_buy_my_girlfriend"))
-resident(579, "doll", 11, 11, 12, 0, L("celadon_residents.if_a_wild_pok_mon_corners"))
+resident(579, "doll", 153, 11, 12, 0, L("celadon_residents.if_a_wild_pok_mon_corners"))
 clerk(578, "battle", 6, 8, {
     {item=60, label=L("celadon_residents.x_accuracy"), price=950}, {item=55, label=L("celadon_residents.guard_spec"), price=700},
     {item=56, label=L("celadon_residents.dire_hit"), price=650}, {item=57, label=L("celadon_residents.x_attack"), price=500},
