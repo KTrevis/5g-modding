@@ -53,6 +53,11 @@
 extern int EidosDisplayPoll(int *x, int *y, int mode);
 #endif
 
+typedef struct {
+    SDL_FingerID id;
+    int on, x, y, pressed, released;
+} TouchPointer;
+
 struct EidosPlatform {
     int dual;
     int console_open;
@@ -94,8 +99,9 @@ struct EidosPlatform {
     int  m_swallow;
     /* two fingers off the controller: the one that walks (it went down on the left half of a field that asked
      * for it, eidos_platform_touch_world_stick), and the one that is the pointer while the other is held */
-    struct { SDL_FingerID id; int on; int ax, ay; int x, y; } world_f;
-    struct { SDL_FingerID id; int on; int x, y; int pressed, released; } ui_f;
+    int direct_touch;
+    int world_ax, world_ay;
+    TouchPointer world_f, ui_f;
 
     int layout;
     int gap;
@@ -975,7 +981,10 @@ static u32 g_world_asked;           /* pumps left in which a finger may walk: a 
  * lifted, and a finger kept would walk on). */
 static void touch_free_drop(EidosPlatform *p)
 {
-    p->world_f.on = 0;
+    if (p->world_f.on) {
+        p->world_f.on = 0;
+        p->world_f.released = 1;
+    }
     if (p->ui_f.on) {
         p->ui_f.on = 0;
         p->ui_f.released = 1;
@@ -990,8 +999,8 @@ int eidos_platform_touch_world_stick(int *ax, int *ay, int *cx, int *cy)
     if (p == NULL || !p->world_f.on) {
         return 0;
     }
-    if (ax != NULL) *ax = p->world_f.ax;
-    if (ay != NULL) *ay = p->world_f.ay;
+    if (ax != NULL) *ax = p->world_ax;
+    if (ay != NULL) *ay = p->world_ay;
     if (cx != NULL) *cx = p->world_f.x;
     if (cy != NULL) *cy = p->world_f.y;
     return 1;
@@ -1084,6 +1093,7 @@ static void touch_finger(EidosPlatform *p, const SDL_TouchFingerEvent *f, int ki
         p->world_f.y = y;
         if (kind == 2) {
             p->world_f.on = 0;
+            p->world_f.released = 1;
         }
         return;
     }
@@ -1110,12 +1120,13 @@ static void touch_finger(EidosPlatform *p, const SDL_TouchFingerEvent *f, int ki
             p->touch_last = 1;
             if (g_world_asked != 0 && !p->world_f.on && ow > 0 && x < ow / 2 && !any_ctl_down && !p->ui_f.on) {
                 p->world_f.on = 1;
+                p->world_f.pressed = 1;
                 p->world_f.id = f->fingerID;
-                p->world_f.ax = x;
-                p->world_f.ay = y;
+                p->world_ax = x;
+                p->world_ay = y;
                 p->world_f.x = x;
                 p->world_f.y = y;
-            } else if ((p->world_f.on || any_ctl_down) && !p->ui_f.on) {
+            } else if ((p->direct_touch || p->world_f.on || any_ctl_down) && !p->ui_f.on) {
                 p->ui_f.on = 1;
                 p->ui_f.id = f->fingerID;
                 p->ui_f.x = x;
@@ -2600,7 +2611,9 @@ int eidos_platform_init(EidosPlatform **out, const EidosPlatformConfig *cfg)
         /* a phone starts on its touch screen: the phone hosts set
          * EIDOS_TOUCH_DEVICE=1 (the module is the same wasm everywhere) */
         const char *touch = getenv("EIDOS_TOUCH_DEVICE");
+        const char *direct = getenv("EIDOS_DIRECT_TOUCH");
 
+        p->direct_touch = direct != NULL && direct[0] == '1';
         p->touch_last = touch != NULL && touch[0] == '1';
     }
     p->tex_n[0] = p->tex_n[1] = 1;
@@ -2947,7 +2960,8 @@ static void late_events(void)
 
 int eidos_platform_clicked(const EidosPlatform *p)
 {
-    return p != NULL && !g_edges_seen && (p->m_pressed || p->m_rpressed || p->ui_f.pressed);
+    return p != NULL && !g_edges_seen && (p->m_pressed || p->m_rpressed || p->ui_f.pressed ||
+                                         (p->direct_touch && p->world_f.pressed));
 }
 
 /* EIDOS_TEST_FAST=FROM-TO, tests: fast forward's control is held from the game's step FROM on up to TO */
@@ -3000,6 +3014,7 @@ int eidos_platform_pump(EidosPlatform *p)
         g_edges_seen = 0;
         p->m_pressed = p->m_released = p->m_rpressed = p->m_wheel = 0;
         p->ui_f.pressed = p->ui_f.released = 0;
+        p->world_f.pressed = p->world_f.released = 0;
     }
     if (!p->between && g_mouse_read > 0) {
         g_mouse_read--;
@@ -3843,13 +3858,18 @@ int eidos_platform_mouse(const EidosPlatform *p, struct EidosUiMouse *m)
     g_edges_seen = 1;
     if (p->console_open) return 0;
     g_mouse_read = MOUSE_READ_STEPS;
-    if (p->ui_f.on || p->ui_f.pressed || p->ui_f.released) {
-        /* the second finger, while the first walks or holds the on-screen controller */
-        m->x = p->ui_f.x;
-        m->y = p->ui_f.y;
-        m->down = p->ui_f.on != 0;
-        m->pressed = p->ui_f.pressed;
-        m->released = p->ui_f.released;
+    /* Handle iOS contacts independently of mouse focus. Use contact coordinates
+     * and edges, including taps that ended before the frame was drawn. */
+    const TouchPointer *f = &p->ui_f;
+    if (p->direct_touch && !f->on && !f->pressed && !f->released) {
+        f = &p->world_f;
+    }
+    if (f->on || f->pressed || f->released) {
+        m->x = f->x;
+        m->y = f->y;
+        m->down = f->on;
+        m->pressed = f->pressed;
+        m->released = f->released;
         m->touch = 1;
         return 1;
     }

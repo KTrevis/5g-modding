@@ -884,6 +884,7 @@ static char **mobile_args(int *argc)
      * one-screen layout fits a tall window, ios/Info.plist.in) */
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #if defined(__APPLE__)
+    setenv("EIDOS_DIRECT_TOUCH", "1", 1);
     host_ios_view_setup();
     if (host_ios_is_pad()) {
         SDL_SetHint(SDL_HINT_ORIENTATIONS,
