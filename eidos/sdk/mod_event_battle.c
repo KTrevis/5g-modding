@@ -2285,7 +2285,6 @@ static void build_battle_end(const BwEventCall *call, BwEventPayload *out)
      * and the battle's main module is unbound: the state layer is told
      * that the battle is over with a NULL (sdk/mod_state.h).
      */
-    bw_mod_battle_context.active = 0u;
     bw_mod_state_set_battle(NULL);
 }
 
