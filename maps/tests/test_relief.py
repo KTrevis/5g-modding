@@ -39,6 +39,17 @@ class Relief(unittest.TestCase):
     def test_no_published_flight_is_a_hump(self):
         self.assertEqual(list(relief.humps(self.zones)), [])
 
+    def test_route_3_slope_joins_both_ledges(self):
+        ground = relief.Ground(self.zones[451])
+        for z in range(7, 14):
+            for x, cell in ((37, (2, 2, 2, 2)), (38, (2, 3, 3, 2)),
+                            (39, (3, 4, 4, 3)), (40, (4, 4, 4, 4))):
+                with self.subTest(x=x, z=z):
+                    i = z * ground.width + x
+                    if x in (38, 39):
+                        self.assertTrue(ground.walkable(i))
+                    self.assertEqual(tuple(ground.cells[i]), cell)
+
     def test_connected_zones_meet_at_the_same_height(self):
         published = {z["zone"]: z for z in json.loads((ROOT / "maps/zones.json").read_text())}
         edges = {}
