@@ -3901,6 +3901,7 @@ void eidos_platform_key_names(const EidosPlatform *p, const char *names[12])
     /* the pad: each DS button's first bound control, as a glyph token
      * (kit.h UI_PAD_TOKEN) */
     static char tok[12][3];
+    const int pad = eidos_platform_pad_last(p);
     u32 b, i;
 
     for (b = 0; b < 12; b++) {
@@ -3908,10 +3909,10 @@ void eidos_platform_key_names(const EidosPlatform *p, const char *names[12])
         if (p == NULL) {
             continue;
         }
-        if (p->touch_last && !p->pad_last) {
+        if (p->touch_last && !pad) {
             continue;               /* touch: the DS's letters (A, B, X...) */
         }
-        if (p->pad_last) {
+        if (pad) {
             for (i = 0; i < p->padmap_count; i++) {
                 EidosPadBinding pb = pad_binding_for(p, &p->padmap[i], p->pad_type);
                 int ctl = pad_control(pb.kind, pb.index);

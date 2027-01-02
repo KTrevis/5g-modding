@@ -549,10 +549,17 @@ static void panel_key(EidosUiCtx *c, const PanelItem *o)
 {
     static const char names[][7] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L", "X", "Y", "L R"};
     if (o->id >= (int)(sizeof names / sizeof names[0])) return;
-    const char *cap = ui_key_label(names[o->id]);
-    int cw = ui_text_w(cap, UI_FONT_LARGE) + 9, end = o->x + cw;
-    ui_panel(c, o->x, o->y, cw, 17, UI_CUT_DEF, 3, o->color, o->color2, 255);
-    ui_text(c, o->x+5, o->y + ui_text_y(17, UI_FONT_LARGE), cap, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+    const char *key = names[o->id];
+    const char *cap = ui_key_label(key);
+    int end = o->x;
+    if (cap[0] == UI_PAD_TOKEN) {
+        end += ui_keycap(c, o->x, o->y + 2, key);
+    } else {
+        int cw = ui_text_w(cap, UI_FONT_LARGE) + 9;
+        ui_panel(c, o->x, o->y, cw, 17, UI_CUT_DEF, 3, o->color, o->color2, 255);
+        ui_text(c, o->x + 5, o->y + ui_text_y(17, UI_FONT_LARGE), cap, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+        end += cw;
+    }
     if (o->text[0])
         end = ui_text(c, end+5, o->y + ui_text_y(17, UI_FONT_LARGE), o->text, UI_LIGHT, UI_EDGE, UI_FONT_LARGE, 1);
     EidosUiRect r = ui_rect(o->x, o->y, o->w ? o->w : end - o->x, o->h ? o->h : 17);
