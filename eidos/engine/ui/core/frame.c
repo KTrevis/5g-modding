@@ -727,13 +727,16 @@ static void draw_field_light(EidosUiCtx *c)
     }
 }
 
-static struct { int species, open; u32 frame; } dex_page;
+static struct { int species, open; u32 frame; int tap; } dex_page;
 int eidos_ui_dex_page(int species, int elapsed)
 {
+    u32 now = bw_input_frame_number();
+    int tap = elapsed >= 16 && dex_page.species == species && now - dex_page.frame <= 1 && dex_page.tap;
     dex_page.species = species;
     dex_page.open = elapsed >= 16 ? 256 : elapsed*16;
-    dex_page.frame = bw_input_frame_number();
-    return bw_input_player_buttons();
+    dex_page.frame = now;
+    dex_page.tap = 0;
+    return bw_input_player_buttons() | (tap ? BW_KEY_A : 0);
 }
 
 extern int bw_lookout_view(unsigned, int, int, int, int) __attribute__((weak));
@@ -1167,6 +1170,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
 #ifdef EIDOS_LUA_CANVAS
     if (dex_page.species && bw_input_frame_number() - dex_page.frame <= 1) {
         view->mode = EIDOS_VIEW_WORLD;
+        if (dex_page.open == 256) dex_page.tap |= g_ui_pressed || g_ui_right;
         ui_dex_registration(&g_ui_ctx, view, in, dex_page.species, 0, 0, 0, dex_page.open, 31, 1, 1);
         g_ui_take = BW_KEY_GAME;
         bw_input_set_host_mask(g_ui_take);
