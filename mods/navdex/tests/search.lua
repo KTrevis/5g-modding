@@ -199,6 +199,13 @@ press("B") assert(shows("Species16"))
 press("A")
 assert(spot.method == "grass" and cries == 1 and not locked and topics["navdex.search"] == "40")
 assert(emit("encounter.wild", {}) and shows("Don't run!") and shows("Ability at level 10"))
+-- Repeated item uses must neither replace the spot nor queue another search.
+local firstSpot = spot
+for _ = 1, 3 do
+    assert(use({item=ITEM}))
+    press("A")
+    assert(spot == firstSpot and cries == 1 and not locked and topics["navdex.search"] == "40")
+end
 frames(30)
 emit("player.step", {zone=40, x=14, z=20, mode=0})
 emit("player.step", {zone=40, x=13, z=20, mode=0})
