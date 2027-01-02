@@ -70,7 +70,7 @@ end
 practice("cerulean-slowbro", 4177, 175, 1, slowbro)
 practice("cerulean-coach", 14, 176, 2, coach)
 resident(465, "bike-shopper", 26, 9, 7, 2, line(L("harbor_residents.a_city_bike_suits_me_just")))
-resident(465, "bike-admirer", 11, 5, 9, 2, function()
+resident(465, "bike-admirer", 10, 5, 9, 2, function()
     Q.say((state.gotBicycle or Q.player:hasItem(items.bicycle)) and L("harbor_residents.wow_your_bicycle_is_really_cool")
         or L("harbor_residents.these_bikes_look_great_but_have"))
 end)
@@ -187,7 +187,7 @@ actors.place {zone=545, id="verm-aide", sprite=69, x=148, z=279, dir=2,
         actor:Despawn()
     end}
 resident(549, "verm-dux", 9, 5, 5, 1, exchange("tradedDux", 21, L("harbor_residents.spearow"), 83, L("harbor_residents.farfetchd"), L("harbor_residents.dux"), L("harbor_residents.lea"), 50549, true))
-resident(550, "verm-letter", 11, 7, 5, 2, line(L("harbor_residents.im_sending_a_letter_to_saffron")))
+resident(550, "verm-letter", 12, 7, 5, 2, line(L("harbor_residents.im_sending_a_letter_to_saffron")))
 resident(550, "verm-pidgey", 4112, 4, 6, 3, cry(16, L("harbor_residents.pidgey_kurukkoo")))
 resident(550, "verm-post", 14, 9, 8, 2, line(L("harbor_residents.pidgey_always_flies_north_i_wonder")))
 local function letter()

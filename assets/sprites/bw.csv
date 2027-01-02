@@ -9,8 +9,8 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 7,7,2D,12,32,14,23,Man with a blue mohawk,visual,,,,38,,0,,
 8,8,2D,13,32,7,5,Brown-haired boy,visual,,,,11,,1,448,SPRITE_LITTLE_BOY
 9,9,2D,14,32,7,5,Girl with pigtails,class + visual,16 Twins ×4,,,21,,1,435,SPRITE_LITTLE_GIRL
-10,10,2D,15,32,7,5,Boy in blue,visual,,,,15,,0,,SPRITE_GAMEBOY_KID
-11,11,2D,16,32,7,5,Boy in orange,class + visual,2 Youngster ×13,,,35,,2,446|479,SPRITE_YOUNGSTER
+10,10,2D,15,32,7,5,Boy in blue,visual,,,,15,,1,479,SPRITE_GAMEBOY_KID
+11,11,2D,16,32,7,5,Boy in orange,class + visual,2 Youngster ×13,,,35,,0,,SPRITE_YOUNGSTER
 12,12,2D,17,32,7,5,School Kid ♂,class + visual,4 School Kid ×5,,,19,,1,436,SPRITE_COOLTRAINER_M|SPRITE_SUPER_NERD|SPRITE_GAMEBOY_KID
 13,13,2D,18,32,12,6,Boy in white,class + visual,41 Rich Boy ×2,,,12,,0,,
 14,14,2D,19,32,7,5,Brown-haired girl in orange,visual,,,,15,,0,,SPRITE_GIRL|SPRITE_BRUNETTE_GIRL

@@ -28,6 +28,8 @@ when the inputs, program and size limit match.
   data locally. New signed recipes can select other files without a new import.
   For [PWT portraits](generators/pwt.c), pass `u32/<member ID>` as a
   little-endian selector before `rom/black2/418`.
+  [portrait.c](generators/portrait.c) builds a trainer's eight battle members
+  from a HeartGold picture, with the still pose of another Kanto trainer.
   Outputs can vary in size. The optional `sha256` field pins the output hash.
   It is required for the diploma Lua table that [diploma.c](generators/diploma.c)
   builds from Black’s local `a/2/0/1` archive.

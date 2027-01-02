@@ -268,7 +268,7 @@ bridges.a_pp_up = un PP-Su
 bridges.use_cut_on_this_tree = Vuoi usare Taglio su questo alberello?
 
 # cape.lua
-cape.bug_catcher = Pigliamosche
+cape.bug_catcher = Cale
 cape.welcome_to_nugget_bridge_im_the = Questo è il Ponte Pepita! Sono il primo dei cinque. Pensi di avere la stoffa per vincere?
 cape.four_more_to_go_try_to = Te ne restano quattro! Cerca di risparmiare le forze.
 cape.ali = Ali
@@ -2006,7 +2006,7 @@ pewter.a_tm_contains_a_technique_that = Una MT contiene una mossa che puoi inseg
 pewter.it_drops_rocks_on_the_target = Fa cadere dei massi sul bersaglio e ne riduce la Velocità!
 pewter.there_are_all_kinds_of_trainers = Nel mondo ci sono Allenatori di tutti i tipi! Tu sembri avere un vero talento per allenare i Pokémon!
 pewter.go_to_the_gym_in_cerulean = Vai nella Palestra di Celestopoli e metti alla prova la tua abilità!
-pewter.jr_trainer = Allenatore Junior
+pewter.jr_trainer = Liam
 pewter.stop_right_there_kid_youre_still = Altolà! Dove vai? Ci vorranno anni luce prima che tu possa competere con Brock!
 pewter.darn_light_years_isnt_time_it = Uffa! Gli anni luce non indicano il tempo ma la distanza!
 pewter.youre_pretty_hot_but_not_as = Sei forte, ma non quanto Brock!
@@ -4541,15 +4541,15 @@ npc.kenon_forest_balls.text = Accidenti! Non ho più Poké Ball per catturare i 
 npc.kenon_bug_catcher_1.after = Ssh! Piano, o fai scappare tutti gli insetti!
 npc.kenon_bug_catcher_1.before = Ehi! Anche tu hai dei Pokémon! Dai! Lottiamo!
 npc.kenon_bug_catcher_1.defeat = Noo! Caterpie non può perdere!
-npc.kenon_bug_catcher_1.name = Pigliamosche
+npc.kenon_bug_catcher_1.name = Rick
 npc.kenon_bug_catcher_2.after = Maledizione! Devo catturarne di più forti!
 npc.kenon_bug_catcher_2.before = Ehi! Se alleni Pokémon, non puoi svignartela!
 npc.kenon_bug_catcher_2.defeat = Non ho più Pokémon per lottare!
-npc.kenon_bug_catcher_2.name = Pigliamosche
+npc.kenon_bug_catcher_2.name = Doug
 npc.kenon_bug_catcher_3.after = Qualche volta si trovano delle cose per terra! Sto cercando quello che ho perso!
 npc.kenon_bug_catcher_3.before = Ehi, aspetta! Cos'è questa fretta?
 npc.kenon_bug_catcher_3.defeat = Mi arrendo! Sei proprio forte!
-npc.kenon_bug_catcher_3.name = Pigliamosche
+npc.kenon_bug_catcher_3.name = Sammy
 
 # Trainer names. The original names also identify persistent NPCs.
 sevii_west.name.Amara = Amara
@@ -4765,6 +4765,9 @@ msg.191.123 = Team Rocket
 msg.191.124 = Team Rocket
 msg.191.125 = Team Rocket
 msg.191.126 = Campione di Hoenn
+msg.191.127 = Pigliamosche
+msg.191.128 = Campeggiatore
+msg.191.129 = Bullo
 
 # 279.msg
 msg.279.627 = il Pacco di Oak
