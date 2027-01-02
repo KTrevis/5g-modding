@@ -124,7 +124,7 @@ local function caterpillars()
 end
 actors.onTalk(school:npc(2), caterpillars)
 actors.place {id = "viridian-bugs", zone = 434, sprite = 12, x = 57, z = 183, dir = 2, talk = caterpillars}
-actors.place {id = "viridian-boy", zone = 434, sprite = 11, x = 41, z = 179, dir = 1,
+actors.place {id = "viridian-boy", zone = 434, sprite = 10, x = 41, z = 179, dir = 1,
     talk = function()
         Q.say(L("viridian.those_pok_balls_at_your_waist"))
     end}

@@ -2,6 +2,14 @@
   {
     "date": "2027-01-02",
     "changes": [
+      "Choose how many levels Infinite Rare Candy gives.",
+      "PC boxes run smoothly again.",
+      "New trainers and sprites across Kanto."
+    ]
+  },
+  {
+    "date": "2027-01-02",
+    "changes": [
       "Fixed flickering lights and crashes at doors.",
       "You can move again after losing a battle.",
       "Using NavDex again keeps your current search."
@@ -27,14 +35,6 @@
       "See other players' Pokémon follow them online.",
       "Multiplayer saves on disconnect when possible.",
       "Fixed NavDex and controls in the browser."
-    ]
-  },
-  {
-    "date": "2027-01-01",
-    "changes": [
-      "Shiny Chains and the Shiny Charm boost shiny odds.",
-      "Enable Party Exp. Share in Settings > QoL.",
-      "Explore the new Vermilion Gym and Route 22 gate."
     ]
   }
 ]

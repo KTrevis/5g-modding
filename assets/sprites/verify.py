@@ -70,6 +70,10 @@ def check_zones():
         assert int.from_bytes(table[start:start+2], "little") == int(row["code_kanto"])
         assert int.from_bytes(table[start+16:start+18], "little") == int(row["mod_member"])
         expected[row["code_kanto"]] = int(row["objects_kanto"])
+    # Codes of overworld.txt have no row of their own in the mod's a/0/4/8.
+    lines = (ROOT / "mods/kanto/eidos/tables/overworld.txt").read_text()
+    for code in re.findall(r"(?m)^(0x3\w+)\s*=", lines):
+        counts.pop(str(int(code, 16)), None)
     assert counts == expected
     for row in sprites + extras:
         if row["mod_member"]:

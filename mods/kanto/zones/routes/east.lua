@@ -4,6 +4,7 @@ local Q = require("mods.scenario-kit.quest")
 local state, actors = Q.data, require("characters.actors")
 local moves = require("systems.field.field_moves")
 local items = require("data.items")
+local classes = require("data.classes")
 local road, river = Q.map(514), Q.map(509)
 
 -- The fence funnels both approaches onto a single tile east of Cerulean.
@@ -45,7 +46,7 @@ local function trainer(route, index, kind, name, x, z, dir, range, party, before
         before = before, after = after}
 end
 
-local girl, boy, hiker, bug, scientist = {31,49}, {30,50}, {64,74}, {11,2}, {73,52}
+local girl, boy, hiker, bug, scientist = {31,49}, {30,50}, {64,74}, {0x3129,classes.bugCatcher}, {73,52}
 
 trainer(9, 1, girl, L("east.ivy"), 15,18, 2,3, {{43,18,34,230,77,78,79}, {69,18,34,74,35,79,77}, {43,18,34,230,77,78,79}, {69,18,34,74,35,79,77}},
     L("east.my_team_grows_in_pairs_can"), L("east.next_time_ill_mix_up_the"))

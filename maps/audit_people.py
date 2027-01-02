@@ -16,6 +16,7 @@ MOD = ROOT / "mods/kanto"
 DATA = Path(os.environ.get("DATA", Path.home() / "Library/Application Support/eidos/extract/data"))
 WATER = {0x3D, 0x3E, 0x3F, 0x42, 0x43}
 SWIMMERS = {40, 41, 12577, 12578}
+ON_BLOCKED = {(446, 8, 14)}  # `on_blocked` in the plans: Pewter Gym's curb
 FIRST = 427  # zones below belong to the base game
 _narcs = {}
 
@@ -113,7 +114,7 @@ def problem(zone, x, z, sprite):
         return None if not north or north[0] in WATER or north[1] else "swimmer-over-bank"
     if sprite in SWIMMERS:
         return "swimmer-on-land"
-    if blocked:
+    if blocked and (zone, x, z) not in ON_BLOCKED:
         return "blocked"
     if owner != zone:
         return "other-zone"

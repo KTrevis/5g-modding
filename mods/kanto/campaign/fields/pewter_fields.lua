@@ -1,6 +1,7 @@
 return {
     museumTreeCut = "boolean",
     beatPewterTrainer = "boolean",
+    beatPewterHiker = "boolean",
     beatBrock = "boolean",
     taughtSeismicToss = "boolean",
     museumTicket = "boolean",

@@ -91,6 +91,7 @@ local starters = {
 local function challenge(actor)
     local pos, p = actor:Inspect(), player:position()
     if not pos or not p or not blueWaiting() then return end
+    local restoreMusic, battleMusic = startRivalMusic()
     local name = state.rivalName or L("character.blue")
     local steps = {}
     if pos.x ~= p.x and pos.z < p.z then
@@ -99,7 +100,6 @@ local function challenge(actor)
     if pos.z + 1 < p.z then steps[#steps + 1] = M.down(p.z - pos.z - 1) end
     if #steps > 0 then Q.walk(actor, steps) end
     if pos.z < p.z then actor:Face(1) end
-    local restoreMusic = startRivalMusic()
     local function leave()
         actors.leave(actor, {p.x == 32 and M.right(1) or M.left(1), M.down(6), M.left(12)})
     end
@@ -121,7 +121,7 @@ local function challenge(actor)
     local won = Trainer.fight(Q.map(UPPER):npc(pos.object), name, classes.blue, {
         {17,19,51,33,28,16,98}, {20,16,50,33,39,98,158}, {64,18,28,100,134,93,50},
         starters[state.starterChoice1g],
-    })
+    }, {music = battleMusic})
     restoreMusic()
     if not won then return end
     state.beatShipRival = true

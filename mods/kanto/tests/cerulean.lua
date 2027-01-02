@@ -59,7 +59,7 @@ Mod = {
         table.insert(hooks[name], callback)
     end,
     Game = {
-        FieldMusic = function() return music end,
+        FieldMusic = function() return music == "HGSS:SEQ_1088" and 2253 or music end,
         ChangeMusic = function(id) music = id return true end,
         Move = {left = move(-1,0), right = move(1,0), down = move(0,1), sequence = function(s) return s end},
         Zone = function() return zone end, FieldReady = yes, HoldDirections = function() end,
@@ -90,9 +90,10 @@ Mod = {
         PartyCount = function() return 1 end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
-        StartTrainerDuel = function(row, name, class)
+        StartTrainerDuel = function(row, name, class, theme)
+            if class == 117 then assert(theme == 2284, "Blue needs the HGSS battle theme") end
             local theme = ({Luis = 2154, Diana = 2153})[name]
-            assert(music == (class == 117 and 1087 or theme or 1018))
+            assert(music == (class == 117 and "HGSS:SEQ_1088" or theme or 1018))
             if name == "Grunt" then assert(class == 120) end
             assert(not battle)
             local key = class == 117 and "Rival" or name

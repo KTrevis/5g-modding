@@ -25,7 +25,7 @@ local function collect(file, src, record)
     assert(nativeCalls == ((file=="blue" or file=="champion") and 1 or 0), file.." unaccounted native fight")
     local quest = setmetatable({data=state,active=function() return file=="blue" and "blue" or "maitre" end},getmetatable(noop))
     local trainer = {watch=noop,place=function(spec)
-        record(spec.id,spec.name,spec.party)
+        record(spec.id,spec.name,spec.party,spec)
         return noop,noop
     end}
     local modules = {["campaign.kanto_text"]=require("campaign.kanto_text"),["data.classes"]=classes,["data.trainer_rows"]=function(row) return row end,["systems.travel.ferry_boarding"]=function() return noop,nil,0,0 end,["systems.trainers.trainer"]=trainer, ["mods.scenario-kit.quest"]=quest,
@@ -155,7 +155,7 @@ return function(record)
         local src=read(path)
         if file~="rematches" and file~="rematch_teams" and file~="oak_team" and file~="oak_challenge" and not file:match("^vs_")
             and (src:find([=[require%s*%(?%s*["']systems%.trainers%.trainer["']]=]) or src:find(":battle%s*%(") or src:find("battle.trainer_mon",1,true)) then
-            collect(file,src,function(id,name,party) record(file,id,name,party) end)
+            collect(file,src,function(id,name,party,spec) record(file,id,name,party,spec) end)
         end
     end
     files:close()

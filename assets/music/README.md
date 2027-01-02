@@ -63,6 +63,12 @@ The [encounter script](../../mods/kanto/systems/trainers/encounter_music.lua) ch
 
 The four sequences are added to positions 2153 to 2156 and use the laboratory's bank 700. Black's native sequences retain their identifiers and data. The [Lua](../../mods/kanto/tests/encounter_music.lua) test checks associations and regional boundaries.
 
+## Blue
+
+[Blue's encounters](../../mods/kanto/systems/trainers/rival_music.lua) play HeartGold's rival theme (`SEQ_GS_E_RIVAL1`, 1088) by name from the installed [HGSS library](../heartgold/audio_library.md). No sequence is added to `sdat.txt`. Source checkouts do not load that library, so they fall back to Black's rival theme (1087).
+
+His duels use `SEQ_GS_VS_RIVAL` (1119) from the same library, except the League battle, which keeps its native theme. Without the library, every duel keeps its native theme.
+
 ## Red
 
 The two versions of the Champion’s theme come from the local HeartGold library. In the laboratory, in front of the northern gate of the Viridian Forest and at the bow of the S.S. Anne, [the encounter](../../mods/kanto/systems/trainers/rival_music.lua) launches the GB Sounds version (1336, bank 701, sequence 2157). When Red leaves or in case of refusal, the script restores the previous music on the same map.

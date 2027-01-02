@@ -24,7 +24,7 @@ The following directories are selected independently at launch.
 | [campaign-debugger](campaign-debugger/README.md) | Optional developer diagnostics, event breakpoints and JSON field map. |
 | [cinematics](cinematics/README.md) | Optional opening track, orbit release and roof camera settings. |
 | [ui-kit](../eidos/docs/lua-pause.md) | Pause pages, lists, detail styles and icon palettes. |
-| [shiny-chain](shiny-chain/README.md) | Consecutive wild wins and captures improve shiny odds. |
+| [shiny-chain](shiny-chain/README.md) | Consecutive wild encounters with the same species improve shiny odds. |
 | [navdex](navdex/README.md) | Key Item for searching local wild Pokémon and tracking species rewards. |
 | [report-privacy](report-privacy/README.md) | Privacy settings for automatic error reports in Kanto clients. |
 | [quality-of-life](quality-of-life/README.md) | Individual switches for Masuda Ditto, Infinite Rare Candy, menu speed and running. Defaults to Plasma and skips battle map preparation. |

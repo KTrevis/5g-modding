@@ -1,6 +1,7 @@
 local L = require("campaign.kanto_text")
+local classes = require("data.classes")
 local Trainer = require("systems.trainers.trainer")
-local gentleman, boy, lass = {44,76}, {11,2}, {15,3}
+local gentleman, boy, lass = {44,76}, {0x312B,classes.youngster}, {15,3}
 local fisher, sailor = {12574,29}, {12571,require("data.classes").sailor}
 local function trainer(index, zone, x, z, dir, kind, name, party, before, after)
     local flag = "shipTrainer" .. index

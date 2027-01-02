@@ -28,9 +28,11 @@ look.start()
 
 - An ambience names only what it changes from the one it `extends`. [The types](api.luals) list every setting with its unit.
 - The phases are dawn (5:00), day (8:00), dusk (17:00) and night (20:00). Without `dawn`, dusk serves. Without `dusk` or `night`, day does. Places fade into each other in one second, and hours in fifteen.
+- `look.zones(zones, {hours=names})` takes one ambience for each hour, 0 to 23, so the sun can move through the day. Pokémon Centers use it.
 - For a scene, `look.hold("dusk", 90)` holds an ambience and `look.release(90)` gives the place its own back.
-- `look.texture({0x743EA104}, {emit={0xffc870, 1.6}, radius=4, halo=.5})` makes a texture glow and light what is round it, wherever a map uses it. `from` and `range` keep the glow to the texels near one color. `keep` mixes in the texel's own color. `water=true` makes a texture glint. [The engine's guide](../../eidos/docs/look.md) explains how to find a texture's name.
-- `look.texture(keys, spec, "bright")` holds only in that ambience, over the texture's usual rule. Pokémon Centers use it for windows that are blue by day and warm in the evening.
+- `look.texture({0x743EA104}, {emit={0xffc870, 1.6}, radius=4, halo=.5})` makes a texture glow and light what is round it, wherever a map uses it. `from` and `range` keep the glow to the texels near one color. `keep` mixes in the texel's own color. `water=true` makes a texture glint. `pane=true` lets the sun through the glass, so that only the window frame throws a shadow. [The engine's guide](../../eidos/docs/look.md) explains how to find a texture's name.
+- `look.texture(keys, spec, "bright")` holds only in that ambience, over the texture's usual rule. Laboratories and offices use it for windows that are blue by day and warm in the evening.
+- `room={west, north, east, south}` and `ceiling=height`, in 1/16 tile, close a room over. The sun then enters only through its `pane` textures and the sides where the map has no wall. `beams` shows its light in the air, as one beam for each window of the west or east wall. `beamAt` and `beamStep` place them along z.
 - `look.lamp(zone, {x=10, y=2, z=8, radius=5, color=0xffc870})` stands a light where no texture shows one.
 
 ## Field transitions

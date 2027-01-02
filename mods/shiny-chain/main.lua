@@ -1,16 +1,16 @@
 local G = Mod.Game
 local chain = require("mods.ui-kit.chain")
 local species, count
-local pending, rolled, searched, active
+local pending, rolled, active, searched
 local broken, remaining
 local size = {width=640, top=0}
 
 local function reset()
     species, count = nil, 0
-    pending, rolled, searched, active = nil, nil, nil, nil
-    broken, remaining = nil, 0
-    Mod.Publish("chain.state", "0 0")
+    pending, rolled, active = nil, nil, nil
+    searched, broken, remaining = false, nil, 0
     Mod.Publish("chain.result", nil)
+    Mod.Publish("chain.state", "0 0")
 end
 reset()
 Mod.On("game.new", reset)
@@ -45,46 +45,45 @@ end)
 Mod.On("battle.start", function(e)
     if e.wild ~= 1 or active then return end
     active, pending, rolled = rolled, nil, nil
-    remaining = 0
     Mod.Publish("chain.result", nil)
+    if not active then return end
+    broken, remaining = nil, 0
+    if species and species ~= active then
+        if searched then
+            Mod.Publish("chain.result", "broken")
+        else
+            broken, remaining = species, 60
+        end
+    end
+    count = species == active and count + 1 or 1
+    species = active
+    Mod.Publish("chain.state", species .. " " .. count)
 end)
 
-Mod.On("battle.end", function(e)
-    local target, fromSearch = active, searched
-    pending, rolled, searched, active = nil, nil, nil, nil
-    if e.wild ~= 1 or not target then return end
-    if e.outcome == G.OUTCOME_WIN or e.outcome == G.OUTCOME_CAUGHT then
-        count = species == target and count + 1 or 1
-        species = target
-        broken, remaining = nil, 0
-    else
-        if count < 2 then return reset() end
-        broken, remaining = species, fromSearch and 0 or 150
-        species, count = nil, 0
-        if fromSearch then Mod.Publish("chain.result", "broken") end
-    end
-    Mod.Publish("chain.state", (species or 0) .. " " .. count)
+Mod.On("battle.end", function()
+    pending, rolled, active = nil, nil, nil
 end)
 
 Mod.OnFrame(function()
     -- A refused native encounter returns to the field without a battle.
     pending, rolled = nil, nil
-    if active or (count < 2 and remaining == 0) or not G.FieldReady() then return end
+    if active or not species or not G.FieldReady() then return end
     if #Mod.Published("navdex.panel") > 0 then return end
     -- A scene such as the VS Seeker can own the same field panel.
     if not Mod.SceneLock(true) then return end
     Mod.SceneLock(false)
-    local x, y = size.width - 155, math.max(size.top + 4, 23)
+    local x, y = size.width - 155, math.max(size.top + 4, 48)
     local p = G.FieldPanel()
     p:box(x, y, 147, 42, 0x222327, 0x57575a, 7, 245)
     p:fill(x + 8, y + 2, 136, 1, broken and 0xff8d82 or count >= 40 and 0xffcc39 or 0x47e6d3)
     p:fill(x + 39, y + 9, 1, 24, 0x48484c)
-    p:pokemon(x + 5, y + 1, species or broken, 0)
+    p:pokemon(x + 5, y + 1, broken or species, 0)
     if broken then
         p:text(x + 47, y + 13, "Chain broken", 0xff8d82)
         remaining = remaining - 1
+        if remaining == 0 then broken = nil end
     else
-        chain.row(p, x + 47, y + 7, 89, count, chain.odds(count, chain.charm()))
+        chain.row(p, x + 47, y + 7, 89, count, chain.odds(count, chain.charm()), true)
     end
     size = p:show(true) or size
 end)

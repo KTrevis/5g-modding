@@ -80,7 +80,7 @@ actors.place {zone = 444, id = "museum-tutor", sprite = 12576, x = 26, z = 5, di
     talk = specialists.tutor("taughtSeismicToss", 69, L("pewter_museum.seismic_toss"),
         L("pewter_museum.seismic_toss_deals_damage_equal_to"), specialists.machine(69))}
 
-visitor(445, "museum-moon", 11, 5, 9, 0, L("pewter_museum.a_moon_stone_whats_so_special"))
+visitor(445, "museum-moon", 12, 5, 9, 0, L("pewter_museum.a_moon_stone_whats_so_special"))
 visitor(445, "museum-landing", 69, 3, 5, 3, L("pewter_museum.july_20_1969_the_first_moon"))
 visitor(445, "museum-space", 12576, 10, 5, 1, L("pewter_museum.we_have_a_space_exhibit_now"))
 visitor(445, "museum-daughter", 9, 16, 9, 3, L("pewter_museum.i_want_a_pikachu_its_so"))

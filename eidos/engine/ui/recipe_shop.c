@@ -33,6 +33,7 @@
 #include "overlay.h"
 #include "shop.h"
 #include "theme_pages.h"
+#include "quantity.h"
 
 /* ------------------------------------------------------------------ */
 /* The game                                                            */
@@ -480,18 +481,6 @@ static void draw_description(EidosUiCtx *c, int x, int y, int w, int h, const ch
     (void)ui_text_wrapped(c, x, y, w, step, h / step, text, UI_LIGHT, SHADOW, small ? UI_FONT_SMALL : UI_FONT_MEDIUM);
 }
 
-/* A button with a word or a symbol; returns non-zero on a click. */
-static int small_button(EidosUiCtx *c, int x, int y, int w, int h, const char *label)
-{
-    int st = eidos_ui_hit(ui_rect(x, y, w, h));
-
-    ui_panel(c, x, y, w, h, UI_CUT_TL | UI_CUT_BR, 3, (st & EIDOS_UI_HOVER) ? ROW_HOVER : ROW_FILL,
-             (st & EIDOS_UI_HOVER) ? UI_WHITE : EDGE_BLUE, 255);
-    ui_text(c, x + (w - ui_text_w(label, UI_FONT_LARGE)) / 2, y + ui_text_y(h, UI_FONT_LARGE),
-            label, UI_WHITE, SHADOW, UI_FONT_LARGE, 1);
-    return (st & EIDOS_UI_CLICK) != 0;
-}
-
 /* One row of the list: icon, name, price. */
 static void list_row(EidosUiCtx *c, int x, int y, int w, int h, const UiImage *icon,
                      const char *name, const char *price, int lit, int hover)
@@ -561,15 +550,20 @@ static void draw_dialog(EidosUiCtx *c, const Shop *s, int mx, int my, int mw, in
         shop_said(s, msg, (int)sizeof msg);
     }
     g_said = s->state;
+    if (qty) {
+        char total[32];
+        int n = rd16(s->t, T_QTY);
+        price_text(s, n * rd32(s->t, T_PRICE), total, sizeof total);
+        UiQuantityDialog q = {msg, total, ui_tr("BACK"), n, live};
+        ui_quantity_dialog(c, ui_rect(mx, my, mw, mh), &q);
+        return;
+    }
     lines = ui_wrap(msg, dw - 24, UI_FONT_LARGE, NULL, NULL);
     if (lines < 1) {
         lines = 1;
     }
     /* (a message alone has room for two lines: a lower box is a lit button to the themes, theme_bw_kit.c role_of) */
-    dh = 12 + (wait ? ui_max(lines, 2) : lines) * 16 + ((qty || yn) ? row_h + 10 : 0) + 6;
-    if (qty) {
-        dh += row_h + 6;
-    }
+    dh = 12 + (wait ? ui_max(lines, 2) : lines) * 16 + (yn ? row_h + 10 : 0) + 6;
     dx = mx + (mw - dw) / 2;
     dy = my + (mh - dh) / 2;
     ui_fill(c, mx + 6, my + 6, mw - 12, mh - 12, UI_INK, 120);
@@ -606,42 +600,6 @@ static void draw_dialog(EidosUiCtx *c, const Shop *s, int mx, int my, int mw, in
             if (live && (st & EIDOS_UI_CLICK)) {
                 g_yn_goal = i;
             }
-        }
-    } else if (qty) {
-        u32 n = rd16(s->t, T_QTY), price = rd32(s->t, T_PRICE);
-        char num[24], total[32], tot_price[24];
-        int by = dy + dh - row_h * 2 - 14, bx = dx + 12, nw = 52, wh;
-
-        if (small_button(c, bx, by, 28, row_h, "-10") && live) {
-            ui_game_key(BW_KEY_LEFT);
-        }
-        if (small_button(c, bx + 32, by, 24, row_h, "-") && live) {
-            ui_game_key(BW_KEY_DOWN);
-        }
-        snprintf(num, sizeof num, "\xC3\x97%u", n);
-        ui_panel(c, bx + 60, by, nw, row_h, UI_CUT_TL | UI_CUT_BR, 3, ROW_EMPTY, EDGE_BLUE, 255);
-        ui_text(c, bx + 60 + (nw - ui_text_w(num, UI_FONT_LARGE)) / 2,
-                by + ui_text_y(row_h, UI_FONT_LARGE), num, UI_WHITE, SHADOW, UI_FONT_LARGE, 1);
-        if (small_button(c, bx + 60 + nw + 4, by, 24, row_h, "+") && live) {
-            ui_game_key(BW_KEY_UP);
-        }
-        if (small_button(c, bx + 60 + nw + 32, by, 28, row_h, "+10") && live) {
-            ui_game_key(BW_KEY_RIGHT);
-        }
-        price_text(s, n * price, tot_price, (int)sizeof tot_price);
-        snprintf(total, sizeof total, "%s", tot_price);
-        ui_text(c, dx + dw - 12 - ui_text_w(total, UI_FONT_LARGE), by + ui_text_y(row_h, UI_FONT_LARGE),
-                total, UI_WHITE, SHADOW, UI_FONT_LARGE, 1);
-        by += row_h + 6;
-        if (small_button(c, dx + dw - 12 - 56 * 2 - 6, by, 56, row_h, ui_tr("OK")) && live) {
-            ui_game_key(BW_KEY_A);
-        }
-        if (small_button(c, dx + dw - 12 - 56, by, 56, row_h, ui_tr("BACK")) && live) {
-            ui_game_key(BW_KEY_B);
-        }
-        wh = eidos_ui_wheel(ui_rect(mx, my, mw, mh));
-        if (wh != 0 && live) {
-            ui_game_key(wh > 0 ? BW_KEY_UP : BW_KEY_DOWN);
         }
     }
 }

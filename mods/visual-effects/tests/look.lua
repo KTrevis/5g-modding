@@ -37,6 +37,15 @@ look.lamp(2, {x=1, y=2, z=3, radius=4, color=0xffffff})
 look.texture({0xFFFFFFFF, 1}, {emit={0xffffff, 2}, from=0xff0000, radius=2})
 look.texture({1}, {emit={0x0000ff, 1}}, "dusk")
 assert(not pcall(look.texture, {1}, {}, "none"))
+local hours = {}
+for h = 0, 23 do hours[h] = h < 12 and "day" or "dusk" end
+look.zones({3}, {hours=hours})
+assert(look.at(3, 11) == "day" and look.at(3, 12) == "dusk" and look.at(3, 0) == "day")
+hours = {[0]="day"}
+assert(not pcall(look.zones, {4}, {hours=hours}), "each hour has its ambience")
+look.define("hall", {room={16, 0, 32, 48}, ceiling=64})
+assert(look.pack("hall"):sub(-32) == string.pack("<ffffffff", 16, 0, 32, 48, 64, 0, 0, 32))
+assert(not pcall(look.define, "bad", {room={1, 2, 3}}))
 assert(look.at(1, 6) == "dusk" and look.at(1, 23) == "day" and look.at(9, 12) == nil)
 
 look.start()
@@ -69,4 +78,10 @@ assert(look.current() == "plain")
 zone = 9
 run(1)
 assert(last(0).data == "" and look.current() == nil)
+look.define("glass", {})
+look.texture({7}, {pane=true, water=true}, "glass")
+look.hold("glass", 1)
+local _, kind = string.unpack("<I4I4", last(2).data)
+assert(kind == 10, "glass and water are bits of one number")
+look.release(1)
 print("look: ok")
