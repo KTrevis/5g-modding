@@ -24,6 +24,7 @@
 #if defined(_WIN32)
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include "fault_win.h"
 #elif defined(__linux__) || defined(__APPLE__)
 #include <dlfcn.h>
 #if !defined(__ANDROID__)
@@ -390,7 +391,8 @@ static _Unwind_Reason_Code unwind_frame(struct _Unwind_Context *c, void *arg)
 }
 #endif
 
-static void host_stop(const char *what, const char *kind, void *fault)
+/* Only Windows exceptions supply an interrupted CONTEXT. */
+static void host_stop(const char *what, const char *kind, const void *fault)
 {
     char trace[1536] = {0};
     fprintf(stderr, "%s\n", what);
@@ -398,10 +400,9 @@ static void host_stop(const char *what, const char *kind, void *fault)
 #if defined(_WIN32) || defined(__APPLE__) || defined(__linux__)
     void *frames[65];
     int n = 0;
-    if (fault) frames[n++] = fault;
 #if defined(_WIN32)
     HMODULE self = GetModuleHandleW(NULL);
-    n += CaptureStackBackTrace(0, 48, frames + n, NULL);
+    n = fault ? fault_frames(fault, frames, 49) : CaptureStackBackTrace(0, 48, frames, NULL);
 #else
     Dl_info self = {0};
     dladdr((void *)host_stop, &self);
@@ -473,13 +474,9 @@ static LONG WINAPI host_fault(EXCEPTION_POINTERS *ep)
     }
     char kind[40];
     snprintf(kind, sizeof kind, "fault-%08lx", (unsigned long)ep->ExceptionRecord->ExceptionCode);
-    host_stop(what, kind, ep->ExceptionRecord->ExceptionAddress);
+    host_stop(what, kind, ep->ContextRecord);
     return EXCEPTION_EXECUTE_HANDLER;
 }
-#endif
-
-#if defined(_WIN32)
-#include <dbghelp.h>
 
 /* EIDOS_HOST_STALL=<seconds>: after that long, the frames the main thread
  * stands in, the way host_trap prints them, and the program ends.  For a
