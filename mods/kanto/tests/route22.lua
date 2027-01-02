@@ -4,6 +4,7 @@ local hooks, entries, state, actors = {}, {}, {}, {}
 local zone, saved, position, badge = 748, "", {}, 0
 local tick, interact, battle, expected, outcome, blocked
 local starts, whiteouts = 0, 0
+local music = 1018
 local function emit(event, data)
     for _, fn in ipairs(hooks[event] or {}) do fn(data) end
 end
@@ -12,7 +13,17 @@ local function move(dx, dz) return function(n) return {dx, dz, n} end end
 local function spawn(spec)
     local a = {x = spec.x, z = spec.z, dir = spec.dir, object = 0x8000}
     actors[spec.id] = a
+    function a:Alert()
+        assert(self.x == 19 and self.z == 176, "Blue must notice the player before walking")
+        assert(music == "HGSS:SEQ_1088", "Blue's theme must start with his alert")
+        self.alert, self.moving = 30, true
+        return true
+    end
     function a:Inspect()
+        if self.moving then
+            self.alert = self.alert - 1
+            self.moving = self.alert > 0
+        end
         if self.state == "playing" then
             self.remaining = self.remaining - 1
             if self.remaining == 0 then self.state = "done" end
@@ -28,16 +39,18 @@ local function spawn(spec)
             if state.beatGiovanniGym then
                 assert(self.x == (position.x == 25 and 13 or 11))
             else
-                assert(self.x == 37)
+                assert(self.x == 41)
             end
         end
         actors[spec.id] = nil
         return true
     end
     function a:Play(steps)
+        assert(not self.moving, "Blue walked during his alert")
+        if self.x == 19 and position.x == 25 then assert(self.alert == 0, "Blue skipped his alert") end
         self.state, self.remaining = "playing", 0
         for _, step in ipairs(steps) do
-            self.remaining = self.remaining + 16 * step[3]
+            self.remaining = self.remaining + (step.run and 8 or 16) * step[3]
             for _ = 1, step[3] do
                 self.x, self.z = self.x + step[1], self.z + step[2]
                 local onRoad = self.z == 176 or self.z == 177
@@ -53,7 +66,6 @@ local function spawn(spec)
     end
     return a
 end
-local music = 1018
 Mod = {
     Session = state, DeferReload = function() end,
     Storage = {Load = function() return saved end, Store = function(s) saved = s return true end},
@@ -62,9 +74,13 @@ Mod = {
         table.insert(hooks[name], fn)
     end,
     Game = {
-        FieldMusic = function() return music end,
+        FieldMusic = function() return music == "HGSS:SEQ_1088" and 2253 or music end,
         ChangeMusic = function(id) music = id return true end,
         Move = {left = move(-1,0), right = move(1,0), up = move(0,-1), down = move(0,1),
+            run = function(dir, n)
+                local step = ({[0] = {0,-1}, {0,1}, {-1,0}, {1,0}})[dir]
+                return {step[1], step[2], n, run = true}
+            end,
             sequence = function(steps) return steps end},
         Zone = function() return zone end, FieldReady = yes, HoldDirections = yes, GetInventory = function() return {} end, ShowMessage = yes,
         GetPlayer = function() return {position = position} end,
@@ -79,8 +95,9 @@ Mod = {
             return 0
         end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
-        StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 117 and 1087 or 1018))
+        StartTrainerDuel = function(row, name, class, theme)
+            if class == 117 then assert(theme == 2284, "Blue needs the HGSS battle theme") end
+            assert(music == (class == 117 and "HGSS:SEQ_1088" or 1018))
             assert(row == (#expected == 2 and 33 or 434))
             assert(class == 117 and name == (state.rivalName or "Blue"))
             local a = actors["route22-rival"]

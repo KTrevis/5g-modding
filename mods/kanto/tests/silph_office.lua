@@ -107,7 +107,7 @@ Mod = {
         end,
         StartTrainerDuel = function(row, name, class, _, allies)
             if class == 123 then
-                assert(music == 1087 and pos.x == 18 and pos.z == 6)
+                assert(music == "HGSS:SEQ_1088" and pos.x == 18 and pos.z == 6)
                 assert(actors["silph-red"].dir == 1 and actors["silph-rival"].dir == 1)
                 assert(table.concat(allies.names, "/") == "Red/" .. (state.rivalName or "Blue") .. "/Ariana/Archer/Petrel")
                 assert(#allies == 2 and allies[1][1] == currentParty.red and allies[2][1] == currentParty.blue)
