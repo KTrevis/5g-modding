@@ -719,7 +719,7 @@ class Compiles(unittest.TestCase):
                                      "2, POKELIST_MSG_ARCHIVE", 0x12)
         with self.subTest("reusable level items"):
             self.assertIn("if (candy_choose(work)) return;", self.overlay_source("ov091", "pokelist.c"))
-            self.assertIn("work->arg->pad4F && bw_item_reusable", self.overlay_source("ov091", "plist_menu.c"))
+            self.assertIn("bw_party_candy_left && bw_item_reusable", self.overlay_source("ov091", "plist_menu.c"))
             self.run_fixture("party_candy.c", None, "-I" + os.path.join(ROOT, "sdk"))
         with self.subTest("plate labels"):
             ui = os.path.join(ROOT, "engine/ui")

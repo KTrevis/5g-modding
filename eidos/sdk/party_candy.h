@@ -1,20 +1,21 @@
 /* Included after the party overlay's declarations in the port copy of pokelist.c.
- * inputStage holds the quantity while choosing. The spare byte at 0x4F in
- * PokelistArg survives the round trip through the move replacement screen. */
+ * inputStage holds the quantity while choosing. The levels left stay in the SDK:
+ * the move replacement screen reopens the party with a new PokelistArg. */
 #ifndef EIDOS_PARTY_CANDY_H
 #define EIDOS_PARTY_CANDY_H
 
 #include "quantity_step.h"
 
+extern int bw_party_candy_left;
 extern int eidos_ui_enabled(void) __attribute__((weak));
 
 static int candy_choose(PokelistWork *work)
 {
-    if (work->phase == 23 || !bw_item_reusable(work->arg->itemId) ||
+    if (work->phase == 23) return 0;
+    bw_party_candy_left = 0;
+    if (!bw_item_reusable(work->arg->itemId) ||
         PLIST_MENU_GetItemUseKind(work->arg->itemId) != 2)
         return 0;
-
-    work->arg->pad4F = 0;
     if (!eidos_ui_enabled || !eidos_ui_enabled())
         return 0;
 
@@ -36,7 +37,7 @@ static void candy_input(PokelistWork *work)
         return;
     }
     if (keys & 1) {
-        work->arg->pad4F = count;
+        bw_party_candy_left = count;
         work->phase = 23;
         return;
     }
@@ -46,7 +47,7 @@ static void candy_input(PokelistWork *work)
 static void candy_apply(PokelistWork *work)
 {
     work->arg->mode = 5;
-    if (--work->arg->pad4F == 0) {
+    if (--bw_party_candy_left == 0) {
         POKELIST_ApplySelection(work);
         return;
     }

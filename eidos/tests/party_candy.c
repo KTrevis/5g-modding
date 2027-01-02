@@ -2,6 +2,7 @@
 #include <assert.h>
 #include "../ov091/pokelist_types.h"
 
+int bw_party_candy_left;
 static int level, keys, single_screen = 1, final_uses;
 
 static int bw_item_reusable(unsigned id) { return id == 677 || id == 678; }
@@ -63,18 +64,19 @@ int main(void)
             assert(level == i + 1 && arg.mode == 5);
             if (level < 100) {
                 assert(work.phase == 13 && work.inputStage == 6 && arg.levelUpCursor == 0);
-                /* Resume after the move screen. */
-                arg.mode = 8;
+                /* The move screen reopens the party with a new argument. */
+                arg = (PokelistArg){.mode = 8, .itemId = 677};
                 work.phase = 23;
             }
         }
-        assert(final_uses == 1 && arg.pad4F == 0);
+        assert(final_uses == 1 && bw_party_candy_left == 0);
         work.phase = 2;
     }
     arg.itemId = 50;
     assert(!candy_choose(&work));
     arg.itemId = 678;
-    assert(!candy_choose(&work));
+    bw_party_candy_left = 3;
+    assert(!candy_choose(&work) && bw_party_candy_left == 0);
     arg.itemId = 677;
     single_screen = 0;
     assert(!candy_choose(&work));

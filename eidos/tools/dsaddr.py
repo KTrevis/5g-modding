@@ -2026,9 +2026,9 @@ static int bw_cell_active_valid(const AnimCtrl *ctrl)
     case 23:
         candy_apply(work);""")
             if spath.endswith("/ov091/plist_menu.c"):
-                source = "extern int bw_item_reusable(unsigned);\n" + source
+                source = "extern int bw_item_reusable(unsigned);\nextern int bw_party_candy_left;\n" + source
                 end = "work->arg->mode = 5; work->arg->selectedIndex = work->selectedSlot; work->arg->exitCode = 10;"
-                source = _need(source, end, """if (work->arg->pad4F && bw_item_reusable(work->arg->itemId) &&
+                source = _need(source, end, """if (bw_party_candy_left && bw_item_reusable(work->arg->itemId) &&
                 PLIST_DEMO_CheckItemUsable(work->selectedMon, work->arg->itemId, 0, work->heapId)) {
                 work->phase = 23;
                 return;
