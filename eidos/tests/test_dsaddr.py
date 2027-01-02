@@ -645,8 +645,26 @@ class Compiles(unittest.TestCase):
             f.write(text)
         return p
 
+    def overlay_source(self, overlay, unit):
+        if not CFG.aletheia_root:
+            self.skipTest("requires aletheia")
+        path = os.path.join(CFG.aletheia_root, "src/game", overlay, unit)
+        out = os.path.join(self.tmp.name, unit)
+        dsaddr.main([path, "--cut-asm", "-o", out])
+        with open(out) as f:
+            return f.read()
+
+    def check_menu_messages(self, source, archive, *entries):
+        mode = re.search(r"MSGDATA_CreateFromArchive\(([01]), *" + archive + ",", source)
+        self.assertIsNotNone(mode)
+        for entry in entries:
+            with self.subTest(entry=entry):
+                self.run_fixture("starter_messages.c", "msgdata.c",
+                                 "-DMENU_RESIDENT=" + mode[1], f"-DMESSAGE_ID={entry}")
+
     def test_starter_messages(self):
-        self.run_fixture("starter_messages.c", "msgdata.c")
+        # PSEL_SetMode switches between the prompt and confirmation.
+        self.check_menu_messages(self.overlay_source("ov223", "psel.c"), "3,430", 19, 20)
 
     def test_party_animation(self):
         self.run_fixture("party_bind.c", "nns_g2d_cell_animation.c")
@@ -669,27 +687,15 @@ class Compiles(unittest.TestCase):
         subprocess.run([executable], check=True)
 
     def test_party_menu(self):
-        if not CFG.aletheia_root:
-            self.skipTest("requires aletheia")
-
-        def generate(unit):
-            path = os.path.join(CFG.aletheia_root, "src/game/ov091", unit)
-            out = os.path.join(self.tmp.name, unit)
-            dsaddr.main([path, "--cut-asm", "-o", out])
-            with open(out) as f:
-                return f.read()
-
-        with self.subTest("item messages"):
-            mode = re.search(r"MSGDATA_CreateFromArchive\((\d), 2, POKELIST_MSG_ARCHIVE,",
-                             generate("pokelist.c"))
-            self.assertIsNotNone(mode)
-            self.run_fixture("starter_messages.c", "msgdata.c", "-DPARTY_RESIDENT=" + mode[1])
+        with self.subTest("context menu"):
+            self.check_menu_messages(self.overlay_source("ov091", "pokelist.c"),
+                                     "2, POKELIST_MSG_ARCHIVE", 0x12)
         with self.subTest("plate labels"):
             ui = os.path.join(ROOT, "engine/ui")
             self.run_fixture("party_labels.c", None, "-I" + os.path.join(ROOT, "sdk"),
                              "-I" + os.path.join(ROOT, "engine/platform"),
                              "-I" + ui, "-I" + os.path.join(ui, "party"))
-            plate = generate("plist_plate.c")
+            plate = self.overlay_source("ov091", "plist_plate.c")
             self.assertTrue("plate->pad05 = (u8)label;" in plate)
             self.assertTrue("plate->pad05 = (u8)msgId;" in plate)
 
