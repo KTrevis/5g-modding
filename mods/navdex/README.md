@@ -13,6 +13,8 @@ The local launcher includes it automatically. To test it with Kanto alone, run
 - X opens Level rewards. B goes back.
 - A starts a search. Walk to the marked tile. For fishing, approach the
   water's edge with a rod in the Bag. For Surf, start on the water.
+- A search halves the chance of random encounters while walking.
+  A random battle ends the search without raising the search level.
 - Running, cycling or going too far scares the Pokémon away. Y retries.
 
 The search level belongs to the species and persists across areas and forms.
@@ -42,7 +44,7 @@ Campaigns using [Adventure](../adventure/README.md) publish alternate rods
 through `rods` and scripted encounters through `searches`. Register each
 zone with `searches.list(zone, method, slots, limits, known)`. Call
 `searches.publish()` on entry. The optional predicate controls visibility.
-Skip normal rolls while `searches.active()` is true. When idle, pass the
+Use `searches.rollStep(rate, scale, e)` with the step event for walking encounters. When idle, pass the
 species, level and traits from `searches.take(zone)` to the campaign's
 battle handler. See Kanto's [Safari](../kanto/zones/fuchsia/safari.lua) and
 [Tower](../kanto/zones/lavender/tower_scope.lua). Native zones need no registration.
