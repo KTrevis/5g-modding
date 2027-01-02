@@ -14,7 +14,7 @@ require("mods.regions.centers").bind(require("campaign.centers"), actors, L)
 
 -- The parcel quest owns both Viridian clerks.
 visitor(439, "viridian-pc", 44, 3, 12, L("center_visitors.the_receptionist_showed_me_how_to"), 3)
-visitor(439, "viridian-antidote", 11, 9, 15, L("center_visitors.i_always_buy_antidotes_before_walking"), 3)
+visitor(439, "viridian-antidote", 12, 9, 15, L("center_visitors.i_always_buy_antidotes_before_walking"), 3)
 visitor(439, "viridian-shopper", 31, 5, 16, function()
     Q.say(Q.data.chenParcel == "delivered" and L("center_visitors.theyve_got_potions_in_stock_again")
         or L("center_visitors.no_potions_left_on_the_shelf"))
@@ -25,10 +25,10 @@ visitor(447, "pewter-jigglypuff", 4136, 11, 12, function()
     Mod.Game.PlayCry(39)
     Q.say(L("center_visitors.jigglypuff_puu_pupuu"))
 end, 2)
-visitor(447, "pewter-buyer", 11, 9, 17, L("center_visitors.an_old_man_sold_me_a"), 3)
+visitor(447, "pewter-buyer", 10, 9, 17, L("center_visitors.an_old_man_sold_me_a"), 3)
 visitor(447, "pewter-collector", 73, 5, 16, L("center_visitors.even_a_weak_pok_mon_can"), 3)
 
-visitor(453, "moon-belt", 11, 3, 12, L("center_visitors.see_the_six_pok_balls_on"))
+visitor(453, "moon-belt", 12, 3, 12, L("center_visitors.see_the_six_pok_balls_on"))
 visitor(453, "moon-phenomena", 26, 13, 13, L("center_visitors.rustling_grass_dust_clouds_in_caves"))
 visitor(453, "moon-news", 44, 10, 13, L("center_visitors.team_rocket_struck_again_in_cerulean"), 2)
 

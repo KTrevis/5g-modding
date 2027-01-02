@@ -219,23 +219,6 @@ static void h_money(EidosUiCtx *c, const UiBagPage *m, int x, int y)
     bw_text_right(c, x + 166, y + ui_text_y(28, UI_FONT_LARGE), t, PAPER_INK, PAPER_SHADE);
 }
 
-/* The amount: LEFT and RIGHT ten, UP and DOWN one. */
-static void h_amount(EidosUiCtx *c, UiBagPage *m, int x, int y)
-{
-    char t[16];
-    const int ty = y + ui_text_y(34, UI_FONT_LARGE);
-
-    harmonia_white_window(c, x + 2, y, 184, 34);
-    bw_arrow(c, x + 22, y + 13, -1, PAPER_INK);
-    bw_arrow(c, x + 162, y + 13, 1, PAPER_INK);
-    snprintf(t, sizeof t, "\xC3\x97%d", m->amount);
-    bw_text_in(c, x + 38, ty, 112, t, PAPER_INK, PAPER_SHADE, 1);
-    m->less10 = bw_spot(x + 2, y, 46, 34);
-    m->more10 = bw_spot(x + 140, y, 46, 34);
-    m->more = bw_spot(x + 50, y, 88, 17);
-    m->less = bw_spot(x + 50, y + 17, 88, 17);
-}
-
 /* The foot: the open pocket's name between its arrows. */
 static void h_foot(EidosUiCtx *c, UiBagPage *m, int x, int w, int foot)
 {
@@ -293,7 +276,8 @@ void harmonia_bag(EidosUiCtx *c, UiBagPage *m)
         h_money(c, m, side, foot - 155);
     }
     if (m->step == UI_BAG_AMOUNT) {
-        h_amount(c, m, side, foot - (m->sells ? 121 : 139));
+        UiQuantitySpots spots = {&m->less10, &m->less, &m->more, &m->more10};
+        harmonia_quantity(c, (EidosUiRect){side + 2, foot - (m->sells ? 121 : 139), 184, 34}, m->amount, &spots);
     }
     if (buttons) {
         const int pitch = m->ask.n > 6 ? 27 : 32;
@@ -434,23 +418,6 @@ static void p_pockets(EidosUiCtx *c, UiBagPage *m, int line)
     }
 }
 
-static void p_amount(EidosUiCtx *c, UiBagPage *m, int x, int y)
-{
-    char t[16];
-
-    plasma_lean(c, x, y, 208, 34, 0x141414u, 0x141414u, 255);
-    plasma_lean(c, x + 1, y + 1, 206, 32, 0xFFFFFFu, 0xDCDEE8u, 255);
-    plasma_lean(c, x + 1, y + 1, 8, 32, rx_mix(HUE, 0xFFFFFFu, 40, 100), HUE, 255);
-    bw_arrow(c, x + 44, y + 13, -1, RX_INK);
-    bw_arrow(c, x + 174, y + 13, 1, RX_INK);
-    snprintf(t, sizeof t, "\xC3\x97%d", m->amount);
-    ui_text(c, x + 116 - ui_text_w(t, UI_FONT_LARGE), y + 1, t, R(RX_INK), (s32)R(RX_INK_SH), UI_FONT_LARGE, 2);
-    m->less10 = bw_spot(x + 16, y, 60, 34);
-    m->more10 = bw_spot(x + 152, y, 60, 34);
-    m->more = bw_spot(x + 78, y, 72, 17);
-    m->less = bw_spot(x + 78, y + 17, 72, 17);
-}
-
 void plasma_bag(EidosUiCtx *c, UiBagPage *m)
 {
     const int foot = bw_foot(c, &m->in), line = foot - BAND, left = m->in.safe_l, right = m->in.w - m->in.safe_r;
@@ -490,7 +457,8 @@ void plasma_bag(EidosUiCtx *c, UiBagPage *m)
 
         bw_words(c, left + 14, line + 10, right - left - 40, 17, 0, m->step == UI_BAG_SAY ? 3 : 1, m->said, 0xFFFFFFu, SHADE);
         if (m->step == UI_BAG_AMOUNT) {
-            p_amount(c, m, left + 16, line + 33);
+            UiQuantitySpots spots = {&m->less10, &m->less, &m->more, &m->more10};
+            plasma_quantity(c, (EidosUiRect){left + 16, line + 33, 208, 34}, m->amount, &spots, HUE);
         }
         for (i = 0; i < m->ask.n; i++) {
             plasma_key_plate(c, start + pitch * i, line + 32, pitch - 12, 34, m->ask.label[i], HUE, i == m->ask.cur, &m->ask.spot[i]);

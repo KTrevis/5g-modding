@@ -268,7 +268,7 @@ bridges.a_pp_up = un PP-Su
 bridges.use_cut_on_this_tree = Vuoi usare Taglio su questo alberello?
 
 # cape.lua
-cape.bug_catcher = Pigliamosche
+cape.bug_catcher = Cale
 cape.welcome_to_nugget_bridge_im_the = Questo è il Ponte Pepita! Sono il primo dei cinque. Pensi di avere la stoffa per vincere?
 cape.four_more_to_go_try_to = Te ne restano quattro! Cerca di risparmiare le forze.
 cape.ali = Ali
@@ -1114,9 +1114,7 @@ forest.once_a_pok_mon_learns_flash = Quando uno dei tuoi Pokémon avrà imparato
 forest.a_fainted_pok_mon_cant_fight = Un Pokémon esausto non può lottare, ma può ancora usare mosse come Taglio!
 forest.red = Rosso: ...
 forest.red_points_to_a_badge_pinned = Rosso indica una Medaglia appuntata sul gilet.
-forest.reds_boulder_badge = La Medaglia Sasso di Rosso
-forest.pewter_city_gym = Palestra di Plumbeopoli
-forest.red_holds_up_a_pok_ball = Rosso alza una Poké Ball. Vuoi sfidarlo?
+forest.red_holds_up_a_pok_ball = Rosso alza una Poké Ball.
 forest.red_tips_his_cap_to_you = Rosso ti saluta sollevando la visiera del berretto.
 
 # fuchsia.lua
@@ -4547,15 +4545,15 @@ npc.kenon_forest_balls.text = Accidenti! Non ho più Poké Ball per catturare i 
 npc.kenon_bug_catcher_1.after = Ssh! Piano, o fai scappare tutti gli insetti!
 npc.kenon_bug_catcher_1.before = Ehi! Anche tu hai dei Pokémon! Dai! Lottiamo!
 npc.kenon_bug_catcher_1.defeat = Noo! Caterpie non può perdere!
-npc.kenon_bug_catcher_1.name = Pigliamosche
+npc.kenon_bug_catcher_1.name = Rick
 npc.kenon_bug_catcher_2.after = Maledizione! Devo catturarne di più forti!
 npc.kenon_bug_catcher_2.before = Ehi! Se alleni Pokémon, non puoi svignartela!
 npc.kenon_bug_catcher_2.defeat = Non ho più Pokémon per lottare!
-npc.kenon_bug_catcher_2.name = Pigliamosche
+npc.kenon_bug_catcher_2.name = Doug
 npc.kenon_bug_catcher_3.after = Qualche volta si trovano delle cose per terra! Sto cercando quello che ho perso!
 npc.kenon_bug_catcher_3.before = Ehi, aspetta! Cos'è questa fretta?
 npc.kenon_bug_catcher_3.defeat = Mi arrendo! Sei proprio forte!
-npc.kenon_bug_catcher_3.name = Pigliamosche
+npc.kenon_bug_catcher_3.name = Sammy
 
 # Trainer names. The original names also identify persistent NPCs.
 sevii_west.name.Amara = Amara
@@ -4771,6 +4769,9 @@ msg.191.123 = Team Rocket
 msg.191.124 = Team Rocket
 msg.191.125 = Team Rocket
 msg.191.126 = Campione di Hoenn
+msg.191.127 = Pigliamosche
+msg.191.128 = Campeggiatore
+msg.191.129 = Bullo
 
 # 279.msg
 msg.279.627 = il Pacco di Oak

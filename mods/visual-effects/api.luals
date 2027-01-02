@@ -21,7 +21,8 @@
 
 ---A color: 0xRRGGBB, {0xRRGGBB, strength}, or three numbers of linear light.
 ---@alias LookColor integer|number[]
----@alias LookPhases string|{dawn?:string,day:string,dusk?:string,night?:string}
+---`hours` names one ambience for each hour, 0 to 23.
+---@alias LookPhases string|{dawn?:string,day:string,dusk?:string,night?:string}|{hours:table<integer,string>}
 ---Every setting is optional. Without `extends`, a missing one leaves the picture as the game draws it.
 ---@class LookSpec
 ---@field extends? string An ambience defined earlier.
@@ -62,12 +63,17 @@
 ---@field lift? number[] Red, green and blue added to the dark tones.
 ---@field vignette? number
 ---@field water? number Glints on the textures marked as water.
+---@field room? number[] West, north, east and south walls of a room under a ceiling, in 1/16 tile of the map matrix.
+---@field ceiling? number Height of that ceiling, in 1/16 tile. 0 is the open sky. The sun then enters only by the sides, through `pane` textures or where the map has no wall.
+---@field beams? number Beams of light from the windows of a room with a `ceiling`, on the side the sun is on.
+---@field beamAt? number Middle of the first window that throws one, along z, in 1/16 tile of the map matrix.
+---@field beamStep? number From one beam to the next, in 1/16 tile. Default 32, at least 4. At most 16 beams.
 ---@class LookEffects
 ---@field define fun(name:string,spec:LookSpec):string
 ---@field zones fun(zones:integer[],ambience:LookPhases)
 ---@field area fun(zone:integer,where:fun(x:number,z:number):boolean,ambience:LookPhases) Matrix tile at the center of the view.
 ---@field lamp fun(zone:integer,lamp:{x:number,y:number,z:number,radius:number,color:LookColor,halo?:number}) Lengths in tiles.
----@field texture fun(keys:integer[],rule:{emit?:LookColor,from?:integer,range?:number,keep?:number,radius?:number,halo?:number,water?:boolean},ambience?:string)
+---@field texture fun(keys:integer[],rule:{emit?:LookColor,from?:integer,range?:number,keep?:number,radius?:number,halo?:number,water?:boolean,pane?:boolean},ambience?:string)
 ---@field hold fun(name:string,frames?:integer) Hold an ambience for a scene. Default fade 60.
 ---@field release fun(frames?:integer) Give the place its own ambience back.
 ---@field at fun(zone:integer,hour:integer,at?:{fineX:number,fineZ:number}):string?

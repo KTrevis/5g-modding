@@ -83,7 +83,7 @@ Mod = {
             rewards = rewards + 1
             return true
         end,
-        FieldMusic = function() return music end,
+        FieldMusic = function() return music == "HGSS:SEQ_1088" and 2253 or music end,
         ChangeMusic = function(id, fadeOut, fadeIn)
             if zone == 666 or zone == 675 or expected then music = id return true end
             assert(blocked[138] and not state.shipLeft and fadeIn > 0 and fadeOut > 0)
@@ -137,6 +137,7 @@ Mod = {
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         Whiteout = function() whiteouts = whiteouts + 1 return 0 end,
         StartTrainerDuel = function(row, name, class, theme)
+            if class == 117 then assert(theme == 2284, "Blue needs the HGSS battle theme") end
             if name == "Red" then
                 assert(not battle and row == 491 and class == 122 and theme == 2158 and music == 2157)
                 local partner = ({8, 2, 5})[state.starterChoice1g]
@@ -148,7 +149,7 @@ Mod = {
                 redDuels, battle = redDuels + 1, row
                 return true
             end
-            assert(music == (class == 117 and 1087 or encounterTheme or 1018))
+            assert(music == (class == 117 and "HGSS:SEQ_1088" or encounterTheme or 1018))
             if expected then
                 assert(not battle and row == ({26,33,34})[#expected - 1])
                 for i = 2, #expected do
@@ -292,7 +293,7 @@ for i, team in ipairs({
     outcome = 1
     local dx, dz = ({0,0,-1,1})[dir+1], ({-1,1,0,0})[dir+1]
     step(actor.x + dx - dz, actor.z + dz + dx)
-    encounterTheme = assert(({[11]=2154, [15]=2153, [44]=2154, [12574]=2154, [12571]=2154})[actor.sprite])
+    encounterTheme = assert(({[0x312B]=2154, [15]=2153, [44]=2154, [12574]=2154, [12571]=2154})[actor.sprite])
     step(actor.x + dx, actor.z + dz)
     assert(music == 1018)
     encounterTheme = nil

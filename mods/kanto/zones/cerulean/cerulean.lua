@@ -67,6 +67,7 @@ local rivalStarter = {
 local function challengeRival(actor)
     local pos, p = actor:Inspect(), player:position()
     if not pos or not p or state.beatCeruleanRival then return end
+    local restoreMusic, battleMusic = startRivalMusic()
     local name = state.rivalName or L("character.blue")
     local steps = {}
     if pos.z < p.z and pos.x ~= p.x then
@@ -75,7 +76,6 @@ local function challengeRival(actor)
     if p.z > pos.z + 1 then steps[#steps + 1] = M.down(p.z - pos.z - 1) end
     if #steps > 0 then Q.walk(actor, steps) end
     if pos.z < p.z then actor:Face(1) end
-    local restoreMusic = startRivalMusic()
     Q.say(L("cerulean.1_hey_2_i_just_got", name, G.GetPlayer().name))
     -- Old saves only recorded the parcel stage. Recover the original
     -- starter explicitly, even if the player already boxed or traded it.
@@ -87,7 +87,7 @@ local function challengeRival(actor)
         {17,17,51,33,28,16,98}, {63,16,28,100},
         {19,15,50,33,39,98},
         rivalStarter[state.starterChoice1g],
-    })
+    }, {music = battleMusic})
     restoreMusic()
     if not won then return end
     state.beatCeruleanRival = true

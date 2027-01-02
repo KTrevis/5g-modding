@@ -136,7 +136,8 @@
 ---@class AdventureSearches
 ---@field list fun(zone:integer, method:EidosWildMethod, slots:integer[][], limits:integer[], known?:fun():boolean) Declare a zone's encounters.
 ---@field publish fun() Refresh the lists. Call it when a zone opens.
----@field active fun():boolean A search is running here: hold the random rolls.
+---@field active fun():boolean A search is running in this zone.
+---@field rollStep fun(rate:integer, scale:integer):boolean Roll a walking encounter at half the usual rate during a search.
 ---@field take fun(zone:integer):integer?, integer?, EidosWildTraits? Species, level and traits of a Pokémon that was reached. Each one is returned once.
 
 -- battle-kit

@@ -22,12 +22,16 @@ for line in io.lines(root.."trainers.tsv") do
     assert(key=="-" and exceptions[id] or reference[key] and not used[key], line)
     mapping[id], used[key] = key, true
 end
-local teams, changed, errors, skipped = 0, 0, 0, 0
-collect(function(file,id,name,party)
+local teams, changed, errors, skipped, bugs = 0, 0, 0, 0, 0
+collect(function(file,id,name,party,spec)
     local key = assert(mapping[id],file.." unmapped trainer "..id)
     assert(not seen[id], "duplicate trainer "..id)
     seen[id] = true
     if key=="-" then skipped=skipped+1 return end
+    if key:find("^BUG_CATCHER_") then
+        assert(spec and spec.class==127 and spec.sprite==0x3129, id.." is not a Bug Catcher")
+        bugs = bugs+1
+    end
     local before = errors
     local function compare(i, field, expected, actual)
         if expected==actual then return end
@@ -51,4 +55,4 @@ collect(function(file,id,name,party)
 end)
 for id in pairs(mapping) do assert(seen[id],"missing trainer "..id) end
 print(("FireRed: %d differences in %d/%d parties, %d exceptions"):format(errors,changed,teams,skipped))
-assert(errors==0)
+assert(errors==0 and bugs==18)

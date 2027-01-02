@@ -144,7 +144,7 @@ actors.place {zone = 443, id = "pewter-fan", sprite = 12, x = 43, z = 53, dir = 
     talk = function()
         Q.say(L("pewter.most_trainers_around_here_are_bug"))
     end}
-actors.place {zone = 443, id = "pewter-gardener", sprite = 11, x = 54, z = 55, dir = 2,
+actors.place {zone = 443, id = "pewter-gardener", sprite = 10, x = 54, z = 55, dir = 2,
     talk = function()
         if Q.ask(L("pewter.pssst_do_you_know_what_im")) == 1 then
             Q.say(L("pewter.thats_right_its_hard_work"))

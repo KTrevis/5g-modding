@@ -127,7 +127,7 @@ sign(19, 13, L("tower_fuji.pok_mon_tower_may_our_dear"))
 sign(5, 17, L("tower_fuji.lavender_volunteer_pok_mon_house"))
 sign(13, 17, L("tower_fuji.lavender_town_a_town_of_violet"))
 
-resident(HOME, "fuji-volunteer", 10, 8, 11, 2, function()
+resident(HOME, "fuji-volunteer", 10, 8, 12, 2, function()
     Q.say(state.rescuedFuji and L("tower_fuji.mr_fujis_back_ill_finish_feeding")
         or L("tower_fuji.mr_fuji_looks_after_pok_mon"))
 end)

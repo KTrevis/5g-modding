@@ -24,3 +24,6 @@
 124 = 12        # Archer
 125 = 12        # Petrel
 126 = 38        # Steven Stone
+127 = 2         # Bug Catcher
+128 = 2         # Camper
+129 = 2         # Youngster of HeartGold

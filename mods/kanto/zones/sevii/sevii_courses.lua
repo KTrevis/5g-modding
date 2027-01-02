@@ -1,4 +1,5 @@
 local L = require("campaign.kanto_text")
+local classes = require("data.classes")
 -- Selected teams in course order. Numbers use Black's item and ability IDs.
 -- Swimmers (classes 84 and 85) wear street clothes here. Codes 40 and 41 only
 -- show a swimmer in the water, and the courts have none.
@@ -29,7 +30,7 @@ return {
             }},
         },
         {style=1,
-            {name=L("sevii_courses.cole"), sprite=11, class=2, team={
+            {name=L("sevii_courses.cole"), sprite=0x312B, class=classes.youngster, team={
                 mon(57, 72, 158, {315,69,207,2}, {20,20,20,20,20,20}, {100,0,0,200,0,210}, 10, 255),
                 mon(80, 20, 158, {241,281,53,93}, {20,20,20,20,20,20}, {100,0,100,210,100,0}, 17, 255),
             }},
@@ -91,7 +92,7 @@ return {
             }},
         },
         {style=2,
-            {name=L("sevii_courses.emy") .. " & " .. L("sevii_courses.alek"), sprite=15, class=3, partner=11, team={
+            {name=L("sevii_courses.emy") .. " & " .. L("sevii_courses.alek"), sprite=15, class=3, partner=0x312B, team={
                 mon(217, 62, 157, {156,173,91,163}, {20,20,20,20,20,20}, {255,0,0,0,0,255}, 13, 255),
                 mon(162, 51, 253, {53,133,351,163}, {20,20,20,20,20,20}, {255,0,0,0,0,255}, 14, 255),
             }},

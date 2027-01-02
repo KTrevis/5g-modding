@@ -3,6 +3,7 @@
  */
 
 #include "party.h"
+#include "../quantity.h"
 #include "../title/style_plain.h"
 #include "../choice_list.h"
 
@@ -1387,6 +1388,18 @@ static void party_draw(PartyFrame *pf)
     party_bottom(pf);
 }
 
+static void party_candy(PartyFrame *pf)
+{
+    char name[96], target[40];
+    const int level = (int)pv(pf->sel_mon, P_LEVEL);
+    const char *item = ui_item_full_name(rd16(pf->v.arg, PA_ITEM), name, sizeof name);
+
+    snprintf(target, sizeof target, "Lv. %d > %d", level, level + pf->v.stage);
+    UiQuantityDialog q = {item, target, ui_tr("BACK"), pf->v.stage, 1};
+    ui_quantity_dialog(pf->c, ui_rect(pf->mx, pf->my, pf->mw, pf->mh), &q);
+    if (eidos_ui_right_click()) ui_game_key(BW_KEY_B);
+}
+
 static void party_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
 {
     PartyFrame pf;
@@ -1435,9 +1448,14 @@ static void party_run(EidosUiCtx *c, EidosUiView *view, const EidosUiFrame *in)
     if (UI_THEME_PAGE(party)) {
         view->sharp = 1;
         party_page(&pf);
+    } else {
+        party_draw(&pf);
+    }
+    if (pf.v.phase == 22 && pf.sel_mon != NULL) {
+        party_candy(&pf);
         return;
     }
-    party_draw(&pf);
+    if (UI_THEME_PAGE(party)) return;
     if (pf.msg_open && eidos_ui_right_click()) {
         eidos_ui_press(BW_KEY_A, 3);
     }
@@ -1490,6 +1508,7 @@ const char *ui_party_page(void)
 {
     PartyView v;
     if (party_read(&v)) {
+        if (v.phase == 22) return "quantity";
         if (v.phase == 2 || v.phase == 3) return "pick";
         if ((v.phase == 6 || v.phase == 9) && rdp(v.work, PL_MENU)) return "menu";
     }
