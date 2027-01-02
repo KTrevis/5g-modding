@@ -51,6 +51,7 @@ import org.libsdl.app.SDLSurface;
 public class EidosActivity extends SDLActivity {
 
     private NintendoInput controllers;
+    private SecondDisplay displays;
     private volatile boolean updateReady;
 
     // Called on the update worker. Require the exact installed signing identity
@@ -196,6 +197,7 @@ public class EidosActivity extends SDLActivity {
 
     @Override
     protected void onPause() {
+        if (displays != null) displays.stop();
         synchronized (sAskLock) {
             if (sAsking) {
                 mLeftForPage = true;
@@ -215,6 +217,10 @@ public class EidosActivity extends SDLActivity {
             askDone();          /* back from the access page, with whatever the player chose */
         }
         super.onResume();
+        if (!mBrokenLibraries) {
+            if (displays == null) displays = new SecondDisplay(this);
+            displays.start();
+        }
     }
 
     @Override

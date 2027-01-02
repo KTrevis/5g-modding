@@ -49,6 +49,22 @@ adb push <extract> /data/local/tmp/eidos-extract
 adb shell run-as org.projectholon.eidos cp -r /data/local/tmp/eidos-extract files/extract
 ```
 
+## Two displays
+
+While the activity is in the foreground, Eidos uses the first active Android
+presentation display other than the one running the game. The main display
+shows the upper DS screen. The presentation shows the lower DS screen and
+accepts stylus input. Each picture keeps its 4:3 aspect ratio. Touches in the
+black bars are ignored. Use a gamepad for the DS buttons.
+
+Disconnecting the presentation restores the previous layout. A mirrored
+display that Android does not expose as a presentation stays mirrored.
+
+To check this in Android Emulator, add a secondary display under Extended
+controls → Displays while the game is running. Check that the lower screen
+appears there, tap its center, then remove and reconnect the display.
+The Android log tag `EidosDisplay` reports surface attachments and EGL errors.
+
 ## Notes
 
 - The game's fibers switch stacks with a few lines of arm64 assembly

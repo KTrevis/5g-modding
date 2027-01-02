@@ -1182,6 +1182,9 @@ function sdl(report, flush, gpu) {
     },
     SDL_RenderPresent: present(false),
     webgl_lost: () => gpu === null,
+    EidosDisplayPoll: () => 0,
+    EidosDisplayBegin: () => 0,
+    EidosDisplayEnd: () => 0,
     ...(gpu
       ? { ...gpu.api, SDL_GL_SwapWindow: present(true) }
       : { SDL_GL_CreateContext: () => 0 }),
