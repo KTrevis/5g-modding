@@ -35,6 +35,7 @@
 #include "overlay.h"
 #include "bag.h"
 #include "theme_pages.h"
+#include "quantity.h"
 #include "title/style_plain.h"
 
 /* ------------------------------------------------------------------ */
@@ -773,18 +774,6 @@ void bag_said(const BagView *v, char *out, int max)
     (void)ui_strbuf_utf8(rdp(v->work, W_MESSAGE), out, max, 0);
 }
 
-/* A button with a word or a symbol; returns non-zero on a click. */
-static int small_button(EidosUiCtx *c, int x, int y, int w, int h, const char *label)
-{
-    int st = eidos_ui_hit(ui_rect(x, y, w, h));
-
-    ui_panel(c, x, y, w, h, UI_CUT_TL | UI_CUT_BR, 3, (st & EIDOS_UI_HOVER) ? UI_PINK2 : ROW_FILL,
-             (st & EIDOS_UI_HOVER) ? UI_WHITE : UI_RED, 255);
-    ui_text(c, x + (w - ui_text_w(label, UI_FONT_LARGE)) / 2, y + ui_text_y(h, UI_FONT_LARGE),
-            label, UI_WHITE, UI_RED2, UI_FONT_LARGE, 1);
-    return (st & EIDOS_UI_CLICK) != 0;
-}
-
 /* The dialog over the Bag: the game's own message, and what the game waits
  * for (a key, a yes/no choice, or the quantity). */
 static void draw_dialog(EidosUiCtx *c, const BagView *v, int mx, int my, int mw, int mh)
@@ -795,21 +784,34 @@ static void draw_dialog(EidosUiCtx *c, const BagView *v, int mx, int my, int mw,
 
     bag_said(v, msg, (int)sizeof msg);
     if (v->quantity) {
-        /* the game overwrites the prompt with the count ("x3") while the
-         * chooser runs: keep the prompt it printed first */
-        if (!g_was_quantity || !(msg[0] == 'x' && msg[1] >= '0' && msg[1] <= '9')) {
-            snprintf(g_prompt, sizeof g_prompt, "%s", msg);
+        const u16 *slot = bag_slot(v, v->scroll + 1 + v->cursor_row);
+        const int n = bag_amount(v);
+        const int price = bag_sells(v) && slot ? bag_sell_total(v, slot[0], n) : UI_NO_VALUE;
+        char name[96], total[32];
+        UiQuantityDialog q = {msg, NULL, bag_msg(v->work, 8), n, 1};
+
+        if (price != UI_NO_VALUE) {
+            /* The sell message already contains the total. Show it once. */
+            q.prompt = ui_item_full_name(slot[0], name, sizeof name);
+            snprintf(total, sizeof total, "+$%d", price);
+            q.detail = total;
+        } else {
+            /* Toss replaces its question with the number while choosing. */
+            if (!g_was_quantity || !(msg[0] == 'x' && msg[1] >= '0' && msg[1] <= '9')) {
+                snprintf(g_prompt, sizeof g_prompt, "%s", msg);
+            }
+            q.prompt = g_prompt;
         }
         g_was_quantity = 1;
-        snprintf(msg, sizeof msg, "%s", g_prompt);
-    } else {
-        g_was_quantity = 0;
+        ui_quantity_dialog(c, ui_rect(mx, my, mw, mh), &q);
+        return;
     }
+    g_was_quantity = 0;
     lines = ui_wrap(msg, dw - 24, UI_FONT_LARGE, NULL, NULL);
     if (lines < 1) {
         lines = 1;
     }
-    dh = 12 + lines * 16 + ((v->quantity || v->yesno) ? row_h + 10 : 0) + 6;
+    dh = 12 + lines * 16 + (v->yesno ? row_h + 10 : 0) + 6;
     dx = mx + (mw - dw) / 2;
     dy = my + (mh - dh) / 2;
     ui_fill(c, mx + 6, my + 6, mw - 12, mh - 12, UI_INK, 120);
@@ -868,31 +870,6 @@ static void draw_dialog(EidosUiCtx *c, const BagView *v, int mx, int my, int mw,
             if ((st & EIDOS_UI_CLICK) && menu != NULL) {
                 bag_menu_tap(menu, i, 2);
             }
-        }
-    } else if (v->quantity) {
-        int cnt = bag_amount(v);
-        char num[24];
-        int bx = dx + 12, by = dy + dh - row_h - 8, nw = 64, wh;
-
-        if (small_button(c, bx, by, 24, row_h, "-")) {
-            ui_game_key(BW_KEY_DOWN);
-        }
-        snprintf(num, sizeof num, "\xC3\x97%d", cnt);
-        ui_panel(c, bx + 28, by, nw, row_h, UI_CUT_TL | UI_CUT_BR, 3, ROW_EMPTY, UI_RED, 255);
-        ui_text(c, bx + 28 + (nw - ui_text_w(num, UI_FONT_LARGE)) / 2,
-                by + ui_text_y(row_h, UI_FONT_LARGE), num, UI_WHITE, UI_RED2, UI_FONT_LARGE, 1);
-        if (small_button(c, bx + 28 + nw + 4, by, 24, row_h, "+")) {
-            ui_game_key(BW_KEY_UP);
-        }
-        if (small_button(c, dx + dw - 12 - 56 * 2 - 6, by, 56, row_h, ui_tr("OK"))) {
-            ui_game_key(BW_KEY_A);
-        }
-        if (small_button(c, dx + dw - 12 - 56, by, 56, row_h, bag_msg(v->work, 8))) {
-            ui_game_key(BW_KEY_B);
-        }
-        wh = eidos_ui_wheel(ui_rect(mx, my, mw, mh));
-        if (wh != 0) {
-            ui_game_key(wh > 0 ? BW_KEY_UP : BW_KEY_DOWN);
         }
     }
 }

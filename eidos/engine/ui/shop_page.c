@@ -13,6 +13,7 @@
 #include "shop.h"
 #include "bag.h"
 #include "theme_pages.h"
+#include "quantity.h"
 #include "game_text.h"
 #include "ui_lang.h"
 #include "input.h"
@@ -240,17 +241,8 @@ static void page_clicks(const Shop *s, UiShopPage *m, int hint)
         }
     }
     if (m->step == UI_SHOP_AMOUNT) {
-        const int wheel = eidos_ui_wheel(whole);
-
-        if (ui_spot_hit(&m->less10) & EIDOS_UI_CLICK) {
-            ui_game_key(BW_KEY_LEFT);
-        } else if (ui_spot_hit(&m->more10) & EIDOS_UI_CLICK) {
-            ui_game_key(BW_KEY_RIGHT);
-        } else if (wheel > 0 || (ui_spot_hit(&m->more1) & EIDOS_UI_CLICK)) {
-            ui_game_key(BW_KEY_UP);
-        } else if (wheel < 0 || (ui_spot_hit(&m->less) & EIDOS_UI_CLICK)) {
-            ui_game_key(BW_KEY_DOWN);
-        }
+        UiQuantitySpots spots = {&m->less10, &m->less, &m->more1, &m->more10};
+        ui_quantity_input(whole, spots);
     }
     if (s->state == S_LIST && m->slide == 0) {
         for (i = 0; i < m->n_row; i++) {

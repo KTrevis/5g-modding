@@ -266,12 +266,37 @@ static void shop_goods(EidosUiCtx *c, UiShopPage *m, int x, int foot, int rows)
     m->list = bw_spot(x + 5, 5, w - 5, SHOP_ROW * rows);
 }
 
+void harmonia_quantity(EidosUiCtx *c, EidosUiRect row, int amount, UiQuantitySpots *spots)
+{
+    const int x = row.x, y = row.y, mid = x + ui_min(row.w / 2, 100);
+    const int ty = y + ui_text_y(row.h, UI_FONT_LARGE), cy = y + row.h / 2;
+    char t[24];
+
+    harmonia_white_window(c, x, y, row.w, row.h);
+    if (spots) {
+        for (int k = 0; k < 5; k++) {
+            bw_box(c, mid - k, y + 4 + k, 2 * k + 1, 1, 0x30A8E8u, 255);
+            bw_box(c, mid - k, y + row.h - 4 - k, 2 * k + 1, 1, 0x30A8E8u, 255);
+        }
+        *spots->less10 = bw_spot(x, y, mid - x - 36, row.h);
+        *spots->more10 = bw_spot(mid + 36, y, mid - x - 36, row.h);
+        *spots->more = bw_spot(mid - 35, y, 70, row.h / 2);
+        *spots->less = bw_spot(mid - 35, cy, 70, row.h / 2);
+    }
+    bw_text_in(c, mid - 90, ty, 34, "-10", 0x8890A0u, -1, 1);
+    bw_arrow(c, mid - 46, cy - 5, -1, SAID);
+    snprintf(t, sizeof t, "\xC3\x97%d", amount);
+    bw_text_in(c, mid - 32, ty, 66, t, SAID, SAID_SH, 1);
+    bw_arrow(c, mid + 44, cy - 5, 1, SAID);
+    bw_text_in(c, mid + 58, ty, 34, "+10", 0x8890A0u, -1, 1);
+}
+
 /* How many the Bag has, and the amount with its price. */
 static void shop_amount(EidosUiCtx *c, UiShopPage *m, int x, int y)
 {
-    const int right = m->in.w - m->in.safe_r - 8, asked = m->step == UI_SHOP_AMOUNT, ty = y + ui_text_y(36, UI_FONT_LARGE);
+    const int right = m->in.w - m->in.safe_r - 8, ty = y + ui_text_y(36, UI_FONT_LARGE);
+    UiQuantitySpots spots = {&m->less10, &m->less, &m->more1, &m->more10};
     char t[24];
-    int k;
 
     if (m->shown.count != UI_NO_VALUE) {
         harmonia_white_window(c, x + 18, y, 130, 36);
@@ -280,27 +305,9 @@ static void shop_amount(EidosUiCtx *c, UiShopPage *m, int x, int y)
         bw_text_right(c, x + 136, ty, t, SAID, SAID_SH);
     }
     x += 152;
-    harmonia_white_window(c, x, y, right - x, 36);
-    if (asked) {
-        for (k = 0; k < 5; k++) {
-            bw_box(c, x + 100 - k, y + 4 + k, 2 * k + 1, 1, 0x30A8E8u, 255);
-            bw_box(c, x + 100 - k, y + 32 - k, 2 * k + 1, 1, 0x30A8E8u, 255);
-        }
-    }
-    bw_text_in(c, x + 10, ty, 34, "-10", 0x8890A0u, -1, 1);
-    bw_arrow(c, x + 54, y + 13, -1, SAID);
-    snprintf(t, sizeof t, "\xC3\x97%d", m->amount);
-    bw_text_in(c, x + 68, ty, 66, t, SAID, SAID_SH, 1);
-    bw_arrow(c, x + 144, y + 13, 1, SAID);
-    bw_text_in(c, x + 158, ty, 34, "+10", 0x8890A0u, -1, 1);
+    harmonia_quantity(c, (EidosUiRect){x, y, right - x, 36}, m->amount, m->step == UI_SHOP_AMOUNT ? &spots : NULL);
     bw_price(m, t, sizeof t, m->price * m->amount);
     bw_text_right(c, right - 10, ty, t, SAID, SAID_SH);
-    if (asked) {
-        m->less10 = bw_spot(x, y, 64, 36);
-        m->more10 = bw_spot(x + 138, y, 58, 36);
-        m->more1 = bw_spot(x + 66, y - 6, 70, 24);
-        m->less = bw_spot(x + 66, y + 18, 70, 24);
-    }
 }
 
 static void shop(EidosUiCtx *c, UiShopPage *m)
@@ -374,6 +381,7 @@ const UiThemePages harmonia_pages = {
     .hints = bw_hints,
     .card = harmonia_card,
     .shop = shop,
+    .quantity = harmonia_quantity,
     .townmap = townmap,
     .pc = harmonia_pc,
     .cgear = harmonia_cgear,

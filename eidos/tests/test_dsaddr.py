@@ -710,10 +710,17 @@ class Compiles(unittest.TestCase):
                 self.write("constructors.h", constructors)
                 self.run_fixture("party_mail.c", None)
 
+    def test_quantity_input(self):
+        self.run_fixture("quantity_input.c", None, "-I" + os.path.join(ROOT, "sdk"))
+
     def test_party_menu(self):
         with self.subTest("context menu"):
             self.check_menu_messages(self.overlay_source("ov091", "pokelist.c"),
                                      "2, POKELIST_MSG_ARCHIVE", 0x12)
+        with self.subTest("reusable level items"):
+            self.assertIn("if (candy_choose(work)) return;", self.overlay_source("ov091", "pokelist.c"))
+            self.assertIn("bw_party_candy_left && bw_item_reusable", self.overlay_source("ov091", "plist_menu.c"))
+            self.run_fixture("party_candy.c", None, "-I" + os.path.join(ROOT, "sdk"))
         with self.subTest("plate labels"):
             ui = os.path.join(ROOT, "engine/ui")
             self.run_fixture("party_labels.c", None, "-I" + os.path.join(ROOT, "sdk"),
