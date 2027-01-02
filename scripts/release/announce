@@ -91,6 +91,10 @@ def announce(event, sha, url):
     if (release["id"] != event["id"] or release["tag_name"] != event["tag_name"]
             or release["draft"] or release["prerelease"]):
         raise ValueError("Expected this stable release to be Latest")
+    # Keep the original opt-out on retries and honor edits made during the build.
+    if any("[skip_discord]" in (item.get("body") or "") for item in (event, release)):
+        print("Discord announcement skipped by [skip_discord].")
+        return
     parts = list(messages(release))
     digest = hashlib.sha256(json.dumps(parts).encode()).hexdigest()
     context = f"kanto/discord/{release['id']}"

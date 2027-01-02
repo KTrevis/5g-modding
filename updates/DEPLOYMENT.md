@@ -110,6 +110,13 @@ The signed desktop entries are `linux-x86_64` and `linux-aarch64`. Each contains
 
 ## Discord announcements
 
+To publish a release silently, add `<!-- [skip_discord] -->` on its own line
+in the GitHub release notes. The comment stays hidden in the rendered notes.
+The game, installers and website still deploy. Other releases announce as usual.
+The announcement checks both the original and current notes. Adding the marker
+during the build works until this check runs. Removing it after publication
+does not undo an original opt-out on retries.
+
 Set the production environment secret `DISCORD_UPDATES_WEBHOOK` to an incoming
 webhook for Kanto's `#updates` channel. Keep the URL out of logs and Git.
 After Pages succeeds, the announce job checks the latest release and webhook
