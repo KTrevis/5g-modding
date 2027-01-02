@@ -80,7 +80,7 @@ Mod = {
         end,
         OUTCOME_WIN = 0, OUTCOME_LOSS = 1, OUTCOME_DRAW = 4,
         StartTrainerDuel = function(row, name, class)
-            assert(music == (class == 117 and 1087 or 1018))
+            assert(music == (class == 117 and "HGSS:SEQ_1088" or 1018))
             assert(row == 616 + (name == "Blue" and 591 or 434))
             assert(class == 117 and name == (state.rivalName or "Blue"))
             assert(player.x == 6 and player.z == 11 and player.dir == 0)
