@@ -734,6 +734,11 @@ function fibers() {
     speech_open: () => 0,
     speech_say: () => {},
     speech_hush: () => {},
+    // The desktop preview server requires shared memory and stdin.
+    preview_start: () => -1,
+    preview_take: () => -1,
+    preview_say: () => {},
+    preview_picture: () => {},
     pad_learn: () => 0,
     test_pad: () => -1,
     sun_data: () => -1,
@@ -1177,6 +1182,9 @@ function sdl(report, flush, gpu) {
     },
     SDL_RenderPresent: present(false),
     webgl_lost: () => gpu === null,
+    EidosDisplayPoll: () => 0,
+    EidosDisplayBegin: () => 0,
+    EidosDisplayEnd: () => 0,
     ...(gpu
       ? { ...gpu.api, SDL_GL_SwapWindow: present(true) }
       : { SDL_GL_CreateContext: () => 0 }),

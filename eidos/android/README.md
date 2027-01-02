@@ -49,6 +49,32 @@ adb push <extract> /data/local/tmp/eidos-extract
 adb shell run-as org.projectholon.eidos cp -r /data/local/tmp/eidos-extract files/extract
 ```
 
+## Two displays
+
+Choose **Settings → Display → Screens** at the title or **Options → Display →
+Screens** in the game. Leave Settings to apply the choice. Eidos saves it under
+`[android]` as `screens = auto`, `single`, or `dual`.
+
+- **Auto** (default) uses the first active presentation display that Android
+  reports as a finger touchscreen.
+- **One screen** keeps the game on the main display.
+- **Two screens** accepts an active presentation display even when Android
+  reports no touch support. Use this for a monitor or a handheld that Auto misses.
+
+The main display shows the upper DS screen. The second display shows the lower
+DS screen and accepts stylus input. Both keep their 4:3 aspect ratio. Touches
+in the black bars are ignored. Use a gamepad for the DS buttons.
+
+Without a suitable display, Eidos uses the existing screen layout. Reconnecting
+a display restores the selected mode. A mirror that Android does not expose
+as a presentation display stays mirrored.
+
+To check this in Android Emulator, add a secondary display under Extended
+controls → Displays while the game is running. Select **Two screens**.
+Check that the lower screen appears there, tap its center, then remove and
+reconnect the display.
+The Android log tag `EidosDisplay` reports surface attachments and EGL errors.
+
 ## Notes
 
 - The game's fibers switch stacks with a few lines of arm64 assembly

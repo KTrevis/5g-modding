@@ -28,6 +28,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "dsmem.h"
+#include "input.h"
 #include "mod_message.h"
 #include "mod_text.h"
 #include "port_test.h"
@@ -492,6 +494,39 @@ int main(void)
     BW_CHECK_EQ("the window is gone", bw_mod_text_window()->print_que == NULL, 1);
     BW_CHECK_EQ("and the text path shows nothing", bw_mod_text_pump(), 0);
     BW_CHECK_EQ("the font went with it", g_font_deleted, 1);
+
+    printf("a pending question keeps held directions out of field movement\n");
+    bw_ds_reset();
+    for (int list = 0; list <= 1; ++list) {
+        const char options[] = "Pick\0First\0Second";
+        BwInputState pad = { .buttons = BW_KEY_DOWN | BW_KEY_A };
+        u32 ticket;
+        int previous = g_events;
+        bw_input_reset();
+        bw_input_set_host(&pad);
+        bw_mod_message_reset();
+        g_quiet_field = 1;
+        g_scene = !list;
+        if (list) {
+            BW_REQUIRE("queue list", !bw_mod_message_choose("demo", options, sizeof options,
+                                                            1, NULL, NULL, &ticket));
+        } else {
+            BW_REQUIRE("queue confirmation", !bw_mod_message_confirm_ask("Ready?", 1, &ticket));
+        }
+        for (int i = 0; i < 10 && g_events == previous; ++i) {
+            bw_mod_text_frame();
+            bw_input_frame();
+            bw_input_current(&pad);
+            if (g_events == previous)
+                BW_CHECK_EQ("only directions are blocked before the event", pad.buttons, BW_KEY_A);
+        }
+        BW_REQUIRE("the question event started", g_events == previous + 1);
+        g_quiet_field = 0;
+        bw_mod_text_frame();
+        bw_input_frame();
+        bw_input_current(&pad);
+        BW_CHECK_EQ("the menu receives the held direction", pad.buttons, BW_KEY_DOWN | BW_KEY_A);
+    }
 
     bw_mod_message_reset();
     bw_mod_message_set_sink(NULL);

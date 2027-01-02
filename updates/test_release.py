@@ -47,6 +47,23 @@ class UpdateTests(unittest.TestCase):
         self.raw = self.manifest(2)
         (self.public / "manifest.json").write_bytes(self.raw)
 
+    def test_public_version_uses_release_tag_and_keeps_revision(self):
+        data = {}
+        with patch.dict(os.environ, GITHUB_REF_TYPE="tag", GITHUB_REF_NAME="v1.0.6"), \
+                patch.object(release.time, "time_ns", side_effect=[100, 101]):
+            release.stamp(data)
+            self.assertEqual(data, {"version": "v1.0.6", "revision": 100})
+            release.stamp(data)
+            self.assertEqual(data, {"version": "v1.0.6", "revision": 101})
+
+    def test_untagged_build_keeps_utc_stamp(self):
+        for kind, name in (("branch", "v1.0.6"), ("tag", "v1.0.6-beta")):
+            with patch.dict(os.environ, GITHUB_REF_TYPE=kind, GITHUB_REF_NAME=name), \
+                    patch.object(release.time, "time_ns", return_value=123):
+                data = {}
+                release.stamp(data)
+                self.assertEqual(data["version"], "19700101-000000.000000123Z")
+
     def test_campaign_catalog_names(self):
         data = json.loads(self.raw)["release"]
         data["mods"] = ["sample"]

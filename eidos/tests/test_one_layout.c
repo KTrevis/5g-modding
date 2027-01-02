@@ -33,6 +33,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "display_viewport.h"
 #include "g3d.h"
 #include "hw3d.h"
 #include "platform.h"
@@ -275,8 +276,29 @@ static int test_scale(void)
     return 0;
 }
 
+static void test_separate_displays(void)
+{
+    EidosDisplayViewport top = eidos_ds_screen_viewport(1920, 1080);
+    EidosDisplayViewport bottom = eidos_ds_screen_viewport(1240, 1080);
+    int x = -1, y = -1;
+
+    BW_CHECK_EQ("top left bar", top.x, 240);
+    BW_CHECK_EQ("top width", top.w, 1440);
+    BW_CHECK_EQ("bottom upper bar", bottom.y, 75);
+    BW_CHECK_EQ("bottom height", bottom.h, 930);
+    BW_CHECK_EQ("above", eidos_display_touch(bottom, 620, 74, &x, &y), 0);
+    BW_CHECK_EQ("below", eidos_display_touch(bottom, 620, 1005, &x, &y), 0);
+    BW_CHECK_EQ("center", eidos_display_touch(bottom, 620, 540, &x, &y), 1);
+    BW_CHECK_EQ("center x", x, 128);
+    BW_CHECK_EQ("center y", y, 96);
+    BW_CHECK_EQ("corner", eidos_display_touch(bottom, 1239, 1004, &x, &y), 1);
+    BW_CHECK_EQ("corner x", x, 255);
+    BW_CHECK_EQ("corner y", y, 191);
+}
+
 int main(void)
 {
+    test_separate_displays();
     if (test_world() != 0 || test_fallback() != 0 || test_scale() != 0) {
         return 1;
     }

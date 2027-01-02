@@ -21,6 +21,7 @@ static const char *const k_axis_neg_short[] = { "LS Left", "LS Up", "RS Left", "
 
 /* Help text (bottom screen).  Two lines per option id, then fixed texts. */
 const char *const k_sui_option_help[EIDOS_OPT_COUNT][2] = {
+    [EIDOS_OPT_ANDROID_SCREENS]     = { "Auto uses a second touch screen.", "" },
     [EIDOS_OPT_DISPLAY_MODE]        = { "", "" },
     [EIDOS_OPT_DISPLAY_PIXEL_SCALE] = { "",
                                         "Auto fills the window." },
@@ -66,10 +67,7 @@ const char *const k_sui_option_help[EIDOS_OPT_COUNT][2] = {
                                         "step, by the ground: grass, water..." },
     [EIDOS_OPT_PROGRESS]            = { "With a screen reader: beeps rise",
                                         "as saving goes on." },
-#ifdef EIDOS_PS4
-    [EIDOS_OPT_AA]                  = { "Auto: not in real-map battles.",
-                                        "Always makes those slower." },
-#endif
+    [EIDOS_OPT_AA]                  = { "Smooths the edges of the 3D.", "" },     /* (sui_option_help: a console's) */
     [EIDOS_OPT_FPS]                 = { "The frames shown each second.", "" },
     [EIDOS_OPT_FAST_MODE]           = { "", "" },
     [EIDOS_OPT_RUN_MODE]            = { "", "" },
@@ -95,6 +93,7 @@ const char *const k_sui_option_help[EIDOS_OPT_COUNT][2] = {
 
 /* Row labels by option id (EIDOS_OPT_*); NULL for hidden options. */
 const char *const k_sui_option_labels[EIDOS_OPT_COUNT] = {
+    [EIDOS_OPT_ANDROID_SCREENS]     = "Screens",
     [EIDOS_OPT_CAMPAIGN_LANGUAGE] = "LANGUAGE",
     [EIDOS_OPT_DISPLAY_MODE]        = "Window mode",
     [EIDOS_OPT_DISPLAY_PIXEL_SCALE] = "Pixel scale",
@@ -118,9 +117,7 @@ const char *const k_sui_option_labels[EIDOS_OPT_COUNT] = {
     [EIDOS_OPT_FRAME_RATE]          = "Frame rate",
     [EIDOS_OPT_LIGHT_COLOUR]        = "Light colour",
     [EIDOS_OPT_GLOW]                = "Glow",
-#ifdef EIDOS_PS4
     [EIDOS_OPT_AA]                  = "3D anti-aliasing",
-#endif
     [EIDOS_OPT_FPS]                 = "FPS counter",
     [EIDOS_OPT_TRANSITIONS]         = "Map transitions",
     [EIDOS_OPT_GPU_2D]              = "GPU drawing",
@@ -178,6 +175,9 @@ static const ValueName k_value_names[] = {
 #define STYLE_ROW(tag, id, name, caps) { EIDOS_OPT_UI_THEME, EIDOS_UI_STYLE_##tag, name },
     EIDOS_UI_STYLES(STYLE_ROW)
 #undef STYLE_ROW
+    { EIDOS_OPT_ANDROID_SCREENS,     0, "Auto" },
+    { EIDOS_OPT_ANDROID_SCREENS,     1, "One screen" },
+    { EIDOS_OPT_ANDROID_SCREENS,     2, "Two screens" },
     { EIDOS_OPT_CAMPAIGN_LANGUAGE, BW_LANG_AUTO, "Automatic" },
     { EIDOS_OPT_LOOK,                EIDOS_LOOK_ORIGINAL, "Original" },
     { EIDOS_OPT_LOOK,                EIDOS_LOOK_HD_2D, "HD-2D" },
@@ -217,11 +217,8 @@ static const ValueName k_value_names[] = {
     { EIDOS_OPT_PAD_ICONS,           6, "Switch" },
     { EIDOS_OPT_PAD_ICONS,           7, "GameCube" },
     { EIDOS_OPT_PAD_ICONS,           8, "Steam Deck" },
-#ifdef EIDOS_PS4
-    { EIDOS_OPT_AA,                  0, "Auto" },
-    { EIDOS_OPT_AA,                  1, "Always" },
-    { EIDOS_OPT_AA,                  2, "Never" },
-#endif
+    { EIDOS_OPT_AA,                  0, "Off" },     /* (k_auto_aa_names: a console's) */
+    { EIDOS_OPT_AA,                  1, "On" },
     { EIDOS_OPT_FPS,                 0, "Off" },
     { EIDOS_OPT_FPS,                 1, "On" },
     { EIDOS_OPT_OUTLINES,            0, "Off" },
@@ -274,6 +271,8 @@ static const ValueName k_value_names[] = {
 
 /* Short names for the side-by-side choices (a choice has about 48 pixels). */
 static const ValueName k_choice_names[] = {
+    { EIDOS_OPT_ANDROID_SCREENS,     1, "One" },
+    { EIDOS_OPT_ANDROID_SCREENS,     2, "Two" },
     { EIDOS_OPT_DISCORD,             2, "+ Name" },
     { EIDOS_OPT_DISPLAY_MODE,        0, "Window" },
     { EIDOS_OPT_DISPLAY_MODE,        1, "Full" },
@@ -297,10 +296,23 @@ static const char *name_in(const ValueName *t, int count, int id, int index)
     return NULL;
 }
 
+/* An option's help, two lines. */
+const char *const *sui_option_help(int id)
+{
+    static const char *const k_auto_aa[2] = { "Auto: not in real-map battles.", "Always makes those slower." };
+
+    return id == EIDOS_OPT_AA && eidos_settings_aa_auto() ? k_auto_aa : k_sui_option_help[id];
+}
+
 /* A choice's value in words, and its short name side by side; NULL: it has none. */
 const char *sui_value_name(int id, int index)
 {
     if (id == EIDOS_OPT_CAMPAIGN_LANGUAGE && index != BW_LANG_AUTO) return bw_catalog_label(index);
+    static const char *const k_auto_aa_names[] = { "Auto", "Always", "Never" };
+
+    if (id == EIDOS_OPT_AA && eidos_settings_aa_auto()) {
+        return index >= 0 && index < COUNT_OF(k_auto_aa_names) ? k_auto_aa_names[index] : NULL;
+    }
     return name_in(k_value_names, COUNT_OF(k_value_names), id, index);
 }
 

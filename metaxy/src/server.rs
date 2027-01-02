@@ -36,6 +36,14 @@ pub(crate) struct Shared {
 }
 
 impl Shared {
+    pub(crate) fn lobbies(&self) -> Vec<crate::dashboard::Lobby> {
+        let mut rows = self.reg.lock().unwrap().lobbies();
+        if let Some(worlds) = &self.worlds {
+            worlds.append_lobbies(&mut rows);
+        }
+        rows
+    }
+
     pub(crate) fn trust_proxy(&self) -> bool {
         self.cfg.trust_proxy
     }

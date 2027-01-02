@@ -23,14 +23,26 @@ local function levelRange(entry)
     return entry.minLevel .. "-" .. entry.maxLevel
 end
 
--- A window too short for the grid above the details puts them side by side.
-local function layout(size)
-    local wide = size.height < 366
-    local w = wide and 2*WIDTH - 16 or WIDTH
-    local h = wide and 224 or 336
-    local top = math.max(size.top + 4, wide and 6 or 24)
-    top = math.max(size.top + 2, math.min(top, size.height - BAR - 3 - h))
-    return {wide=wide, x=size.width - w - 6, y=top, w=w, h=h}
+-- The field bar and speed button occupy the first 48 canvas pixels.
+local function fieldTop(size)
+    return math.max(size.top + 4, 48)
+end
+
+function view.layout(size)
+    local top, bottom = fieldTop(size), size.height - BAR - 3
+    local room = bottom - top
+    local rows = room >= 336 and 2 or 1
+    local h = 336 - (2 - rows)*CELL_H
+    local w, columns = WIDTH, COLUMNS
+    local wide = room < h
+    if wide then
+        -- Keep the detail card intact and fit the grid in the remaining width.
+        columns = math.max(1, math.min(COLUMNS, (size.width - WIDTH - 18)//CELL_W))
+        w, h, rows = WIDTH + 6 + columns*CELL_W, 222, 2
+        top = math.max(size.top + 2, 24, math.min(top, bottom - h))
+    end
+    return {wide=wide, x=size.width - w - 6, y=top, w=w, h=h,
+        columns=columns, rows=rows, inset=top < 48 and 70 or 0}
 end
 
 local function window(p, box, title)
@@ -39,7 +51,7 @@ local function window(p, box, title)
     p:fill(box.x + 5, box.y + 25, box.w - 10, 1, CYAN)
     p:fill(box.x + 9, box.y + 8, 3, 13, CYAN)
     p:text(box.x + 18, box.y + 6, "NAVDEX", WHITE)
-    p:text(box.x + 66, box.y + 6, "/ " .. title, GREY, {width=box.w - 66 - 52, shadow=EDGE})
+    p:text(box.x + 66, box.y + 6, "/ " .. title, GREY, {width=box.w - box.inset - 66 - 52, shadow=EDGE})
 end
 
 local function footer(p, size)
@@ -99,9 +111,9 @@ local function detail(p, x, y, entry)
     p:hit(view.REWARDS, x + 6, y + 130, 202, 25)
 end
 
--- ui: area, tab, cursor (1-based), scroll (first row shown), message
+-- ui: area, tab, cursor (1-based), message
 function view.panel(p, size, ui)
-    local box = layout(size)
+    local box = view.layout(size)
     local tab = ui.area.tabs[ui.tab]
     window(p, box, ui.area.name)
     local caught, total, counted = 0, 0, {}
@@ -117,8 +129,8 @@ function view.panel(p, size, ui)
     local x, y = box.x + 9, box.y
     if total > 0 then
         local score = caught .. "/" .. total
-        p:text(box.x + box.w - 9, y + 6, score, WHITE, {align="right"})
-        p:ball(box.x + box.w - 22 - 7*#score, y + 9)
+        p:text(box.x + box.w - box.inset - 9, y + 6, score, WHITE, {align="right"})
+        p:ball(box.x + box.w - box.inset - 22 - 7*#score, y + 9)
     end
     if not tab then
         p:text(box.x + box.w//2, y + box.h//2 - 14, "No wild Pokémon here", GREY, {align="center"})
@@ -145,9 +157,13 @@ function view.panel(p, size, ui)
         if count > 1 then p:key(70, bar, "LR", "Method") end
         return
     end
-    for row = 0, 1 do
-        for column = 1, COLUMNS do
-            local i = (ui.scroll + row)*COLUMNS + column
+    local rows = (#tab.entries - 1)//box.columns + 1
+    local selected = (ui.cursor - 1)//box.columns
+    local scroll = math.max(0, selected - box.rows + 1, math.min(ui.scroll or 0, selected, rows - box.rows))
+    ui.scroll = scroll
+    for row = 0, box.rows - 1 do
+        for column = 1, box.columns do
+            local i = (scroll + row)*box.columns + column
             local entry = tab.entries[i]
             if entry then
                 local cx, cy = box.x + 9 + (column-1)*CELL_W, y + 53 + row*CELL_H
@@ -163,14 +179,15 @@ function view.panel(p, size, ui)
             end
         end
     end
-    local rows = (#tab.entries + COLUMNS - 1)//COLUMNS
-    if rows > 2 then
-        local track = 2*CELL_H - 3
-        p:fill(box.x + 225, y + 53, 2, track, SHADE)
-        p:fill(box.x + 225, y + 53 + track*ui.scroll//rows, 2, math.max(6, track*2//rows), CYAN)
+    if rows > box.rows then
+        local track = box.rows*CELL_H - 3
+        local rail = box.x + 9 + box.columns*CELL_W
+        p:fill(rail, y + 53, 2, track, SHADE)
+        local thumb = math.max(6, track*box.rows//rows)
+        p:fill(rail, y + 53 + (track - thumb)*scroll//(rows - box.rows), 2, thumb, CYAN)
     end
-    if box.wide then detail(p, box.x + WIDTH - 7, y + 53, tab.entries[ui.cursor])
-    else detail(p, box.x + 9, y + 167, tab.entries[ui.cursor]) end
+    if box.wide then detail(p, box.x + box.w - 223, y + 53, tab.entries[ui.cursor])
+    else detail(p, box.x + 9, y + 57 + box.rows*CELL_H, tab.entries[ui.cursor]) end
     local entry, bar, at = tab.entries[ui.cursor], footer(p, size), 6
     if entry and status(entry) == "caught" then p:key(at, bar, "A", "Search") at = at + 76 end
     p:key(at, bar, "B", "Close")
@@ -181,20 +198,32 @@ function view.panel(p, size, ui)
 end
 
 function view.rewards(p, size, entry)
-    local box = layout(size)
+    local box = view.layout(size)
     local level = levels.get(entry.species)
     local reward = levels.next(level)
     local x, y = box.x + 9, box.y
     window(p, box, "Level rewards")
-    portrait(p, x + 3, y + 30, entry)
-    p:text(x + 47, y + 31, G.SeenSpeciesName(entry.species) or "", WHITE)
-    p:text(x + 47, y + 50, "Search level", GREY, {shadow=SHADE})
-    p:text(x + 213, y + 50, tostring(level), CYAN, {align="right", shadow=CYAN_SHADE})
-    p:text(x + 107, y + 73, box.wide and "+1 level for each" or "+1 level for each successful search",
-        CYAN, {align="center", shadow=CYAN_SHADE})
-    if box.wide then p:text(x + 107, y + 89, "successful search", CYAN, {align="center", shadow=CYAN_SHADE}) end
-    local left, top, step = x, y + 94, 47
-    if box.wide then left, top, step = box.x + WIDTH - 7, y + 30, 38 end
+    local left, top, step = x, y + 94, (box.h - 94)//5
+    local name = G.SeenSpeciesName(entry.species) or ""
+    if box.wide then
+        left, top, step = box.x + box.w - 223, y + 30, 38
+        local width = left - x - 4
+        portrait(p, x, y + 30, entry)
+        p:text(x, y + 70, name, WHITE, {width=width})
+        p:text(x, y + 90, "Search level", GREY)
+        p:text(x, y + 107, tostring(level), CYAN)
+        p:text(x, y + 135, "+1 level", CYAN)
+        p:text(x, y + 151, "for each", CYAN)
+        p:text(x, y + 167, "successful", CYAN)
+        p:text(x, y + 183, "search", CYAN)
+    else
+        portrait(p, x + 3, y + 30, entry)
+        p:text(x + 47, y + 31, name, WHITE)
+        p:text(x + 47, y + 50, "Search level", GREY, {shadow=SHADE})
+        p:text(x + 213, y + 50, tostring(level), CYAN, {align="right", shadow=CYAN_SHADE})
+        p:text(x + 107, y + 73, "+1 level for each successful search", CYAN,
+            {align="center", shadow=CYAN_SHADE})
+    end
     for i, row in ipairs(levels.rewards) do
         local ry = top + (i-1)*step
         local got, soon = level >= row.level, reward == row
@@ -231,7 +260,7 @@ end
 function view.banner(p, size, hunt, fled)
     local chain = not fled and hunt.chain
     local w, h = chain and 202 or 212, chain and 79 or 70
-    local x, y = size.width - w - 8, math.max(size.top + 4, 24)
+    local x, y = size.width - w - 8, fieldTop(size)
     p:box(x, y, w, h, 0x0c1018, FRAME_EDGE, 7, 240)
     p:fill(x + 7, y + 2, w - 10, 1, fled and RED or chain and chain.count >= 40 and YELLOW or CYAN)
     portrait(p, x + 6, y + 4, hunt, fled)
@@ -281,7 +310,7 @@ end
 
 function view.result(p, size, hunt, level, reward, chain)
     local w, h = 212, (reward and 46 or 28) + (chain == "broken" and 18 or chain and 28 or 0)
-    local x, y = size.width - w - 8, math.max(size.top + 4, 24)
+    local x, y = size.width - w - 8, fieldTop(size)
     p:box(x, y, w, h, 0x0c1018, FRAME_EDGE, 7, 240)
     p:fill(x + 7, y + 2, w - 10, 1, CYAN)
     p:text(x + 10, y + 6, (G.SeenSpeciesName(hunt.species) or "") .. ": Search level " .. level, WHITE, {width=170})
@@ -295,8 +324,8 @@ function view.result(p, size, hunt, level, reward, chain)
 end
 
 function view.note(p, size, text)
-    p:box(size.width - 220, math.max(size.top + 4, 24), 212, 28, 0x0c1018, FRAME_EDGE, 7, 240)
-    p:text(size.width - 114, math.max(size.top + 4, 24) + 6, text, LIGHT, {align="center"})
+    p:box(size.width - 220, fieldTop(size), 212, 28, 0x0c1018, FRAME_EDGE, 7, 240)
+    p:text(size.width - 114, fieldTop(size) + 6, text, LIGHT, {align="center"})
 end
 
 return view

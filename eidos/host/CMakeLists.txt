@@ -168,8 +168,11 @@ set(_host_sources
     ${CMAKE_CURRENT_SOURCE_DIR}/net.c
     ${CMAKE_CURRENT_SOURCE_DIR}/wasi.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdl.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/second_display.c
     ${CMAKE_CURRENT_SOURCE_DIR}/sdl_gpu.c
     ${CMAKE_CURRENT_SOURCE_DIR}/speech.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/preview.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/preview_calls.c
     ${_root}/install/picker.c
     ${_root}/install/location.c
     ${_root}/sdk/plat_save.c
@@ -347,7 +350,7 @@ if(WIN32)
 elseif(EIDOS_HOST_SDL_SOURCE)
     target_link_libraries(eidos PRIVATE SDL3::SDL3 m)
     if(ANDROID)
-        target_link_libraries(eidos PRIVATE dl log android)
+        target_link_libraries(eidos PRIVATE dl log android EGL)
     endif()
 else()
     if(APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux")

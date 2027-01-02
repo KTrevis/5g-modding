@@ -249,6 +249,8 @@ static void small_signs(UiFontData *f)
 #define MARK_APOS   0
 #define MARK_QUOTE  1
 #define MARK_DOT    2
+#define MARK_OTILDE 3
+#define TILDE_ROWS  3
 
 static int px_get(const UiFontData *f, const u8 *bm, int x, int y)
 {
@@ -275,6 +277,27 @@ static const u8 *glyph_rec(const UiFontData *f, u32 code)
     u32 g = f->map[code];
 
     return g != 0xFFFF && g < f->glyph_count ? f->data + f->glyph_off + g * (u32)f->cell_size : NULL;
+}
+
+/* The small font has a-tilde and no o-tilde (small_fix stands 'o' in): its
+ * o-acute, a short 'o' under an accent, with a-tilde's tilde in the accent's
+ * rows. */
+static void small_otilde(UiFontData *f)
+{
+    const u8 *o = glyph_rec(f, 0xF3), *a = glyph_rec(f, 0xE3);
+    u8 *r = f->extra[MARK_OTILDE];
+    int x, y;
+
+    if ((u32)f->cell_size > sizeof f->extra[0] || o == NULL || a == NULL) {
+        return;
+    }
+    memcpy(r, o, (size_t)f->cell_size);
+    for (y = 0; y < TILDE_ROWS; y++) {
+        for (x = 0; x < f->cell_w; x++) {
+            px_set(f, r + 3, x, y, px_get(f, a + 3, x, y));
+        }
+    }
+    f->has_extra[MARK_OTILDE] = 1;
 }
 
 /* The rows holding the letter (value 1) in a record: first and last, -1
@@ -439,6 +462,7 @@ int ui_font_load_nftr(int font, const u8 *data, u32 size)
     f->ok = 1;
     if (font == 1) {
         small_fix(f, 0);
+        small_otilde(f);
     }
     port_marks(f);
     return 0;
@@ -469,6 +493,7 @@ static void font_ensure(int font)
             if (cartridge) {
                 small_signs(f);
             }
+            small_otilde(f);
         }
         port_marks(f);
     } else {
@@ -521,6 +546,10 @@ int ui_font_glyph(int font, u32 code, UiGlyph *out)
         if (k >= 0 && f->has_sign[k]) {
             rec = f->sign[k];
         }
+    }
+    /* (only where small_fix stood the plain letter in: a mod's font may have its own) */
+    if (((code == 0xF5u && g == f->map['o']) || (code == 0xD5u && g == f->map['O'])) && f->has_extra[MARK_OTILDE]) {
+        rec = f->extra[MARK_OTILDE];
     }
     out->bearing = (int)(signed char)rec[0];
     out->adv = rec[2];

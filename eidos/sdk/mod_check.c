@@ -18,6 +18,7 @@
 
 #include "mod_check.h"
 #include "follow.h"
+#include "follow_prints.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -27,6 +28,7 @@
 #include "plat_dir.h"
 #include "port.h"
 #include "vfs.h"
+#include "vfs_borrow.h"
 #include "vfs_msg.h"
 
 /* sdk/mod_manifest.c, which takes and gives the record as a void pointer */
@@ -39,8 +41,8 @@ extern int   bw_mod_manifest_parse_dir(void *manifest, const char *root, const c
 /* ------------------------------------------------------------------ */
 
 static const char *const k_codes[BW_MOD_CHECK_CODES] = {
-    "other-game", "unknown-game", "needs-eidos", "wrong-api", "unreadable",
-    "games-line", "missing-counterpart", "no-archive", "gap", "number-taken", "not-supported", "missing-file",
+    "other-game", "unknown-game", "needs-eidos", "needs-rom", "wrong-api", "unreadable",
+    "games-line", "missing-counterpart", "no-archive", "gap", "number-taken", "not-supported", "missing-file", "borrow-line",
     "left-out", "unknown-table", "in-part",
 };
 
@@ -97,9 +99,15 @@ static const struct { const char *name; int by; int bw2; } k_tables[] = {
     { "balls.txt", BY_ITEM, 1 },
     { "battle_spots.txt", BY_NOTHING, 0 },
     { "cries.txt", BY_SPECIES, 1 },
+    { "evolutions.txt", BY_NOTHING, 1 },
+    { "weathers.txt", BY_NOTHING, 1 },
+    { "terrains.txt", BY_NOTHING, 1 },
+    { "battle_text.txt", BY_NOTHING, 1 },
     { "followers.txt", BY_SPECIES, 1 },
+    { "footprints.txt", BY_SPECIES, 1 },
     { "gimmick_items.txt", BY_ITEM, 1 },
     { "hgss_portraits.txt", BY_NOTHING, 0 },
+    { "grottoes.txt", BY_NOTHING, 1 },
     { "icon_palette.txt", BY_SPECIES, 1 },
     { "item_handlers.txt", BY_ITEM, 1 },
     { "item_heal.txt", BY_ITEM, 1 },
@@ -115,10 +123,13 @@ static const struct { const char *name; int by; int bw2; } k_tables[] = {
     { "overworld-colours.txt", BY_NOTHING, 1 },
     { "overworld-hgss-slots.txt", BY_NOTHING, 1 },
     { "particles.txt", BY_NOTHING, 1 },
+    { "pickup.txt", BY_NOTHING, 1 },
     { "pokedex.txt", BY_SPECIES, 1 },
     { "regional_dex.txt", BY_SPECIES, 1 },
     { "reusable_items.txt", BY_ITEM, 1 },
     { "shops.txt", BY_NOTHING, 1 },
+    { "special_spots.txt", BY_NOTHING, 1 },
+    { "species_abilities.txt", BY_SPECIES, 1 },
     { "tera.txt", BY_NOTHING, 1 },
     { "text_from.txt", BY_NOTHING, 1 },
     { "trainer_classes.txt", BY_NOTHING, 0 },
@@ -201,7 +212,7 @@ static BwModCheckLine *add_line(BwModCheck *c, BwModCheckCode code, int note, u3
     l->count = count;
     snprintf(l->path, sizeof l->path, "%s", path);
     if (!note && (c->game & BW_MOD_GAME_BW2) != 0
-        && (code == BW_MOD_CHECK_COUNTERPART || code == BW_MOD_CHECK_NOT_SUPPORTED || code == BW_MOD_CHECK_MISSING_FILE
+        && (code == BW_MOD_CHECK_COUNTERPART || code == BW_MOD_CHECK_NOT_SUPPORTED || code == BW_MOD_CHECK_MISSING_FILE || code == BW_MOD_CHECK_BORROW_LINE
             || code == BW_MOD_CHECK_WRONG_API || code == BW_MOD_CHECK_UNREADABLE || code == BW_MOD_CHECK_NO_ARCHIVE)) {
         c->parts |= part;
     }
@@ -399,6 +410,7 @@ typedef struct Entry {
     u32  count, cap;
     u32 *banks;
     u32  bank_count, bank_cap;
+    u32  borrowed;              /* members (1 for a file) from another game, beside `files` */
     u32  too_high;              /* names with a number no archive can hold */
 } Entry;
 
@@ -858,16 +870,20 @@ static void check_table_rows(BwModCheck *c, const char *root_file, const char *o
     }
 }
 
-/* The lines of followers.txt eidos leaves out. */
-static void check_followers(BwModCheck *c, const char *root, const char *file, const char *shown)
+/* The lines of followers.txt or footprints.txt eidos leaves out. */
+static void check_followers(BwModCheck *c, const char *root, const char *file, const char *shown, int prints)
 {
     FILE *f = fopen(file, "rb");
     char line[512], why[200];
     long n;
 
     for (n = 1; f != NULL && fgets(line, sizeof line, f) != NULL; n++) {
-        if (bw_follow_check_line(line, root, why, sizeof why) < 0) {
+        const int rc = prints ? bw_prints_check_line(line, why, sizeof why) : bw_follow_check_line(line, root, why, sizeof why);
+
+        if (rc < 0) {
             SAY(add_line(c, BW_MOD_CHECK_UNREADABLE, 0, 0, shown, n, 1), "Line %ld is left out: %s.", n, why);
+        } else if (rc == 2) {
+            SAY(add_line(c, BW_MOD_CHECK_UNREADABLE, 1, 0, shown, n, 1), "Line %ld: %s.", n, why);
         }
     }
     if (f != NULL) {
@@ -904,8 +920,8 @@ static void check_tables(BwModCheck *c, const char *root, const char *prefix, in
             continue;
         }
         add_read(c, shown, 1);
-        if (strcmp(names.at[i], "followers.txt") == 0) {
-            check_followers(c, root, file, shown);
+        if (strcmp(names.at[i], "followers.txt") == 0 || strcmp(names.at[i], "footprints.txt") == 0) {
+            check_followers(c, root, file, shown, names.at[i][2] == 'o');
         }
         if (from_root_too && k_tables[t].by != BY_NOTHING
             && snprintf(other, sizeof other, "%s/" TABLES_DIR "/%s", root, names.at[i]) < (int)sizeof other) {
@@ -1101,6 +1117,7 @@ static const struct { const char *event, *waits; } k_no_event[] = {
 /* sdk/mod_rule/rules.c (weak: a test of the check alone links without it) */
 extern int bw_mod_rule_check(const char *path, const char *base, const char *event_name, const char *ns, char *why,
                              size_t why_size, int *line) __attribute__((weak));
+extern void bw_mod_table_checked(const char *const *names, u32 count) __attribute__((weak));     /* sdk/mod_table.h */
 
 /* A rule: its file, its event, its lines. */
 static void check_rule(BwModCheck *c, const char *root, const char *event, const char *file, const char *ns, int bw2)
@@ -1150,8 +1167,23 @@ static void check_manifest(BwModCheck *c, const char *root, const BwModManifest 
     if (m->settings != NULL && m->settings[0] != '\0') {
         check_named(c, root, m->settings, bw2, 0, "settings file", NULL, 0);
     }
-    for (i = 0; i < m->rule_count; i++) {
-        check_rule(c, root, m->rules[i].event, m->rules[i].path, m->state, bw2);
+    if (m->rule_count != 0u) {
+        /* (a rule may read the mod's tables, which a look does not load: their names will do) */
+        const char **names = m->table_count != 0u ? (const char **)malloc(m->table_count * sizeof *names) : NULL;
+
+        for (i = 0; names != NULL && i < m->table_count; i++) {
+            names[i] = m->tables[i].event;
+        }
+        if (names != NULL && bw_mod_table_checked != NULL) {
+            bw_mod_table_checked(names, m->table_count);
+        }
+        for (i = 0; i < m->rule_count; i++) {
+            check_rule(c, root, m->rules[i].event, m->rules[i].path, m->state, bw2);
+        }
+        if (bw_mod_table_checked != NULL) {
+            bw_mod_table_checked(NULL, 0u);
+        }
+        free((void *)names);
     }
     for (i = 0; i < m->table_count; i++) {
         check_named(c, root, m->tables[i].path, bw2, BW_MOD_PART_TABLES, "table", NULL, 0);
@@ -1216,6 +1248,38 @@ static void parts_of(u32 parts, char *out, size_t size)
     }
 }
 
+/* The archives and files the mod takes from another game (sdk/vfs_borrow.h):
+ * read like its own, and as good as its own for the other pair's. */
+typedef struct Borrowed {
+    BwModCheck *c;
+    Part *part;
+    const char *prefix;
+} Borrowed;
+
+static void borrow_wrong(void *ctx, u32 line, const char *what)
+{
+    Borrowed *b = (Borrowed *)ctx;
+    char shown[192];
+
+    if (joined(shown, sizeof shown, b->prefix, BW_BORROW_FILE) == 0) {
+        SAY(add_line(b->c, BW_MOD_CHECK_BORROW_LINE, 0, BW_MOD_PART_FILES, shown, (long)line, 1),
+            "Line %u %s. It is left out.", (unsigned)line, what);
+    }
+}
+
+static void borrow_right(void *ctx, const char *rel, u32 members)
+{
+    Borrowed *b = (Borrowed *)ctx;
+    Entry *e = (Entry *)entry_of(b->part, rel);
+
+    if (e == NULL) {
+        e = add_entry(b->part, rel);
+    }
+    if (e != NULL) {
+        e->borrowed += members;
+    }
+}
+
 void bw_mod_check_run(BwModCheck *c, const char *root, int game, const char *data)
 {
     const int bw2 = (game & BW_MOD_GAME_BW2) != 0;
@@ -1259,6 +1323,15 @@ void bw_mod_check_run(BwModCheck *c, const char *root, int game, const char *dat
         refuse(c, BW_MOD_CHECK_NEEDS_EIDOS, text);
         return;
     }
+    i = (u32)bw_borrow_missing_for(root, game);
+    if (i != 0u) {
+        const char *first = bw_mod_check_game((int)(i & (0u - i))), *second = bw_mod_check_game((int)(i & (i - 1u)));
+
+        snprintf(text, sizeof text, "It uses files of Pokemon %s%s%s, and there is no data of that game.", first,
+                 second[0] != '\0' ? " or " : "", second);
+        refuse(c, BW_MOD_CHECK_NEEDS_ROM, text);
+        return;
+    }
     m = (BwModManifest *)bw_mod_manifest_new(NULL);
     if (m != NULL) {
         if (bw_mod_manifest_parse_dir(m, root, NULL) != 0) {
@@ -1278,10 +1351,26 @@ void bw_mod_check_run(BwModCheck *c, const char *root, int game, const char *dat
         read_part(&own, dir);
     }
     {
-        const Part *p = use_own ? &own : &at_root;
+        Part *p = use_own ? &own : &at_root;
         const char *prefix = use_own ? BW_MOD_GAMES_BW2 : "";
+        Borrowed b;
 
+        b.c = c;
+        b.part = p;
+        b.prefix = prefix;
+        if (data != NULL) {
+            (void)bw_borrow_check(root, prefix, game, data, borrow_wrong, borrow_right, &b);
+        }
         for (i = 0; i < p->count; i++) {
+            if (p->at[i].borrowed != 0u) {
+                char shown[192];
+
+                snprintf(shown, sizeof shown, "%.150s (borrowed)", p->at[i].path);
+                add_read(c, shown, p->at[i].borrowed);
+            }
+            if (p->at[i].files == 0u) {
+                continue;
+            }
             check_entry(c, &p->at[i], prefix, bw2, data);
             check_whole(c, &p->at[i], root, prefix, data);
         }

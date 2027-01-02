@@ -549,10 +549,17 @@ static void panel_key(EidosUiCtx *c, const PanelItem *o)
 {
     static const char names[][7] = {"A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L", "X", "Y", "L R"};
     if (o->id >= (int)(sizeof names / sizeof names[0])) return;
-    const char *cap = ui_key_label(names[o->id]);
-    int cw = ui_text_w(cap, UI_FONT_LARGE) + 9, end = o->x + cw;
-    ui_panel(c, o->x, o->y, cw, 17, UI_CUT_DEF, 3, o->color, o->color2, 255);
-    ui_text(c, o->x+5, o->y + ui_text_y(17, UI_FONT_LARGE), cap, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+    const char *key = names[o->id];
+    const char *cap = ui_key_label(key);
+    int end = o->x;
+    if (cap[0] == UI_PAD_TOKEN) {
+        end += ui_keycap(c, o->x, o->y + 2, key);
+    } else {
+        int cw = ui_text_w(cap, UI_FONT_LARGE) + 9;
+        ui_panel(c, o->x, o->y, cw, 17, UI_CUT_DEF, 3, o->color, o->color2, 255);
+        ui_text(c, o->x + 5, o->y + ui_text_y(17, UI_FONT_LARGE), cap, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+        end += cw;
+    }
     if (o->text[0])
         end = ui_text(c, end+5, o->y + ui_text_y(17, UI_FONT_LARGE), o->text, UI_LIGHT, UI_EDGE, UI_FONT_LARGE, 1);
     EidosUiRect r = ui_rect(o->x, o->y, o->w ? o->w : end - o->x, o->h ? o->h : 17);
@@ -727,13 +734,16 @@ static void draw_field_light(EidosUiCtx *c)
     }
 }
 
-static struct { int species, open; u32 frame; } dex_page;
+static struct { int species, open; u32 frame; int tap; } dex_page;
 int eidos_ui_dex_page(int species, int elapsed)
 {
+    u32 now = bw_input_frame_number();
+    int tap = elapsed >= 16 && dex_page.species == species && now - dex_page.frame <= 1 && dex_page.tap;
     dex_page.species = species;
     dex_page.open = elapsed >= 16 ? 256 : elapsed*16;
-    dex_page.frame = bw_input_frame_number();
-    return bw_input_player_buttons();
+    dex_page.frame = now;
+    dex_page.tap = 0;
+    return bw_input_player_buttons() | (tap ? BW_KEY_A : 0);
 }
 
 extern int bw_lookout_view(unsigned, int, int, int, int) __attribute__((weak));
@@ -1016,9 +1026,15 @@ static void world_side(EidosUiView *view, const EidosUiFrame *in)
     }
 }
 
-#ifdef EIDOS_PS4
-int eidos_ps4_fps(void);     /* engine/platform/plat_sdlgpu.c */
-#endif
+int eidos_shown_fps(void);   /* engine/platform/plat_fps.h */
+
+static int g_fps_seen;          /* this frame's screen shows the pictures a second in a bar of its own */
+
+void ui_fps_seen(void)
+{
+    g_fps_seen = 1;
+}
+
 static const char *const k_style_ids[] = { EIDOS_UI_STYLES(EIDOS_UI_STYLE_ID) };
 
 /* EIDOS_UI_THEME's style: one this game offers (ui_styles.h) or a test's own; NULL without the switch, or when there is
@@ -1100,6 +1116,8 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
     w = (in->win_w + g_ui_k - 1) / g_ui_k;
     h = (in->win_h + g_ui_k - 1) / g_ui_k;
     ui_touchpad_restore(&g_ui_canvas);  /* the canvas's own generation back */
+    ui_list_canvas(&g_ui_canvas);
+    bt_message_start();
     ui_begin_fine(&g_ui_ctx, &g_ui_canvas, w, h, g_ui_k, canvas_sub(w, h, g_ui_k));
     ui_hints_frame();
     set_safe(in);
@@ -1159,6 +1177,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
 #ifdef EIDOS_LUA_CANVAS
     if (dex_page.species && bw_input_frame_number() - dex_page.frame <= 1) {
         view->mode = EIDOS_VIEW_WORLD;
+        if (dex_page.open == 256) dex_page.tap |= g_ui_pressed || g_ui_right;
         ui_dex_registration(&g_ui_ctx, view, in, dex_page.species, 0, 0, 0, dex_page.open, 31, 1, 1);
         g_ui_take = BW_KEY_GAME;
         bw_input_set_host_mask(g_ui_take);
@@ -1390,6 +1409,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
         if (ui_getenv("EIDOS_UI_BARE") != NULL) {
             /* For mock-ups only: the world alone, no interface and none of
              * the game's 2D, as a background to draw designs over. */
+            ui_paint_touch(&g_ui_canvas);
             memset(g_ui_canvas.rgba, 0, (size_t)ui_canvas_pw(&g_ui_canvas) * (size_t)ui_canvas_ph(&g_ui_canvas) * 4);
             view->hide_2d = 1;
         }
@@ -1421,7 +1441,7 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
             /* the last picture of the interface too: an empty canvas would
              * show the game's own DS screen under it for those frames */
             if (g_ui_prev != NULL && g_ui_prev_w == ui_canvas_pw(&g_ui_canvas) && g_ui_prev_h == ui_canvas_ph(&g_ui_canvas)) {
-                memcpy(g_ui_canvas.rgba, g_ui_prev, (size_t)g_ui_prev_w * (size_t)g_ui_prev_h * 4);
+                eidos_ui_hold_canvas();
             }
             /* the game faded its screen to white (the flash before a
              * battle): the whole window takes it, not a DS-sized box of it
@@ -1540,15 +1560,25 @@ void eidos_ui_frame(const EidosUiFrame *in, EidosUiView *view,
      * with the frame's steady parts on the second canvas when the canvas
      * has the game's text scale */
     ui_steady_over(in, &g_ui_canvas);
-    if (eidos_settings_get(EIDOS_OPT_FPS) != 0) {
+    /* in the corner, unless the screen's own bar shows it (ui_fps_seen) */
+    if (eidos_settings_get(EIDOS_OPT_FPS) != 0 && !g_fps_seen) {
         char t[16];
         int w, x;
 
-        snprintf(t, sizeof t, "%d FPS", eidos_platform_fps());
+        snprintf(t, sizeof t, "%d FPS", eidos_shown_fps());
         w = ui_text_w(t, UI_FONT_LARGE) + 8;
         x = g_ui_canvas.w - g_ui_ctx.safe_r - w;
         ui_fill(&g_ui_ctx, x, g_ui_ctx.safe_t, w, 18, UI_RAW(0x000000u), 170);
         ui_text(&g_ui_ctx, x + 4, g_ui_ctx.safe_t + ui_text_y(18, UI_FONT_LARGE), t, UI_WHITE, UI_EDGE, UI_FONT_LARGE, 1);
+    }
+    g_fps_seen = 0;
+    const char *version = ui_getenv("EIDOS_GAME_VERSION");
+    if (version && *version) {
+        int x = g_ui_canvas.w - g_ui_ctx.safe_r - ui_text_w(version, UI_FONT_LARGE) - 5;
+        int bottom = g_ui_canvas.h - g_ui_ctx.safe_b;
+        /* Keep the menu's bottom-right action clear. */
+        if (!strcmp(g_ui_scene, "field-menu")) bottom = g_ui_canvas.h - ui_bar_h(&g_ui_ctx);
+        ui_text(&g_ui_ctx, x, bottom - 18, version, UI_RAW(0xFFFFFFu), UI_RAW(0x101014u), UI_FONT_LARGE, 1);
     }
     *canvas = &g_ui_canvas;
 }

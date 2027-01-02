@@ -5,6 +5,7 @@
 
 use crate::codec::{self, encode, Fail, Frame};
 use crate::config::Config;
+use crate::dashboard::{lobby_id, Lobby, Player};
 use crate::outbox::{Outbox, Sent};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::net::IpAddr;
@@ -49,6 +50,7 @@ struct Slot {
 
 #[derive(Debug)]
 struct Session {
+    public_id: u64,
     slots: BTreeMap<u8, Slot>,
     /// A public room of the shared air: its key (`A` frames place players
     /// in it). Its players come and go; nobody hosts it.
@@ -234,6 +236,7 @@ struct Conn {
     listener_port: u16,
     tls: bool,
     session: Option<(String, u8)>,
+    zone: Option<u32>,
     rate: Rate,
     traffic: Traffic,
 }
@@ -311,7 +314,49 @@ fn peer_name(kind: u8, peer: u8, name: &str) -> Vec<u8> {
     encode(kind, format!("{peer} {name}").as_bytes())
 }
 
+// Only the built-in broadcast position message is relevant. Ignore mod
+// payloads, private messages and malformed updates without changing delivery.
+fn position_zone(rest: &[u8]) -> Option<u32> {
+    let pos = rest.strip_prefix(b"eidos:port\npos ")?;
+    if pos.len() > 96 {
+        return None;
+    }
+    let mut fields = std::str::from_utf8(pos).ok()?.split(' ');
+    let zone = fields.next()?.parse().ok()?;
+    for _ in 0..3 {
+        fields.next()?.parse::<i32>().ok()?;
+    }
+    for _ in 0..3 {
+        fields.next()?.parse::<u32>().ok()?;
+    }
+    fields.next().is_none().then_some(zone)
+}
+
 impl Registry {
+    pub(crate) fn lobbies(&self) -> Vec<Lobby> {
+        self.sessions
+            .values()
+            .filter_map(|s| {
+                let players: Vec<_> = s
+                    .slots
+                    .values()
+                    .filter_map(|slot| {
+                        let conn = self.conns.get(&slot.conn?)?;
+                        Some(Player {
+                            name: slot.name.clone(),
+                            zone: conn.zone,
+                        })
+                    })
+                    .collect();
+                (!players.is_empty()).then(|| Lobby {
+                    id: s.public_id,
+                    uptime: s.created.elapsed().as_secs(),
+                    players,
+                })
+            })
+            .collect()
+    }
+
     /// Make an empty registry.
     pub fn new(cfg: Arc<Config>) -> Registry {
         Registry {
@@ -373,6 +418,7 @@ impl Registry {
                 listener_port,
                 tls,
                 session: None,
+                zone: None,
                 rate: Rate::new(&self.cfg, now),
                 traffic: Traffic::default(),
             },
@@ -625,6 +671,7 @@ impl Registry {
         self.sessions.insert(
             code.clone(),
             Session {
+                public_id: lobby_id(),
                 slots,
                 air: None,
                 host_ip: Some(ip),
@@ -678,6 +725,7 @@ impl Registry {
                 self.sessions.insert(
                     code.clone(),
                     Session {
+                        public_id: lobby_id(),
                         slots: BTreeMap::new(),
                         air: Some(key.clone()),
                         host_ip: None,
@@ -932,6 +980,11 @@ impl Registry {
         let Some(sess) = sessions.get(&code) else {
             return Outcome::Ok;
         };
+        if d.peer == 0 && sess.air.is_none() && !cfg.dashboard.is_empty() {
+            if let Some(zone) = position_zone(&d.rest) {
+                conn.zone = Some(zone);
+            }
+        }
         let mut body = from.to_string().into_bytes();
         body.push(b'\n');
         body.extend_from_slice(&d.rest);

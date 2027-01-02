@@ -1272,3 +1272,42 @@ async fn mystery_gift_bad_requests() {
         other => panic!("unexpected {other:?}"),
     }
 }
+
+#[tokio::test]
+async fn dashboard_tracks_only_connected_players_and_public_positions() {
+    let (server, addr) = start(Config {
+        dashboard: "127.0.0.1:0".into(),
+        ..cfg()
+    })
+    .await;
+    let (mut host, mut guest, code) = pair(addr).await;
+    let rows = support::lobbies(&server).await;
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    let id = &rows[0]["id"];
+    assert!(id.is_number() && rows[0]["uptime"].is_number());
+    assert_eq!(rows[0].as_object().unwrap().len(), 3);
+    assert!(!rows.to_string().contains(&code));
+    for (peer, key, msg) in [
+        (0, "eidos:port", "pos 433 -1 0 2 3 0 1"),
+        (0, "other", "pos 434 1 0 2 3 0 1"),
+        (1, "eidos:port", "pos 435 1 0 2 3 0 1"),
+        (0, "eidos:port", "pos 436"),
+    ] {
+        guest.send('D', &data(peer, key, msg.as_bytes())).await;
+        host.expect('D', &format!("2\n{key}\n{msg}")).await;
+    }
+    assert_eq!(
+        support::lobbies(&server).await[0]["players"],
+        serde_json::json!([
+            {"name":"Host","zone":null},{"name":"Guest","zone":433}
+        ])
+    );
+    drop(guest);
+    host.expect('X', "2").await;
+    let rows = support::lobbies(&server).await;
+    assert_eq!(&rows[0]["id"], id);
+    assert_eq!(rows[0]["players"].as_array().unwrap().len(), 1);
+    drop(host);
+    wait_state("connected clients", 0, || server.connection_count()).await;
+    assert_eq!(support::lobbies(&server).await, serde_json::json!([]));
+}

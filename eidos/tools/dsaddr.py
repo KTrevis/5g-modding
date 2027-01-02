@@ -1956,6 +1956,16 @@ static int bw_cell_active_valid(const AnimCtrl *ctrl)
 """ + read)
             if spath.endswith("/arm9/poke_tool.c"):
                 source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
+                # SetPartyValue copies the whole letter synchronously. A temporary
+                # heap allocation can terminate trainer setup on a full heap.
+                source = _need(source, "    struct Mail *mail;", "    struct Mail mail = {0};")
+                for target, heap in (("pp", "0x8000"), ("copy", "(u16)((heapId & 0x7fff) | 0x8000)")):
+                    source = _need(source,
+                                   f"    mail = MAIL_Create({heap});\n"
+                                   f"    POKE_TOOL_SetPartyValue({target}, POKE_TOOL_PARAM_MAIL, (uptr)mail);\n"
+                                   "    GFL_HEAP_Free(mail);",
+                                   "    MAIL_Init(&mail);\n"
+                                   f"    POKE_TOOL_SetPartyValue({target}, POKE_TOOL_PARAM_MAIL, (uptr)&mail);")
                 # A mod may grant extra TMs. Preserve native compatibility and
                 # support existing mods that supply their own personal records.
                 check = "if (species == 0x28A) {\n        result = 0;\n    } else if (POKE_TOOL_GetPersonalParam(species, form, tmIndex"
@@ -1963,26 +1973,6 @@ static int bw_cell_active_valid(const AnimCtrl *ctrl)
                (bw_mod_table_overlay("extra_tm", species, 0) & (1u << (tmIndex - 101)))) {
         result = 1;
     } else if (POKE"""))
-            if spath.endswith("/arm9/shinka_check.c"):
-                source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
-                # Added trade items use the source's native trade targets.
-                # The existing mon.evolve event still checks and consumes held items.
-                block = "case 2:\n    case 3:\n        for (i = 0; i < 7; i++) {"
-                source = _need(source, block, """case 2:
-    case 3:
-        if (arg > 626 && arg <= 65535 && bw_mod_table_overlay("trade_items", (int)arg, 0) == 1) {
-            for (i = 0; i < 7; i++) {
-                row = &rows[i];
-                if (row->method == 5 || row->method == 7 ||
-                    (row->method == 6 && row->param == heldItem)) {
-                    *methodOut = 8;
-                    result = row->species;
-                    break;
-                }
-            }
-            break;
-        }
-        for (i = 0; i < 7; i++) {""")
             if spath.endswith("/arm9/tr_tool.c"):
                 # Read the appended record and party first. Only the personality
                 # calculation and finalization need the original trainer ID.

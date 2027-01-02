@@ -43,6 +43,7 @@ ROOT = os.path.dirname(HERE)
 sys.dont_write_bytecode = True     # no __pycache__ in the source tree
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import dsaddr  # noqa: E402
+import gamecut  # noqa: E402
 
 CFG = argparse.Namespace(aletheia_root=None, sources=None, cc=None,
                          cc_id="GNU", cflags="")
@@ -645,8 +646,26 @@ class Compiles(unittest.TestCase):
             f.write(text)
         return p
 
+    def overlay_source(self, overlay, unit):
+        if not CFG.aletheia_root:
+            self.skipTest("requires aletheia")
+        path = os.path.join(CFG.aletheia_root, "src/game", overlay, unit)
+        out = os.path.join(self.tmp.name, unit)
+        dsaddr.main([path, "--cut-asm", "-o", out])
+        with open(out) as f:
+            return f.read()
+
+    def check_menu_messages(self, source, archive, *entries):
+        mode = re.search(r"MSGDATA_CreateFromArchive\(([01]), *" + archive + ",", source)
+        self.assertIsNotNone(mode)
+        for entry in entries:
+            with self.subTest(entry=entry):
+                self.run_fixture("starter_messages.c", "msgdata.c",
+                                 "-DMENU_RESIDENT=" + mode[1], f"-DMESSAGE_ID={entry}")
+
     def test_starter_messages(self):
-        self.run_fixture("starter_messages.c", "msgdata.c")
+        # PSEL_SetMode switches between the prompt and confirmation.
+        self.check_menu_messages(self.overlay_source("ov223", "psel.c"), "3,430", 19, 20)
 
     def test_party_animation(self):
         self.run_fixture("party_bind.c", "nns_g2d_cell_animation.c")
@@ -668,28 +687,30 @@ class Compiles(unittest.TestCase):
                         *flags, os.path.join(HERE, fixture), "-o", executable], check=True)
         subprocess.run([executable], check=True)
 
-    def test_party_menu(self):
+    def test_party_mail(self):
         if not CFG.aletheia_root:
             self.skipTest("requires aletheia")
+        arm9 = os.path.join(CFG.aletheia_root, "src/game/arm9")
+        out = os.path.join(self.tmp.name, "poke_tool.c")
+        dsaddr.main([os.path.join(arm9, "poke_tool.c"), "--cut-asm", "-o", out])
+        with open(out) as f:
+            source = f.read()
+        # Exercise both constructors without linking the rest of the game.
+        names = {"POKE_TOOL_SetupPartyParamEx", "POKE_TOOL_CreateFromBoxParam"}
+        self.write("constructors.h", "\n".join(source[start:end]
+                   for name, start, _, end, _ in gamecut.functions(source) if name in names))
+        self.run_fixture("party_mail.c", None)
 
-        def generate(unit):
-            path = os.path.join(CFG.aletheia_root, "src/game/ov091", unit)
-            out = os.path.join(self.tmp.name, unit)
-            dsaddr.main([path, "--cut-asm", "-o", out])
-            with open(out) as f:
-                return f.read()
-
-        with self.subTest("item messages"):
-            mode = re.search(r"MSGDATA_CreateFromArchive\((\d), 2, POKELIST_MSG_ARCHIVE,",
-                             generate("pokelist.c"))
-            self.assertIsNotNone(mode)
-            self.run_fixture("starter_messages.c", "msgdata.c", "-DPARTY_RESIDENT=" + mode[1])
+    def test_party_menu(self):
+        with self.subTest("context menu"):
+            self.check_menu_messages(self.overlay_source("ov091", "pokelist.c"),
+                                     "2, POKELIST_MSG_ARCHIVE", 0x12)
         with self.subTest("plate labels"):
             ui = os.path.join(ROOT, "engine/ui")
             self.run_fixture("party_labels.c", None, "-I" + os.path.join(ROOT, "sdk"),
                              "-I" + os.path.join(ROOT, "engine/platform"),
                              "-I" + ui, "-I" + os.path.join(ui, "party"))
-            plate = generate("plist_plate.c")
+            plate = self.overlay_source("ov091", "plist_plate.c")
             self.assertTrue("plate->pad05 = (u8)label;" in plate)
             self.assertTrue("plate->pad05 = (u8)msgId;" in plate)
 

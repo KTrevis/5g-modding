@@ -827,6 +827,12 @@ fn run(root: &Path, config: &[u8], native: bool, updating: &dyn Fn()) -> Result<
     let _baseline = 0;
     let data = sync(root, &channel, native, updating, _baseline)?;
     compatible(&data, native)?;
+    // The in-game version must also be available when reporting is disabled.
+    let stamp = root.join("profile/game-version");
+    if fs::write(&stamp, &data.version).is_err() {
+        // A missing label is preferable to showing an older release.
+        let _ = fs::remove_file(stamp);
+    }
     reports::start(
         &root.join("profile"),
         &data.version,

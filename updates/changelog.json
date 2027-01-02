@@ -2,6 +2,14 @@
   {
     "date": "2027-01-02",
     "changes": [
+      "Fixed flickering lights and crashes at doors.",
+      "You can move again after losing a battle.",
+      "Using NavDex again keeps your current search."
+    ]
+  },
+  {
+    "date": "2027-01-02",
+    "changes": [
       "Restored the game to version 1.0.6."
     ]
   },
@@ -27,14 +35,6 @@
       "Shiny Chains and the Shiny Charm boost shiny odds.",
       "Enable Party Exp. Share in Settings > QoL.",
       "Explore the new Vermilion Gym and Route 22 gate."
-    ]
-  },
-  {
-    "date": "2027-01-01",
-    "changes": [
-      "Windows now installs all NavDex files.",
-      "Stuck in Oak's lab? Walk to the exit again.",
-      "If you already left, your NavDex arrives on its own."
     ]
   }
 ]
