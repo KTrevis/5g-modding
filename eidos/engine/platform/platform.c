@@ -1118,7 +1118,8 @@ static void touch_finger(EidosPlatform *p, const SDL_TouchFingerEvent *f, int ki
             }
             p->pad_last = 0;
             p->touch_last = 1;
-            if (g_world_asked != 0 && !p->world_f.on && ow > 0 && x < ow / 2 && !any_ctl_down && !p->ui_f.on) {
+            if (g_world_asked != 0 && !p->world_f.on && ow > 0 && x < ow / 2 && !any_ctl_down &&
+                (p->direct_touch || !p->ui_f.on)) {
                 p->world_f.on = 1;
                 p->world_f.pressed = 1;
                 p->world_f.id = f->fingerID;

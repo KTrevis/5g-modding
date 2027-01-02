@@ -621,6 +621,16 @@ static void test_direct_touch(void)
     eidos_platform_pump(p);
     eidos_platform_mouse(p, &m);
     BW_CHECK_EQ("tap consumed once", !m.pressed && !m.released && !m.down, 1);
+
+    eidos_platform_set_touch_controls(p, NULL, 0);
+    eidos_platform_touch_world_stick(NULL, NULL, NULL, NULL);
+    contact(SDL_EVENT_FINGER_DOWN, 6, 0.75f);
+    eidos_platform_pump(p);
+    contact(SDL_EVENT_FINGER_DOWN, 7, 0.25f);
+    eidos_platform_pump(p);
+    eidos_platform_mouse(p, &m);
+    BW_CHECK_EQ("right finger stays the pointer", m.down && m.x == 384, 1);
+    BW_CHECK_EQ("left finger walks when it comes second", eidos_platform_touch_world_stick(NULL, NULL, NULL, NULL), 1);
     eidos_platform_quit(p);
 }
 
