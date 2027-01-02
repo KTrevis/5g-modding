@@ -63,7 +63,7 @@ code_bw,index_table,type_bw,member_bw,size_px,images,animation,name_bw,name_sour
 61,61,2D,66,32,12,6,Bald thug,class + visual,57 Roughneck ×2|63 Hooligans ×1,,,25,,0,,SPRITE_BIKER
 62,62,2D,67,32,7,5,Biker,class + visual,63 Hooligans ×1,,,9,,0,,SPRITE_BIKER
 63,63,2D,68,32,7,5,Fisherman,class + visual,29 Fisherman ×11,,,17,,0,,SPRITE_FISHING_GURU|SPRITE_FISHER
-64,64,2D,69,32,7,5,Hiker,class + visual,74 Hiker ×10,,,26,,0,,SPRITE_HIKER
+64,64,2D,69,32,7,5,Hiker,class + visual,74 Hiker ×10,,,26,,2,446,SPRITE_HIKER
 65,65,2D,70,32,7,5,Woman in an apron and cap,visual,,,,6,,0,,SPRITE_COOK
 66,66,2D,71,32,7,5,Baker,class + visual,34 Baker ×1,,,4,,0,,SPRITE_COOK
 67,67,2D,72,32,7,5,Worker in a helmet,class + visual,44 Worker ×6,,,28,,0,,

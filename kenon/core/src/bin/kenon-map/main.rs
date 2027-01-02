@@ -1959,7 +1959,9 @@ impl Plan {
                 || z >= height
                 || !(0.0..32768.0).contains(&n.elevation)
                 || (n.elevation > 0. && !on_furniture)
+                || (n.on_blocked && !blocked[z * stride + x])
                 || (n.elevation == 0.
+                    && !n.on_blocked
                     && blocked[z * stride + x]
                     && !(matches!(n.sprite, 40 | 41 | 12577 | 12578) && self.rows[z][x].terrain() == Water))
                 || n.at == self.spawn

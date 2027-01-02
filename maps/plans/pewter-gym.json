@@ -28,6 +28,7 @@
   ],
   "npcs": [
     {"at": [7, 4], "sprite": 12545, "sheet": "brock-hgss.png"},
-    {"at": [5, 22], "sprite": 12586}
+    {"at": [5, 22], "sprite": 64, "dir": 3},
+    {"at": [8, 14], "sprite": 64, "dir": 2, "on_blocked": true}
   ]
 }

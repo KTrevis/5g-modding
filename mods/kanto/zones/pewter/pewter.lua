@@ -11,7 +11,7 @@ local state, actors = Q.data, require("characters.actors")
 local Seeker = require("systems.trainers.vs_seeker")
 local Trainer, items = require("systems.trainers.trainer"), require("data.items")
 local city, gym = Q.map(443), Q.map(446)
-local brock, trainer = gym:npc(0), gym:npc(1)
+local brock, trainer, hiker = gym:npc(0), gym:npc(1), gym:npc(2)
 local BOULDER = 0
 local moves = require("systems.field.field_moves")
 
@@ -24,7 +24,7 @@ actors.place {id = "museumTree", zone = 443, sprite = moves.cutTreeSprite, x = 4
 brock:visibleWhen(Seeker.home(1))
 actors.onTalk(brock, Gym.leader {
     id = "beatBrock", badge = BOULDER, region = region, receiveBadge = registry.receiveBadge,
-    retire = {"beatPewterTrainer"},
+    retire = {"beatPewterTrainer", "beatPewterHiker"},
     challenge = function()
         Q.say(L("pewter.im_brock_im_pewters_gym_leader"))
         Q.say(L("pewter.thats_why_my_pok_mon_are"))
@@ -54,12 +54,22 @@ actors.onTalk(brock, Gym.leader {
 })
 
 Trainer.place {npc = trainer, zone = 446, id = "beatPewterTrainer", leader = "beatBrock",
-    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = L("pewter.jr_trainer"), class = classes.camper,
+    scene = "pewter-trainer", lane = 22, dir = 3, sight = 5, name = L("pewter.liam"), class = 74,
     ai = 7, moneyRate = 15,
     party = {{74,10,69,33,111}, {27,11,8,10,111,28}},
     before = L("pewter.stop_right_there_kid_youre_still"),
     fieldText = true, defeat = L("pewter.darn_light_years_isnt_time_it"),
     after = L("pewter.youre_pretty_hot_but_not_as")}
+
+-- Optional. He stands on the curb by the rock and watches the central path.
+-- The east loop (rows 16 and 12) goes around the rock, out of his sight.
+Trainer.place {npc = hiker, zone = 446, id = "beatPewterHiker", leader = "beatBrock",
+    lane = 14, dir = 2, sight = 1, name = L("pewter.edwin"), class = 74,
+    ai = 7, moneyRate = 15,
+    party = {{74,10,69,33,111}, {111,10,69,30,39,23}},
+    before = L("pewter.nobody_walks_past_my_rock"),
+    fieldText = true, defeat = L("pewter.you_cracked_my_solid_rock"),
+    after = L("pewter.you_could_have_gone_around")}
 
 actors.place {id = "gym-guide", zone = 446, x = 9, z = 26, sprite = 82, dir = 2,
     talk = function()

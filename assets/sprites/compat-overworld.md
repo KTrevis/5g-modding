@@ -67,7 +67,7 @@ Keep indoor bikers on foot. Select sailors by role because Black's worker sprite
 The 18 Bug Catchers of Kanto and Pattern Bush use code 0x3129, `gsboy3.1` (member 116 of HeartGold's `a/0/8/1`), from the [sprite library](../heartgold/sprite_library.md). Their [class](../../mods/kanto/data/classes.lua) is 127. The [portrait generator](../../updates/generators/portrait.c) builds its picture from members 30 and 31 of `a/0/5/8`.
 ## Campers and Youngsters
 
-Black's Youngster (code 11, class 2) used to stand in for every boy. Alternate it with HeartGold's Youngster (code 0x312B, member 115, class 129) within an area. The Campers Liam, Glen and Riley use code 0x312A (member 141, class 128), and so do two outdoor residents. Other residents use Black's codes 10, 12 and 153. Code 153 is a smaller child.
+Black's Youngster (code 11, class 2) used to stand in for every boy. Alternate it with HeartGold's Youngster (code 0x312B, member 115, class 129) within an area. The Campers Glen and Riley use code 0x312A (member 141, class 128), and so do two outdoor residents. Other residents use Black's codes 10, 12 and 153. Code 153 is a smaller child.
 
 ## Mt. Silver characters
 
