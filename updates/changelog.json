@@ -2,6 +2,13 @@
   {
     "date": "2027-01-02",
     "changes": [
+      "Shiny Chain counters appear from x2.",
+      "Changing zones resets your Shiny Chain."
+    ]
+  },
+  {
+    "date": "2027-01-02",
+    "changes": [
       "See other players' Pokémon follow them online.",
       "Multiplayer saves on disconnect when possible.",
       "Fixed NavDex and controls in the browser."
@@ -29,14 +36,6 @@
       "NavDex was missing by mistake. It's now included.",
       "Retry rival battles after a loss.",
       "Lost Infinite Rare Candies return on save load."
-    ]
-  },
-  {
-    "date": "2027-01-01",
-    "changes": [
-      "Snorlax now lies down at the Route 11 junction.",
-      "HD-2D battles run faster in fast-forward mode.",
-      "Fixed flickering shop and dialogue boxes."
     ]
   }
 ]

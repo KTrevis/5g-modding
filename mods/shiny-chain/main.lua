@@ -15,6 +15,9 @@ end
 reset()
 Mod.On("game.new", reset)
 Mod.On("save.load", reset)
+Mod.On("route.change", function(e)
+    if e.zone ~= e.prev_zone then reset() end
+end)
 
 Mod.On("encounter.wild", function(e)
     pending = nil
@@ -55,7 +58,7 @@ Mod.On("battle.end", function(e)
         species = target
         broken, remaining = nil, 0
     else
-        if not species then return end
+        if count < 2 then return reset() end
         broken, remaining = species, fromSearch and 0 or 150
         species, count = nil, 0
         if fromSearch then Mod.Publish("chain.result", "broken") end
@@ -66,7 +69,7 @@ end)
 Mod.OnFrame(function()
     -- A refused native encounter returns to the field without a battle.
     pending, rolled = nil, nil
-    if active or (not species and remaining == 0) or not G.FieldReady() then return end
+    if active or (count < 2 and remaining == 0) or not G.FieldReady() then return end
     if #Mod.Published("navdex.panel") > 0 then return end
     -- A scene such as the VS Seeker can own the same field panel.
     if not Mod.SceneLock(true) then return end
