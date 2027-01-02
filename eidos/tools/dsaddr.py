@@ -2013,6 +2013,27 @@ static int bw_cell_active_valid(const AnimCtrl *ctrl)
                     use = f"POKELIST_RemoveBagItem(work,{space}work->arg->itemId);"
                     source = _need(source, use,
                         "if (!bw_item_reusable(work->arg->itemId)) { " + use + " }")
+                update = "int POKELIST_UpdatePhase(PokelistWork *work)\n{"
+                source = _need(source, update, '#include "party_candy.h"\n' + update)
+                use = "            r=PLIST_MENU_StartItemUse(work,0);"
+                source = _need(source, use, "            if (candy_choose(work)) return;\n" + use)
+                level = "        PLIST_MENU_UpdateLevelUp(work);"
+                source = _need(source, level, level + """
+        break;
+    case 22:
+        candy_input(work);
+        break;
+    case 23:
+        candy_apply(work);""")
+            if spath.endswith("/ov091/plist_menu.c"):
+                source = "extern int bw_item_reusable(unsigned);\n" + source
+                end = "work->arg->mode = 5; work->arg->selectedIndex = work->selectedSlot; work->arg->exitCode = 10;"
+                source = _need(source, end, """if (work->arg->pad4F && bw_item_reusable(work->arg->itemId) &&
+                PLIST_DEMO_CheckItemUsable(work->selectedMon, work->arg->itemId, 0, work->heapId)) {
+                work->phase = 23;
+                return;
+            }
+            """ + end)
             if spath.endswith("/ov070/itemmenu.c"):
                 source = "extern int bw_field_item_use(unsigned);\n" + source
                 source = "extern int bw_mod_table_overlay(const char *, int, int);\n" + source
