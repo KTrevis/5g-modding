@@ -21,7 +21,7 @@ local teams = {
     ["Scout2"] = {{13,6}, {10,6}}, ["Scout3"] = {{13,7}, {14,7}, {13,7}}, ["Scout1"] = {{13,9}},
 }
 local starts, pickups, heals = {}, {}, 0
-local shown, music = 0, 2143
+local challenges, music, party = 0, 2143, 1
 local function move(dx, dz)
     return function(n) return {dx * n, dz * n} end
 end
@@ -79,15 +79,7 @@ Mod = {
         Money = function() return money end,
         MoneySet = function(n) money = n return 0 end,
         Ask = function(text)
-            if text:find("Red holds up", 1, true) then
-                assert(music == 2157)
-                local red = actors["red-forest"]
-                if pos.z == 24 then
-                    assert(red.x == pos.x and red.z == 23 and red.dir == 1)
-                else
-                    assert(red.dir == 2 and pos.x == 9 and pos.z == 22)
-                end
-            end
+            assert(zone ~= 442, "Red must not offer a choice")
             asking = true
             return 42
         end,
@@ -97,19 +89,26 @@ Mod = {
             collision[z] = value
             return true
         end,
-        PartyCount = function() return 1 end,
+        PartyCount = function() return party end,
         Flag = function(id) assert(id == 0x961 or id == 0x963) return 1 end,
-        ShowMessage = function(line) assert(#line > 0) return true end,
-        ShowReward = function(id, title, subtitle, jingle)
-            if zone == 442 and type(id) == "table" then
+        ShowMessage = function(text)
+            assert(#text > 0)
+            if text:find("Red holds up", 1, true) then
+                assert(music == 2157)
                 local red = actors["red-forest"]
-                -- Eidos can refresh placements while Red is still speaking.
-                assert(entries[442]() ~= false and actors["red-forest"] == red)
-                assert(red.x == pos.x and red.z == 23 and red.dir == 1)
-                assert(id.badge == 0 and title == "Red's Boulder Badge" and jingle == 0)
-                shown = shown + 1
+                challenges = challenges + 1
+                if pos.z == 24 then
+                    -- Eidos can refresh placements while Red is still speaking.
+                    assert(entries[442]() ~= false and actors["red-forest"] == red)
+                    assert(red.x == pos.x and red.z == 23 and red.dir == 1)
+                else
+                    assert(red.dir == 2 and pos.x == 9 and pos.z == 22)
+                end
             end
-            if type(id) == "table" then assert(id.badge == 0) return true end
+            return true
+        end,
+        ShowReward = function(id, title, subtitle)
+            if type(id) == "table" then assert(zone ~= 442 and id.badge == 0) return true end
 
             if id == 628 then assert(state.gotTM34) return true end
             assert(bag[id] == 1 and not pickups[id] and subtitle == "Added to the Bag")
@@ -238,18 +237,18 @@ for choice, starter in ipairs({{7,8,67,33,39,145}, {1,8,65,33,45,73}, {4,8,66,10
     state.starterChoice1g, state.foughtRedForest = choice, false
     teams.Red = {{16,7,51,33,28}, starter, {25,9,9,84,45,39}}
     enter(442)
-    local previous = shown
-    answer = 0
+    local previous = challenges
+    party = 0 -- Without a Pokémon, Red steps back.
     local lane = choice == 1 and 9 or 10
     step(lane, 25)
-    assert(not actors["red-forest"] and shown == previous)
+    assert(not actors["red-forest"] and challenges == previous)
     local attempts = starts.Red or 0
     step(lane, 24)
     local red = actors["red-forest"]
-    assert(shown == previous + 1 and badge == 0 and awards == 0)
+    assert(challenges == previous and (starts.Red or 0) == attempts and badge == 0 and awards == 0)
     assert(music == 2143 and red.x == 10 and red.z == 22 and red.dir == 1)
     assert(not state.foughtRedForest and heals == 0)
-    outcome, answer = ({Mod.Game.OUTCOME_LOSS, Mod.Game.OUTCOME_DRAW, Mod.Game.OUTCOME_WIN})[choice], 1
+    outcome, party = ({Mod.Game.OUTCOME_LOSS, Mod.Game.OUTCOME_DRAW, Mod.Game.OUTCOME_WIN})[choice], 1
     step(lane, 25)
     step(lane, 24)
     assert(not state.foughtRedForest)
@@ -262,7 +261,7 @@ for choice, starter in ipairs({{7,8,67,33,39,145}, {1,8,65,33,45,73}, {4,8,66,10
         step(lane, 24)
     end
     assert(music == 2143)
-    assert(shown == previous + (choice == 2 and 1 or 2))
+    assert(challenges == previous + 1)
     assert(badge == 0 and awards == 0)
     assert(starts.Red == attempts + 1)
     if outcome ~= Mod.Game.OUTCOME_WIN then

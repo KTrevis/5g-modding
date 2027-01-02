@@ -1114,9 +1114,7 @@ forest.once_a_pok_mon_learns_flash = Quando uno dei tuoi Pokémon avrà imparato
 forest.a_fainted_pok_mon_cant_fight = Un Pokémon esausto non può lottare, ma può ancora usare mosse come Taglio!
 forest.red = Rosso: ...
 forest.red_points_to_a_badge_pinned = Rosso indica una Medaglia appuntata sul gilet.
-forest.reds_boulder_badge = La Medaglia Sasso di Rosso
-forest.pewter_city_gym = Palestra di Plumbeopoli
-forest.red_holds_up_a_pok_ball = Rosso alza una Poké Ball. Vuoi sfidarlo?
+forest.red_holds_up_a_pok_ball = Rosso alza una Poké Ball.
 forest.red_tips_his_cap_to_you = Rosso ti saluta sollevando la visiera del berretto.
 
 # fuchsia.lua

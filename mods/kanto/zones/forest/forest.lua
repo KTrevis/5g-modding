@@ -61,7 +61,7 @@ local function challengeRed(actor, approach)
         Q.walk(actor, path)
         actor:Face(1)
     end
-    local function decline()
+    local function stepBack()
         if approach then
             local path = {move.up(1)}
             if p.x == 9 then path[2] = move.right(1) end
@@ -73,13 +73,11 @@ local function challengeRed(actor, approach)
     Q.say(L("forest.red"))
     if approach then
         Q.say(L("forest.red_points_to_a_badge_pinned"))
-        Q.reward({badge = 0}, L("forest.reds_boulder_badge"), L("forest.pewter_city_gym"), 0)
     end
-    if Mod.Game.PartyCount() == 0 or Q.ask(L("forest.red_holds_up_a_pok_ball")) ~= 1 then
-        return decline()
-    end
+    if Mod.Game.PartyCount() == 0 then return stepBack() end
+    Q.say(L("forest.red_holds_up_a_pok_ball"))
     local won = duelRed("forest", forest:npc(actor:Inspect().object), restore)
-    if won == nil then return decline() end
+    if won == nil then return stepBack() end
     if not won then return end
     Q.say(L("forest.red_tips_his_cap_to_you"))
     local path = {move.up(1)}
