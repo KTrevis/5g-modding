@@ -341,6 +341,8 @@ if(WIN32)
     endif()
     find_library(_sdl3 NAMES SDL3 libSDL3.dll.a PATHS ${SDL3_PREFIX}/lib NO_DEFAULT_PATH)
     target_link_libraries(eidos PRIVATE ${_sdl3} bcrypt ole32 shell32 uuid comdlg32 ws2_32 dbghelp)
+    add_executable(test_fault_win EXCLUDE_FROM_ALL ../tests/test_fault_win.c)
+    target_link_libraries(test_fault_win PRIVATE dbghelp)
     # WSAPoll (host/net.c) is Vista's
     set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/net.c PROPERTIES
         COMPILE_DEFINITIONS _WIN32_WINNT=0x0601)
